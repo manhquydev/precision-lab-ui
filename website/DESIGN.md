@@ -51,3 +51,4 @@
 2. **Mobile WCAG 2.2 AA:** Minimum `44x44px` coarse-pointer touch targets, `text-base md:text-sm` on all form inputs (prevents iOS zoom), `100dvh` instead of `100vh`.
 3. **Motion Gating:** Gate pointer spotlights, 3D tilt, and `rAF` loops behind `(hover: hover)` and `(prefers-reduced-motion: no-preference)`.
 4. **Admin Ops Law:** Object-first tabs, <= 6 visible form fields, plain domain language (no engine jargon), and zero gradients on tables/inputs/sidebars.
+5. **Top-Layer & Input Safety:** Native `<dialog>` uses `closedby="any"` + backdrop pointerdown fallback and `overscroll-behavior: contain`; custom Enter handlers guard `isComposing || keyCode === 229`.

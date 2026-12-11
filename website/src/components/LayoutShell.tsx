@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Globe, Menu, Moon, Sun, X } from 'lucide-react';
+import { Globe, Menu, X } from 'lucide-react';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
 import { RECIPES, REFERENCES, SKILL_VERSION } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
@@ -16,7 +16,7 @@ interface LayoutShellProps {
   theme: ThemePolarity;
   preset: PresetId;
   themeMounted: boolean;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin?: { x?: number; y?: number }) => void;
   onChangePreset: (preset: PresetId) => void;
 }
 
@@ -30,6 +30,7 @@ export function LayoutShell({
 }: LayoutShellProps) {
   const navigate = useNavigate();
   const { locale, toggleLocale, t } = useI18n();
+  const maskId = useId();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -67,7 +68,7 @@ export function LayoutShell({
       id: 'toggle-theme',
       label: theme === 'dark' ? t.actions.switchThemeToLight : t.actions.switchThemeToDark,
       section: t.commandSections.theme,
-      onSelect: onToggleTheme,
+      onSelect: () => onToggleTheme(),
     };
 
     const presetCommands: CommandItem[] = PRESET_OPTIONS.map((opt) => ({
@@ -185,15 +186,61 @@ export function LayoutShell({
 
             <button
               type="button"
-              onClick={onToggleTheme}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = e.clientX || rect.left + rect.width / 2;
+                const y = e.clientY || rect.top + rect.height / 2;
+                onToggleTheme({ x, y });
+              }}
               aria-label={themeLabel}
+              title={themeLabel}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
             >
-              {themeMounted && theme === 'light' ? (
-                <Moon className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Sun className="h-4 w-4" strokeWidth={1.75} />
-              )}
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                data-theme-icon={themeMounted ? (theme === 'dark' ? 'moon' : 'sun') : 'moon'}
+                className="theme-morph-svg overflow-visible"
+              >
+                <defs>
+                  <mask id={maskId}>
+                    <rect x="0" y="0" width="24" height="24" fill="white" />
+                    <circle
+                      cx="24"
+                      cy="10"
+                      r="6"
+                      fill="black"
+                      className="theme-morph-cutout"
+                    />
+                  </mask>
+                </defs>
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="5"
+                  fill="currentColor"
+                  mask={`url(#${maskId})`}
+                  className="theme-morph-core"
+                />
+                <g
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  className="theme-morph-rays"
+                >
+                  <line x1="12" y1="1.5" x2="12" y2="3.5" />
+                  <line x1="12" y1="20.5" x2="12" y2="22.5" />
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                  <line x1="1.5" y1="12" x2="3.5" y2="12" />
+                  <line x1="20.5" y1="12" x2="22.5" y2="12" />
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                </g>
+              </svg>
             </button>
 
             <button
@@ -210,12 +257,13 @@ export function LayoutShell({
 
       <dialog
         ref={drawerRef}
+        {...({ closedby: 'any' } as Record<string, string>)}
         onClose={() => setDrawerOpen(false)}
-        onClick={(e) => {
+        onPointerDown={(e) => {
           if (e.target === drawerRef.current) setDrawerOpen(false);
         }}
         aria-label={t.actions.openMenu}
-        className="ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
+        className="mobile-nav-drawer ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
       >
         <div className="flex h-full flex-col justify-between p-4">
           <div className="space-y-4">

@@ -3,6 +3,7 @@ import { ArrowRight, Moon, ShieldCheck, Sun, Terminal } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { PRESET_OPTIONS } from '@/lib/theme';
 import { CinematicWordmark, CopyMorphButton, useSyncedTheme } from './HomePrimitives';
+import { Tactical3DCanvas, emitTelemetryPulse } from './Tactical3DCanvas';
 import { HOME_COPY } from './home-copy';
 
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
@@ -35,6 +36,16 @@ export function MonographHero() {
       className="relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 sm:p-8 lg:p-10"
     >
       <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-full lg:w-3/4 opacity-60 dark:opacity-75"
+      >
+        <Tactical3DCanvas />
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)] via-[var(--surface-elevated)]/70 to-transparent"
+      />
       <div
         className="pointer-events-none absolute top-0 right-0 h-56 w-56 rounded-full opacity-15 blur-3xl"
         style={{
@@ -131,7 +142,10 @@ export function MonographHero() {
               <div className="grid grid-cols-2 gap-2" role="group" aria-label={copy.polarityLabel}>
                 <button
                   type="button"
-                  onClick={() => setTheme('dark')}
+                  onClick={() => {
+                    setTheme('dark');
+                    emitTelemetryPulse({ source: 'polarity-studio', tone: 'primary', intensity: 1.1 });
+                  }}
                   aria-pressed={isDark}
                   className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors ${
                     isDark
@@ -144,7 +158,10 @@ export function MonographHero() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTheme('light')}
+                  onClick={() => {
+                    setTheme('light');
+                    emitTelemetryPulse({ source: 'polarity-studio', tone: 'secondary', intensity: 1.1 });
+                  }}
                   aria-pressed={!isDark}
                   className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors ${
                     !isDark
@@ -171,7 +188,10 @@ export function MonographHero() {
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setPreset(opt.id)}
+                      onClick={() => {
+                        setPreset(opt.id);
+                        emitTelemetryPulse({ source: 'preset-studio', tone: 'primary', intensity: 1.35 });
+                      }}
                       aria-pressed={selected}
                       className={`flex min-h-11 min-w-11 items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs transition-colors ${
                         selected
