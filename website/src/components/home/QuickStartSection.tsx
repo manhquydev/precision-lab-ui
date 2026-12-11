@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { Info, Terminal } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
+import { CopyMorphButton, SectionHeader } from './HomePrimitives';
+import { HOME_COPY } from './home-copy';
+
+export function QuickStartSection() {
+  const { locale } = useI18n();
+  const copy = HOME_COPY[locale].quickStart;
+  const [activeId, setActiveId] = useState(copy.platforms[0].id);
+
+  const activePlatform =
+    copy.platforms.find((p) => p.id === activeId) ?? copy.platforms[0];
+
+  return (
+    <section aria-labelledby="quickstart-heading" className="space-y-6">
+      <SectionHeader
+        index={copy.index}
+        title={copy.title}
+        subtitle={copy.subtitle}
+      />
+
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 sm:p-6">
+        <div
+          role="tablist"
+          aria-label={copy.title}
+          className="flex flex-wrap gap-2 border-b border-[var(--border-hairline)] pb-4"
+        >
+          {copy.platforms.map((platform) => {
+            const selected = platform.id === activePlatform.id;
+            return (
+              <button
+                key={platform.id}
+                type="button"
+                role="tab"
+                id={`platform-tab-${platform.id}`}
+                aria-selected={selected}
+                aria-controls={`platform-panel-${platform.id}`}
+                onClick={() => setActiveId(platform.id)}
+                className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-medium transition-colors ${
+                  selected
+                    ? 'border-[var(--brand-primary)] bg-[var(--surface-canvas)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                <span>{platform.label}</span>
+                <span className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                  {platform.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          role="tabpanel"
+          id={`platform-panel-${activePlatform.id}`}
+          aria-labelledby={`platform-tab-${activePlatform.id}`}
+          className="mt-5 space-y-4"
+        >
+          <div className="flex flex-col gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3 px-1">
+              <Terminal
+                className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
+                strokeWidth={1.75}
+              />
+              <code className="overflow-x-auto whitespace-nowrap font-mono text-xs text-[var(--text-primary)] sm:text-sm">
+                {activePlatform.command}
+              </code>
+            </div>
+            <CopyMorphButton
+              value={activePlatform.command}
+              label={copy.copyCmd}
+              copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+            />
+          </div>
+
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+            {activePlatform.detail}
+          </p>
+
+          <div className="flex items-start gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-secondary)]"
+              strokeWidth={1.75}
+            />
+            <div className="space-y-1 text-xs leading-relaxed text-[var(--text-muted)]">
+              <p className="font-mono font-medium uppercase tracking-wider text-[var(--text-primary)]">
+                {copy.noteTitle}
+              </p>
+              <p>{copy.noteBody}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
