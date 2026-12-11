@@ -31,12 +31,12 @@ describe('i18n EN/VI key parity and Vietnamese normalization', () => {
     }
   });
 
-  it('has identical keys between EN and VI docs copy and covers all 6 references', () => {
+  it('has identical keys between EN and VI docs copy and covers all 9 references', () => {
     const en = getDocsCopy('en');
     const vi = getDocsCopy('vi');
     expect(Object.keys(en).sort()).toEqual(Object.keys(vi).sort());
 
-    expect(REFERENCES.length).toBe(6);
+    expect(REFERENCES.length).toBe(9);
     for (const doc of REFERENCES) {
       const localized = REFERENCE_LOCALIZED[doc.slug];
       expect(localized).toBeDefined();

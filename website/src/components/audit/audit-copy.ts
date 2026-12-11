@@ -36,7 +36,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '8-Rule Static UI Auditor',
+    eyebrow: '13-Rule Static UI Auditor',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs.',
@@ -61,7 +61,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 8 Precision Lab UI static guardrails passed for this source.',
+    noFindingsDesc: 'All 13 Precision Lab UI static guardrails passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     errorBannerPrefix: 'Audit request failed:',
@@ -69,7 +69,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: 'WARN',
   },
   vi: {
-    eyebrow: 'Trinh kiem dinh UI tinh 8 quy tac',
+    eyebrow: 'Trinh kiem dinh UI tinh 13 quy tac',
     title: 'Sandbox Kiem dinh Truc tiep',
     subtitle:
       'Chay bo may kiem dinh TypeScript thuan tren Cloudflare Worker qua TanStack Start Server Function, tuong dong 1-1 voi scripts/audit-ui.mjs.',
@@ -94,7 +94,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tieu chuan',
     findingsHeading: 'Chi tiet tung dong',
     noFindingsTitle: 'Khong phat hien vi pham',
-    noFindingsDesc: 'Tat ca 8 quy tac bao ve UI tinh cua Precision Lab UI deu dat.',
+    noFindingsDesc: 'Tat ca 13 quy tac bao ve UI tinh cua Precision Lab UI deu dat.',
     linePrefix: 'Dong',
     remediationLabel: 'Huong khac phuc',
     errorBannerPrefix: 'Yeu cau kiem dinh that bai:',
@@ -112,7 +112,7 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
     'touch-target-44':
       'Ensure interactive controls (`button`, `a`, `[role="button"]`, `[role="tab"]`) include `min-h-11 min-w-11` (>= 44x44px).',
     'dvh-viewport':
-      'Replace static `100vh` / `h-screen` with dynamic viewport units (`min-h-[100dvh]` or `max-h-[90dvh]`).',
+      'Replace static vh / `h-screen` with dynamic viewport units (`min-h-[100dvh]` or `max-h-[90dvh]`).',
     'reduced-motion-guard':
       'Wrap CSS animations/transitions in `@media (prefers-reduced-motion: reduce)` and gate `requestAnimationFrame` with `prefers-reduced-motion`.',
     'forbidden-surface-gradient':
@@ -121,6 +121,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Replace stacked `shadow-*` utilities or multi-layer `box-shadow` with `1px` hairline borders (`border-[var(--border-hairline)]`).',
     'no-raw-template-leak':
       'Replace unrendered template placeholders with real bound values or remove leaked placeholder syntax from UI copy.',
+    'ime-safe-enter-submit':
+      'Guard Enter key handlers with `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` so CJK/Vietnamese IME confirmation never submits prematurely.',
+    'color-scheme-meta-sync':
+      'Sync both `document.documentElement.style.colorScheme` and `meta[name="color-scheme"].content` whenever toggling `.dark` or `data-theme`.',
+    'overflow-risk-layout':
+      'Add `min-w-0` on flex/grid children with long text or tables, and wrap wide tables in `overflow-x-auto max-w-full`.',
+    'content-visibility-trap':
+      'Replace `content-visibility: auto` on wrappers above `<footer>` with `contain: layout style` so offscreen subtrees and anchor targets always paint.',
+    'missing-touch-action':
+      'Add `touch-action: manipulation` on `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` in your global CSS entry.',
   },
   vi: {
     'no-ui-emoji':
@@ -130,7 +140,7 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
     'touch-target-44':
       'Dam bao cac phan tu tuong tac (`button`, `a`, `[role="button"]`, `[role="tab"]`) co `min-h-11 min-w-11` (>= 44x44px).',
     'dvh-viewport':
-      'Thay `100vh` / `h-screen` bang don vi dong (`min-h-[100dvh]` hoac `max-h-[90dvh]`) de tranh thanh dia chi mobile che khuat.',
+      'Thay vh tinh / `h-screen` bang don vi dong (`min-h-[100dvh]` hoac `max-h-[90dvh]`) de tranh thanh dia chi mobile che khuat.',
     'reduced-motion-guard':
       'Boc animation/transition trong `@media (prefers-reduced-motion: reduce)` va kiem tra `prefers-reduced-motion` truoc khi chay `requestAnimationFrame`.',
     'forbidden-surface-gradient':
@@ -139,6 +149,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Thay the nhieu lop `shadow-*` hoac `box-shadow` chong cheo bang duong vien 1px (`border-[var(--border-hairline)]`).',
     'no-raw-template-leak':
       'Thay the cac chuoi giu cho chua duoc thay the bang du lieu that trong giao dien nguoi dung.',
+    'ime-safe-enter-submit':
+      'Bao ve trinh xu ly phim Enter bang `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` de bo go tieng Viet/CJK khong gui nham.',
+    'color-scheme-meta-sync':
+      'Dong bo ca `document.documentElement.style.colorScheme` va `meta[name="color-scheme"].content` khi doi `.dark` hoac `data-theme`.',
+    'overflow-risk-layout':
+      'Them `min-w-0` cho phan tu con flex/grid va boc bang rong trong `overflow-x-auto max-w-full`.',
+    'content-visibility-trap':
+      'Thay `content-visibility: auto` tren cac khoi phia tren `<footer>` bang `contain: layout style` de khong bi loi an noi dung.',
+    'missing-touch-action':
+      'Them `touch-action: manipulation` cho `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` trong tep CSS goc.',
   },
 };
 

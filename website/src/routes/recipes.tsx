@@ -8,6 +8,10 @@ import { CinematicWordmarkDemo } from '@/components/recipes/CinematicWordmarkDem
 import { MotionPrimitivesDemo } from '@/components/recipes/MotionPrimitivesDemo';
 import { AdminSurfacePatternsDemo } from '@/components/recipes/AdminSurfacePatternsDemo';
 import { LoadingSystemDemo } from '@/components/recipes/LoadingSystemDemo';
+import { Tactical3DCanvasDemo } from '@/components/recipes/Tactical3DCanvasDemo';
+import { ParallaxDepthStageDemo } from '@/components/recipes/ParallaxDepthStageDemo';
+import { ThemeViewTransitionDemo } from '@/components/recipes/ThemeViewTransitionDemo';
+import { EditorialOverlaysDemo } from '@/components/recipes/EditorialOverlaysDemo';
 import { RECIPES_COPY, type RecipeSlug } from '@/components/recipes/recipes-copy';
 
 export const Route = createFileRoute('/recipes')({
@@ -20,6 +24,10 @@ const RECIPE_ORDER: RecipeSlug[] = [
   'motion-primitives',
   'admin-surface-patterns',
   'loading-system',
+  'tactical-3d-canvas',
+  'parallax-depth-stage',
+  'theme-view-transition',
+  'editorial-overlays',
 ];
 
 function RecipesWorkbenchPage() {
@@ -124,6 +132,34 @@ function RecipesWorkbenchPage() {
           recipe={recipeBySlug.get('loading-system')}
         >
           <LoadingSystemDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="tactical-3d-canvas"
+          recipe={recipeBySlug.get('tactical-3d-canvas')}
+        >
+          <Tactical3DCanvasDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="parallax-depth-stage"
+          recipe={recipeBySlug.get('parallax-depth-stage')}
+        >
+          <ParallaxDepthStageDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="theme-view-transition"
+          recipe={recipeBySlug.get('theme-view-transition')}
+        >
+          <ThemeViewTransitionDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="editorial-overlays"
+          recipe={recipeBySlug.get('editorial-overlays')}
+        >
+          <EditorialOverlaysDemo />
         </RecipeSectionShell>
       </div>
     </div>

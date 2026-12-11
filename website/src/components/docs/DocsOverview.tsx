@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, BookOpen, Check, Copy, Terminal, Wrench } from 'lucide-react';
-import { REFERENCES } from '@/generated/content';
+import { REFERENCES, SKILL_VERSION } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 import {
   getDocsCopy,
@@ -58,9 +58,14 @@ export function DocsOverview() {
   return (
     <div className="space-y-10">
       <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
-        <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
-          {copy.eyebrow}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            {copy.eyebrow}
+          </p>
+          <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--brand-primary)]">
+            v{SKILL_VERSION}
+          </span>
+        </div>
         <h1 className="font-site-display text-2xl font-bold tracking-tight sm:text-4xl">
           {copy.title}
         </h1>

@@ -33,7 +33,8 @@ function readFixtureFiles(category: 'clean' | 'flawed') {
 }
 
 describe('audit-engine 1-to-1 parity with skills/precision-lab-ui/scripts/audit-ui.mjs', () => {
-  it('matches RULE_SEVERITY exactly', () => {
+  it('matches RULE_SEVERITY across all 13 static rules', () => {
+    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(13);
     expect(WEB_RULE_SEVERITY).toEqual(CLI_RULE_SEVERITY);
   });
 
@@ -126,5 +127,55 @@ export function EdgeCasePanel({ count }: { count: number }) {
       passed: webEdge.passed,
       findings: webEdge.findings,
     }).toEqual(cliEdge);
+  });
+
+  it('matches 1-to-1 across all 5 v3 UX & layout rules (IME, color-scheme, overflow, content-visibility, touch-action)', () => {
+    const v3Cases: Array<{ filename: string; expectedRule: string; code: string }> = [
+      {
+        filename: 'ime-bad.tsx',
+        expectedRule: 'ime-safe-enter-submit',
+        code: `<input type="text" className="text-base md:text-sm" onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} />`,
+      },
+      {
+        filename: 'color-scheme-bad.tsx',
+        expectedRule: 'color-scheme-meta-sync',
+        code: `export function toggle() { localStorage.setItem('theme', 'dark'); document.documentElement.classList.toggle('dark'); }`,
+      },
+      {
+        filename: 'overflow-bad.tsx',
+        expectedRule: 'overflow-risk-layout',
+        code: `<pre className="font-mono text-xs">long_unbroken_token</pre>`,
+      },
+      {
+        filename: 'content-vis-bad.css',
+        expectedRule: 'content-visibility-trap',
+        code: `.section-defer { content-visibility: auto; }`,
+      },
+      {
+        filename: 'touch-action-bad.css',
+        expectedRule: 'missing-touch-action',
+        code: `:root { --bg: #09090b; }\nbutton, a { cursor: pointer; }`,
+      },
+    ];
+
+    for (const testCase of v3Cases) {
+      const webRes = webAuditContent(testCase.code, testCase.filename);
+      const cliRes = cliAuditContent(testCase.code, testCase.filename);
+      expect({
+        file: webRes.file,
+        errors: webRes.errors,
+        warnings: webRes.warnings,
+        passed: webRes.passed,
+        findings: webRes.findings,
+      }).toEqual(cliRes);
+      expect(webRes.findings.some((f) => f.rule === testCase.expectedRule)).toBe(true);
+    }
+
+    // Verify clean/guarded counterparts pass 1-to-1
+    const guardedIme = `<input type="text" className="text-base md:text-sm" onKeyDown={(e) => { if (e.key === 'Enter') { if (e.nativeEvent.isComposing || e.keyCode === 229) return; submit(); } }} />`;
+    expect(webAuditFileContent('ime-clean.tsx', guardedIme)).toEqual(
+      cliAuditFileContent('ime-clean.tsx', guardedIme)
+    );
+    expect(webAuditContent(guardedIme, 'ime-clean.tsx').findings).toHaveLength(0);
   });
 });

@@ -2,6 +2,12 @@ import { Fragment, type ReactNode } from 'react';
 
 const EMOJI_STRIP_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/gu;
 const TEMPLATE_LEAK_RE = /\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g;
+const SAFE_HREF_PREFIXES = ['http://', 'https://', '/', '#', 'mailto:'] as const;
+
+export function isSafeHref(href: string): boolean {
+  const normalized = href.trim().toLowerCase();
+  return SAFE_HREF_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
 
 /**
  * Ensure rendered documentation never leaks raw template placeholders or emojis.
@@ -44,18 +50,22 @@ function renderInline(text: string): ReactNode[] {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       if (linkMatch) {
         const [, label, href] = linkMatch;
-        const isExternal = href.startsWith('http://') || href.startsWith('https://');
-        tokens.push(
-          <a
-            key={key++}
-            href={href}
-            target={isExternal ? '_blank' : undefined}
-            rel={isExternal ? 'noopener noreferrer' : undefined}
-            className="inline-flex min-h-11 items-center underline decoration-[var(--brand-primary)] underline-offset-4 hover:text-[var(--brand-primary)]"
-          >
-            {label}
-          </a>
-        );
+        if (!isSafeHref(href)) {
+          tokens.push(<Fragment key={key++}>{label}</Fragment>);
+        } else {
+          const isExternal = href.startsWith('http://') || href.startsWith('https://');
+          tokens.push(
+            <a
+              key={key++}
+              href={href}
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
+              className="inline-flex min-h-11 items-center underline decoration-[var(--brand-primary)] underline-offset-4 hover:text-[var(--brand-primary)]"
+            >
+              {label}
+            </a>
+          );
+        }
       } else {
         tokens.push(<Fragment key={key++}>{token}</Fragment>);
       }

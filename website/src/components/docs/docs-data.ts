@@ -83,20 +83,38 @@ export const MCP_TOOLS: McpToolDoc[] = [
   {
     name: 'audit_ui_code',
     args: 'targetPath | (content + filename), strict',
-    descEn: 'Run the 8-rule static UI auditor on a directory or inline source.',
-    descVi: 'Chay bo kiem dinh UI tinh 8 quy tac tren thu muc hoac ma nguon truc tiep.',
+    descEn: 'Run the 13-rule static UI auditor on a directory or inline source.',
+    descVi: 'Chay bo kiem dinh UI tinh 13 quy tac tren thu muc hoac ma nguon truc tiep.',
   },
   {
     name: 'get_component_recipe',
     args: 'kind ("recipe" | "reference"), name',
-    descEn: 'Fetch a copy-ready React/Tailwind v4 recipe or design reference spec.',
-    descVi: 'Lay mau thanh phan React/Tailwind v4 hoac tai lieu dac ta thiet ke.',
+    descEn: 'Fetch one of 9 React/Tailwind v4 recipes or 9 design reference specs.',
+    descVi: 'Lay 1 trong 9 mau thanh phan React/Tailwind v4 hoac 9 tai lieu dac ta.',
   },
   {
     name: 'audit_live_ui',
     args: 'url, theme, viewports, screenshotDir, timeout',
     descEn: 'Run opt-in Playwright DOM, overflow, touch-target, and contrast checks.',
     descVi: 'Chay kiem tra Playwright DOM, tran khung, vung cham va do tuong phan.',
+  },
+  {
+    name: 'audit_ux_surface',
+    args: 'targetPath | (content + filename), strict',
+    descEn: 'Run focused UX surface diagnostics (IME Enter, color-scheme sync, overflow, touch-action).',
+    descVi: 'Chay chan doan be mat UX (IME Enter, dong bo color-scheme, tran khung, touch-action).',
+  },
+  {
+    name: 'scaffold_mobile_qa',
+    args: 'baseUrl, routes, devices, outDir, dryRun',
+    descEn: 'Generate a multi-device Playwright mobile QA script across iPhone/Pixel viewports.',
+    descVi: 'Sinh kich ban kiem thu mobile Playwright da thiet bi (iPhone/Pixel).',
+  },
+  {
+    name: 'get_interaction_blueprint',
+    args: 'surface',
+    descEn: 'Return tactile interaction blueprints (hero-3d, parallax-story, admin-object-ops, mobile-drawer-nav, theme-transition, bilingual-form).',
+    descVi: 'Tra ve ban thiet ke tuong tac (hero-3d, parallax-story, admin-object-ops, mobile-drawer-nav, theme-transition, bilingual-form).',
   },
 ];
 
@@ -108,7 +126,10 @@ export const MCP_RESOURCES: string[] = [
   'precision-lab://references/anti-patterns-and-scar-tissue',
   'precision-lab://references/design-tokens-and-polarity',
   'precision-lab://references/mobile-a11y-and-modern-css',
+  'precision-lab://references/modern-web-baseline',
   'precision-lab://references/public-editorial-and-motion',
+  'precision-lab://references/tactical-3d-and-canvas',
+  'precision-lab://references/touch-tap-and-interactions',
   'precision-lab://references/vietnamese-conventions',
 ];
 
@@ -122,14 +143,26 @@ export const MCP_PROMPTS: McpPromptDoc[] = [
   {
     name: 'audit-ui-surface',
     args: 'targetPath, strict, url',
-    descEn: 'Run static and optional live browser QA and summarize remediations.',
-    descVi: 'Chay kiem dinh tinh va trinh duyet (tuy chon), tong hop cach sua.',
+    descEn: 'Run 13-rule static and optional live browser QA and summarize remediations.',
+    descVi: 'Chay kiem dinh tinh 13 quy tac va trinh duyet (tuy chon), tong hop cach sua.',
   },
   {
     name: 'build-admin-ops-view',
     args: 'entityName, locale',
     descEn: 'Scaffold an object-first Admin Ops view following the 5 UX laws.',
     descVi: 'Tao giao dien Admin Ops huong doi tuong theo 5 quy tac UX.',
+  },
+  {
+    name: 'build-tactical-3d-hero',
+    args: 'brand, surface',
+    descEn: 'Build a zero-WebGL 3D Fibonacci canvas or 2.5D parallax hero with Tilt3DCard.',
+    descVi: 'Xay dung hero Canvas 3D Fibonacci khong WebGL hoac parallax 2.5D voi Tilt3DCard.',
+  },
+  {
+    name: 'run-mobile-ux-audit',
+    args: 'baseUrl, routes',
+    descEn: 'Execute mobile viewport, touch-target, and IME safety checks across routes.',
+    descVi: 'Kiem tra mobile viewport, vung cham 44px va an toan go IME tren cac tuyen duong.',
   },
 ];
 
@@ -154,10 +187,25 @@ export const REFERENCE_LOCALIZED: Record<string, { titleVi: string; summaryVi: s
     summaryVi:
       'Quy tac cam ung mobile bat buoc, kich thuoc vung cham 44px, safe-area va CSS tien tien.',
   },
+  'modern-web-baseline': {
+    titleVi: 'Nen tang Web Hien dai',
+    summaryVi:
+      'Nguyen thuy trinh duyet cho hop thoai lop tren, chuyen giao diện, hieu ung cuon va ngat dong chu.',
+  },
   'public-editorial-and-motion': {
     titleVi: 'Bo cuc Swiss Editorial & Chuyen dong',
     summaryVi:
       'Chuan bo cuc trang cong khai, nhip dieu Swiss editorial, lo xo linear() va hieu ung con tro.',
+  },
+  'tactical-3d-and-canvas': {
+    titleVi: 'Canvas 2D, 3D Chieu sau & Parallax',
+    summaryVi:
+      'Chieu phoi canh 3D khong can WebGL, nghieng the 3D bang GPU CSS va parallax 2.5D da tang.',
+  },
+  'touch-tap-and-interactions': {
+    titleVi: 'Cam ung, Cham & Tuong tac Tu nhien',
+    summaryVi:
+      'Mau tuong tac day du ban phim, an toan IME va dat chuan WCAG 2.2 AA tren thiet bi cam ung.',
   },
   'vietnamese-conventions': {
     titleVi: 'Quy chuan Tieng Viet & Song ngu',
@@ -199,14 +247,14 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     eyebrow: 'Documentation & Specifications',
     title: 'Precision Lab UI Docs',
     subtitle:
-      'Install across 6 AI coding platforms, integrate the built-in MCP server, and read the 6 canonical design & engineering specifications.',
+      'Install across 6 AI coding platforms, integrate the built-in MCP server (v3.0.0), and read the 9 canonical design & engineering specifications.',
     installHeading: '01 / Platform Installation',
     installDesc: 'Install as a standalone skill or full plugin with automatic MCP wiring.',
     mcpHeading: '02 / Built-in MCP Server',
-    mcpDesc: 'Zero-dependency stdio JSON-RPC 2.0 server (Node.js >= 20) exposing 5 tools, 9 resources, and 3 prompts.',
-    mcpToolsLabel: 'Tools (5)',
-    mcpResourcesLabel: 'Resources (9)',
-    mcpPromptsLabel: 'Prompts (3)',
+    mcpDesc: 'Zero-dependency stdio JSON-RPC 2.0 server (Node.js >= 20) exposing 8 tools, 12 resources, and 5 prompts.',
+    mcpToolsLabel: 'Tools (8)',
+    mcpResourcesLabel: 'Resources (12)',
+    mcpPromptsLabel: 'Prompts (5)',
     mcpConfigLabel: 'mcp_config.json',
     specsHeading: '03 / Reference Specifications',
     specsDesc: 'Canonical markdown specifications synced directly from skills/precision-lab-ui/references/.',
@@ -225,14 +273,14 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     eyebrow: 'Tai lieu & Dac ta ky thuat',
     title: 'Tai lieu Precision Lab UI',
     subtitle:
-      'Cai dat tren 6 nen tang lap trinh AI, tich hop may chu MCP co san va doc 6 tai lieu dac ta chuan.',
+      'Cai dat tren 6 nen tang lap trinh AI, tich hop may chu MCP (v3.0.0) va doc 9 tai lieu dac ta chuan.',
     installHeading: '01 / Cai dat theo nen tang',
     installDesc: 'Cai dat dang skill doc lap hoac plugin day du kem tu dong ket noi MCP.',
     mcpHeading: '02 / May chu MCP tich hop',
-    mcpDesc: 'May chu stdio JSON-RPC 2.0 khong phu thuoc ngoai (Node.js >= 20) voi 5 cong cu, 9 tai nguyen va 3 prompt.',
-    mcpToolsLabel: 'Cong cu (5)',
-    mcpResourcesLabel: 'Tai nguyen (9)',
-    mcpPromptsLabel: 'Prompt (3)',
+    mcpDesc: 'May chu stdio JSON-RPC 2.0 khong phu thuoc ngoai (Node.js >= 20) voi 8 cong cu, 12 tai nguyen va 5 prompt.',
+    mcpToolsLabel: 'Cong cu (8)',
+    mcpResourcesLabel: 'Tai nguyen (12)',
+    mcpPromptsLabel: 'Prompt (5)',
     mcpConfigLabel: 'mcp_config.json',
     specsHeading: '03 / Bo tai lieu dac ta',
     specsDesc: 'Cac tai lieu markdown chuan duoc dong bo truc tiep tu skills/precision-lab-ui/references/.',

@@ -515,7 +515,10 @@ export function AdminSurfacePatternsDemo() {
                           onChange={(e) => setEditingDraft(e.target.value)}
                           onBlur={() => commitInlineEdit(row.id)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') commitInlineEdit(row.id);
+                            if (e.key === 'Enter') {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                              commitInlineEdit(row.id);
+                            }
                             if (e.key === 'Escape') setEditingId(null);
                           }}
                           className="min-h-11 w-full rounded-md border border-[var(--brand-primary)] bg-[var(--surface-elevated)] px-2.5 text-base md:text-sm text-[var(--text-primary)] outline-none"

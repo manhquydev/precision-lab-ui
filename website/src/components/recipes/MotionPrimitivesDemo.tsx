@@ -66,14 +66,48 @@ export function SpotlightGrid({
   );
 }
 
+export function Tilt3DLayer({
+  children,
+  depth = 'sm',
+  className = '',
+}: {
+  children: ReactNode;
+  depth?: 'sm' | 'md';
+  className?: string;
+}) {
+  const depthClass = depth === 'md' ? 'tilt-3d-layer-md' : 'tilt-3d-layer-sm';
+  return <div className={`${depthClass} ${className}`}>{children}</div>;
+}
+
+export function BorderBeamCard({
+  children,
+  active = false,
+  className = '',
+}: {
+  children: ReactNode;
+  active?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      data-active={active ? 'true' : undefined}
+      className={`border-beam-card rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function Tilt3DCard({
   children,
   className = '',
   maxDeg = 5,
+  withGlare = true,
 }: {
   children: ReactNode;
   className?: string;
   maxDeg?: number;
+  withGlare?: boolean;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -86,14 +120,26 @@ export function Tilt3DCard({
 
     const onMove = (event: PointerEvent) => {
       const rect = el.getBoundingClientRect();
-      const px = (event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
-      const py = (event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
+      const relX = (event.clientX - rect.left) / Math.max(rect.width, 1);
+      const relY = (event.clientY - rect.top) / Math.max(rect.height, 1);
+      const px = relX - 0.5;
+      const py = relY - 0.5;
+      el.dataset.tilting = 'true';
       el.style.setProperty('--tilt-x', `${(-py * maxDeg * 2).toFixed(2)}deg`);
       el.style.setProperty('--tilt-y', `${(px * maxDeg * 2).toFixed(2)}deg`);
+      if (withGlare) {
+        el.style.setProperty('--glare-x', `${(relX * 100).toFixed(1)}%`);
+        el.style.setProperty('--glare-y', `${(relY * 100).toFixed(1)}%`);
+        el.style.setProperty('--glare-opacity', '1');
+      }
     };
     const onLeave = () => {
+      delete el.dataset.tilting;
       el.style.setProperty('--tilt-x', '0deg');
       el.style.setProperty('--tilt-y', '0deg');
+      if (withGlare) {
+        el.style.setProperty('--glare-opacity', '0');
+      }
     };
 
     el.addEventListener('pointermove', onMove);
@@ -102,13 +148,14 @@ export function Tilt3DCard({
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
-  }, [maxDeg]);
+  }, [maxDeg, withGlare]);
 
   return (
     <div
       ref={cardRef}
       className={`lab-card tilt-3d-root rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 transition-[translate,border-color] duration-200 hover:border-[var(--brand-primary)] ${className}`}
     >
+      {withGlare && <div aria-hidden="true" className="tilt-3d-glare" />}
       {children}
     </div>
   );
@@ -211,6 +258,7 @@ export function MotionPrimitivesDemo() {
   const copy = RECIPES_COPY[locale].motionPrimitives;
   const copiedText = RECIPES_COPY[locale].page.copiedSource;
   const [clicks, setClicks] = useState(0);
+  const [beamActive, setBeamActive] = useState(true);
 
   return (
     <div className="space-y-5">
@@ -218,17 +266,19 @@ export function MotionPrimitivesDemo() {
         {copy.pointerNote}
       </p>
 
-      <SpotlightGrid className="grid gap-4 md:grid-cols-3">
+      <SpotlightGrid className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Tilt3DCard>
-          <div className="flex items-center justify-between">
+          <Tilt3DLayer depth="sm" className="flex items-center justify-between">
             <span className="font-mono text-xs uppercase tracking-wider text-[var(--brand-primary)]">
               {copy.spotlightTitle}
             </span>
             <Sparkles className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
-          </div>
-          <h3 className="mt-3 font-site-display text-base font-semibold text-[var(--text-primary)]">
-            {copy.tiltTitle}
-          </h3>
+          </Tilt3DLayer>
+          <Tilt3DLayer depth="md">
+            <h3 className="mt-3 font-site-display text-base font-semibold text-[var(--text-primary)]">
+              {copy.tiltTitle}
+            </h3>
+          </Tilt3DLayer>
           <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">
             {copy.tiltBody}
           </p>
@@ -236,17 +286,17 @@ export function MotionPrimitivesDemo() {
 
         <Tilt3DCard className="flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between">
+            <Tilt3DLayer depth="sm" className="flex items-center justify-between">
               <span className="font-mono text-xs uppercase tracking-wider text-[var(--brand-secondary)]">
                 MagneticButton
               </span>
               <Magnet className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
-            </div>
+            </Tilt3DLayer>
             <p className="mt-2 font-mono text-xs text-[var(--text-muted)] tabular-nums">
               {copy.magneticClicks} {clicks}
             </p>
           </div>
-          <div className="mt-4">
+          <Tilt3DLayer depth="md" className="mt-4">
             <MagneticButton
               onClick={() => setClicks((c) => c + 1)}
               className="bg-[var(--brand-primary)] text-white hover:opacity-95"
@@ -254,26 +304,49 @@ export function MotionPrimitivesDemo() {
               <MousePointerClick className="h-4 w-4" strokeWidth={1.75} />
               <span>{copy.magneticLabel}</span>
             </MagneticButton>
-          </div>
+          </Tilt3DLayer>
         </Tilt3DCard>
 
         <Tilt3DCard className="flex flex-col justify-between">
           <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
-              {copy.copySnippetLabel}
-            </span>
+            <Tilt3DLayer depth="sm">
+              <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.copySnippetLabel}
+              </span>
+            </Tilt3DLayer>
             <p className="mt-2 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 py-2 font-mono text-xs text-[var(--text-primary)]">
               npx precision-lab-ui init
             </p>
           </div>
-          <div className="mt-4">
+          <Tilt3DLayer depth="md" className="mt-4">
             <CopyMorphButton
               value="npx precision-lab-ui init"
               label={copy.copySnippetButton}
               copiedLabel={copiedText}
             />
-          </div>
+          </Tilt3DLayer>
         </Tilt3DCard>
+
+        <BorderBeamCard active={beamActive} className="flex flex-col justify-between">
+          <div>
+            <span className="font-mono text-xs uppercase tracking-wider text-[var(--brand-primary)]">
+              BorderBeamCard
+            </span>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+              {copy.borderBeamBody}
+            </p>
+          </div>
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setBeamActive((prev) => !prev)}
+              aria-pressed={beamActive}
+              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+            >
+              <span>{beamActive ? copy.borderBeamOn : copy.borderBeamOff}</span>
+            </button>
+          </div>
+        </BorderBeamCard>
       </SpotlightGrid>
     </div>
   );
