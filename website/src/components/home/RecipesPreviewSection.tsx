@@ -34,7 +34,7 @@ export function RecipesPreviewSection() {
         <div
           role="tablist"
           aria-label={copy.title}
-          className="flex flex-col gap-2 lg:col-span-5"
+          className="flex min-w-0 flex-col gap-2 lg:col-span-5"
         >
           {copy.items.map((item, idx) => {
             const selected = item.id === activeItem.id;
@@ -78,7 +78,7 @@ export function RecipesPreviewSection() {
           role="tabpanel"
           id={`recipe-panel-${activeItem.id}`}
           aria-labelledby={`recipe-tab-${activeItem.id}`}
-          className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 lg:col-span-7"
+          className="flex min-w-0 flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 lg:col-span-7"
         >
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">

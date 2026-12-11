@@ -18,7 +18,7 @@ export function VietnameseErgonomicsSection() {
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
               <div className="flex items-center gap-2">
@@ -78,7 +78,7 @@ export function VietnameseErgonomicsSection() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 lg:col-span-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 lg:col-span-5">
           <div className="space-y-5">
             <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-3">
               <Smartphone className="h-4 w-4 text-[var(--brand-secondary)]" strokeWidth={1.75} />

@@ -81,19 +81,19 @@ export function DocsOverview() {
           {PLATFORM_INSTALLS.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
+              className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
             >
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <Terminal className="h-4 w-4 text-[var(--brand-primary)]" strokeWidth={1.75} />
+                  <Terminal className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" strokeWidth={1.75} />
                   <h3 className="font-site-display text-sm font-semibold">{item.platform}</h3>
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--text-muted)]">
                   {locale === 'vi' ? item.noteVi : item.noteEn}
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-2.5">
-                <code className="overflow-x-auto font-mono text-xs text-[var(--text-primary)]">
+              <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-2.5">
+                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-[var(--text-primary)]">
                   {item.command}
                 </code>
                 <CopyButton
@@ -115,7 +115,7 @@ export function DocsOverview() {
           <p className="text-sm text-[var(--text-muted)]">{copy.mcpDesc}</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
               {copy.mcpConfigLabel}
@@ -126,7 +126,7 @@ export function DocsOverview() {
               copiedLabel={copy.copiedLabel}
             />
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
+          <pre className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
             <code>{MCP_CONFIG_SNIPPET}</code>
           </pre>
         </div>
@@ -166,7 +166,7 @@ export function DocsOverview() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+          <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
             <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
               {copy.mcpResourcesLabel}
             </h3>
@@ -179,7 +179,7 @@ export function DocsOverview() {
             </ul>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+          <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
             <h3 className="mb-3 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
               {copy.mcpPromptsLabel}
             </h3>
@@ -223,7 +223,7 @@ export function DocsOverview() {
                 key={doc.slug}
                 to="/docs/$slug"
                 params={{ slug: doc.slug }}
-                className="group flex min-h-11 flex-col justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--brand-primary)]"
+                className="group flex min-h-11 min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 transition-colors hover:border-[var(--brand-primary)]"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">

@@ -64,7 +64,7 @@ export function QuickStartSection() {
                 className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
                 strokeWidth={1.75}
               />
-              <code className="overflow-x-auto whitespace-nowrap font-mono text-xs text-[var(--text-primary)] sm:text-sm">
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-[var(--text-primary)] sm:text-sm">
                 {activePlatform.command}
               </code>
             </div>

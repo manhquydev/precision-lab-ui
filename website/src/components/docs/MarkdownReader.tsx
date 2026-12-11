@@ -29,7 +29,7 @@ function renderInline(text: string): ReactNode[] {
       tokens.push(
         <code
           key={key++}
-          className="rounded border border-[var(--border-hairline)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[0.85em] text-[var(--text-primary)]"
+          className="break-words rounded border border-[var(--border-hairline)] bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[0.85em] text-[var(--text-primary)]"
         >
           {token.slice(1, -1)}
         </code>
@@ -116,7 +116,7 @@ export function MarkdownReader({ content }: { content: string }) {
       blocks.push(
         <div
           key={blockKey++}
-          className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]"
+          className="min-w-0 max-w-full overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]"
         >
           {lang && (
             <div className="border-b border-[var(--border-hairline)] px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
@@ -181,7 +181,7 @@ export function MarkdownReader({ content }: { content: string }) {
       blocks.push(
         <div
           key={blockKey++}
-          className="max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]"
+          className="min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]"
         >
           <table className="w-full min-w-[600px] border-collapse text-left text-xs">
             <thead>

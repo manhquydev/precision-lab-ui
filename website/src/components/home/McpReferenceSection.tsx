@@ -59,7 +59,7 @@ export function McpReferenceSection() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-8">
+        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-8">
           <div
             role="tablist"
             aria-label={copy.title}
@@ -153,7 +153,7 @@ export function McpReferenceSection() {
           </div>
         </div>
 
-        <aside className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-4">
+        <aside className="flex min-w-0 flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
               <div className="flex items-center gap-2">

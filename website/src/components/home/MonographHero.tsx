@@ -36,14 +36,14 @@ export function MonographHero() {
     >
       <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
-        className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full opacity-15 blur-3xl"
+        className="pointer-events-none absolute top-0 right-0 h-56 w-56 rounded-full opacity-15 blur-3xl"
         style={{
           backgroundImage: 'var(--brand-gradient)',
         }}
       />
 
       <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1 font-mono text-xs tabular-nums text-[var(--text-primary)]">
               {copy.versionBadge}
@@ -107,7 +107,7 @@ export function MonographHero() {
 
         <aside
           aria-label={copy.studioTitle}
-          className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 lg:col-span-5"
+          className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 lg:col-span-5"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div>
