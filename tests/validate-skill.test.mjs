@@ -15,6 +15,7 @@ function createSyntheticRepo(tmpDir) {
   fs.mkdirSync(path.join(skillDir, 'scripts'), { recursive: true });
   fs.mkdirSync(path.join(skillDir, 'evals'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, 'mcp'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'assets'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.claude-plugin'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.codex-plugin'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.antigravity-plugin'), { recursive: true });
@@ -40,6 +41,10 @@ See [tokens reference](references/tokens.md).
   fs.writeFileSync(path.join(skillDir, 'assets', 'recipes', 'card.tsx'), 'export const Card = () => null;\n', 'utf8');
   fs.writeFileSync(path.join(tmpDir, 'mcp', 'server.mjs'), 'export {};\n', 'utf8');
   fs.writeFileSync(path.join(skillDir, 'scripts', 'audit-live.mjs'), 'export {};\n', 'utf8');
+  fs.writeFileSync(
+    path.join(tmpDir, 'assets', 'icon.png'),
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x00])
+  );
 
   const categories = ['positive', 'near_miss', 'adjacent_negative', 'no_skill'];
   const cases = Array.from({ length: 18 }, (_, i) => ({
@@ -52,9 +57,9 @@ See [tokens reference](references/tokens.md).
   fs.writeFileSync(path.join(skillDir, 'evals', 'routing-cases.json'), JSON.stringify({ cases }, null, 2), 'utf8');
 
   fs.writeFileSync(
-    path.join(tmpDir, '.mcp.json'),
+    path.join(tmpDir, 'mcp_config.json'),
     JSON.stringify({
-      mcpServers: { 'precision-lab-ui': { command: 'node', args: ['./mcp/server.mjs'] } },
+      mcpServers: { 'precision-lab-ui': { command: 'node', type: 'stdio', args: ['mcp/server.mjs'] } },
     }),
     'utf8'
   );
@@ -62,7 +67,8 @@ See [tokens reference](references/tokens.md).
     path.join(tmpDir, '.claude-plugin', 'plugin.json'),
     JSON.stringify({
       name: 'precision-lab-ui',
-      version: '2.0.0',
+      version: '2.0.1',
+      icon: './assets/icon.png',
       mcpServers: { 'precision-lab-ui': { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs'] } },
     }),
     'utf8'
@@ -71,10 +77,10 @@ See [tokens reference](references/tokens.md).
     path.join(tmpDir, '.codex-plugin', 'plugin.json'),
     JSON.stringify({
       name: 'precision-lab-ui',
-      version: '2.0.0',
+      version: '2.0.1',
       skills: './skills/',
-      mcpServers: './.mcp.json',
-      interface: { capabilities: ['skills', 'mcp'] },
+      mcpServers: './mcp_config.json',
+      interface: { logo: './assets/icon.png', composerIcon: './assets/icon.png', capabilities: ['skills', 'mcp'] },
     }),
     'utf8'
   );
@@ -82,9 +88,9 @@ See [tokens reference](references/tokens.md).
     path.join(tmpDir, '.antigravity-plugin', 'plugin.json'),
     JSON.stringify({
       name: 'precision-lab-ui',
-      version: '2.0.0',
+      version: '2.0.1',
+      logo: 'assets/icon.png',
       skills: ['skills/precision-lab-ui'],
-      mcpServers: { 'precision-lab-ui': { command: 'node', args: ['./mcp/server.mjs'] } },
     }),
     'utf8'
   );
@@ -92,7 +98,7 @@ See [tokens reference](references/tokens.md).
     path.join(tmpDir, 'gemini-extension.json'),
     JSON.stringify({
       name: 'precision-lab-ui',
-      version: '2.0.0',
+      version: '2.0.1',
       skills: ['skills/precision-lab-ui'],
       mcpServers: {
         'precision-lab-ui': { command: 'node', args: ['${extensionPath}/mcp/server.mjs'], cwd: '${extensionPath}' },
@@ -170,7 +176,25 @@ test('validateSkillRepo catches missing MCP/live scripts, broken MCP manifests, 
 
     fs.rmSync(path.join(tmpDir, 'mcp', 'server.mjs'));
     fs.rmSync(path.join(skillDir, 'scripts', 'audit-live.mjs'));
-    fs.rmSync(path.join(tmpDir, '.mcp.json'));
+    fs.rmSync(path.join(tmpDir, 'mcp_config.json'));
+    fs.rmSync(path.join(tmpDir, 'assets', 'icon.png'));
+    fs.writeFileSync(
+      path.join(tmpDir, '.claude-plugin', 'plugin.json'),
+      JSON.stringify({
+        name: 'precision-lab-ui',
+        mcpServers: { 'precision-lab-ui': { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs'] } },
+      }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, '.antigravity-plugin', 'plugin.json'),
+      JSON.stringify({
+        name: 'precision-lab-ui',
+        skills: ['skills/precision-lab-ui'],
+        mcpServers: { 'precision-lab-ui': { command: 'node', args: ['mcp/server.mjs'] } },
+      }),
+      'utf8'
+    );
     fs.writeFileSync(
       path.join(tmpDir, '.codex-plugin', 'plugin.json'),
       JSON.stringify({ name: 'precision-lab-ui', skills: './skills/', interface: { capabilities: ['skills'] } }),
@@ -187,8 +211,12 @@ test('validateSkillRepo catches missing MCP/live scripts, broken MCP manifests, 
     const joined = res.errors.join('\n');
     assert.ok(joined.includes('Missing MCP server entrypoint: mcp/server.mjs'));
     assert.ok(joined.includes('Missing live audit script: skills/precision-lab-ui/scripts/audit-live.mjs'));
-    assert.ok(joined.includes('Missing root .mcp.json manifest'));
-    assert.ok(joined.includes('must set "mcpServers": "./.mcp.json"'));
+    assert.ok(joined.includes('Missing root mcp_config.json manifest'));
+    assert.ok(joined.includes('Missing plugin icon: assets/icon.png'));
+    assert.ok(joined.includes('Manifest .claude-plugin/plugin.json must set "icon"'));
+    assert.ok(joined.includes('Manifest .antigravity-plugin/plugin.json must not include "mcpServers"'));
+    assert.ok(joined.includes('Manifest .antigravity-plugin/plugin.json must set "logo"'));
+    assert.ok(joined.includes('must set "mcpServers": "./mcp_config.json"'));
     assert.ok(joined.includes('interface.capabilities must include "mcp"'));
     assert.ok(joined.includes('Legacy "mq-" keyframe/class prefix "mq-breathe"'));
   } finally {

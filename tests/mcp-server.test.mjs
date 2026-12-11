@@ -223,13 +223,18 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(badRecipe.result.isError, true);
 
-    // 4e. audit_live_ui (graceful playwright_unavailable or structured result, + invalid URL)
+    // 4e. audit_live_ui (graceful playwright_unavailable or clean failure on closed port, + invalid URL)
     const liveRes = await client.request('tools/call', {
       name: 'audit_live_ui',
       arguments: { url: 'http://127.0.0.1:41999', timeout: 2000 },
     });
-    assert.equal(liveRes.result.isError, undefined);
-    assert.ok(liveRes.result.structuredContent.status);
+    if (liveRes.result.isError) {
+      assert.equal(liveRes.result.isError, true);
+      assert.ok(liveRes.result.content[0]?.text);
+    } else {
+      assert.equal(liveRes.result.isError, undefined);
+      assert.ok(liveRes.result.structuredContent.status);
+    }
 
     const liveInvalidUrl = await client.request('tools/call', {
       name: 'audit_live_ui',

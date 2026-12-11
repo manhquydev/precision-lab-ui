@@ -152,6 +152,15 @@ function hasMcpServerWiring(mcpEntry) {
   return typeof mcpEntry.command === 'string' && args.includes('mcp/server.mjs');
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function hasValidPngSignature(filePath) {
+  if (!fs.existsSync(filePath)) return false;
+  const buf = fs.readFileSync(filePath);
+  if (buf.length < PNG_SIGNATURE.length) return false;
+  return buf.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
+}
+
 function validateManifests(repoRoot, errors) {
   const manifestPaths = [];
   for (const dir of ['.claude-plugin', '.codex-plugin', '.agents', '.gemini', '.antigravity-plugin']) {
@@ -164,11 +173,18 @@ function validateManifests(repoRoot, errors) {
   if (fs.existsSync(geminiExt)) {
     manifestPaths.push(geminiExt);
   }
-  const mcpJson = path.join(repoRoot, '.mcp.json');
-  if (!fs.existsSync(mcpJson)) {
-    errors.push('Missing root .mcp.json manifest.');
+  const mcpConfigJson = path.join(repoRoot, 'mcp_config.json');
+  if (!fs.existsSync(mcpConfigJson)) {
+    errors.push('Missing root mcp_config.json manifest.');
   } else {
-    manifestPaths.push(mcpJson);
+    manifestPaths.push(mcpConfigJson);
+  }
+
+  const iconPath = path.join(repoRoot, 'assets', 'icon.png');
+  if (!fs.existsSync(iconPath)) {
+    errors.push('Missing plugin icon: assets/icon.png');
+  } else if (!hasValidPngSignature(iconPath)) {
+    errors.push('Invalid PNG signature in assets/icon.png');
   }
 
   for (const manifestPath of manifestPaths) {
@@ -182,16 +198,28 @@ function validateManifests(repoRoot, errors) {
 
     const rel = path.relative(repoRoot, manifestPath).split(path.sep).join('/');
 
-    if (rel === '.mcp.json') {
+    if (rel === 'mcp_config.json') {
       if (!hasMcpServerWiring(parsed?.mcpServers?.['precision-lab-ui'])) {
-        errors.push('Root .mcp.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.');
+        errors.push('Root mcp_config.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.');
       }
       continue;
     }
 
-    if (rel === '.claude-plugin/plugin.json' || rel === '.antigravity-plugin/plugin.json') {
+    if (rel === '.claude-plugin/plugin.json') {
       if (!hasMcpServerWiring(parsed?.mcpServers?.['precision-lab-ui'])) {
         errors.push(`Manifest ${rel} must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.`);
+      }
+      if (typeof parsed?.icon !== 'string' || !parsed.icon) {
+        errors.push('Manifest .claude-plugin/plugin.json must set "icon".');
+      }
+    }
+
+    if (rel === '.antigravity-plugin/plugin.json') {
+      if (parsed?.mcpServers !== undefined) {
+        errors.push('Manifest .antigravity-plugin/plugin.json must not include "mcpServers".');
+      }
+      if (typeof parsed?.logo !== 'string' || !parsed.logo) {
+        errors.push('Manifest .antigravity-plugin/plugin.json must set "logo".');
       }
     }
 
@@ -204,8 +232,8 @@ function validateManifests(repoRoot, errors) {
 
     if (rel === '.codex-plugin/plugin.json') {
       const caps = parsed?.interface?.capabilities;
-      if (parsed.mcpServers !== './.mcp.json') {
-        errors.push('Manifest .codex-plugin/plugin.json must set "mcpServers": "./.mcp.json".');
+      if (parsed.mcpServers !== './mcp_config.json') {
+        errors.push('Manifest .codex-plugin/plugin.json must set "mcpServers": "./mcp_config.json".');
       }
       if (!Array.isArray(caps) || !caps.includes('mcp')) {
         errors.push('Manifest .codex-plugin/plugin.json interface.capabilities must include "mcp".');

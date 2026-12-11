@@ -5,7 +5,7 @@
 [![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)
-[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](.mcp.json)
+[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)
 
 > Read in English: **[README.md](README.md)**
 
@@ -70,10 +70,12 @@ Cài đặt vào công cụ lập trình AI chỉ với một lệnh:
 | :--- | :--- |
 | **Đa Nền Tảng (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |
 | **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` rồi `/plugin install precision-lab-ui@precision-lab-marketplace` |
-| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin install precision-lab-ui` |
+| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |
 | **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |
 | **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |
 | **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (hoặc `-a opencode`) |
+
+> **Cài Skill vs. Plugin:** `npx skills add manhquydev/precision-lab-ui` cài đặt skill độc lập + các script CLI vào `.agents/skills/precision-lab-ui/`. Cài đặt dạng plugin đầy đủ (`agy` / `claude` / `codex` / `gemini`) sẽ tự động kết nối thêm máy chủ MCP tích hợp sẵn.
 
 **Thử ngay các câu lệnh mẫu sau:**
 1. *"Khởi tạo token Precision Lab UI vào `./src/styles` với preset `indigo-cyan` cho thương hiệu 'Vector Ops' và tạo `DESIGN.md`."*
@@ -113,14 +115,14 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 ### Máy Chủ MCP Tích Hợp
 
-Khởi chạy trực tiếp bằng `npm run mcp` (`node mcp/server.mjs`, giao thức stdio JSON-RPC 2.0 hỗ trợ MCP `2026-07-28` `server/discover` và `2025-11-25` `initialize`), hoặc cấu hình `.mcp.json` trong dự án:
+Khởi chạy trực tiếp bằng `npm run mcp` (`node mcp/server.mjs`, giao thức stdio JSON-RPC 2.0 hỗ trợ MCP `2026-07-28` `server/discover` và `2025-11-25` `initialize`), hoặc cấu hình `mcp_config.json` trong dự án:
 
 ```json
 {
   "mcpServers": {
     "precision-lab-ui": {
       "command": "node",
-      "args": ["./mcp/server.mjs"]
+      "args": ["mcp/server.mjs"]
     }
   }
 }
