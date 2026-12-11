@@ -5,6 +5,19 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-11
+
+### Added
+- **512x512 Plugin Icon (`assets/icon.png`):** Crisp Obsidian `#09090B` canvas with 1px architectural grid lines and geometric A4 Duo `#0069FF -> #10B981` mark, wired across `.antigravity-plugin/plugin.json` (`logo`), `.claude-plugin/plugin.json` (`icon`), and `.codex-plugin/plugin.json` (`interface.logo`, `interface.composerIcon`).
+- **Root `mcp_config.json`:** Standardized root stdio MCP configuration (`command: "node"`, `args: ["mcp/server.mjs"]`) replacing `.mcp.json`.
+
+### Changed
+- **Cross-Provider Manifests (`2.0.1`):**
+  - Removed unsupported `"mcpServers"` from `.antigravity-plugin/plugin.json` so `agy plugin validate . --strict` passes with zero warnings.
+  - Updated `.codex-plugin/plugin.json` to reference `./mcp_config.json` and bumped `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `gemini-extension.json`, `package.json`, and `skills/precision-lab-ui/SKILL.md` to `2.0.1`.
+- **Portable Skill Script Paths (`SKILL.md`):** Switched CLI examples to `<skill-dir>/scripts/...` with an explicit note distinguishing `npx skills add` (`.agents/skills/precision-lab-ui/scripts/...`) from repo checkouts (`skills/precision-lab-ui/scripts/...`).
+- **Validator & Docs (`validate-skill.mjs`, `README.md`, `README.vi.md`):** Enforced `mcp_config.json`, `assets/icon.png` PNG signature, and provider manifest rules; updated Codex (`codex plugin add precision-lab-ui@precision-lab-codex`), Antigravity, and standalone skill vs. plugin install documentation.
+
 ## [2.0.0] - 2026-12-11
 
 ### Added

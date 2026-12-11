@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   auditContent,
   auditDirectory,
@@ -67,9 +69,38 @@ test('CLI --ignore excludes matching directories and --strict fails on warnings'
   const parsed = JSON.parse(ignoredRes.stdout);
   assert.equal(parsed.scannedFiles, 3);
 
-  // Warning-only file (bad-motion.css has errors too; test --ignore bad-component.tsx still has errors, so test --help here)
-  const helpOut = execFileSync(process.execPath, [SCRIPT_PATH, '--help'], { encoding: 'utf8' });
-  assert.ok(helpOut.includes('--strict'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-audit-warn-'));
+  try {
+    fs.writeFileSync(
+      path.join(tmpDir, 'warn-only.css'),
+      '.hero-shell {\n  min-height: 100vh;\n}\n',
+      'utf8'
+    );
+
+    const warnNonStrict = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmpDir, '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(warnNonStrict.status, 0);
+    const nonStrictJson = JSON.parse(warnNonStrict.stdout);
+    assert.equal(nonStrictJson.errors, 0);
+    assert.ok(nonStrictJson.warnings >= 1);
+    assert.equal(nonStrictJson.passed, true);
+
+    const warnStrict = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmpDir, '--format', 'json', '--strict'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(warnStrict.status, 1);
+    const strictJson = JSON.parse(warnStrict.stdout);
+    assert.equal(strictJson.errors, 0);
+    assert.ok(strictJson.warnings >= 1);
+    assert.equal(strictJson.passed, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('multi-line JSX tags report exact start lines and auditContent works inline', () => {

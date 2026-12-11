@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "2.0.0"
+  version: "2.0.1"
 ---
 
 # Precision Lab UI
@@ -53,10 +53,12 @@ Load only the reference or asset that matches the current task:
 
 ## Authoring Workflow
 
+> **Script path note:** `npx skills add` installs this skill to `.agents/skills/precision-lab-ui/scripts/...`, whereas a full repo checkout uses `skills/precision-lab-ui/scripts/...`. Replace `<skill-dir>` below with your installed skill directory.
+
 1. **Initialize Tokens & Design Doc (when starting a project or rebranding):**
    Run the token generator with your brand name and preset or custom hex pair:
    ```bash
-   node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "Acme Lab" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md
+   node <skill-dir>/scripts/init-tokens.mjs --brand "Acme Lab" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md
    ```
    Supported presets: `a4-duo`, `indigo-cyan`, `amber-rose`, `monochrome-ink` (or pass `--primary` and `--secondary` hex values). Use `--dry-run` to preview output before writing.
 2. **Load Surface Reference + Recipe:**
@@ -64,16 +66,16 @@ Load only the reference or asset that matches the current task:
 3. **Static & Live UI Audit:**
    Run the static UI auditor against your target directory:
    ```bash
-   node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --strict
+   node <skill-dir>/scripts/audit-ui.mjs ./src --strict
    ```
    Fix all reported errors (`no-ui-emoji`, `ios-input-zoom`, `forbidden-surface-gradient`) and warnings (`touch-target-44`, `dvh-viewport`, `reduced-motion-guard`, `shadow-stacking`, `no-raw-template-leak`).
    Optionally run the Playwright runtime QA audit against a running dev/preview server:
    ```bash
-   node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000
+   node <skill-dir>/scripts/audit-live.mjs http://localhost:3000
    ```
 4. **Validate Skill Integrity (when modifying this skill):**
    ```bash
-   node skills/precision-lab-ui/scripts/validate-skill.mjs
+   node <skill-dir>/scripts/validate-skill.mjs
    ```
 
 ---

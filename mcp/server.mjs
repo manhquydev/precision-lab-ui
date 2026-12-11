@@ -160,13 +160,21 @@ export function startStdioServer() {
     }
   };
 
+  const enqueueLine = (rawLine) => {
+    inFlight = inFlight
+      .then(() => processLine(rawLine))
+      .catch((err) => {
+        process.stderr.write(`[mcp-server] unexpected error: ${err?.stack || err}\n`);
+      });
+  };
+
   process.stdin.on('data', (chunk) => {
     buffer += chunk;
     let idx = buffer.indexOf('\n');
     while (idx !== -1) {
       const line = buffer.slice(0, idx);
       buffer = buffer.slice(idx + 1);
-      inFlight = inFlight.then(() => processLine(line));
+      enqueueLine(line);
       idx = buffer.indexOf('\n');
     }
   });
@@ -175,7 +183,7 @@ export function startStdioServer() {
     if (buffer.trim()) {
       const remaining = buffer;
       buffer = '';
-      inFlight = inFlight.then(() => processLine(remaining));
+      enqueueLine(remaining);
     }
     inFlight.finally(() => {
       process.exit(0);

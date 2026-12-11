@@ -2,17 +2,12 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "precision-lab-ui",
   "displayName": "Precision Lab UI",
-  "version": "2.0.0",
+  "version": "2.0.1",
+  "logo": "assets/icon.png",
   "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
   "skills": [
     "skills/precision-lab-ui"
   ],
-  "mcpServers": {
-    "precision-lab-ui": {
-      "command": "node",
-      "args": ["./mcp/server.mjs"]
-    }
-  },
   "suggestedPrompts": [
     "Initialize Precision Lab UI tokens and DESIGN.md for my app",
     "Audit my UI components for WCAG 2.2 AA mobile touch targets, iOS zoom, and reduced motion",

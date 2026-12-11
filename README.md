@@ -5,7 +5,7 @@
 [![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)
-[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](.mcp.json)
+[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)
 
 > Read in Vietnamese: **[README.vi.md](README.vi.md)**
 
@@ -70,10 +70,12 @@ Install into any supported AI coding environment in one command:
 | :--- | :--- |
 | **Universal (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |
 | **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` then `/plugin install precision-lab-ui@precision-lab-marketplace` |
-| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin install precision-lab-ui` |
+| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |
 | **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |
 | **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |
 | **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (or `-a opencode`) |
+
+> **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.
 
 **Try these prompts immediately:**
 1. *"Initialize Precision Lab UI tokens in `./src/styles` using the `indigo-cyan` preset for brand 'Vector Ops', and generate `DESIGN.md`."*
@@ -113,14 +115,14 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 ### Built-in MCP Server
 
-Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or wire `.mcp.json` in your workspace:
+Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or wire `mcp_config.json` in your workspace:
 
 ```json
 {
   "mcpServers": {
     "precision-lab-ui": {
       "command": "node",
-      "args": ["./mcp/server.mjs"]
+      "args": ["mcp/server.mjs"]
     }
   }
 }

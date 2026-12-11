@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   PRESETS,
   resolveTokens,
@@ -345,12 +345,16 @@ export const TOOL_DEFINITIONS = [
       required: ['status'],
       properties: {
         status: { type: 'string' },
-        passed: { type: 'boolean' },
+        exitCode: { type: 'integer' },
         url: { type: 'string' },
+        checksRun: { type: 'integer' },
+        errors: { type: 'integer' },
+        warnings: { type: 'integer' },
+        passed: { type: 'boolean' },
+        findings: { type: 'array' },
+        screenshots: { type: 'array', items: { type: 'string' } },
         message: { type: 'string' },
         installHint: { type: 'string' },
-        findings: { type: 'array' },
-        checks: { type: 'array' },
       },
     },
     annotations: {
@@ -656,7 +660,7 @@ async function handleAuditLiveUi(rawArgs) {
     return toolSuccess(fallback.message, fallback);
   }
 
-  const liveMod = await import(AUDIT_LIVE_PATH);
+  const liveMod = await import(pathToFileURL(AUDIT_LIVE_PATH).href);
   const result = await liveMod.runLiveAudit({
     url: args.url,
     theme,
