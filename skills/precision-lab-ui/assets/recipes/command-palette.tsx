@@ -1,13 +1,14 @@
 /**
  * Precision Lab Recipe: Native <dialog> Command Palette (Cmd/Ctrl+K)
  * Framework-port notes:
- * - Vue / Svelte / Vanilla: bind `HTMLDialogElement.showModal()` + `close()`,
- *   keep `AbortController` for live search, and use `@starting-style` in CSS.
- * - Hydration safety: gate theme-dependent labels with `mounted` state.
+ * - Uses `closedby="any"` + backdrop pointerdown fallback for Safari light-dismiss.
+ * - Search input guards `isComposing || keyCode === 229` on Enter and uses
+ *   `text-base md:text-sm` to prevent iOS Safari focus zoom.
+ * - Loading bar uses `.cmd-scanline` (`pl-cmd-scanline-sweep`) from precision-modern-ui.css.
  */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Command, Search, X } from 'lucide-react';
 
 export interface CommandItem {
@@ -41,7 +42,7 @@ export function CommandPalette({
   }, []);
 
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setOpen((prev) => !prev);
@@ -88,28 +89,40 @@ export function CommandPalette({
       ]
     : items;
 
+  const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (filtered.length > 0) {
+      e.preventDefault();
+      filtered[0].onSelect();
+      setOpen(false);
+    }
+  };
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-mono text-neutral-600 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-mono text-neutral-600 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20"
         aria-label="Open command palette"
       >
         <Command className="h-3.5 w-3.5" strokeWidth={1.75} />
         <span className="hidden sm:inline">Search</span>
         <kbd className="rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] dark:border-white/10">
-          {mounted ? '⌘K' : 'Ctrl+K'}
+          {mounted ? 'Cmd+K' : 'Ctrl+K'}
         </kbd>
       </button>
 
       <dialog
         ref={dialogRef}
+        closedby="any"
+        aria-label="Command palette"
         onClose={() => setOpen(false)}
-        onClick={(e) => {
+        onPointerDown={(e) => {
           if (e.target === dialogRef.current) setOpen(false);
         }}
-        className="command-palette-dialog m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-none backdrop:bg-black/60 backdrop:backdrop-blur-xs sm:mt-[15dvh] dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
+        className="command-palette-dialog rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-none dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
       >
         <div className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2 dark:border-white/10">
           <Search className="h-4 w-4 shrink-0 text-neutral-400" strokeWidth={1.75} />
@@ -117,14 +130,15 @@ export function CommandPalette({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={handleInputKeyDown}
             placeholder={placeholder}
             autoFocus
-            className="w-full bg-transparent py-2 text-base md:text-sm outline-none placeholder:text-neutral-400"
+            className="min-w-0 w-full bg-transparent py-2 text-base md:text-sm outline-none placeholder:text-neutral-400"
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5"
             aria-label="Close command palette"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
@@ -133,7 +147,7 @@ export function CommandPalette({
 
         {loading && (
           <div className="h-0.5 w-full overflow-hidden bg-neutral-100 dark:bg-white/5">
-            <div className="h-full w-1/3 animate-pulse bg-[var(--brand-primary,#0069FF)]" />
+            <div className="cmd-scanline" />
           </div>
         )}
 
@@ -152,16 +166,16 @@ export function CommandPalette({
                       item.onSelect();
                       setOpen(false);
                     }}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-white/5"
+                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-white/5"
                   >
-                    <span>
+                    <span className="min-w-0 truncate">
                       <span className="mr-2 font-mono text-[11px] uppercase tracking-wider text-neutral-400">
                         {item.section}
                       </span>
                       {item.label}
                     </span>
                     {item.shortcut && (
-                      <kbd className="font-mono text-[11px] text-neutral-400">
+                      <kbd className="shrink-0 font-mono text-[11px] text-neutral-400">
                         {item.shortcut}
                       </kbd>
                     )}

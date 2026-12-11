@@ -8,54 +8,50 @@ Non-negotiable mobile ergonomics, touch target rules, safe-area handling, and pr
 
 | Rule | Implementation | Failure Prevented |
 | :--- | :--- | :--- |
-| **44x44px Touch Targets** (WCAG 2.5.5 / 2.5.8) | Enforce `--target-size: 44px` inside `@media (pointer: coarse)` for `button, [role='tab'], [role='button'], nav a, footer a`. Icon-only buttons MUST use `min-h-[44px] min-w-[44px]`. | Fat-finger mis-taps on mobile navigation, close buttons, and icon actions. |
-| **Zero 300ms Tap Delay** | Apply `touch-action: manipulation` on all interactive controls (`button, a, [role='button'], input, select, textarea`). | Double-tap zoom delay and accidental pinch-zoom on rapid taps. |
+| **44x44px Touch Targets** (WCAG 2.5.5 / 2.5.8) | Enforce `--target-size: 44px` inside `@media (pointer: coarse)` for `:where(button, [role='tab'], [role='button'], nav a, footer a)`. Icon-only buttons MUST use `min-h-11 min-w-11`. | Fat-finger mis-taps on mobile navigation, close buttons, and icon actions. |
+| **Zero 300ms Tap Delay** | Apply `touch-action: manipulation` on `:where(a, button, [role='tab'], [role='button'], input, select, textarea)`. | Double-tap zoom delay and accidental pinch-zoom on rapid taps. |
 | **iOS Safari Auto-Zoom Prevention** | Every `<input>`, `<textarea>`, and `<select>` MUST use `text-base md:text-sm` (>= 16px computed font size on mobile). | iOS Safari jarring viewport zoom on input focus, which breaks fixed headers and modals. |
 | **Anchor Scroll Clearance** | Set `scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px))` on `html`. | Fixed `h-16` header overlapping `#section` anchor targets. |
+| **IME-Safe Enter Submit** | Guard custom `Enter` handlers with `if (e.nativeEvent.isComposing \|\| e.keyCode === 229) return;`. | Premature form/command submission while confirming CJK/Vietnamese IME candidates. |
 
 ---
 
 ## 2. Dynamic Viewport, Safe Areas & Virtual Keyboard
 
-- **Use `dvh`, Never `100vh`:** Use `min-h-[100dvh]` or `max-h-[90dvh]` so mobile browser address bars do not clip bottom CTAs or modal footers.
+- **Use `dvh`, Never `100vh`:** Use `min-h-[100dvh]` or `max-h-[calc(100dvh-2rem)]` so mobile browser address bars do not clip bottom CTAs or modal footers.
 - **Notch & Home Indicator Safe Areas:** Apply `.safe-top` (`padding-top: env(safe-area-inset-top, 0px)`) on fixed headers and `.safe-bottom` (`padding-bottom: env(safe-area-inset-bottom, 0px)`) on mobile drawers/sheets.
-- **Virtual Keyboard-Safe Modals:** Position mobile dialogs near the top (`pt-4 sm:pt-[15vh]`, never `pt-[20vh]`) with `max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain` so the software keyboard never pushes the submit button off-screen.
-- **Prevent Horizontal Overflow:** Wrap wide tables in `overflow-x-auto overscroll-x-contain max-w-full`; avoid `100vw` on elements inside padded containers.
+- **Virtual Keyboard-Safe Modals:** Position mobile dialogs near the top (`mt-4 sm:mt-[14vh]`) with `max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain` so the software keyboard never pushes the submit button off-screen.
+- **Flex/Grid Overflow Containment:** Add `min-w-0` on flex/grid children containing long text, code, or tables; wrap wide tables in `overflow-x-auto overscroll-x-contain max-w-full`.
 
 ---
 
 ## 3. Modern CSS Progressive Enhancement
 
-### Native `<dialog>` Top-Layer Transitions
+### Native `<dialog>` Top-Layer Transitions & Scroll Containment
 
-Use `@starting-style` + `transition-behavior: allow-discrete` for zero-JS enter/exit animations on `.command-palette-dialog`, `.mobile-nav-drawer`, and preview modals:
+Use `@starting-style` + `transition-behavior: allow-discrete` + `overscroll-behavior: contain` on `.command-palette-dialog`, `.project-preview-dialog`, and `.mobile-nav-drawer`:
 
 ```css
-dialog.lab-dialog {
+dialog:modal {
   overscroll-behavior: contain;
-  transition: opacity 180ms ease-out, transform 180ms ease-out,
-    overlay 180ms allow-discrete, display 180ms allow-discrete;
 }
 
-dialog.lab-dialog:not([open]) {
-  opacity: 0;
-  transform: translateY(6px) scale(0.98);
-}
-
-@starting-style {
-  dialog.lab-dialog[open] {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
-  }
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 ```
+
+- Always open modal dialogs with `dialog.showModal()` and enable light-dismiss via `closedby="any"` plus a backdrop `onPointerDown` fallback (`e.target === dialogRef.current`) for Safari.
+- Never lock body scroll by mutating `overflow: hidden` or `position: fixed` on `<html>` or `<body>`.
 
 ### Scroll-Driven Animations & View Transitions
 
 - **Scroll-Driven (`@supports (animation-timeline: scroll())`):**
   - `.reading-progress-bar`: `animation-timeline: scroll(root block)` with `--scroll-progress` JS fallback.
   - `.reveal-on-scroll`: Start at `opacity: 0.88` (content is **never** stuck at `opacity: 0` if scroll timelines are unsupported).
-- **View Transitions:**
+  - `.timeline-spine-progress`: `animation-timeline: view()` scaling the vertical spine from `scaleY(0)` to `scaleY(1)`.
+- **Theme & Route View Transitions:**
   - `@view-transition { navigation: auto; }` (180ms ease-out).
-  - Wrap same-origin link clicks in `document.startViewTransition` via `ViewTransitionLink`, bypassing on `prefers-reduced-motion: reduce`, external URLs, `#` anchors, and `download`.
-  - Disable all view transitions and continuous animations under `@media (prefers-reduced-motion: reduce)`.
+  - Circular `clipPath` ripple via `document.startViewTransition` (`triggerThemeTransition`), syncing both `<meta name="color-scheme">` and `documentElement.style.colorScheme`.
+  - Wrap same-origin link clicks with `prefers-reduced-motion: reduce` bypass; disable continuous animations under `@media (prefers-reduced-motion: reduce)` without using a global `0.01ms` reset.

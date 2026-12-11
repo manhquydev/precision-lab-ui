@@ -1,9 +1,10 @@
 /**
  * Precision Lab Recipe: Tactile Motion Primitives
- * Includes: SpotlightGrid, Tilt3DCard, MagneticButton, CopyMorphButton
+ * Includes: SpotlightGrid, Tilt3DCard, Tilt3DLayer, BorderBeamCard,
+ *           MagneticButton, CopyMorphButton
  * Framework-port notes:
  * - SpotlightGrid caches getBoundingClientRect() via ResizeObserver and sets
- *   `--mx` / `--my` on pointermove using a single rAF.
+ *   `--mx` / `--my` on pointermove using a single rAF for neighbor-bleeding 1px borders.
  * - Hover lift uses individual CSS `translate: 0 -2px` so it never clobbers
  *   Tilt3DCard's `transform: perspective(1000px) rotateX(...) rotateY(...)`.
  */
@@ -75,14 +76,31 @@ export function SpotlightGrid({
   );
 }
 
+export function Tilt3DLayer({
+  children,
+  depth = 'sm',
+  className = '',
+}: {
+  children: ReactNode;
+  depth?: 'sm' | 'md';
+  className?: string;
+}) {
+  const depthClass = depth === 'md' ? 'tilt-3d-layer-md' : 'tilt-3d-layer-sm';
+  return <div className={`${depthClass} ${className}`}>{children}</div>;
+}
+
 export function Tilt3DCard({
   children,
   className = '',
   maxDeg = 5,
+  withGlare = true,
+  withSpotlightBorder = false,
 }: {
   children: ReactNode;
   className?: string;
   maxDeg?: number;
+  withGlare?: boolean;
+  withSpotlightBorder?: boolean;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -95,14 +113,27 @@ export function Tilt3DCard({
 
     const onMove = (event: PointerEvent) => {
       const rect = el.getBoundingClientRect();
-      const px = (event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5;
-      const py = (event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5;
+      const relX = (event.clientX - rect.left) / Math.max(rect.width, 1);
+      const relY = (event.clientY - rect.top) / Math.max(rect.height, 1);
+      const px = relX - 0.5;
+      const py = relY - 0.5;
+      el.dataset.tilting = 'true';
       el.style.setProperty('--tilt-x', `${(-py * maxDeg * 2).toFixed(2)}deg`);
       el.style.setProperty('--tilt-y', `${(px * maxDeg * 2).toFixed(2)}deg`);
+      if (withGlare) {
+        el.style.setProperty('--glare-x', `${(relX * 100).toFixed(1)}%`);
+        el.style.setProperty('--glare-y', `${(relY * 100).toFixed(1)}%`);
+        el.style.setProperty('--glare-opacity', '1');
+      }
     };
+
     const onLeave = () => {
+      delete el.dataset.tilting;
       el.style.setProperty('--tilt-x', '0deg');
       el.style.setProperty('--tilt-y', '0deg');
+      if (withGlare) {
+        el.style.setProperty('--glare-opacity', '0');
+      }
     };
 
     el.addEventListener('pointermove', onMove);
@@ -111,12 +142,32 @@ export function Tilt3DCard({
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
-  }, [maxDeg]);
+  }, [maxDeg, withGlare]);
 
   return (
     <div
       ref={cardRef}
-      className={`tilt-3d-root rounded-xl border border-neutral-200 bg-white transition-[translate,border-color] duration-200 hover:-translate-y-0.5 dark:border-white/10 dark:bg-[#111115] ${className}`}
+      className={`tilt-3d-root lab-card ${withSpotlightBorder ? 'spotlight-border' : ''} rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}
+    >
+      {withGlare && <div aria-hidden="true" className="tilt-3d-glare" />}
+      {children}
+    </div>
+  );
+}
+
+export function BorderBeamCard({
+  children,
+  active = false,
+  className = '',
+}: {
+  children: ReactNode;
+  active?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      data-active={active ? 'true' : undefined}
+      className={`border-beam-card rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}
     >
       {children}
     </div>
@@ -166,7 +217,7 @@ export function MagneticButton({
       ref={btnRef}
       type="button"
       onClick={onClick}
-      className={`inline-flex min-h-[44px] items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-[translate] duration-200 [transition-timing-function:var(--ease-spring-bounce,ease-out)] ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-[translate] duration-200 [transition-timing-function:var(--ease-spring-bounce,ease-out)] ${className}`}
     >
       {children}
     </button>
@@ -194,7 +245,7 @@ export function CopyMorphButton({
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-mono text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:text-neutral-200 dark:hover:border-white/20"
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-mono text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:text-neutral-200 dark:hover:border-white/20"
     >
       {status === 'copied' ? (
         <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={2} />

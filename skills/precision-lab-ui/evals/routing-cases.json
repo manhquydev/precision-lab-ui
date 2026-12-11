@@ -1,6 +1,6 @@
 {
   "skill": "precision-lab-ui",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "cases": [
     {
       "id": "pos-01",
@@ -26,14 +26,14 @@
     {
       "id": "pos-04",
       "category": "positive",
-      "prompt": "Create a Swiss editorial portfolio About page with 1px hairlines, tabular-nums metrics, a SpotlightGrid, and a Tilt3DCard.",
+      "prompt": "Create a Swiss editorial portfolio About page with 1px hairlines, tabular-nums metrics, a SpotlightGrid, and a Tilt3DCard with specular glare.",
       "shouldTrigger": true,
-      "rationale": "Core Precision Lab Swiss Editorial layout and motion primitives."
+      "rationale": "Core Precision Lab Swiss Editorial layout and 3D motion primitives."
     },
     {
       "id": "pos-05",
       "category": "positive",
-      "prompt": "Implement a native <dialog> Command Palette with @starting-style transitions, AbortController search, and prefers-reduced-motion support.",
+      "prompt": "Implement a native <dialog> Command Palette with @starting-style transitions, closedby='any' light-dismiss, AbortController search, and prefers-reduced-motion support.",
       "shouldTrigger": true,
       "rationale": "Matches precision-modern-ui.css dialog transitions and command-palette recipe."
     },
@@ -50,6 +50,27 @@
       "prompt": "Set up Vietnamese prose typography with Be Vietnam Pro fallback, VietQR payment presentation, and VND currency formatting (₫750,000).",
       "shouldTrigger": true,
       "rationale": "Directly invokes Precision Lab Vietnamese typography and UX conventions."
+    },
+    {
+      "id": "pos-08",
+      "category": "positive",
+      "prompt": "Build a Zero-WebGL 3D Fibonacci perspective lattice on Canvas 2D with IntersectionObserver gating, DPR cap on coarse pointers, and telemetry pulse events.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to tactical-3d-canvas.tsx and tactical-3d-and-canvas.md."
+    },
+    {
+      "id": "pos-09",
+      "category": "positive",
+      "prompt": "Add a View Transitions circular clipPath theme toggle that syncs <meta name='color-scheme'> and a sun-moon SVG morph button.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to theme-view-transition.tsx and modern-web-baseline.md."
+    },
+    {
+      "id": "pos-10",
+      "category": "positive",
+      "prompt": "Make our Admin quick filter and chat composer IME-safe on Enter for Vietnamese and Japanese keyboards, and audit touch-action and 44px tap targets across iPhone SE and Pixel 7.",
+      "shouldTrigger": true,
+      "rationale": "Directly invokes IME-safe Enter, touch/tap ergonomics, and multi-device live UX audit."
     },
     {
       "id": "near-01",
