@@ -1,0 +1,32 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
+  "name": "precision-lab-marketplace",
+  "owner": {
+    "name": "manhquydev",
+    "url": "https://github.com/manhquydev"
+  },
+  "metadata": {
+    "description": "Precision AI Systems Lab agent skills and UI engineering tools.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "precision-lab-ui",
+      "source": "./",
+      "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "keywords": [
+        "ui",
+        "design-system",
+        "tailwind-v4",
+        "accessibility",
+        "swiss-editorial",
+        "admin-ui"
+      ],
+      "skills": [
+        "./skills/precision-lab-ui"
+      ]
+    }
+  ]
+}

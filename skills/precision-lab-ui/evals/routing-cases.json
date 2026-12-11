@@ -1,0 +1,146 @@
+{
+  "skill": "precision-lab-ui",
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "pos-01",
+      "category": "positive",
+      "prompt": "Build a dark-mode-first AI engineering dashboard using Obsidian (#09090B) and Crisp Light (#FFFFFF) polarity with Tailwind v4 @theme tokens and a sticky save bar.",
+      "shouldTrigger": true,
+      "rationale": "Directly requests Obsidian/Crisp Light polarity, Tailwind v4 @theme tokens, and Admin Ops StickySaveBar."
+    },
+    {
+      "id": "pos-02",
+      "category": "positive",
+      "prompt": "Generate precision-tokens.css and DESIGN.md for our Acme AI brand using the indigo-cyan preset.",
+      "shouldTrigger": true,
+      "rationale": "Explicitly targets the precision-lab-ui init-tokens workflow and preset parameterization."
+    },
+    {
+      "id": "pos-03",
+      "category": "positive",
+      "prompt": "Audit our Next.js components for iOS Safari input auto-zoom, sub-44px mobile touch targets, static 100vh usage, and UI emojis.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to audit-ui.mjs rules and Precision Lab mobile WCAG 2.2 AA standards."
+    },
+    {
+      "id": "pos-04",
+      "category": "positive",
+      "prompt": "Create a Swiss editorial portfolio About page with 1px hairlines, tabular-nums metrics, a SpotlightGrid, and a Tilt3DCard.",
+      "shouldTrigger": true,
+      "rationale": "Core Precision Lab Swiss Editorial layout and motion primitives."
+    },
+    {
+      "id": "pos-05",
+      "category": "positive",
+      "prompt": "Implement a native <dialog> Command Palette with @starting-style transitions, AbortController search, and prefers-reduced-motion support.",
+      "shouldTrigger": true,
+      "rationale": "Matches precision-modern-ui.css dialog transitions and command-palette recipe."
+    },
+    {
+      "id": "pos-06",
+      "category": "positive",
+      "prompt": "Build an Admin Ops detail view following the Object-First tabs pattern and the 4-rung Edit-Affordance Ladder with <= 6 visible form fields.",
+      "shouldTrigger": true,
+      "rationale": "Directly invokes Precision Lab Admin UX Laws."
+    },
+    {
+      "id": "pos-07",
+      "category": "positive",
+      "prompt": "Set up Vietnamese prose typography with Be Vietnam Pro fallback, VietQR payment presentation, and VND currency formatting (₫750,000).",
+      "shouldTrigger": true,
+      "rationale": "Directly invokes Precision Lab Vietnamese typography and UX conventions."
+    },
+    {
+      "id": "near-01",
+      "category": "near_miss",
+      "prompt": "Refactor our React modal to use native <dialog> instead of a div portal, keeping our existing Material UI theme.",
+      "shouldTrigger": false,
+      "rationale": "Native dialog refactor inside Material UI does not ask for Precision Lab design system, tokens, or audit rules."
+    },
+    {
+      "id": "near-02",
+      "category": "near_miss",
+      "prompt": "Fix a CSS specificity bug where Tailwind utility classes are overridden by a legacy stylesheet.",
+      "shouldTrigger": false,
+      "rationale": "General CSS debugging task; no Precision Lab tokens, editorial layout, or WCAG audit requested."
+    },
+    {
+      "id": "near-03",
+      "category": "near_miss",
+      "prompt": "Add dark mode support to an existing Bootstrap 5 admin template.",
+      "shouldTrigger": false,
+      "rationale": "Bootstrap 5 theming is outside Precision Lab's Tailwind v4 Obsidian/Crisp Light architecture."
+    },
+    {
+      "id": "near-04",
+      "category": "near_miss",
+      "prompt": "Write a Playwright test that checks whether our login button is clickable on mobile viewports.",
+      "shouldTrigger": false,
+      "rationale": "E2E test authoring belongs to a web-testing skill, not UI design/token authoring."
+    },
+    {
+      "id": "adj-01",
+      "category": "adjacent_negative",
+      "prompt": "Build a 3D Three.js product configurator with WebGPU shaders and GLTF model loading.",
+      "shouldTrigger": false,
+      "rationale": "3D WebGL/WebGPU scene authoring belongs to a Three.js/shader skill, not Precision Lab UI."
+    },
+    {
+      "id": "adj-02",
+      "category": "adjacent_negative",
+      "prompt": "Create a scroll-driven 4K multi-plane 2.5D parallax storytelling microsite with Gemini Nano Banana transparency.",
+      "shouldTrigger": false,
+      "rationale": "Belongs to nano-banana-parallax rather than Precision Lab Swiss Editorial UI."
+    },
+    {
+      "id": "adj-03",
+      "category": "adjacent_negative",
+      "prompt": "Build an iOS SwiftUI settings screen and Android Jetpack Compose onboarding flow.",
+      "shouldTrigger": false,
+      "rationale": "Native SwiftUI/Compose mobile development belongs to mobile-development, not web CSS/React Precision Lab UI."
+    },
+    {
+      "id": "adj-04",
+      "category": "adjacent_negative",
+      "prompt": "Design a brand logo, social media banner, and marketing poster in Figma or Canva.",
+      "shouldTrigger": false,
+      "rationale": "Graphic/brand asset creation belongs to design/ai-artist skills, not frontend UI engineering."
+    },
+    {
+      "id": "adj-05",
+      "category": "adjacent_negative",
+      "prompt": "Implement a PostgreSQL migration and FastAPI REST endpoint for user authentication.",
+      "shouldTrigger": false,
+      "rationale": "Backend and database work is strictly outside frontend UI scope."
+    },
+    {
+      "id": "no-01",
+      "category": "no_skill",
+      "prompt": "Explain the difference between HTTP 401 Unauthorized and HTTP 403 Forbidden.",
+      "shouldTrigger": false,
+      "rationale": "Pure conceptual Q&A; requires no skill activation."
+    },
+    {
+      "id": "no-02",
+      "category": "no_skill",
+      "prompt": "Squash the last three commits on my feature branch into one commit.",
+      "shouldTrigger": false,
+      "rationale": "Routine Git operation unrelated to UI design or auditing."
+    },
+    {
+      "id": "no-03",
+      "category": "no_skill",
+      "prompt": "Convert this JSON array into a CSV string using jq.",
+      "shouldTrigger": false,
+      "rationale": "Simple CLI data transformation unrelated to UI systems."
+    },
+    {
+      "id": "no-04",
+      "category": "no_skill",
+      "prompt": "Summarize the contents of README.md in three bullet points.",
+      "shouldTrigger": false,
+      "rationale": "Simple reading/summarization task requiring no specialized UI skill."
+    }
+  ]
+}

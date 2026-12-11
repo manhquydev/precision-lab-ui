@@ -1,0 +1,23 @@
+{
+  "name": "precision-lab-codex",
+  "interface": {
+    "displayName": "Precision Lab Plugins"
+  },
+  "plugins": [
+    {
+      "name": "precision-lab-ui",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "skills": [
+        "./skills/precision-lab-ui"
+      ],
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Design"
+    }
+  ]
+}

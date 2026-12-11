@@ -1,0 +1,25 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "precision-lab-ui",
+  "version": "1.0.0",
+  "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
+  "author": {
+    "name": "manhquydev",
+    "url": "https://github.com/manhquydev"
+  },
+  "homepage": "https://github.com/manhquydev/precision-lab-ui",
+  "repository": "https://github.com/manhquydev/precision-lab-ui",
+  "license": "MIT",
+  "keywords": [
+    "ui",
+    "design-system",
+    "tailwind-v4",
+    "accessibility",
+    "swiss-editorial",
+    "admin-ui",
+    "agent-skill"
+  ],
+  "skills": [
+    "./skills/precision-lab-ui"
+  ]
+}

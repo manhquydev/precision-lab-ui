@@ -1,0 +1,365 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ASSETS_DIR = path.resolve(__dirname, '..', 'assets');
+
+export const PRESETS = {
+  'a4-duo': {
+    primary: '#0069FF',
+    secondary: '#10B981',
+    primaryDark: '#3387FF',
+    secondaryDark: '#34D399',
+  },
+  'indigo-cyan': {
+    primary: '#4F46E5',
+    secondary: '#06B6D4',
+    primaryDark: '#6366F1',
+    secondaryDark: '#22D3EE',
+  },
+  'amber-rose': {
+    primary: '#D97706',
+    secondary: '#E11D48',
+    primaryDark: '#F59E0B',
+    secondaryDark: '#FB7185',
+  },
+  'monochrome-ink': {
+    primary: '#18181B',
+    secondary: '#52525B',
+    primaryDark: '#FAFAFA',
+    secondaryDark: '#A1A1AA',
+  },
+};
+
+const FALLBACK_DESIGN_TEMPLATE = `# {{BRAND_NAME}} — Design System
+
+- **Default Theme:** Obsidian Dark (\`#09090B\` canvas, \`#111115\` elevated surface, \`#FAFAFA\` primary text)
+- **Alternate Theme:** Crisp Light (\`#FFFFFF\` canvas, \`#FAFAFA\` surface, \`#09090B\` primary text)
+- **Preset:** \`{{PRESET_NAME}}\`
+- **Light Accent Duo:** \`{{PRIMARY_HEX}}\` -> \`{{SECONDARY_HEX}}\` (135deg)
+- **Dark Accent Duo:** \`{{PRIMARY_DARK_HEX}}\` -> \`{{SECONDARY_DARK_HEX}}\` (135deg)
+
+## Core Laws
+
+1. No UI emojis anywhere; use crisp 1.6-2px stroke icons.
+2. Enforce >= 44px touch targets on coarse pointers and >= 16px mobile inputs.
+3. Preserve \`prefers-reduced-motion: reduce\` fallbacks for all motion primitives.
+4. Soft gradients belong on hero/action surfaces only — never tables, inputs, or sidebars.
+`;
+
+export function normalizeHex(input) {
+  if (typeof input !== 'string') {
+    throw new Error(`Invalid hex color: ${String(input)}`);
+  }
+  const trimmed = input.trim();
+  const match = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(trimmed);
+  if (!match) {
+    throw new Error(`Invalid hex color "${input}". Expected #RGB or #RRGGBB.`);
+  }
+  const raw = match[1];
+  const expanded =
+    raw.length === 3
+      ? raw
+          .split('')
+          .map((ch) => ch + ch)
+          .join('')
+      : raw;
+  return `#${expanded.toUpperCase()}`;
+}
+
+export function hexToRgb(hex) {
+  const norm = normalizeHex(hex).slice(1);
+  return {
+    r: Number.parseInt(norm.slice(0, 2), 16),
+    g: Number.parseInt(norm.slice(2, 4), 16),
+    b: Number.parseInt(norm.slice(4, 6), 16),
+  };
+}
+
+export function rgbToHex(r, g, b) {
+  const toByte = (v) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, '0')
+      .toUpperCase();
+  return `#${toByte(r)}${toByte(g)}${toByte(b)}`;
+}
+
+export function hexToHsl(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const delta = max - min;
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (delta !== 0) {
+    s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+    switch (max) {
+      case rn:
+        h = (gn - bn) / delta + (gn < bn ? 6 : 0);
+        break;
+      case gn:
+        h = (bn - rn) / delta + 2;
+        break;
+      default:
+        h = (rn - gn) / delta + 4;
+        break;
+    }
+    h /= 6;
+  }
+
+  return {
+    h: Math.round(h * 360),
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  };
+}
+
+export function hslToHex(h, s, l) {
+  const hn = (((h % 360) + 360) % 360) / 360;
+  const sn = Math.max(0, Math.min(100, s)) / 100;
+  const ln = Math.max(0, Math.min(100, l)) / 100;
+
+  if (sn === 0) {
+    const val = Math.round(ln * 255);
+    return rgbToHex(val, val, val);
+  }
+
+  const hue2rgb = (p, q, t) => {
+    let tn = t;
+    if (tn < 0) tn += 1;
+    if (tn > 1) tn -= 1;
+    if (tn < 1 / 6) return p + (q - p) * 6 * tn;
+    if (tn < 1 / 2) return q;
+    if (tn < 2 / 3) return p + (q - p) * (2 / 3 - tn) * 6;
+    return p;
+  };
+
+  const q = ln < 0.5 ? ln * (1 + sn) : ln + sn - ln * sn;
+  const p = 2 * ln - q;
+  return rgbToHex(
+    hue2rgb(p, q, hn + 1 / 3) * 255,
+    hue2rgb(p, q, hn) * 255,
+    hue2rgb(p, q, hn - 1 / 3) * 255
+  );
+}
+
+export function formatHslTriplet(hex) {
+  const { h, s, l } = hexToHsl(hex);
+  return `${h} ${s}% ${l}%`;
+}
+
+export function liftForDarkMode(hex) {
+  const { h, s, l } = hexToHsl(hex);
+  if (s <= 10 && l < 30) {
+    return '#FAFAFA';
+  }
+  const liftedL = l < 56 ? Math.min(72, Math.max(58, l + 12)) : Math.min(82, l + 4);
+  return hslToHex(h, s, liftedL);
+}
+
+export function replaceMarkedBlock(content, marker, replacementLines) {
+  const startTag = `/* ${marker}:start */`;
+  const endTag = `/* ${marker}:end */`;
+  const startIdx = content.indexOf(startTag);
+  const endIdx = content.indexOf(endTag);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+    return content;
+  }
+  const before = content.slice(0, startIdx + startTag.length);
+  const after = content.slice(endIdx);
+  const indentMatch = content.slice(0, startIdx).match(/([ \t]*)$/);
+  const indent = indentMatch ? indentMatch[1] : '';
+  const body = replacementLines.map((line) => `${indent}${line}`).join('\n');
+  return `${before}\n${body}\n${indent}${after}`;
+}
+
+export function generateTokensCss(baseCss, tokens) {
+  let out = baseCss;
+  out = replaceMarkedBlock(out, 'precision-lab-brand', [
+    `--color-brand-primary: ${tokens.primary.toLowerCase()};`,
+    `--color-brand-secondary: ${tokens.secondary.toLowerCase()};`,
+    `--color-brand-primary-dark: ${tokens.primaryDark.toLowerCase()};`,
+    `--color-brand-secondary-dark: ${tokens.secondaryDark.toLowerCase()};`,
+  ]);
+  out = replaceMarkedBlock(out, 'precision-lab-dark-tokens', [
+    `--brand-primary: ${tokens.primaryDark.toLowerCase()};`,
+    `--brand-secondary: ${tokens.secondaryDark.toLowerCase()};`,
+    `--brand-primary-hsl: ${formatHslTriplet(tokens.primaryDark)};`,
+    `--brand-secondary-hsl: ${formatHslTriplet(tokens.secondaryDark)};`,
+  ]);
+  out = replaceMarkedBlock(out, 'precision-lab-light-tokens', [
+    `--brand-primary: ${tokens.primary.toLowerCase()};`,
+    `--brand-secondary: ${tokens.secondary.toLowerCase()};`,
+    `--brand-primary-hsl: ${formatHslTriplet(tokens.primary)};`,
+    `--brand-secondary-hsl: ${formatHslTriplet(tokens.secondary)};`,
+  ]);
+  return out;
+}
+
+export function renderDesignDoc(template, tokens) {
+  return template
+    .replaceAll('{{BRAND_NAME}}', tokens.brand)
+    .replaceAll('{{PRESET_NAME}}', tokens.preset)
+    .replaceAll('{{PRIMARY_HEX}}', tokens.primary)
+    .replaceAll('{{SECONDARY_HEX}}', tokens.secondary)
+    .replaceAll('{{PRIMARY_DARK_HEX}}', tokens.primaryDark)
+    .replaceAll('{{SECONDARY_DARK_HEX}}', tokens.secondaryDark);
+}
+
+export function printHelp() {
+  const text = `Usage: init-tokens.mjs [options]
+
+Generate customized Precision Lab UI CSS tokens and DESIGN.md.
+
+Options:
+  --brand <name>        Brand name for DESIGN.md (default: "Precision Lab")
+  --preset <name>       Color preset: a4-duo | indigo-cyan | amber-rose | monochrome-ink (default: a4-duo)
+  --primary <#hex>      Override light-mode primary hex color (e.g. #0069FF)
+  --secondary <#hex>    Override light-mode secondary hex color (e.g. #10B981)
+  --out <dir>           Output directory for CSS files (default: .)
+  --design-doc <path>   Output path for DESIGN.md (default: <out>/DESIGN.md)
+  --dry-run             Print planned outputs without writing files
+  -h, --help            Show this help message
+`;
+  process.stdout.write(text);
+}
+
+export function parseArgs(argv) {
+  const opts = {
+    brand: 'Precision Lab',
+    preset: 'a4-duo',
+    primary: null,
+    secondary: null,
+    out: '.',
+    designDoc: null,
+    dryRun: false,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      opts.help = true;
+    } else if (arg === '--dry-run') {
+      opts.dryRun = true;
+    } else if (arg === '--brand' || arg === '--preset' || arg === '--primary' || arg === '--secondary' || arg === '--out' || arg === '--design-doc') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`);
+      }
+      if (arg === '--brand') opts.brand = val;
+      if (arg === '--preset') opts.preset = val;
+      if (arg === '--primary') opts.primary = val;
+      if (arg === '--secondary') opts.secondary = val;
+      if (arg === '--out') opts.out = val;
+      if (arg === '--design-doc') opts.designDoc = val;
+      i += 1;
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
+
+  return opts;
+}
+
+export function resolveTokens(opts) {
+  const presetSpec = PRESETS[opts.preset];
+  if (!presetSpec) {
+    throw new Error(
+      `Unknown preset "${opts.preset}". Valid presets: ${Object.keys(PRESETS).join(', ')}`
+    );
+  }
+
+  const primary = opts.primary ? normalizeHex(opts.primary) : presetSpec.primary;
+  const secondary = opts.secondary ? normalizeHex(opts.secondary) : presetSpec.secondary;
+  const primaryDark = opts.primary ? liftForDarkMode(primary) : presetSpec.primaryDark;
+  const secondaryDark = opts.secondary ? liftForDarkMode(secondary) : presetSpec.secondaryDark;
+
+  return {
+    brand: opts.brand.trim() || 'Precision Lab',
+    preset: opts.preset,
+    primary,
+    secondary,
+    primaryDark,
+    secondaryDark,
+  };
+}
+
+export function runInitTokens(argv = process.argv.slice(2)) {
+  const opts = parseArgs(argv);
+  if (opts.help) {
+    printHelp();
+    return { exitCode: 0, help: true };
+  }
+
+  const tokens = resolveTokens(opts);
+  const outDir = path.resolve(process.cwd(), opts.out);
+  const designDocPath = opts.designDoc
+    ? path.resolve(process.cwd(), opts.designDoc)
+    : path.join(outDir, 'DESIGN.md');
+
+  const tokensBasePath = path.join(ASSETS_DIR, 'precision-tokens.css');
+  const modernUiBasePath = path.join(ASSETS_DIR, 'precision-modern-ui.css');
+  const designTemplatePath = path.join(ASSETS_DIR, 'DESIGN.template.md');
+
+  const baseTokensCss = fs.readFileSync(tokensBasePath, 'utf8');
+  const modernUiCss = fs.readFileSync(modernUiBasePath, 'utf8');
+  const designTemplate = fs.existsSync(designTemplatePath)
+    ? fs.readFileSync(designTemplatePath, 'utf8')
+    : FALLBACK_DESIGN_TEMPLATE;
+
+  const customTokensCss = generateTokensCss(baseTokensCss, tokens);
+  const customDesignDoc = renderDesignDoc(designTemplate, tokens);
+
+  const outputs = [
+    { path: path.join(outDir, 'precision-tokens.css'), content: customTokensCss },
+    { path: path.join(outDir, 'precision-modern-ui.css'), content: modernUiCss },
+    { path: designDocPath, content: customDesignDoc },
+  ];
+
+  if (opts.dryRun) {
+    process.stdout.write(
+      JSON.stringify(
+        {
+          dryRun: true,
+          tokens,
+          files: outputs.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.content, 'utf8') })),
+        },
+        null,
+        2
+      ) + '\n'
+    );
+    return { exitCode: 0, dryRun: true, tokens, outputs };
+  }
+
+  for (const file of outputs) {
+    fs.mkdirSync(path.dirname(file.path), { recursive: true });
+    fs.writeFileSync(file.path, file.content, 'utf8');
+  }
+
+  process.stdout.write(
+    `Generated Precision Lab UI tokens (${tokens.preset}) for "${tokens.brand}":\n` +
+      outputs.map((f) => `  - ${f.path}`).join('\n') +
+      '\n'
+  );
+  return { exitCode: 0, dryRun: false, tokens, outputs };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    const res = runInitTokens();
+    process.exit(res.exitCode);
+  } catch (err) {
+    process.stderr.write(`Error: ${err.message}\n`);
+    process.exit(1);
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "precision-lab-ui",
+  "displayName": "Precision Lab UI",
+  "version": "1.0.0",
+  "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
+  "skills": [
+    "skills/precision-lab-ui"
+  ],
+  "suggestedPrompts": [
+    "Initialize Precision Lab UI tokens and DESIGN.md for my app",
+    "Audit my UI components for WCAG 2.2 AA mobile touch targets, iOS zoom, and reduced motion",
+    "Build an Obsidian Dark Swiss Editorial landing page or Admin Ops surface"
+  ]
+}
