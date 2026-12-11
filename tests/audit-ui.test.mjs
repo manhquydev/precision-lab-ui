@@ -104,7 +104,9 @@ test('CLI --ignore excludes matching directories and --strict fails on warnings'
 });
 
 test('multi-line JSX tags report exact start lines and auditContent works inline', () => {
-  const report = auditDirectory(FLAWED_DIR, { ignore: ['bad-component.tsx', 'bad-motion.css'] });
+  const report = auditDirectory(FLAWED_DIR, {
+    ignore: ['bad-component.tsx', 'bad-motion.css', 'bad-v3-ux.tsx', 'bad-v3-entry.css'],
+  });
   assert.equal(report.scannedFiles, 1);
   assert.deepEqual(
     report.findings.map((f) => ({ rule: f.rule, line: f.line })),
@@ -131,4 +133,53 @@ test('multi-line JSX tags report exact start lines and auditContent works inline
   assert.equal(inlineFlawed.errors, 1);
   assert.equal(inlineFlawed.findings[0].rule, 'forbidden-surface-gradient');
   assert.equal(inlineFlawed.findings[0].line, 1);
+});
+
+test('v3 static rules avoid false positives on guarded code', () => {
+  const safeImeAndTheme = auditContent(
+    `export function SafeInput() {
+  const toggle = () => {
+    document.documentElement.classList.toggle('dark');
+    document.documentElement.style.colorScheme = 'dark';
+    localStorage.setItem('theme', 'dark');
+  };
+  return (
+    <div className="overflow-x-clip">
+      <div className="absolute -right-6 top-0" />
+      <input
+        className="text-base"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+            toggle();
+          }
+        }}
+      />
+      <pre className="overflow-x-auto">safe</pre>
+    </div>
+  );
+}`,
+    'SafeComponent.tsx'
+  );
+  assert.equal(safeImeAndTheme.errors, 0);
+  assert.equal(safeImeAndTheme.warnings, 0);
+
+  const safeShortcut = auditContent(
+    `export function Palette() {
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') return;
+  });
+  return <div />;
+}`,
+    'SafeShortcut.ts'
+  );
+  assert.equal(safeShortcut.errors, 0);
+
+  const safeCss = auditContent(
+    `:root { --bg: #09090b; }
+button, a { touch-action: manipulation; }
+.defer { content-visibility: auto; contain-intrinsic-size: auto 400px; }`,
+    'safe.css'
+  );
+  assert.equal(safeCss.errors, 0);
+  assert.equal(safeCss.warnings, 0);
 });

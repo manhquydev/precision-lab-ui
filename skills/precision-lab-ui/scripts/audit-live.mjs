@@ -1,19 +1,76 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
 export const LIVE_RULE_SEVERITY = {
   'horizontal-overflow': 'error',
   'ios-input-zoom': 'error',
+  'touch-target-40': 'error',
   'touch-target-44': 'warn',
   'theme-polarity': 'error',
   'reduced-motion-guard': 'warn',
+  'page-error': 'error',
+  'hydration-error': 'error',
+  'broken-image': 'error',
+  'fixed-overlap': 'error',
+};
+
+export const DEVICE_PRESETS = {
+  'iphone-se': {
+    name: 'iphone-se',
+    width: 375,
+    height: 667,
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  },
+  'iphone-15': {
+    name: 'iphone-15',
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  },
+  'iphone-15-pro-max': {
+    name: 'iphone-15-pro-max',
+    width: 430,
+    height: 932,
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+  },
+  'pixel-7': {
+    name: 'pixel-7',
+    width: 412,
+    height: 915,
+    deviceScaleFactor: 2.625,
+    isMobile: true,
+    hasTouch: true,
+  },
+  mobile: {
+    name: 'mobile',
+    width: 375,
+    height: 812,
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  },
+  desktop: {
+    name: 'desktop',
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    isMobile: false,
+    hasTouch: false,
+  },
 };
 
 const VIEWPORT_PRESETS = {
-  mobile: { name: 'mobile', width: 375, height: 812 },
-  desktop: { name: 'desktop', width: 1440, height: 900 },
+  mobile: DEVICE_PRESETS.mobile,
+  desktop: DEVICE_PRESETS.desktop,
 };
 
 const NON_TEXT_INPUT_TYPES = new Set([
@@ -52,17 +109,24 @@ function addLiveFinding(findings, rule, message, meta = {}) {
   });
 }
 
+function isMobileViewport(snapshot, viewport) {
+  if (snapshot.isMobile === true || snapshot.hasTouch === true) return true;
+  if (DEVICE_PRESETS[viewport]?.isMobile) return true;
+  if (viewport === 'mobile') return true;
+  return typeof snapshot.innerWidth === 'number' && snapshot.innerWidth <= 480;
+}
+
 /**
- * Evaluate a single page snapshot (for one theme + viewport) against runtime Precision Lab UI rules.
+ * Evaluate a single page snapshot (for one theme + viewport/device + optional route) against runtime Precision Lab UI rules.
  * Pure function so tests and MCP tools can evaluate snapshots deterministically.
  */
 export function evaluatePageSnapshot(snapshot = {}) {
   const findings = [];
   const theme = snapshot.theme || 'dark';
   const viewport = snapshot.viewport || 'desktop';
-  const meta = { theme, viewport };
+  const meta = snapshot.route ? { theme, viewport, route: snapshot.route } : { theme, viewport };
 
-  // 1. Horizontal overflow (375px / 1440px)
+  // 1. Horizontal overflow (375px / 1440px / mobile devices)
   if (
     typeof snapshot.scrollWidth === 'number' &&
     typeof snapshot.innerWidth === 'number' &&
@@ -77,7 +141,7 @@ export function evaluatePageSnapshot(snapshot = {}) {
   }
 
   // 2. Mobile iOS input auto-zoom (<16px computed font-size)
-  const isMobile = viewport === 'mobile' || (typeof snapshot.innerWidth === 'number' && snapshot.innerWidth <= 480);
+  const isMobile = isMobileViewport(snapshot, viewport);
   if (isMobile && Array.isArray(snapshot.formControls)) {
     for (const ctrl of snapshot.formControls) {
       const tag = (ctrl.tag || 'input').toLowerCase();
@@ -94,17 +158,29 @@ export function evaluatePageSnapshot(snapshot = {}) {
     }
   }
 
-  // 3. Touch target >= 44x44px
+  // 3. Touch targets (<40px error on mobile/touch, 40-43px warn; skip inline <a> inside <p>/<li>)
   if (Array.isArray(snapshot.interactiveControls)) {
     for (const ctrl of snapshot.interactiveControls) {
       if (typeof ctrl.width !== 'number' || typeof ctrl.height !== 'number') continue;
       if (ctrl.width <= 0 || ctrl.height <= 0) continue;
-      if (ctrl.width < 44 || ctrl.height < 44) {
-        const label = ctrl.label ? ` "${ctrl.label}"` : '';
+      if (ctrl.inInlineText === true) continue;
+      const label = ctrl.label ? ` "${ctrl.label}"` : '';
+      const w = Math.round(ctrl.width);
+      const h = Math.round(ctrl.height);
+      if (ctrl.width < 40 || ctrl.height < 40) {
+        const rule = isMobile ? 'touch-target-40' : 'touch-target-44';
+        const threshold = isMobile ? '<40x40px' : '<44x44px';
+        addLiveFinding(
+          findings,
+          rule,
+          `Interactive <${ctrl.tag || 'button'}>${label} is ${w}x${h}px (${threshold}).`,
+          { ...meta, selector: ctrl.selector || ctrl.tag }
+        );
+      } else if (ctrl.width < 44 || ctrl.height < 44) {
         addLiveFinding(
           findings,
           'touch-target-44',
-          `Interactive <${ctrl.tag || 'button'}>${label} is ${Math.round(ctrl.width)}x${Math.round(ctrl.height)}px (<44x44px).`,
+          `Interactive <${ctrl.tag || 'button'}>${label} is ${w}x${h}px (<44x44px).`,
           { ...meta, selector: ctrl.selector || ctrl.tag }
         );
       }
@@ -152,6 +228,54 @@ export function evaluatePageSnapshot(snapshot = {}) {
     }
   }
 
+  // 6. Uncaught runtime page errors
+  if (Array.isArray(snapshot.pageErrors)) {
+    for (const errMsg of snapshot.pageErrors) {
+      addLiveFinding(
+        findings,
+        'page-error',
+        `Uncaught pageerror: ${String(errMsg)}`,
+        meta
+      );
+    }
+  }
+
+  // 7. React hydration mismatches
+  if (Array.isArray(snapshot.hydrationErrors)) {
+    for (const hydMsg of snapshot.hydrationErrors) {
+      addLiveFinding(
+        findings,
+        'hydration-error',
+        `React hydration error: ${String(hydMsg)}`,
+        meta
+      );
+    }
+  }
+
+  // 8. Broken visible images
+  if (Array.isArray(snapshot.brokenImages)) {
+    for (const img of snapshot.brokenImages) {
+      addLiveFinding(
+        findings,
+        'broken-image',
+        `Broken visible image: ${img.src || '(no src)'}${img.alt ? ` (alt="${img.alt}")` : ''}`,
+        { ...meta, selector: img.selector || 'img' }
+      );
+    }
+  }
+
+  // 9. Fixed-position overlays intersecting primary interactive controls
+  if (Array.isArray(snapshot.fixedOverlaps)) {
+    for (const ov of snapshot.fixedOverlaps) {
+      addLiveFinding(
+        findings,
+        'fixed-overlap',
+        `Fixed element "${ov.fixedSelector}" overlaps primary control "${ov.targetSelector}" (${ov.intersectionArea}px^2).`,
+        { ...meta, selector: ov.targetSelector }
+      );
+    }
+  }
+
   return findings;
 }
 
@@ -164,6 +288,9 @@ Requires optional \`playwright\` package; exits with code 2 if unavailable.
 Options:
   --theme <dark|light|both>         Color scheme(s) to audit (default: both)
   --viewports <mobile|desktop|both> Viewports to audit: 375px / 1440px (default: both)
+  --devices <csv>                   Device presets: iphone-se,iphone-15,iphone-15-pro-max,pixel-7,mobile,desktop
+  --routes <csv>                    Comma-separated routes to audit relative to <url> (e.g. /,/about,/contact)
+  --playwright-from <dir>           Directory containing package.json/node_modules with playwright
   --screenshot-dir <dir>            Save viewport/theme PNG screenshots to directory
   --timeout <ms>                    Navigation timeout in ms (default: 15000)
   --format <text|json>              Output format (default: text)
@@ -172,11 +299,28 @@ Options:
 `);
 }
 
+function parseCsvList(raw, flagName) {
+  if (!raw || raw.startsWith('--')) {
+    throw new Error(`Missing value for ${flagName}`);
+  }
+  const items = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (items.length === 0) {
+    throw new Error(`Empty list for ${flagName}`);
+  }
+  return items;
+}
+
 export function parseArgs(argv = []) {
   const opts = {
     url: null,
     theme: 'both',
     viewports: 'both',
+    devices: null,
+    routes: null,
+    playwrightFrom: null,
     screenshotDir: null,
     timeout: 15000,
     format: 'text',
@@ -203,6 +347,27 @@ export function parseArgs(argv = []) {
         throw new Error(`Invalid --viewports "${val}". Expected "mobile", "desktop", or "both".`);
       }
       opts.viewports = val;
+      i += 1;
+    } else if (arg === '--devices') {
+      const list = parseCsvList(argv[i + 1], '--devices');
+      for (const dev of list) {
+        if (!DEVICE_PRESETS[dev]) {
+          throw new Error(
+            `Unknown device "${dev}". Valid devices: ${Object.keys(DEVICE_PRESETS).join(', ')}`
+          );
+        }
+      }
+      opts.devices = list;
+      i += 1;
+    } else if (arg === '--routes') {
+      opts.routes = parseCsvList(argv[i + 1], '--routes');
+      i += 1;
+    } else if (arg === '--playwright-from') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Missing value for --playwright-from');
+      }
+      opts.playwrightFrom = val;
       i += 1;
     } else if (arg === '--screenshot-dir') {
       const val = argv[i + 1];
@@ -237,10 +402,54 @@ export function parseArgs(argv = []) {
   return opts;
 }
 
-async function collectDomSnapshot(page, theme, viewportName) {
+export async function resolvePlaywright(playwrightFrom = null) {
+  try {
+    const mod = await import('playwright');
+    if (mod?.chromium) return mod;
+  } catch {
+    // Fall through to createRequire resolution across search directories
+  }
+
+  const searchDirs = [playwrightFrom, process.cwd(), path.join(process.cwd(), 'website')]
+    .filter((d) => typeof d === 'string' && d.trim());
+
+  for (const dir of searchDirs) {
+    const pkgJson = path.join(path.resolve(dir), 'package.json');
+    if (!fs.existsSync(pkgJson)) continue;
+    try {
+      const req = createRequire(pkgJson);
+      const mod = req('playwright');
+      if (mod?.chromium) return mod;
+    } catch {
+      // Try next search directory
+    }
+  }
+
+  throw new Error("Cannot find package 'playwright'.");
+}
+
+async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {}, route = null) {
+  const viewportName = typeof viewportPreset === 'string' ? viewportPreset : viewportPreset.name;
   const baseSnapshot = await page.evaluate(() => {
     const docEl = document.documentElement;
     const body = document.body;
+
+    const buildSelector = (el) => {
+      if (el.id) return `#${el.id}`;
+      const tag = el.tagName.toLowerCase();
+      const aria = el.getAttribute('aria-label');
+      if (aria) return `${tag}[aria-label="${aria.slice(0, 40)}"]`;
+      const name = el.getAttribute('name');
+      if (name) return `${tag}[name="${name}"]`;
+      const testId = el.getAttribute('data-testid');
+      if (testId) return `${tag}[data-testid="${testId}"]`;
+      const cls =
+        typeof el.className === 'string'
+          ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.')
+          : '';
+      return cls ? `${tag}.${cls}` : tag;
+    };
+
     const isVisible = (el) => {
       const style = window.getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
@@ -258,7 +467,7 @@ async function collectDomSnapshot(page, theme, viewportName) {
           tag: el.tagName.toLowerCase(),
           type: el.getAttribute('type') || '',
           fontSize: parseFloat(style.fontSize) || 0,
-          selector: el.id ? `#${el.id}` : el.tagName.toLowerCase(),
+          selector: buildSelector(el),
         };
       });
 
@@ -269,14 +478,55 @@ async function collectDomSnapshot(page, theme, viewportName) {
       .map((el) => {
         const rect = el.getBoundingClientRect();
         const label = (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40);
+        const inInlineText = el.tagName === 'A' && Boolean(el.closest('p, li'));
         return {
           tag: el.tagName.toLowerCase(),
           width: rect.width,
           height: rect.height,
           label,
-          selector: el.id ? `#${el.id}` : el.tagName.toLowerCase(),
+          inInlineText,
+          selector: buildSelector(el),
         };
       });
+
+    const brokenImages = Array.from(document.querySelectorAll('img'))
+      .filter(isVisible)
+      .filter((img) => img.complete && img.naturalWidth === 0)
+      .map((img) => ({
+        src: img.currentSrc || img.getAttribute('src') || '(no src)',
+        alt: img.getAttribute('alt') || '',
+        selector: buildSelector(img),
+      }));
+
+    const fixedOverlaps = [];
+    const fixedElements = Array.from(document.querySelectorAll('*')).filter((el) => {
+      if (!isVisible(el)) return false;
+      return window.getComputedStyle(el).position === 'fixed';
+    });
+    const primaryControls = Array.from(
+      document.querySelectorAll(
+        'input:not([type="hidden"]), textarea, select, button[type="submit"], [role="tab"]'
+      )
+    ).filter(isVisible);
+
+    for (const fixedEl of fixedElements) {
+      const fRect = fixedEl.getBoundingClientRect();
+      if (fRect.width === 0 || fRect.height === 0) continue;
+      for (const target of primaryControls) {
+        if (fixedEl === target || fixedEl.contains(target)) continue;
+        const tRect = target.getBoundingClientRect();
+        const overlapX = Math.max(0, Math.min(fRect.right, tRect.right) - Math.max(fRect.left, tRect.left));
+        const overlapY = Math.max(0, Math.min(fRect.bottom, tRect.bottom) - Math.max(fRect.top, tRect.top));
+        const area = overlapX * overlapY;
+        if (area > 0) {
+          fixedOverlaps.push({
+            fixedSelector: buildSelector(fixedEl),
+            targetSelector: buildSelector(target),
+            intersectionArea: Math.round(area),
+          });
+        }
+      }
+    }
 
     const bodyBg = body ? window.getComputedStyle(body).backgroundColor : '';
     const htmlBg = window.getComputedStyle(docEl).backgroundColor;
@@ -291,6 +541,8 @@ async function collectDomSnapshot(page, theme, viewportName) {
       scrollWidth: docEl.scrollWidth,
       formControls,
       interactiveControls,
+      brokenImages,
+      fixedOverlaps,
       polarity: {
         backgroundColor,
         color: window.getComputedStyle(body || docEl).color,
@@ -309,10 +561,17 @@ async function collectDomSnapshot(page, theme, viewportName) {
   return {
     theme,
     viewport: viewportName,
+    route: route || undefined,
+    isMobile: typeof viewportPreset === 'object' ? Boolean(viewportPreset.isMobile) : undefined,
+    hasTouch: typeof viewportPreset === 'object' ? Boolean(viewportPreset.hasTouch) : undefined,
     innerWidth: baseSnapshot.innerWidth,
     scrollWidth: baseSnapshot.scrollWidth,
     formControls: baseSnapshot.formControls,
     interactiveControls: baseSnapshot.interactiveControls,
+    brokenImages: baseSnapshot.brokenImages || [],
+    fixedOverlaps: baseSnapshot.fixedOverlaps || [],
+    pageErrors: runtimeEvents.pageErrors || [],
+    hydrationErrors: runtimeEvents.hydrationErrors || [],
     polarity: baseSnapshot.polarity,
     reducedMotion: {
       hasAnimations: baseSnapshot.runningBefore > 0,
@@ -320,6 +579,44 @@ async function collectDomSnapshot(page, theme, viewportName) {
       activeAnimationsAfterReduce: runningAfter,
     },
   };
+}
+
+function resolveViewportList(devices, viewports) {
+  if (Array.isArray(devices) && devices.length > 0) {
+    return devices.map((name) => {
+      const preset = DEVICE_PRESETS[name];
+      if (!preset) {
+        throw new Error(`Unknown device "${name}". Valid devices: ${Object.keys(DEVICE_PRESETS).join(', ')}`);
+      }
+      return preset;
+    });
+  }
+  if (typeof devices === 'string' && devices.trim()) {
+    return resolveViewportList(
+      devices.split(',').map((s) => s.trim()).filter(Boolean),
+      viewports
+    );
+  }
+  return viewports === 'both'
+    ? [VIEWPORT_PRESETS.mobile, VIEWPORT_PRESETS.desktop]
+    : [VIEWPORT_PRESETS[viewports]];
+}
+
+function resolveRouteList(routes) {
+  if (Array.isArray(routes) && routes.length > 0) {
+    return routes;
+  }
+  if (typeof routes === 'string' && routes.trim()) {
+    const list = routes.split(',').map((s) => s.trim()).filter(Boolean);
+    if (list.length > 0) return list;
+  }
+  return [null];
+}
+
+function routeToSlug(route) {
+  if (!route) return '';
+  const cleaned = route.replace(/^\/+/, '').replace(/\//g, '-');
+  return cleaned || 'root';
 }
 
 /**
@@ -331,6 +628,9 @@ export async function runLiveAudit(options = {}) {
     url,
     theme = 'both',
     viewports = 'both',
+    devices = null,
+    routes = null,
+    playwrightFrom = null,
     screenshotDir = null,
     timeout = 15000,
     strict = false,
@@ -352,7 +652,7 @@ export async function runLiveAudit(options = {}) {
 
   let playwright;
   try {
-    playwright = playwrightLoader ? await playwrightLoader() : await import('playwright');
+    playwright = playwrightLoader ? await playwrightLoader() : await resolvePlaywright(playwrightFrom);
   } catch (err) {
     return {
       status: 'playwright_unavailable',
@@ -372,10 +672,8 @@ export async function runLiveAudit(options = {}) {
   }
 
   const themes = theme === 'both' ? ['dark', 'light'] : [theme];
-  const viewportList =
-    viewports === 'both'
-      ? [VIEWPORT_PRESETS.mobile, VIEWPORT_PRESETS.desktop]
-      : [VIEWPORT_PRESETS[viewports]];
+  const viewportList = resolveViewportList(devices, viewports);
+  const routeList = resolveRouteList(routes);
 
   if (screenshotDir) {
     fs.mkdirSync(screenshotDir, { recursive: true });
@@ -389,24 +687,61 @@ export async function runLiveAudit(options = {}) {
   try {
     for (const currentTheme of themes) {
       for (const vp of viewportList) {
-        const context = await browser.newContext({
+        const contextOptions = {
           viewport: { width: vp.width, height: vp.height },
           colorScheme: currentTheme,
-        });
+        };
+        if (vp.deviceScaleFactor) contextOptions.deviceScaleFactor = vp.deviceScaleFactor;
+        if (typeof vp.isMobile === 'boolean') contextOptions.isMobile = vp.isMobile;
+        if (typeof vp.hasTouch === 'boolean') contextOptions.hasTouch = vp.hasTouch;
+
+        const context = await browser.newContext(contextOptions);
         try {
-          const page = await context.newPage();
-          page.setDefaultTimeout(timeout);
-          await page.goto(url, { waitUntil: 'load', timeout });
+          for (const currentRoute of routeList) {
+            const targetUrl = currentRoute ? new URL(currentRoute, parsedUrl).href : url;
+            const page = await context.newPage();
+            const pageErrors = [];
+            const hydrationErrors = [];
 
-          if (screenshotDir) {
-            const shotPath = path.join(screenshotDir, `${vp.name}-${currentTheme}.png`);
-            await page.screenshot({ path: shotPath, fullPage: false });
-            screenshots.push(shotPath);
+            if (typeof page.on === 'function') {
+              page.on('pageerror', (err) => {
+                pageErrors.push(err?.message || String(err));
+              });
+              page.on('console', (msg) => {
+                const msgType = typeof msg.type === 'function' ? msg.type() : msg.type;
+                if (msgType === 'error' || msgType === 'warning') {
+                  const text = typeof msg.text === 'function' ? msg.text() : String(msg.text || '');
+                  if (/hydration/i.test(text) || /Minified React error #(418|423|425)/i.test(text)) {
+                    hydrationErrors.push(text);
+                  }
+                }
+              });
+            }
+
+            page.setDefaultTimeout(timeout);
+            await page.goto(targetUrl, { waitUntil: 'load', timeout });
+
+            if (screenshotDir) {
+              const routeSuffix = currentRoute ? `-${routeToSlug(currentRoute)}` : '';
+              const shotPath = path.join(screenshotDir, `${vp.name}-${currentTheme}${routeSuffix}.png`);
+              await page.screenshot({ path: shotPath, fullPage: false });
+              screenshots.push(shotPath);
+            }
+
+            const snapshot = await collectDomSnapshot(
+              page,
+              currentTheme,
+              vp,
+              { pageErrors, hydrationErrors },
+              currentRoute
+            );
+            findings.push(...evaluatePageSnapshot(snapshot));
+            checksRun += 1;
+
+            if (typeof page.close === 'function') {
+              await page.close();
+            }
           }
-
-          const snapshot = await collectDomSnapshot(page, currentTheme, vp.name);
-          findings.push(...evaluatePageSnapshot(snapshot));
-          checksRun += 1;
         } finally {
           await context.close();
         }
@@ -449,32 +784,35 @@ export async function runLiveAuditCli(argv = process.argv.slice(2)) {
     if (opts.format === 'json') {
       process.stdout.write(JSON.stringify(result, null, 2) + '\n');
     } else {
-      process.stderr.write(`${result.message}\nInstall with: ${result.installHint}\n`);
+      process.stderr.write(`${result.message}\nInstall hint: ${result.installHint}\n`);
     }
-    return { exitCode: 2, result };
+    return result;
   }
 
   if (opts.format === 'json') {
-    process.stdout.write(JSON.stringify({ ...result, strict: opts.strict }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   } else {
+    process.stdout.write(
+      `Precision Lab Live UI Audit: ${result.checksRun} check(s), ${result.errors} error(s), ${result.warnings} warning(s)\n`
+    );
     for (const f of result.findings) {
+      const routePart = f.route ? ` ${f.route}` : '';
       process.stdout.write(
-        `[${f.severity}] (${f.theme}/${f.viewport}) (${f.rule}) ${f.message}\n`
+        `  [${f.severity.toUpperCase()}] (${f.viewport}/${f.theme}${routePart}) ${f.rule}: ${f.message}\n`
       );
     }
-    process.stdout.write(
-      `Audited ${result.url} across ${result.checksRun} viewport/theme pass(es): ${result.errors} error(s), ${result.warnings} warning(s).\n`
-    );
   }
 
-  return { exitCode: result.exitCode, result };
+  return result;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   runLiveAuditCli()
-    .then((res) => process.exit(res.exitCode))
+    .then((res) => {
+      process.exitCode = res.exitCode ?? 0;
+    })
     .catch((err) => {
       process.stderr.write(`Error: ${err.message}\n`);
-      process.exit(1);
+      process.exitCode = 1;
     });
 }

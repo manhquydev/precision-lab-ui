@@ -14,7 +14,7 @@ import {
 const SERVER_INFO = {
   name: 'precision-lab-ui',
   title: 'Precision Lab UI',
-  version: '2.0.0',
+  version: '3.0.0',
 };
 
 const SERVER_INSTRUCTIONS =

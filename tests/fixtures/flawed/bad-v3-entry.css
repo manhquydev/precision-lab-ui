@@ -1,0 +1,12 @@
+:root {
+  --surface-canvas: #09090b;
+}
+
+button,
+a {
+  cursor: pointer;
+}
+
+.lazy-block {
+  content-visibility: auto;
+}

@@ -30,7 +30,10 @@ const REFERENCE_TITLES = {
   'anti-patterns-and-scar-tissue': 'Anti-Patterns & Scar Tissue',
   'design-tokens-and-polarity': 'Design Tokens & Dual Polarity (Obsidian Dark / Crisp Light)',
   'mobile-a11y-and-modern-css': 'Mobile Accessibility (WCAG 2.2 AA) & Modern CSS',
+  'modern-web-baseline': 'Modern Web Baseline (2026 HTML/CSS Primitives & Zero-Hack UI)',
   'public-editorial-and-motion': 'Public Swiss Editorial & Tactile Motion',
+  'tactical-3d-and-canvas': 'Tactical 3D, WebGL/Canvas & GPU Budget Discipline',
+  'touch-tap-and-interactions': 'Touch, Tap Targets, IME Safety & Micro-Interactions',
   'vietnamese-conventions': 'Vietnamese Typography & Bilingual UX Conventions',
 };
 
@@ -240,6 +243,74 @@ const PROMPTS = [
               `- Fetch the \`admin-surface-patterns\` recipe via \`get_component_recipe\` (\`kind: "recipe"\`, \`name: "admin-surface-patterns"\`).` +
               viNote +
               `\n- Ensure zero surface gradients on tables/inputs/sidebars, >=44px touch targets, \`text-base md:text-sm\` on inputs, and run \`audit_ui_code\` before finishing.`,
+          },
+        },
+      ];
+    },
+  },
+  {
+    name: 'build-tactical-3d-hero',
+    title: 'Build Tactical 3D / Canvas Hero',
+    description: 'Architect a reduced-motion-safe, GPU-budgeted interactive 3D or Canvas hero section.',
+    arguments: [
+      {
+        name: 'brand',
+        description: 'Brand or product name (default: "Precision Lab")',
+        required: false,
+      },
+      {
+        name: 'surface',
+        description: 'Blueprint surface: hero-3d | parallax-story (default: hero-3d)',
+        required: false,
+      },
+    ],
+    buildMessages(args = {}) {
+      const brand = args.brand || 'Precision Lab';
+      const surface = args.surface === 'parallax-story' ? 'parallax-story' : 'hero-3d';
+      return [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              `Build a tactical 3D/Canvas hero for "${brand}" using the \`${surface}\` blueprint.\n\n` +
+              `1. Call \`get_interaction_blueprint\` with \`surface: "${surface}"\`.\n` +
+              `2. Read \`precision-lab://references/tactical-3d-and-canvas\` and \`precision-lab://references/public-editorial-and-motion\`.\n` +
+              `3. Ensure \`requestAnimationFrame\` pauses on \`IntersectionObserver\` off-screen, \`visibilitychange\`, and \`prefers-reduced-motion: reduce\`, and verify with \`audit_ux_surface\`.`,
+          },
+        },
+      ];
+    },
+  },
+  {
+    name: 'run-mobile-ux-audit',
+    title: 'Run Multi-Device Mobile UX Audit',
+    description: 'Scaffold or run a multi-device mobile UX audit across iPhone SE, iPhone 15, iPhone 15 Pro Max, and Pixel 7.',
+    arguments: [
+      {
+        name: 'baseUrl',
+        description: 'Base URL of the running app (default: "http://127.0.0.1:3000")',
+        required: false,
+      },
+      {
+        name: 'routes',
+        description: 'Comma-separated routes to audit (default: "/,/about,/contact")',
+        required: false,
+      },
+    ],
+    buildMessages(args = {}) {
+      const baseUrl = args.baseUrl || 'http://127.0.0.1:3000';
+      const routes = args.routes || '/,/about,/contact';
+      return [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              `Run a multi-device mobile UX audit on "${baseUrl}" for routes "${routes}".\n\n` +
+              `1. Run \`audit_live_ui\` with \`devices: ["iphone-se", "iphone-15", "iphone-15-pro-max", "pixel-7"]\` and \`routes: "${routes}".split(",")\`.\n` +
+              `2. Optionally call \`scaffold_mobile_qa\` (\`dryRun: true\` first) to generate \`playwright.mobile.config.ts\` and \`mobile-ux-audit.spec.ts\`.\n` +
+              `3. Verify zero horizontal overflow, >=44px touch targets, >=16px inputs, zero broken images, and zero hydration or fixed-overlap errors.`,
           },
         },
       ];

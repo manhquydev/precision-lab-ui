@@ -66,6 +66,9 @@ test('generateTokensCss updates brand and theme token blocks without leaving tem
   assert.match(out, /--color-brand-primary:\s*#4f46e5;/);
   assert.match(out, /--color-brand-secondary:\s*#06b6d4;/);
   assert.match(out, /--brand-primary:\s*#6366f1;/);
+  assert.match(out, /--spot-rgb:\s*99,\s*102,\s*241;/);
+  assert.match(out, /--beam-c1:\s*99,\s*102,\s*241;/);
+  assert.match(out, /--beam-c2:\s*34,\s*211,\s*238;/);
   assert.equal(/\{\{.*?\}\}/.test(out), false);
 });
 
