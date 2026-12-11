@@ -56,8 +56,13 @@ Kiểm tra tĩnh (`audit-ui.mjs`, hỗ trợ nhận diện thẻ JSX nhiều dò
 | `reduced-motion-guard` | Tĩnh (`warn`) | Keyframes/animation thiếu `@media (prefers-reduced-motion: reduce)` |
 | `shadow-stacking` | Tĩnh (`warn`) | Đổ bóng dày chồng chéo làm mờ cấu trúc viền `1px` |
 | `no-raw-template-leak` | Tĩnh (`warn`) | Chuỗi mẫu `{{TOKEN}}` chưa thay thế hoặc thuật ngữ nội bộ lọt ra giao diện người dùng |
-| Tràn khung nhìn ngang | Trực tiếp (`audit-live`) | Lỗi tràn ngang (`scrollWidth > innerWidth`) tại `375px` (di động) và `1440px` (desktop) |
-| Ergonomics thực tế | Trực tiếp (`audit-live`) | Kích thước chữ `<input>` thực tế `< 16px` và vùng chạm `< 44x44px` |
+| `ime-safe-enter-submit` | Tĩnh (`error`) | Xử lý phím Enter thiếu kiểm tra bộ gõ IME (`isComposing` / `keyCode !== 229`) |
+| `color-scheme-meta-sync` | Tĩnh (`warn`) | Chuyển đổi giao diện `localStorage` thiếu đồng bộ `colorScheme` / `meta[name="color-scheme"]` |
+| `overflow-risk-layout` | Tĩnh (`warn`) | Dịch chuyển ngang âm thiếu `overflow-hidden`/`overflow-x-clip` hoặc `<pre>` thiếu `overflow-x-auto` |
+| `content-visibility-trap` | Tĩnh (`warn`) | Dùng `content-visibility: auto` gây lỗi nhảy cuộn và đo kích thước |
+| `missing-touch-action` | Tĩnh (`warn`) | CSS gốc `:root` + `button`/`a` thiếu `touch-action: manipulation` |
+| Kiểm thử đa thiết bị | Trực tiếp (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, tràn ngang, chữ `<16px`, chạm `<40/<44px` |
+| Ổn định runtime & đè nút | Trực tiếp (`audit-live`) | `pageerror`, lỗi hydration React, ảnh lỗi, phần tử `position: fixed` đè lên nút điều khiển |
 | Tương phản & giảm chuyển động | Trực tiếp (`audit-live`) | Sai lệch tương phản Obsidian Dark / Crisp Light hoặc chuyển động không thu gọn |
 
 ---
@@ -111,7 +116,7 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 - Tham số `init-tokens.mjs`: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
 - Tham số `audit-ui.mjs`: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (lặp lại được), `--help`.
-- Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
+- Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
 
 ### Máy Chủ MCP Tích Hợp
 
@@ -130,13 +135,16 @@ Khởi chạy trực tiếp bằng `npm run mcp` (`node mcp/server.mjs`, giao th
 
 | Công Cụ MCP | Chức Năng & Tham Số Chính |
 | :--- | :--- |
-| `get_design_tokens` | Trả về CSS tokens & biến giao diện (`preset`, `primary`, `secondary`, `brand`) |
+| `get_design_tokens` | Trả về CSS tokens & biến giao diện gồm `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `scaffold_design_system` | Sinh `precision-tokens.css`, `precision-modern-ui.css` và `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
-| `audit_ui_code` | Kiểm tra tĩnh thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
+| `audit_ui_code` | Kiểm tra tĩnh 13 quy tắc trên thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
 | `get_component_recipe` | Lấy mẫu React sẵn sàng dùng hoặc tài liệu tham khảo (`kind`: `"recipe" \| "reference"`, `name`) |
-| `audit_live_ui` | Kiểm tra DOM & computed-style thực tế qua Playwright tùy chọn (`url`, `theme`, `viewports`, `screenshotDir`, `timeout`) |
+| `audit_live_ui` | Kiểm tra DOM & computed-style đa thiết bị/đa route qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `playwrightFrom`, `screenshotDir`, `timeout`) |
+| `audit_ux_surface` | Kiểm tra 13 quy tắc tĩnh + heuristic UX/3D chuyên sâu (`targetPath` hoặc `content` + `filename`, `strict`), trả về điểm UX và hướng sửa |
+| `scaffold_mobile_qa` | Sinh `playwright.mobile.config.ts` và `e2e/mobile-ux-audit.spec.ts` tham số hóa (`baseUrl`, `routes`, `outDir`, `dryRun`) |
+| `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline (`surface`) |
 
-Máy chủ cũng cung cấp 9 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://references/<slug>`) và 3 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`).
+Máy chủ cũng cung cấp 12 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, 9 `precision-lab://references/<slug>`) và 5 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`).
 
 ---
 

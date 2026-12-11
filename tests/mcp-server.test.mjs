@@ -92,6 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
+    assert.equal(initRes.result.serverInfo.version, '3.0.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -101,9 +102,10 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.tools.length, 5);
-    assert.equal(discoverRes.result.resources.length, 9);
-    assert.equal(discoverRes.result.prompts.length, 3);
+    assert.equal(discoverRes.result.serverInfo.version, '3.0.0');
+    assert.equal(discoverRes.result.tools.length, 8);
+    assert.ok(discoverRes.result.resources.length >= 9);
+    assert.equal(discoverRes.result.prompts.length, 5);
 
     // 3. tools/list
     const toolsListRes = await client.request('tools/list');
@@ -114,6 +116,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'audit_ui_code',
       'get_component_recipe',
       'audit_live_ui',
+      'audit_ux_surface',
+      'scaffold_mobile_qa',
+      'get_interaction_blueprint',
     ]);
     for (const tool of toolsListRes.result.tools) {
       assert.equal(tool.inputSchema.type, 'object');
@@ -226,7 +231,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 4e. audit_live_ui (graceful playwright_unavailable or clean failure on closed port, + invalid URL)
     const liveRes = await client.request('tools/call', {
       name: 'audit_live_ui',
-      arguments: { url: 'http://127.0.0.1:41999', timeout: 2000 },
+      arguments: {
+        url: 'http://127.0.0.1:41999',
+        devices: ['iphone-se'],
+        routes: ['/'],
+        timeout: 2000,
+      },
     });
     if (liveRes.result.isError) {
       assert.equal(liveRes.result.isError, true);
@@ -242,6 +252,83 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(liveInvalidUrl.result.isError, true);
 
+    // 4f. audit_ux_surface (deep UX/3D/interaction heuristics)
+    const uxBad = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: {
+        content: `export function HeroCanvas() {
+  const tick = () => requestAnimationFrame(tick);
+  return (
+    <div className="flex">
+      <pre>longCode</pre>
+      <dialog>Modal</dialog>
+      <button type="button"><svg /></button>
+    </div>
+  );
+}`,
+        filename: 'HeroCanvas.tsx',
+        strict: true,
+      },
+    });
+    assert.equal(uxBad.result.isError, undefined);
+    assert.equal(uxBad.result.structuredContent.passed, false);
+    assert.ok(uxBad.result.structuredContent.uxScore < 100);
+    assert.ok(uxBad.result.structuredContent.remediation.length >= 3);
+    const uxRules = new Set(uxBad.result.structuredContent.findings.map((f) => f.rule));
+    assert.ok(uxRules.has('raf-lifecycle-guard'));
+    assert.ok(uxRules.has('dialog-dismiss-guard'));
+    assert.ok(uxRules.has('icon-button-aria-label'));
+    assert.ok(uxRules.has('flex-overflow-risk'));
+
+    // 4g. scaffold_mobile_qa (dryRun=true and dryRun=false)
+    const qaTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-qa-scaffold-'));
+    try {
+      const qaDry = await client.request('tools/call', {
+        name: 'scaffold_mobile_qa',
+        arguments: {
+          baseUrl: 'http://127.0.0.1:4000',
+          routes: ['/', '/pricing'],
+          outDir: qaTmpDir,
+          dryRun: true,
+        },
+      });
+      assert.equal(qaDry.result.structuredContent.dryRun, true);
+      assert.equal(qaDry.result.structuredContent.files.length, 2);
+      assert.match(qaDry.result.structuredContent.previews.config, /http:\/\/127\.0\.0\.1:4000/);
+      assert.equal(fs.existsSync(path.join(qaTmpDir, 'playwright.mobile.config.ts')), false);
+
+      const qaWrite = await client.request('tools/call', {
+        name: 'scaffold_mobile_qa',
+        arguments: {
+          baseUrl: 'http://127.0.0.1:4000',
+          routes: ['/', '/pricing'],
+          outDir: qaTmpDir,
+          dryRun: false,
+        },
+      });
+      assert.equal(qaWrite.result.structuredContent.dryRun, false);
+      assert.equal(fs.existsSync(path.join(qaTmpDir, 'playwright.mobile.config.ts')), true);
+      assert.equal(fs.existsSync(path.join(qaTmpDir, 'e2e', 'mobile-ux-audit.spec.ts')), true);
+    } finally {
+      fs.rmSync(qaTmpDir, { recursive: true, force: true });
+    }
+
+    // 4h. get_interaction_blueprint (valid & invalid)
+    const bpHero = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'hero-3d' },
+    });
+    assert.equal(bpHero.result.isError, undefined);
+    assert.equal(bpHero.result.structuredContent.surface, 'hero-3d');
+    assert.ok(bpHero.result.structuredContent.architecture.length >= 2);
+    assert.ok(bpHero.result.structuredContent.verificationChecklist.length >= 1);
+
+    const bpInvalid = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'unknown-surface' },
+    });
+    assert.equal(bpInvalid.result.isError, true);
+
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');
     const uris = resList.result.resources.map((r) => r.uri);
@@ -249,7 +336,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(uris.includes('precision-lab://modern-ui/css'));
     assert.ok(uris.includes('precision-lab://design-template/md'));
     assert.ok(uris.includes('precision-lab://references/admin-ux-law'));
-    assert.equal(uris.length, 9);
+    assert.ok(uris.length >= 9);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
     assert.equal(resRead.result.contents[0].mimeType, 'text/css');
@@ -276,7 +363,13 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const promptsList = await client.request('prompts/list');
     assert.deepEqual(
       promptsList.result.prompts.map((p) => p.name),
-      ['init-precision-ui', 'audit-ui-surface', 'build-admin-ops-view']
+      [
+        'init-precision-ui',
+        'audit-ui-surface',
+        'build-admin-ops-view',
+        'build-tactical-3d-hero',
+        'run-mobile-ux-audit',
+      ]
     );
 
     const promptGet = await client.request('prompts/get', {

@@ -56,8 +56,13 @@ Static checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-i
 | `reduced-motion-guard` | Static (`warn`) | Keyframes/animations missing `@media (prefers-reduced-motion: reduce)` |
 | `shadow-stacking` | Static (`warn`) | Stacked heavy box-shadows competing with `1px` Swiss hairlines |
 | `no-raw-template-leak` | Static (`warn`) | Unreplaced `{{TOKEN}}` placeholders or internal jargon leaking into UI copy |
-| Viewport overflow | Live (`audit-live`) | Horizontal overflow (`scrollWidth > innerWidth`) at `375px` mobile and `1440px` desktop |
-| Computed mobile ergonomics | Live (`audit-live`) | Live computed `<input>` font-size `< 16px` and interactive targets `< 44x44px` |
+| `ime-safe-enter-submit` | Static (`error`) | Enter-key submit handlers missing `isComposing` / `keyCode !== 229` IME guard |
+| `color-scheme-meta-sync` | Static (`warn`) | `localStorage` theme toggles missing `colorScheme` / `meta[name="color-scheme"]` sync |
+| `overflow-risk-layout` | Static (`warn`) | Unclipped negative horizontal offsets or `<pre>` blocks missing `overflow-x-auto` |
+| `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |
+| `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |
+| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets |
+| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed` control overlaps |
 | Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |
 
 ---
@@ -111,7 +116,7 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 - `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
 - `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`.
-- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
+- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
 
 ### Built-in MCP Server
 
@@ -130,13 +135,16 @@ Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supp
 
 | MCP Tool | Purpose & Key Arguments |
 | :--- | :--- |
-| `get_design_tokens` | Return CSS tokens & theme variables (`preset`, `primary`, `secondary`, `brand`) |
+| `get_design_tokens` | Return CSS tokens & theme variables including `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
-| `audit_ui_code` | Run static audit on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
+| `audit_ui_code` | Run all 13 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
 | `get_component_recipe` | Fetch a copy-ready React recipe or design reference (`kind`: `"recipe" \| "reference"`, `name`) |
-| `audit_live_ui` | Run opt-in Playwright DOM & computed-style audit (`url`, `theme`, `viewports`, `screenshotDir`, `timeout`) |
+| `audit_live_ui` | Run opt-in multi-device/multi-route Playwright DOM & computed-style audit (`url`, `theme`, `viewports`, `devices`, `routes`, `playwrightFrom`, `screenshotDir`, `timeout`) |
+| `audit_ux_surface` | Run 13 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score & remediation |
+| `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
+| `get_interaction_blueprint` | Return structured UX/3D/Baseline architectural blueprint (`surface`) |
 
-Also exposes 9 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, and `precision-lab://references/<slug>`) and 3 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`).
+Also exposes 12 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, and 9 `precision-lab://references/<slug>` guides) and 5 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`).
 
 ---
 

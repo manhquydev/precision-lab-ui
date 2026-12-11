@@ -157,6 +157,11 @@ export function formatHslTriplet(hex) {
   return `${h} ${s}% ${l}%`;
 }
 
+export function formatRgbTriplet(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  return `${r}, ${g}, ${b}`;
+}
+
 export function liftForDarkMode(hex) {
   const { h, s, l } = hexToHsl(hex);
   if (s <= 10 && l < 30) {
@@ -195,12 +200,18 @@ export function generateTokensCss(baseCss, tokens) {
     `--brand-secondary: ${tokens.secondaryDark.toLowerCase()};`,
     `--brand-primary-hsl: ${formatHslTriplet(tokens.primaryDark)};`,
     `--brand-secondary-hsl: ${formatHslTriplet(tokens.secondaryDark)};`,
+    `--spot-rgb: ${formatRgbTriplet(tokens.primaryDark)};`,
+    `--beam-c1: ${formatRgbTriplet(tokens.primaryDark)};`,
+    `--beam-c2: ${formatRgbTriplet(tokens.secondaryDark)};`,
   ]);
   out = replaceMarkedBlock(out, 'precision-lab-light-tokens', [
     `--brand-primary: ${tokens.primary.toLowerCase()};`,
     `--brand-secondary: ${tokens.secondary.toLowerCase()};`,
     `--brand-primary-hsl: ${formatHslTriplet(tokens.primary)};`,
     `--brand-secondary-hsl: ${formatHslTriplet(tokens.secondary)};`,
+    `--spot-rgb: ${formatRgbTriplet(tokens.primary)};`,
+    `--beam-c1: ${formatRgbTriplet(tokens.primary)};`,
+    `--beam-c2: ${formatRgbTriplet(tokens.secondary)};`,
   ]);
   return out;
 }
