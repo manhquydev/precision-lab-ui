@@ -22,7 +22,7 @@ Every Canvas 2D animation MUST use `useCanvasLoop` (or equivalent lifecycle guar
 1. **Offscreen Pause:** `IntersectionObserver` (`threshold: 0.05`) stops `requestAnimationFrame` when scrolled out of view.
 2. **Tab Pause:** `document.visibilitychange` stops the loop when `document.hidden` is true.
 3. **Reduced Motion Static Frame:** Under `(prefers-reduced-motion: reduce)`, render exactly one crisp static frame and never schedule `rAF`.
-4. **Coarse-Pointer DPR Cap:** Cap `devicePixelRatio` at `1.5` when `(pointer: coarse)` matches, and `2` on desktop, preventing mobile GPU thermal throttling.
+4. **Coarse-Pointer Static Frame & DPR Cap:** On `(pointer: coarse)` (mobile/touch), cap DPR at `1.25`, render 1 crisp static frame (running only a short 650ms burst on telemetry pulse), clamp backing dimensions (`<= 1280x720`), and zero `canvas.width/height` on unmount to prevent iOS WebKit GPU/VRAM crashes.
 5. **Delta Clamping:** Clamp `dt` to `[0, 0.05]` seconds so tab-switch resume never causes a giant physics jump.
 
 ---

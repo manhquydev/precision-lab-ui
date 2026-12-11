@@ -9,7 +9,7 @@
  */
 'use client';
 
-import { useEffect, useId, useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 
 export interface TriggerThemeTransitionOptions {
@@ -132,14 +132,12 @@ export function ThemeToggleMorph({
   className?: string;
 }) {
   const [mounted, setMounted] = useState(false);
-  const maskId = useId();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   const nextTheme: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
-  const iconState = mounted ? (theme === 'dark' ? 'moon' : 'sun') : 'moon';
   const label = mounted
     ? `Switch to ${nextTheme} theme`
     : 'Toggle color theme';
@@ -171,44 +169,31 @@ export function ThemeToggleMorph({
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
-        data-theme-icon={iconState}
-        className="theme-morph-svg overflow-visible"
+        className="overflow-visible"
       >
-        <defs>
-          <mask id={maskId}>
-            <rect x="0" y="0" width="24" height="24" fill="white" />
-            <circle
-              cx="24"
-              cy="10"
-              r="6"
-              fill="black"
-              className="theme-morph-cutout"
-            />
-          </mask>
-        </defs>
-        <circle
-          cx="12"
-          cy="12"
-          r="5"
-          fill="currentColor"
-          mask={`url(#${maskId})`}
-          className="theme-morph-core"
-        />
-        <g
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          className="theme-morph-rays"
-        >
-          <line x1="12" y1="1.5" x2="12" y2="3.5" />
-          <line x1="12" y1="20.5" x2="12" y2="22.5" />
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-          <line x1="1.5" y1="12" x2="3.5" y2="12" />
-          <line x1="20.5" y1="12" x2="22.5" y2="12" />
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-        </g>
+        {mounted && theme === 'light' ? (
+          <g
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="4" fill="currentColor" />
+            <line x1="12" y1="2" x2="12" y2="4" />
+            <line x1="12" y1="20" x2="12" y2="22" />
+            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+            <line x1="2" y1="12" x2="4" y2="12" />
+            <line x1="20" y1="12" x2="22" y2="12" />
+            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+          </g>
+        ) : (
+          <path
+            d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"
+            fill="currentColor"
+          />
+        )}
       </svg>
     </button>
   );

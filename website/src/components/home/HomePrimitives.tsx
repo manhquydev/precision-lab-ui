@@ -70,6 +70,7 @@ export function CinematicWordmark({
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [finePointerCapable, setFinePointerCapable] = useState(false);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -77,29 +78,31 @@ export function CinematicWordmark({
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    if (reducedMotion.matches) {
-      el.style.setProperty('--spot-x', '50%');
-      el.style.setProperty('--spot-y', '50%');
+    if (reducedMotion.matches || !finePointer.matches) {
+      setFinePointerCapable(false);
       return;
     }
+    setFinePointerCapable(true);
 
     let rafId = 0;
     let isVisible = false;
     let isPageVisible = !document.hidden;
     let isHovering = false;
     let angle = 0;
+    let lastDraw = 0;
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (!isVisible || !isPageVisible) {
         rafId = 0;
         return;
       }
-      if (!isHovering) {
-        angle += 0.012;
+      if (!isHovering && now - lastDraw >= 40) {
+        lastDraw = now;
+        angle += 0.028;
         const x = 50 + Math.cos(angle) * 34;
         const y = 50 + Math.sin(angle * 0.7) * 20;
-        el.style.setProperty('--spot-x', `${x.toFixed(2)}%`);
-        el.style.setProperty('--spot-y', `${y.toFixed(2)}%`);
+        el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+        el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
       }
       rafId = window.requestAnimationFrame(tick);
     };
@@ -175,8 +178,9 @@ export function CinematicWordmark({
       <div
         className={`${baseTextClass} pointer-events-none absolute inset-x-0 top-2 bg-clip-text text-transparent`}
         style={{
-          backgroundImage:
-            'radial-gradient(24rem circle at var(--spot-x) var(--spot-y), var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 44%, transparent 74%)',
+          backgroundImage: finePointerCapable
+            ? 'radial-gradient(24rem circle at var(--spot-x) var(--spot-y), var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 44%, transparent 74%)'
+            : 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
         }}
       >
         {wordmark}

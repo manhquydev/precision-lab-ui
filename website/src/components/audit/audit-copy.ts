@@ -69,37 +69,37 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: 'WARN',
   },
   vi: {
-    eyebrow: 'Trinh kiem dinh UI tinh 13 quy tac',
-    title: 'Sandbox Kiem dinh Truc tiep',
+    eyebrow: 'Trình kiểm định UI tĩnh 13 quy tắc',
+    title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
-      'Chay bo may kiem dinh TypeScript thuan tren Cloudflare Worker qua TanStack Start Server Function, tuong dong 1-1 voi scripts/audit-ui.mjs.',
-    fixturesLabel: 'Nap mau kiem thu tu repo',
-    cleanGroup: 'Mau dat chuan',
-    flawedGroup: 'Mau vi pham',
-    editorLabel: 'Ma nguon giao dien',
-    filenameLabel: 'Dinh dang tep',
-    strictLabel: 'Che do nghiem ngat',
-    strictOn: 'Nghiem ngat: BAT (canh bao cung tinh loi)',
-    strictOff: 'Nghiem ngat: TAT (chi chan loi)',
-    runAudit: 'Chay kiem dinh Worker',
-    running: 'Dang kiem dinh...',
-    resetClean: 'Nap mau TSX chuan',
-    verdictPass: 'DAT',
-    verdictFail: 'KHONG DAT',
-    errorsLabel: 'Loi',
-    warningsLabel: 'Canh bao',
-    totalFindingsLabel: 'Phat hien',
-    modeLabel: 'Chuan',
-    modeStrict: 'Nghiem ngat',
-    modeStandard: 'Tieu chuan',
-    findingsHeading: 'Chi tiet tung dong',
-    noFindingsTitle: 'Khong phat hien vi pham',
-    noFindingsDesc: 'Tat ca 13 quy tac bao ve UI tinh cua Precision Lab UI deu dat.',
-    linePrefix: 'Dong',
-    remediationLabel: 'Huong khac phuc',
-    errorBannerPrefix: 'Yeu cau kiem dinh that bai:',
-    ruleSeverityError: 'LOI',
-    ruleSeverityWarn: 'CANH BAO',
+      'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs.',
+    fixturesLabel: 'Nạp mẫu kiểm thử từ repo',
+    cleanGroup: 'Mẫu đạt chuẩn',
+    flawedGroup: 'Mẫu vi phạm',
+    editorLabel: 'Mã nguồn giao diện',
+    filenameLabel: 'Định dạng tệp',
+    strictLabel: 'Chế độ nghiêm ngặt',
+    strictOn: 'Nghiêm ngặt: BẬT (cảnh báo cũng tính lỗi)',
+    strictOff: 'Nghiêm ngặt: TẮT (chỉ chặn lỗi)',
+    runAudit: 'Chạy kiểm định Worker',
+    running: 'Đang kiểm định...',
+    resetClean: 'Nạp mẫu TSX chuẩn',
+    verdictPass: 'ĐẠT',
+    verdictFail: 'KHÔNG ĐẠT',
+    errorsLabel: 'Lỗi',
+    warningsLabel: 'Cảnh báo',
+    totalFindingsLabel: 'Phát hiện',
+    modeLabel: 'Chuẩn',
+    modeStrict: 'Nghiêm ngặt',
+    modeStandard: 'Tiêu chuẩn',
+    findingsHeading: 'Chi tiết từng dòng',
+    noFindingsTitle: 'Không phát hiện vi phạm',
+    noFindingsDesc: 'Tất cả 13 quy tắc bảo vệ UI tĩnh của Precision Lab UI đều đạt.',
+    linePrefix: 'Dòng',
+    remediationLabel: 'Hướng khắc phục',
+    errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
+    ruleSeverityError: 'LỖI',
+    ruleSeverityWarn: 'CẢNH BÁO',
   },
 };
 
@@ -134,31 +134,31 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
   },
   vi: {
     'no-ui-emoji':
-      'Loai bo emoji va thay bang icon net Lucide (`strokeWidth={1.75}`) hoac nhan trang thai monospace.',
+      'Loại bỏ emoji và thay bằng icon nét Lucide (`strokeWidth={1.75}`) hoặc nhãn trạng thái monospace.',
     'ios-input-zoom':
-      'Them `text-base md:text-sm` (hoac CSS font-size >= 16px) cho `<input>`, `<textarea>`, `<select>` de tranh iOS Safari tu dong phong to.',
+      'Thêm `text-base md:text-sm` (hoặc CSS font-size >= 16px) cho `<input>`, `<textarea>`, `<select>` để tránh iOS Safari tự động phóng to.',
     'touch-target-44':
-      'Dam bao cac phan tu tuong tac (`button`, `a`, `[role="button"]`, `[role="tab"]`) co `min-h-11 min-w-11` (>= 44x44px).',
+      'Đảm bảo các phần tử tương tác (`button`, `a`, `[role="button"]`, `[role="tab"]`) có `min-h-11 min-w-11` (>= 44x44px).',
     'dvh-viewport':
-      'Thay vh tinh / `h-screen` bang don vi dong (`min-h-[100dvh]` hoac `max-h-[90dvh]`) de tranh thanh dia chi mobile che khuat.',
+      'Thay vh tĩnh / `h-screen` bằng đơn vị động (`min-h-[100dvh]` hoặc `max-h-[90dvh]`) để tránh thanh địa chỉ mobile che khuất.',
     'reduced-motion-guard':
-      'Boc animation/transition trong `@media (prefers-reduced-motion: reduce)` va kiem tra `prefers-reduced-motion` truoc khi chay `requestAnimationFrame`.',
+      'Bọc animation/transition trong `@media (prefers-reduced-motion: reduce)` và kiểm tra `prefers-reduced-motion` trước khi chạy `requestAnimationFrame`.',
     'forbidden-surface-gradient':
-      'Khong dung gradient tren bang du lieu, o nhap lieu hoac thanh ben. Chi dung gradient cho vung hero/nut hanh dong chinh.',
+      'Không dùng gradient trên bảng dữ liệu, ô nhập liệu hoặc thanh bên. Chỉ dùng gradient cho vùng hero/nút hành động chính.',
     'shadow-stacking':
-      'Thay the nhieu lop `shadow-*` hoac `box-shadow` chong cheo bang duong vien 1px (`border-[var(--border-hairline)]`).',
+      'Thay thế nhiều lớp `shadow-*` hoặc `box-shadow` chồng chéo bằng đường viền 1px (`border-[var(--border-hairline)]`).',
     'no-raw-template-leak':
-      'Thay the cac chuoi giu cho chua duoc thay the bang du lieu that trong giao dien nguoi dung.',
+      'Thay thế các chuỗi giữ chỗ chưa được thay thế bằng dữ liệu thật trong giao diện người dùng.',
     'ime-safe-enter-submit':
-      'Bao ve trinh xu ly phim Enter bang `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` de bo go tieng Viet/CJK khong gui nham.',
+      'Bảo vệ trình xử lý phím Enter bằng `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` để bộ gõ tiếng Việt/CJK không gửi nhầm.',
     'color-scheme-meta-sync':
-      'Dong bo ca `document.documentElement.style.colorScheme` va `meta[name="color-scheme"].content` khi doi `.dark` hoac `data-theme`.',
+      'Đồng bộ cả `document.documentElement.style.colorScheme` và `meta[name="color-scheme"].content` khi đổi `.dark` hoặc `data-theme`.',
     'overflow-risk-layout':
-      'Them `min-w-0` cho phan tu con flex/grid va boc bang rong trong `overflow-x-auto max-w-full`.',
+      'Thêm `min-w-0` cho phần tử con flex/grid và bọc bảng rộng trong `overflow-x-auto max-w-full`.',
     'content-visibility-trap':
-      'Thay `content-visibility: auto` tren cac khoi phia tren `<footer>` bang `contain: layout style` de khong bi loi an noi dung.',
+      'Thay `content-visibility: auto` trên các khối phía trên `<footer>` bằng `contain: layout style` để không bị lỗi ẩn nội dung.',
     'missing-touch-action':
-      'Them `touch-action: manipulation` cho `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` trong tep CSS goc.',
+      'Thêm `touch-action: manipulation` cho `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` trong tệp CSS gốc.',
   },
 };
 

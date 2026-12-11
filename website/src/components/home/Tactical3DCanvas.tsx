@@ -106,7 +106,7 @@ export function useCanvasLoop(
     let elapsed = 0;
 
     const computeDpr = () => {
-      const cap = isCoarsePointer ? Math.min(maxDpr, 1.5) : maxDpr;
+      const cap = isCoarsePointer ? Math.min(maxDpr, 1.25) : maxDpr;
       return Math.min(window.devicePixelRatio || 1, Math.max(1, cap));
     };
 
@@ -134,9 +134,15 @@ export function useCanvasLoop(
       lastTs = 0;
     };
 
+    let coarseBurstUntil = 0;
+
     const tick = (now: number) => {
       rafId = 0;
       if (isReducedMotion || !isIntersecting || isHidden) return;
+      if (isCoarsePointer && now > coarseBurstUntil) {
+        drawStaticFrame();
+        return;
+      }
       const rawDt = lastTs === 0 ? 0.016 : (now - lastTs) / 1000;
       lastTs = now;
       const dt = Math.min(Math.max(rawDt, 0), 0.05);
@@ -158,7 +164,7 @@ export function useCanvasLoop(
     };
 
     const syncPlayback = () => {
-      if (isReducedMotion) {
+      if (isReducedMotion || (isCoarsePointer && performance.now() > coarseBurstUntil)) {
         stopLoop();
         drawStaticFrame();
         return;
@@ -184,11 +190,15 @@ export function useCanvasLoop(
       width = nextW;
       height = nextH;
       dpr = nextDpr;
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const backingW = Math.min(1280, Math.round(width * dpr));
+      const backingH = Math.min(720, Math.round(height * dpr));
+      canvas.width = backingW;
+      canvas.height = backingH;
+      const scaleX = backingW / Math.max(1, width);
+      const scaleY = backingH / Math.max(1, height);
+      ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
       onResizeRef.current?.(width, height, dpr);
-      if (isReducedMotion) drawStaticFrame();
+      if (isReducedMotion || isCoarsePointer) drawStaticFrame();
     };
 
     updateSize();
@@ -235,6 +245,14 @@ export function useCanvasLoop(
       updateSize();
     };
 
+    const onPulseBurst = () => {
+      if (isCoarsePointer && !isReducedMotion) {
+        coarseBurstUntil = performance.now() + 650;
+        syncPlayback();
+      }
+    };
+    const unsubPulse = onTelemetryPulse(onPulseBurst);
+
     document.addEventListener('visibilitychange', onVisibility);
     reducedMq?.addEventListener?.('change', onReduced);
     coarseMq?.addEventListener?.('change', onCoarse);
@@ -243,12 +261,15 @@ export function useCanvasLoop(
     return () => {
       staticDrawRef.current = null;
       stopLoop();
+      unsubPulse();
       ro?.disconnect();
       io?.disconnect();
       mo?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       reducedMq?.removeEventListener?.('change', onReduced);
       coarseMq?.removeEventListener?.('change', onCoarse);
+      canvas.width = 0;
+      canvas.height = 0;
     };
   }, [canvasRef, enabled, maxDpr, visibilityThreshold]);
 
@@ -412,7 +433,9 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       const s = stateRef.current;
       if (!s) return;
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const scaleX = ctx.canvas.width / Math.max(1, width);
+      const scaleY = ctx.canvas.height / Math.max(1, height);
+      ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
       if (!isReducedMotion) {

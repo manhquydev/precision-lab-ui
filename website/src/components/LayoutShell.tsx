@@ -1,8 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Globe, Menu, X } from 'lucide-react';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
-import { RECIPES, REFERENCES, SKILL_VERSION } from '@/generated/content';
+import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { useI18n } from '@/lib/i18n';
 import {
   PRESET_OPTIONS,
@@ -30,7 +30,6 @@ export function LayoutShell({
 }: LayoutShellProps) {
   const navigate = useNavigate();
   const { locale, toggleLocale, t } = useI18n();
-  const maskId = useId();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -79,7 +78,7 @@ export function LayoutShell({
       onSelect: () => onChangePreset(opt.id),
     }));
 
-    const docCommands: CommandItem[] = REFERENCES.map((doc) => ({
+    const docCommands: CommandItem[] = REFERENCE_META.map((doc) => ({
       id: `doc-${doc.slug}`,
       label: doc.title,
       section: t.commandSections.docs,
@@ -89,7 +88,7 @@ export function LayoutShell({
       },
     }));
 
-    const recipeCommands: CommandItem[] = RECIPES.map((recipe) => ({
+    const recipeCommands: CommandItem[] = RECIPE_META.map((recipe) => ({
       id: `recipe-${recipe.slug}`,
       label: recipe.name,
       section: t.commandSections.recipes,
@@ -116,7 +115,7 @@ export function LayoutShell({
 
   return (
     <div className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-4">
             <Link
@@ -202,44 +201,31 @@ export function LayoutShell({
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
-                data-theme-icon={themeMounted ? (theme === 'dark' ? 'moon' : 'sun') : 'moon'}
-                className="theme-morph-svg overflow-visible"
+                className="overflow-visible"
               >
-                <defs>
-                  <mask id={maskId}>
-                    <rect x="0" y="0" width="24" height="24" fill="white" />
-                    <circle
-                      cx="24"
-                      cy="10"
-                      r="6"
-                      fill="black"
-                      className="theme-morph-cutout"
-                    />
-                  </mask>
-                </defs>
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="5"
-                  fill="currentColor"
-                  mask={`url(#${maskId})`}
-                  className="theme-morph-core"
-                />
-                <g
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  className="theme-morph-rays"
-                >
-                  <line x1="12" y1="1.5" x2="12" y2="3.5" />
-                  <line x1="12" y1="20.5" x2="12" y2="22.5" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1.5" y1="12" x2="3.5" y2="12" />
-                  <line x1="20.5" y1="12" x2="22.5" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </g>
+                {themeMounted && theme === 'light' ? (
+                  <g
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="4" fill="currentColor" />
+                    <line x1="12" y1="2" x2="12" y2="4" />
+                    <line x1="12" y1="20" x2="12" y2="22" />
+                    <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+                    <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+                    <line x1="2" y1="12" x2="4" y2="12" />
+                    <line x1="20" y1="12" x2="22" y2="12" />
+                    <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+                    <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+                  </g>
+                ) : (
+                  <path
+                    d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"
+                    fill="currentColor"
+                  />
+                )}
               </svg>
             </button>
 

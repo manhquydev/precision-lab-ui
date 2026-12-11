@@ -38,19 +38,13 @@ export function MonographHero() {
       <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 w-full lg:w-3/4 opacity-60 dark:opacity-75"
+        className="pointer-events-none absolute top-0 right-0 h-[340px] w-full opacity-55 sm:h-[420px] lg:h-full lg:w-3/4 dark:opacity-70"
       >
         <Tactical3DCanvas />
       </div>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)] via-[var(--surface-elevated)]/70 to-transparent"
-      />
-      <div
-        className="pointer-events-none absolute top-0 right-0 h-56 w-56 rounded-full opacity-15 blur-3xl"
-        style={{
-          backgroundImage: 'var(--brand-gradient)',
-        }}
       />
 
       <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start">

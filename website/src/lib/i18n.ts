@@ -50,7 +50,7 @@ export interface Dictionary {
   };
 }
 
-const DICTIONARIES: Record<Locale, Dictionary> = {
+export const DICTIONARIES: Record<Locale, Dictionary> = {
   en: {
     brand: 'Precision Lab UI',
     nav: {
@@ -86,33 +86,33 @@ const DICTIONARIES: Record<Locale, Dictionary> = {
   vi: {
     brand: 'Precision Lab UI',
     nav: {
-      overview: 'Tong quan',
-      recipes: 'Mau thanh phan',
-      audit: 'Kiem dinh',
-      docs: 'Tai lieu',
+      overview: 'Tổng quan',
+      recipes: 'Mẫu thành phần',
+      audit: 'Kiểm định',
+      docs: 'Tài liệu',
     },
     actions: {
-      search: 'Tim kiem',
-      searchPlaceholder: 'Tim tai lieu, mau thanh phan, preset hoac lenh...',
-      noResults: 'Khong tim thay lenh hoac trang phu hop.',
-      close: 'Dong',
-      openMenu: 'Mo menu dieu huong',
-      closeMenu: 'Dong menu dieu huong',
-      switchThemeToLight: 'Chuyen sang Crisp Light',
-      switchThemeToDark: 'Chuyen sang Obsidian Dark',
-      presetLabel: 'Bang mau',
-      languageLabel: 'Ngon ngu',
+      search: 'Tìm kiếm',
+      searchPlaceholder: 'Tìm tài liệu, mẫu thành phần, bảng màu hoặc lệnh...',
+      noResults: 'Không tìm thấy lệnh hoặc trang phù hợp.',
+      close: 'Đóng',
+      openMenu: 'Mở menu điều hướng',
+      closeMenu: 'Đóng menu điều hướng',
+      switchThemeToLight: 'Chuyển sang Crisp Light',
+      switchThemeToDark: 'Chuyển sang Obsidian Dark',
+      presetLabel: 'Bảng màu',
+      languageLabel: 'Ngôn ngữ',
     },
     commandSections: {
-      navigation: 'Dieu huong',
-      theme: 'Che do',
-      presets: 'Bang mau',
-      docs: 'Tai lieu',
-      recipes: 'Mau UI',
+      navigation: 'Điều hướng',
+      theme: 'Chế độ',
+      presets: 'Bảng màu',
+      docs: 'Tài liệu',
+      recipes: 'Mẫu UI',
     },
     footer: {
-      tagline: 'He thong thiet ke Swiss editorial voi hai cuc Obsidian Dark & Crisp Light.',
-      license: 'Giay phep MIT',
+      tagline: 'Hệ thống thiết kế Swiss editorial với hai cực Obsidian Dark & Crisp Light.',
+      license: 'Giấy phép MIT',
     },
   },
 };

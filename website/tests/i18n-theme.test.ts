@@ -4,7 +4,7 @@ import { getDocsCopy, REFERENCE_LOCALIZED } from '../src/components/docs/docs-da
 import { sanitizeDocText } from '../src/components/docs/MarkdownReader';
 import { REFERENCES } from '../src/generated/content';
 import { RULE_SEVERITY, type AuditRuleId } from '../src/lib/audit-engine';
-import { normalizeVietnamese } from '../src/lib/i18n';
+import { DICTIONARIES, normalizeVietnamese } from '../src/lib/i18n';
 import {
   isValidPreset,
   PRESET_OPTIONS,
@@ -48,6 +48,26 @@ describe('i18n EN/VI key parity and Vietnamese normalization', () => {
   it('normalizes Vietnamese diacritics consistently', () => {
     expect(normalizeVietnamese('Tiếng Việt có dấu đ/Đ')).toBe('tieng viet co dau d/d');
     expect(normalizeVietnamese('  Kiểm định UI  ')).toBe('kiem dinh ui');
+  });
+
+  it('uses proper Vietnamese diacritics across VI copy dictionaries', () => {
+    const unaccentedViRe =
+      /\b(Khong|khong|Kiem dinh|kiem dinh|Tai lieu|tai lieu|Bang mau|bang mau|Huong khac phuc|Nghiem ngat|Tieu chuan|Mau thanh phan|Tong quan|Giay phep)\b/;
+    const samples: string[] = [
+      ...Object.values(DICTIONARIES.vi.nav),
+      ...Object.values(DICTIONARIES.vi.actions),
+      ...Object.values(DICTIONARIES.vi.commandSections),
+      ...Object.values(DICTIONARIES.vi.footer),
+      ...Object.values(getAuditCopy('vi')),
+      ...Object.values(getDocsCopy('vi')),
+      ...(Object.keys(RULE_SEVERITY) as AuditRuleId[]).map((r) => getRemediationHint('vi', r)),
+      ...Object.values(REFERENCE_LOCALIZED).flatMap((v) => [v.titleVi, v.summaryVi]),
+    ];
+    for (const text of samples) {
+      expect(text).not.toMatch(unaccentedViRe);
+    }
+    expect(DICTIONARIES.vi.nav.audit).toBe('Kiểm định');
+    expect(DICTIONARIES.vi.nav.docs).toBe('Tài liệu');
   });
 
   it('sanitizes raw template leaks and emojis in documentation text', () => {
