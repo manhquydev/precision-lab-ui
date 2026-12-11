@@ -1,25 +1,106 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { MarkdownReader } from '@/components/docs/MarkdownReader';
+import { getDocsCopy, REFERENCE_LOCALIZED } from '@/components/docs/docs-data';
 import { REFERENCES } from '@/generated/content';
+import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute('/docs/$slug')({
-  component: DocSlugStubPage,
+  component: DocSlugPage,
 });
 
-function DocSlugStubPage() {
+function DocSlugPage() {
   const { slug } = Route.useParams();
-  const doc = REFERENCES.find((item) => item.slug === slug) ?? REFERENCES[0];
+  const { locale } = useI18n();
+  const copy = getDocsCopy(locale);
+
+  const index = REFERENCES.findIndex((item) => item.slug === slug);
+  const doc = index >= 0 ? REFERENCES[index] : undefined;
 
   if (!doc) {
-    return <p className="text-sm text-[var(--text-muted)]">Document not found.</p>;
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-[var(--text-muted)]">{copy.notFound}</p>
+        <Link
+          to="/docs"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-sm font-medium text-[var(--text-primary)]"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+          <span>{copy.backToOverview}</span>
+        </Link>
+      </div>
+    );
   }
 
+  const prevDoc = index > 0 ? REFERENCES[index - 1] : null;
+  const nextDoc = index < REFERENCES.length - 1 ? REFERENCES[index + 1] : null;
+  const vi = REFERENCE_LOCALIZED[doc.slug];
+
   return (
-    <article className="space-y-4">
-      <h1 className="font-site-display text-2xl font-bold">{doc.title}</h1>
-      <p className="text-sm text-[var(--text-muted)]">{doc.summary}</p>
-      <pre className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 font-mono text-xs">
-        {doc.content.slice(0, 600)}
-      </pre>
+    <article className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
+        <Link
+          to="/docs"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-primary)] hover:bg-[var(--surface-muted)]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+          <span>{copy.backToOverview}</span>
+        </Link>
+        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+          <span>{doc.filename}</span>
+          <span>/</span>
+          <span className="tabular-nums">
+            {doc.lineCount} {copy.linesLabel}
+          </span>
+        </div>
+      </div>
+
+      {locale === 'vi' && vi && (
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--brand-primary)]">
+            Tom tat tieng Viet
+          </p>
+          <p className="mt-1 font-site-display text-base font-semibold text-[var(--text-primary)]">
+            {vi.titleVi}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{vi.summaryVi}</p>
+        </div>
+      )}
+
+      <MarkdownReader content={doc.content} />
+
+      <nav
+        aria-label="Specification pagination"
+        className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-6"
+      >
+        {prevDoc ? (
+          <Link
+            to="/docs/$slug"
+            params={{ slug: prevDoc.slug }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>
+              {copy.prevSpec}: {locale === 'vi' && REFERENCE_LOCALIZED[prevDoc.slug] ? REFERENCE_LOCALIZED[prevDoc.slug].titleVi : prevDoc.title}
+            </span>
+          </Link>
+        ) : (
+          <span />
+        )}
+
+        {nextDoc && (
+          <Link
+            to="/docs/$slug"
+            params={{ slug: nextDoc.slug }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+          >
+            <span>
+              {copy.nextSpec}: {locale === 'vi' && REFERENCE_LOCALIZED[nextDoc.slug] ? REFERENCE_LOCALIZED[nextDoc.slug].titleVi : nextDoc.title}
+            </span>
+            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </Link>
+        )}
+      </nav>
     </article>
   );
 }
