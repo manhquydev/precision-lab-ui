@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { TOOL_DEFINITIONS, callTool } from './tools.mjs';
+import {
+  McpRpcError,
+  RPC_ERRORS,
+  listResources,
+  readResource,
+  listPrompts,
+  getPrompt,
+} from './resources.mjs';
+
+const SERVER_INFO = {
+  name: 'precision-lab-ui',
+  title: 'Precision Lab UI',
+  version: '2.0.0',
+};
+
+const SERVER_INSTRUCTIONS =
+  'Precision Lab UI MCP server: Obsidian Dark & Crisp Light design tokens, React/Tailwind v4 component recipes, static UI audit, and optional live Playwright QA.';
+
+function writeResponse(payload) {
+  process.stdout.write(`${JSON.stringify(payload)}\n`);
+}
+
+function writeError(id, code, message, data) {
+  const error = data !== undefined ? { code, message, data } : { code, message };
+  writeResponse({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    error,
+  });
+}
+
+export async function handleJsonRpcMessage(msg) {
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
+    throw new McpRpcError(RPC_ERRORS.INVALID_REQUEST, 'Invalid JSON-RPC 2.0 request.');
+  }
+
+  const { method, params } = msg;
+
+  switch (method) {
+    case 'server/discover':
+      return {
+        protocolVersion: '2026-07-28',
+        serverInfo: SERVER_INFO,
+        capabilities: {
+          tools: {},
+          resources: {},
+          prompts: {},
+        },
+        tools: TOOL_DEFINITIONS,
+        resources: listResources(),
+        prompts: listPrompts(),
+      };
+
+    case 'initialize': {
+      const requested = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '2025-11-25';
+      const protocolVersion = requested === '2025-06-18' ? '2025-06-18' : '2025-11-25';
+      return {
+        protocolVersion,
+        capabilities: {
+          tools: { listChanged: false },
+          resources: { subscribe: false, listChanged: false },
+          prompts: { listChanged: false },
+        },
+        serverInfo: SERVER_INFO,
+        instructions: SERVER_INSTRUCTIONS,
+      };
+    }
+
+    case 'notifications/initialized':
+      return undefined;
+
+    case 'ping':
+      return {};
+
+    case 'tools/list':
+      return { tools: TOOL_DEFINITIONS };
+
+    case 'tools/call': {
+      const toolName = params?.name;
+      if (typeof toolName !== 'string' || !toolName.trim()) {
+        throw new McpRpcError(RPC_ERRORS.INVALID_PARAMS, 'Missing required parameter: name');
+      }
+      const known = TOOL_DEFINITIONS.some((t) => t.name === toolName);
+      if (!known) {
+        throw new McpRpcError(RPC_ERRORS.INVALID_PARAMS, `Unknown tool: ${toolName}`);
+      }
+      try {
+        return await callTool(toolName, params?.arguments);
+      } catch (err) {
+        return {
+          isError: true,
+          content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }],
+        };
+      }
+    }
+
+    case 'resources/list':
+      return { resources: listResources() };
+
+    case 'resources/read':
+      return readResource(params?.uri);
+
+    case 'prompts/list':
+      return { prompts: listPrompts() };
+
+    case 'prompts/get':
+      return getPrompt(params?.name, params?.arguments);
+
+    default:
+      if (method.startsWith('notifications/')) {
+        return undefined;
+      }
+      throw new McpRpcError(RPC_ERRORS.METHOD_NOT_FOUND, `Method not found: ${method}`);
+  }
+}
+
+export function startStdioServer() {
+  process.stdin.setEncoding('utf8');
+  let buffer = '';
+  let inFlight = Promise.resolve();
+
+  const processLine = async (rawLine) => {
+    const line = rawLine.trim();
+    if (!line) return;
+
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      writeError(null, RPC_ERRORS.PARSE_ERROR, 'Parse error: invalid JSON');
+      return;
+    }
+
+    const isNotification = msg && typeof msg === 'object' && !Array.isArray(msg) && msg.id === undefined;
+
+    try {
+      const result = await handleJsonRpcMessage(msg);
+      if (!isNotification && result !== undefined) {
+        writeResponse({
+          jsonrpc: '2.0',
+          id: msg.id,
+          result,
+        });
+      }
+    } catch (err) {
+      if (isNotification) {
+        process.stderr.write(`[mcp-server] notification error: ${err.message}\n`);
+        return;
+      }
+      if (err instanceof McpRpcError) {
+        writeError(msg?.id ?? null, err.code, err.message, err.data);
+      } else {
+        process.stderr.write(`[mcp-server] internal error: ${err?.stack || err}\n`);
+        writeError(msg?.id ?? null, RPC_ERRORS.INTERNAL_ERROR, err instanceof Error ? err.message : String(err));
+      }
+    }
+  };
+
+  process.stdin.on('data', (chunk) => {
+    buffer += chunk;
+    let idx = buffer.indexOf('\n');
+    while (idx !== -1) {
+      const line = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 1);
+      inFlight = inFlight.then(() => processLine(line));
+      idx = buffer.indexOf('\n');
+    }
+  });
+
+  process.stdin.on('end', () => {
+    if (buffer.trim()) {
+      const remaining = buffer;
+      buffer = '';
+      inFlight = inFlight.then(() => processLine(remaining));
+    }
+    inFlight.finally(() => {
+      process.exit(0);
+    });
+  });
+
+  process.stdin.on('error', (err) => {
+    process.stderr.write(`[mcp-server] stdin error: ${err.message}\n`);
+    process.exit(1);
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  startStdioServer();
+}

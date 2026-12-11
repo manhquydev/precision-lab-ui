@@ -144,7 +144,7 @@
 }
 
 /* 3-Tier Compositor-Only Loading Keyframes */
-@keyframes mq-breathe {
+@keyframes pl-breathe {
   0%,
   100% {
     opacity: 0.42;
@@ -156,7 +156,7 @@
   }
 }
 
-@keyframes mq-q-orbit {
+@keyframes pl-orbit {
   0% {
     transform: rotate(0deg);
   }
@@ -165,7 +165,7 @@
   }
 }
 
-@keyframes mq-bar-slide {
+@keyframes pl-bar-slide {
   0% {
     transform: translateX(-100%);
   }
@@ -174,7 +174,7 @@
   }
 }
 
-@keyframes mq-shimmer {
+@keyframes pl-shimmer {
   0% {
     transform: translateX(-100%);
   }
@@ -185,7 +185,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .brand-gradient-surface,
-  [class*='mq-'] {
+  [class*='pl-'] {
     animation: none !important;
     transition: none !important;
   }

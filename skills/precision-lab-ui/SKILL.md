@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "1.0.0"
+  version: "2.0.0"
 ---
 
 # Precision Lab UI
@@ -61,16 +61,34 @@ Load only the reference or asset that matches the current task:
    Supported presets: `a4-duo`, `indigo-cyan`, `amber-rose`, `monochrome-ink` (or pass `--primary` and `--secondary` hex values). Use `--dry-run` to preview output before writing.
 2. **Load Surface Reference + Recipe:**
    Read the relevant file in `references/` before writing components. Adapt the matching TSX recipe in `assets/recipes/` to your framework (each recipe notes Vue/Svelte/vanilla CSS port points).
-3. **Audit Before Finishing:**
+3. **Static & Live UI Audit:**
    Run the static UI auditor against your target directory:
    ```bash
    node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --strict
    ```
    Fix all reported errors (`no-ui-emoji`, `ios-input-zoom`, `forbidden-surface-gradient`) and warnings (`touch-target-44`, `dvh-viewport`, `reduced-motion-guard`, `shadow-stacking`, `no-raw-template-leak`).
+   Optionally run the Playwright runtime QA audit against a running dev/preview server:
+   ```bash
+   node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000
+   ```
 4. **Validate Skill Integrity (when modifying this skill):**
    ```bash
    node skills/precision-lab-ui/scripts/validate-skill.mjs
    ```
+
+---
+
+## MCP Tool Routing
+
+When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, prefer its tools for structured token, recipe, and audit calls:
+
+| Tool | Purpose |
+| :--- | :--- |
+| `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens and preset palette values (`a4-duo`, `indigo-cyan`, `amber-rose`, `monochrome-ink`) |
+| `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
+| `get_component_recipe` | Fetch a React + Tailwind v4 recipe (`command-palette`, `cinematic-wordmark`, `motion-primitives`, `admin-surface-patterns`, `loading-system`) |
+| `audit_ui_code` | Run static WCAG 2.2 AA, iOS zoom, reduced-motion, and token checks on source files |
+| `audit_live_ui` | Run optional Playwright runtime layout, overflow, contrast, and touch-target checks on a live URL |
 
 ---
 

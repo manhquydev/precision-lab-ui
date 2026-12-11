@@ -1,16 +1,24 @@
 {
   "name": "precision-lab-ui",
-  "version": "1.0.0",
-  "description": "Precision AI Systems Lab — Level-3 multi-provider agent skill for Obsidian/Crisp Light Swiss Editorial & Admin Ops UI",
+  "version": "2.0.0",
+  "description": "Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, UI audit CLI, and built-in MCP server",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=20"
   },
+  "bin": {
+    "precision-lab-mcp": "./mcp/server.mjs",
+    "precision-lab-init": "./skills/precision-lab-ui/scripts/init-tokens.mjs",
+    "precision-lab-audit": "./skills/precision-lab-ui/scripts/audit-ui.mjs",
+    "precision-lab-audit-live": "./skills/precision-lab-ui/scripts/audit-live.mjs"
+  },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "validate": "node skills/precision-lab-ui/scripts/validate-skill.mjs",
     "audit": "node skills/precision-lab-ui/scripts/audit-ui.mjs",
-    "init-tokens": "node skills/precision-lab-ui/scripts/init-tokens.mjs"
+    "audit:live": "node skills/precision-lab-ui/scripts/audit-live.mjs",
+    "init-tokens": "node skills/precision-lab-ui/scripts/init-tokens.mjs",
+    "mcp": "node mcp/server.mjs"
   }
 }

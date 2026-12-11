@@ -1,0 +1,298 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+const SERVER_PATH = path.join(REPO_ROOT, 'mcp', 'server.mjs');
+
+class McpStdioClient {
+  constructor() {
+    this.child = spawn(process.execPath, [SERVER_PATH], {
+      cwd: REPO_ROOT,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    this.nextId = 1;
+    this.pending = new Map();
+    this.stderr = '';
+    this.buffer = '';
+
+    this.child.stdout.setEncoding('utf8');
+    this.child.stdout.on('data', (chunk) => {
+      this.buffer += chunk;
+      let idx = this.buffer.indexOf('\n');
+      while (idx !== -1) {
+        const line = this.buffer.slice(0, idx).trim();
+        this.buffer = this.buffer.slice(idx + 1);
+        if (line) {
+          const msg = JSON.parse(line);
+          const resolver = this.pending.get(msg.id);
+          if (resolver) {
+            this.pending.delete(msg.id);
+            resolver(msg);
+          }
+        }
+        idx = this.buffer.indexOf('\n');
+      }
+    });
+
+    this.child.stderr.setEncoding('utf8');
+    this.child.stderr.on('data', (chunk) => {
+      this.stderr += chunk;
+    });
+  }
+
+  request(method, params) {
+    const id = this.nextId++;
+    const payload = { jsonrpc: '2.0', id, method };
+    if (params !== undefined) payload.params = params;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`Timeout waiting for response to ${method} (id=${id})`));
+      }, 10000);
+      this.pending.set(id, (msg) => {
+        clearTimeout(timer);
+        resolve(msg);
+      });
+      this.child.stdin.write(`${JSON.stringify(payload)}\n`);
+    });
+  }
+
+  notify(method, params) {
+    const payload = { jsonrpc: '2.0', method };
+    if (params !== undefined) payload.params = params;
+    this.child.stdin.write(`${JSON.stringify(payload)}\n`);
+  }
+
+  close() {
+    return new Promise((resolve) => {
+      this.child.on('exit', (code, signal) => {
+        resolve({ code, signal, stderr: this.stderr });
+      });
+      this.child.stdin.end();
+    });
+  }
+}
+
+test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discover, tools, resources, prompts, and clean exit', async () => {
+  const client = new McpStdioClient();
+
+  try {
+    // 1. 2025-11-25 initialize + notifications/initialized
+    const initRes = await client.request('initialize', {
+      protocolVersion: '2025-11-25',
+      capabilities: {},
+      clientInfo: { name: 'test-client', version: '1.0.0' },
+    });
+    assert.equal(initRes.result.protocolVersion, '2025-11-25');
+    assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
+    assert.ok(initRes.result.capabilities.tools);
+    assert.ok(initRes.result.capabilities.resources);
+    assert.ok(initRes.result.capabilities.prompts);
+
+    client.notify('notifications/initialized');
+
+    // 2. 2026-07-28 server/discover
+    const discoverRes = await client.request('server/discover', {});
+    assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
+    assert.equal(discoverRes.result.tools.length, 5);
+    assert.equal(discoverRes.result.resources.length, 9);
+    assert.equal(discoverRes.result.prompts.length, 3);
+
+    // 3. tools/list
+    const toolsListRes = await client.request('tools/list');
+    const toolNames = toolsListRes.result.tools.map((t) => t.name);
+    assert.deepEqual(toolNames, [
+      'get_design_tokens',
+      'scaffold_design_system',
+      'audit_ui_code',
+      'get_component_recipe',
+      'audit_live_ui',
+    ]);
+    for (const tool of toolsListRes.result.tools) {
+      assert.equal(tool.inputSchema.type, 'object');
+      assert.ok(tool.outputSchema);
+      assert.equal(typeof tool.annotations.readOnlyHint, 'boolean');
+      assert.equal(typeof tool.annotations.idempotentHint, 'boolean');
+      assert.equal(typeof tool.annotations.destructiveHint, 'boolean');
+    }
+
+    // 4a. get_design_tokens (valid & invalid)
+    const tokensValid = await client.request('tools/call', {
+      name: 'get_design_tokens',
+      arguments: { preset: 'indigo-cyan', brand: 'Test Studio' },
+    });
+    assert.equal(tokensValid.result.isError, undefined);
+    assert.equal(tokensValid.result.structuredContent.tokens.brand, 'Test Studio');
+    assert.equal(tokensValid.result.structuredContent.tokens.primary, '#4F46E5');
+    assert.match(tokensValid.result.structuredContent.tokensCss, /#4f46e5/i);
+    assert.match(tokensValid.result.structuredContent.designDoc, /Test Studio/);
+
+    const tokensInvalid = await client.request('tools/call', {
+      name: 'get_design_tokens',
+      arguments: { preset: 'non-existent-preset' },
+    });
+    assert.equal(tokensInvalid.result.isError, true);
+
+    // 4b. scaffold_design_system (dryRun=true, dryRun=false in temp dir, path traversal)
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-test-'));
+    try {
+      const dryRunRes = await client.request('tools/call', {
+        name: 'scaffold_design_system',
+        arguments: { brand: 'DryRun Co', outDir: tmpDir },
+      });
+      assert.equal(dryRunRes.result.structuredContent.dryRun, true);
+      assert.equal(dryRunRes.result.structuredContent.files.length, 3);
+      assert.equal(fs.existsSync(path.join(tmpDir, 'precision-tokens.css')), false);
+
+      const writeRes = await client.request('tools/call', {
+        name: 'scaffold_design_system',
+        arguments: { brand: 'Write Co', preset: 'amber-rose', outDir: tmpDir, dryRun: false },
+      });
+      assert.equal(writeRes.result.structuredContent.dryRun, false);
+      assert.equal(fs.existsSync(path.join(tmpDir, 'precision-tokens.css')), true);
+      assert.equal(fs.existsSync(path.join(tmpDir, 'precision-modern-ui.css')), true);
+      assert.equal(fs.existsSync(path.join(tmpDir, 'DESIGN.md')), true);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    const traversalRes = await client.request('tools/call', {
+      name: 'scaffold_design_system',
+      arguments: { outDir: '../outside-dir', dryRun: true },
+    });
+    assert.equal(traversalRes.result.isError, true);
+
+    // 4c. audit_ui_code (content, targetPath, invalid)
+    const auditContentBad = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: {
+        content: '<input className="text-xs" />\n<div>🚀</div>',
+        filename: 'bad.tsx',
+        strict: true,
+      },
+    });
+    assert.equal(auditContentBad.result.isError, undefined);
+    assert.equal(auditContentBad.result.structuredContent.mode, 'content');
+    assert.equal(auditContentBad.result.structuredContent.passed, false);
+    assert.ok(auditContentBad.result.structuredContent.errors >= 2);
+
+    const auditPathClean = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: 'tests/fixtures/clean/precision-card.tsx', strict: true },
+    });
+    assert.equal(auditPathClean.result.structuredContent.mode, 'path');
+    assert.equal(auditPathClean.result.structuredContent.passed, true);
+
+    const auditInvalid = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { strict: true },
+    });
+    assert.equal(auditInvalid.result.isError, true);
+
+    // 4d. get_component_recipe (list, get recipe, get reference, invalid)
+    const listRecipes = await client.request('tools/call', {
+      name: 'get_component_recipe',
+      arguments: { kind: 'recipe' },
+    });
+    assert.equal(listRecipes.result.structuredContent.items.length, 5);
+
+    const getRecipe = await client.request('tools/call', {
+      name: 'get_component_recipe',
+      arguments: { kind: 'recipe', name: 'command-palette' },
+    });
+    assert.equal(getRecipe.result.structuredContent.filename, 'command-palette.tsx');
+    assert.match(getRecipe.result.structuredContent.content, /export/);
+
+    const getRef = await client.request('tools/call', {
+      name: 'get_component_recipe',
+      arguments: { kind: 'reference', name: 'admin-ux-law' },
+    });
+    assert.equal(getRef.result.structuredContent.filename, 'admin-ux-law.md');
+    assert.ok(getRef.result.structuredContent.content.length > 50);
+
+    const badRecipe = await client.request('tools/call', {
+      name: 'get_component_recipe',
+      arguments: { kind: 'recipe', name: 'does-not-exist' },
+    });
+    assert.equal(badRecipe.result.isError, true);
+
+    // 4e. audit_live_ui (graceful playwright_unavailable or structured result, + invalid URL)
+    const liveRes = await client.request('tools/call', {
+      name: 'audit_live_ui',
+      arguments: { url: 'http://127.0.0.1:41999', timeout: 2000 },
+    });
+    assert.equal(liveRes.result.isError, undefined);
+    assert.ok(liveRes.result.structuredContent.status);
+
+    const liveInvalidUrl = await client.request('tools/call', {
+      name: 'audit_live_ui',
+      arguments: { url: 'ftp://invalid.local' },
+    });
+    assert.equal(liveInvalidUrl.result.isError, true);
+
+    // 5. resources/list & resources/read (valid + -32602)
+    const resList = await client.request('resources/list');
+    const uris = resList.result.resources.map((r) => r.uri);
+    assert.ok(uris.includes('precision-lab://tokens/css'));
+    assert.ok(uris.includes('precision-lab://modern-ui/css'));
+    assert.ok(uris.includes('precision-lab://design-template/md'));
+    assert.ok(uris.includes('precision-lab://references/admin-ux-law'));
+    assert.equal(uris.length, 9);
+
+    const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
+    assert.equal(resRead.result.contents[0].mimeType, 'text/css');
+    assert.match(resRead.result.contents[0].text, /--brand-primary/);
+
+    const resMissing = await client.request('resources/read', { uri: 'precision-lab://references/missing-slug' });
+    assert.equal(resMissing.error.code, -32602);
+
+    const refSlugs = [
+      'admin-ux-law',
+      'anti-patterns-and-scar-tissue',
+      'design-tokens-and-polarity',
+      'mobile-a11y-and-modern-css',
+      'public-editorial-and-motion',
+      'vietnamese-conventions',
+    ];
+    for (const slug of refSlugs) {
+      const refRead = await client.request('resources/read', { uri: `precision-lab://references/${slug}` });
+      assert.equal(refRead.result.contents[0].mimeType, 'text/markdown');
+      assert.ok(refRead.result.contents[0].text.length > 50);
+    }
+
+    // 6. prompts/list & prompts/get (valid + -32602)
+    const promptsList = await client.request('prompts/list');
+    assert.deepEqual(
+      promptsList.result.prompts.map((p) => p.name),
+      ['init-precision-ui', 'audit-ui-surface', 'build-admin-ops-view']
+    );
+
+    const promptGet = await client.request('prompts/get', {
+      name: 'init-precision-ui',
+      arguments: { brand: 'Acme Ops', preset: 'a4-duo' },
+    });
+    assert.equal(promptGet.result.messages.length, 1);
+    assert.match(promptGet.result.messages[0].content.text, /Acme Ops/);
+
+    const promptMissing = await client.request('prompts/get', { name: 'unknown-prompt' });
+    assert.equal(promptMissing.error.code, -32602);
+
+    // 7. JSON-RPC protocol errors (-32601 method not found, -32602 unknown tool)
+    const unknownMethod = await client.request('nonexistent/method', {});
+    assert.equal(unknownMethod.error.code, -32601);
+
+    const unknownTool = await client.request('tools/call', { name: 'unknown_tool', arguments: {} });
+    assert.equal(unknownTool.error.code, -32602);
+  } finally {
+    const exitInfo = await client.close();
+    assert.equal(exitInfo.code, 0);
+    assert.equal(exitInfo.stderr, '');
+  }
+});

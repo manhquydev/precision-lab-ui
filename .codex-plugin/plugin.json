@@ -1,15 +1,17 @@
 {
   "name": "precision-lab-ui",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
   "skills": "./skills/precision-lab-ui",
+  "mcpServers": "./.mcp.json",
   "license": "MIT",
   "interface": {
     "displayName": "Precision Lab UI",
     "shortDescription": "Obsidian/Crisp Light Swiss Editorial and Admin Ops UI skill",
     "category": "Design",
     "capabilities": [
-      "skills"
+      "skills",
+      "mcp"
     ]
   }
 }

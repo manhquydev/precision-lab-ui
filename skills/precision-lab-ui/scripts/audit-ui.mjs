@@ -95,6 +95,127 @@ function addFinding(findings, file, line, rule, message) {
   });
 }
 
+/**
+ * Extract JSX/HTML opening tags across multiple lines, respecting braces and strings
+ * so `>` inside `onClick={() => ...}` or `disabled={a > b}` does not terminate the tag early.
+ */
+export function extractOpeningTags(content) {
+  const tags = [];
+  const len = content.length;
+  let line = 1;
+  let i = 0;
+
+  while (i < len) {
+    const ch = content[i];
+    if (ch === '\n') {
+      line += 1;
+      i += 1;
+      continue;
+    }
+
+    // Skip JSX block comments {/* ... */}
+    if (ch === '{' && content[i + 1] === '/' && content[i + 2] === '*') {
+      const closeIdx = content.indexOf('*/', i + 3);
+      if (closeIdx === -1) break;
+      for (let k = i; k < closeIdx + 2; k += 1) {
+        if (content[k] === '\n') line += 1;
+      }
+      i = closeIdx + 2;
+      continue;
+    }
+
+    if (ch === '<') {
+      const next = content[i + 1];
+      const prev = i > 0 ? content[i - 1] : '';
+      // Must start with a letter and not be a TS generic like useState<string>
+      if (next && /[a-zA-Z]/.test(next) && !/[a-zA-Z0-9_$]/.test(prev)) {
+        let nameEnd = i + 1;
+        while (nameEnd < len && /[a-zA-Z0-9.:-]/.test(content[nameEnd])) {
+          nameEnd += 1;
+        }
+        const tagName = content.slice(i + 1, nameEnd);
+        const afterName = content[nameEnd] || '';
+        if (/[\s/>]/.test(afterName)) {
+          const startLine = line;
+          let j = nameEnd;
+          let scanLine = line;
+          let braceDepth = 0;
+          let quote = null;
+          let closed = false;
+          const maxLen = Math.min(len, i + 4000);
+
+          while (j < maxLen) {
+            const c = content[j];
+            if (c === '\n') scanLine += 1;
+
+            if (quote) {
+              if (c === '\\') {
+                if (content[j + 1] === '\n') scanLine += 1;
+                j += 2;
+                continue;
+              }
+              if (c === quote) {
+                quote = null;
+              }
+              j += 1;
+              continue;
+            }
+
+            if (c === '"' || c === "'" || c === '`') {
+              quote = c;
+              j += 1;
+              continue;
+            }
+
+            // Skip // and /* */ comments inside tag attributes
+            if (c === '/' && content[j + 1] === '/') {
+              while (j < maxLen && content[j] !== '\n') j += 1;
+              continue;
+            }
+            if (c === '/' && content[j + 1] === '*') {
+              j += 2;
+              while (j < maxLen && !(content[j] === '*' && content[j + 1] === '/')) {
+                if (content[j] === '\n') scanLine += 1;
+                j += 1;
+              }
+              j += 2;
+              continue;
+            }
+
+            if (c === '{') {
+              braceDepth += 1;
+            } else if (c === '}') {
+              if (braceDepth > 0) braceDepth -= 1;
+            } else if (c === '>' && braceDepth === 0) {
+              tags.push({
+                tagName: tagName.toLowerCase(),
+                startLine,
+                text: content.slice(i, j + 1),
+              });
+              closed = true;
+              break;
+            }
+
+            j += 1;
+          }
+
+          if (closed) {
+            // Advance only past `<tagName` so nested tags inside attributes/children aren't skipped,
+            // wait: attributes don't contain nested tags unless inside `{...}` JSX props.
+            // Advancing past `nameEnd` is safe and handles any malformed `<` gracefully.
+            i = nameEnd;
+            continue;
+          }
+        }
+      }
+    }
+
+    i += 1;
+  }
+
+  return tags;
+}
+
 export function auditFileContent(filePath, content) {
   const findings = [];
   const ext = path.extname(filePath).toLowerCase();
@@ -143,22 +264,8 @@ export function auditFileContent(filePath, content) {
       );
     }
 
-    // 3. ios-input-zoom
-    if (ext !== '.css') {
-      if (/<(input|textarea|select)\b[^>]*>/i.test(line)) {
-        const hasSmallText = /\btext-(xs|sm)\b/.test(line);
-        const hasBaseOverride = /\btext-(base|lg|xl|\[16px\]|\[1rem\])\b/.test(line);
-        if (hasSmallText && !hasBaseOverride) {
-          addFinding(
-            findings,
-            filePath,
-            lineNum,
-            'ios-input-zoom',
-            'Form control uses `text-xs`/`text-sm` without `text-base` (>=16px) mobile guard, causing iOS Safari auto-zoom.'
-          );
-        }
-      }
-    } else if (/^\s*(input|textarea|select)\b/.test(line)) {
+    // 3. ios-input-zoom (CSS block check)
+    if (ext === '.css' && /^\s*(input|textarea|select)\b/.test(line)) {
       const block = lines.slice(i, Math.min(lines.length, i + 6)).join(' ');
       if (/font-size\s*:\s*(1[0-5]px|0\.[0-8]\d*rem|\dpx)/i.test(block)) {
         addFinding(
@@ -167,21 +274,6 @@ export function auditFileContent(filePath, content) {
           lineNum,
           'ios-input-zoom',
           'CSS rule sets form control `font-size` below 16px, triggering iOS Safari auto-zoom.'
-        );
-      }
-    }
-
-    // 4. touch-target-44
-    if (ext !== '.css' && /<(button|a)\b|role=["'](button|tab)["']/.test(line)) {
-      const hasSmallDim = /\b(h-[6-9]|h-10|w-[6-9]|w-10|size-[6-9]|size-10)\b/.test(line);
-      const has44Guard = /\b(min-h-\[44px\]|min-w-\[44px\]|min-h-11|min-w-11|h-11|h-12|size-11)\b/.test(line);
-      if (hasSmallDim && !has44Guard) {
-        addFinding(
-          findings,
-          filePath,
-          lineNum,
-          'touch-target-44',
-          'Interactive control specifies small height/width (<44px) without `min-h-[44px]`/`min-w-[44px]` guard.'
         );
       }
     }
@@ -200,20 +292,8 @@ export function auditFileContent(filePath, content) {
       }
     }
 
-    // 6. forbidden-surface-gradient
-    if (ext !== '.css') {
-      if (/<(table|thead|tbody|tr|td|th|input|textarea|select|aside)\b/i.test(line)) {
-        if (/\b(bg-gradient-to-|bg-linear-to-|brand-gradient-surface)\b/.test(line) || /linear-gradient\s*\(/i.test(line)) {
-          addFinding(
-            findings,
-            filePath,
-            lineNum,
-            'forbidden-surface-gradient',
-            'Gradients are forbidden on tables, form inputs, and sidebars. Reserve gradients for hero/action surfaces.'
-          );
-        }
-      }
-    } else if (/^\s*(table|thead|tbody|tr|td|th|input|textarea|select|aside)\b/.test(line)) {
+    // 6. forbidden-surface-gradient (CSS block check)
+    if (ext === '.css' && /^\s*(table|thead|tbody|tr|td|th|input|textarea|select|aside)\b/.test(line)) {
       const block = lines.slice(i, Math.min(lines.length, i + 6)).join(' ');
       if (/linear-gradient\s*\(/i.test(block)) {
         addFinding(
@@ -268,7 +348,73 @@ export function auditFileContent(filePath, content) {
     }
   }
 
+  // Multi-line JSX/HTML opening-tag checks
+  if (ext !== '.css') {
+    const tags = extractOpeningTags(content);
+    for (const tag of tags) {
+      // 3. ios-input-zoom
+      if (/^(input|textarea|select)$/.test(tag.tagName)) {
+        const hasSmallText = /\btext-(xs|sm)\b/.test(tag.text);
+        const hasBaseOverride = /\btext-(base|lg|xl|\[16px\]|\[1rem\])\b/.test(tag.text);
+        if (hasSmallText && !hasBaseOverride) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'ios-input-zoom',
+            'Form control uses `text-xs`/`text-sm` without `text-base` (>=16px) mobile guard, causing iOS Safari auto-zoom.'
+          );
+        }
+      }
+
+      // 4. touch-target-44
+      if (tag.tagName === 'button' || tag.tagName === 'a' || /\brole\s*=\s*["'](button|tab)["']/.test(tag.text)) {
+        const hasSmallDim = /\b(h-[6-9]|h-10|w-[6-9]|w-10|size-[6-9]|size-10)\b/.test(tag.text);
+        const has44Guard = /\b(min-h-11|min-w-11|h-11|h-12|size-11)\b|\bmin-[hw]-\[44px\]/.test(tag.text);
+        if (hasSmallDim && !has44Guard) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'touch-target-44',
+            'Interactive control specifies small height/width (<44px) without `min-h-[44px]`/`min-w-[44px]` guard.'
+          );
+        }
+      }
+
+      // 6. forbidden-surface-gradient
+      if (/^(table|thead|tbody|tr|td|th|input|textarea|select|aside)$/.test(tag.tagName)) {
+        if (
+          /\b(bg-gradient-to-|bg-linear-to-|brand-gradient-surface)\b/.test(tag.text) ||
+          /linear-gradient\s*\(/i.test(tag.text)
+        ) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'forbidden-surface-gradient',
+            'Gradients are forbidden on tables, form inputs, and sidebars. Reserve gradients for hero/action surfaces.'
+          );
+        }
+      }
+    }
+  }
+
+  findings.sort((a, b) => a.line - b.line);
   return findings;
+}
+
+export function auditContent(content, filePath = 'inline.tsx') {
+  const findings = auditFileContent(filePath, content);
+  const errors = findings.filter((f) => f.severity === 'error').length;
+  const warnings = findings.filter((f) => f.severity === 'warn').length;
+  return {
+    file: filePath,
+    errors,
+    warnings,
+    passed: errors === 0,
+    findings,
+  };
 }
 
 export function auditDirectory(targetDir, opts = {}) {

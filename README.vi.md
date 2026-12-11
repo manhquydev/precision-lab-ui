@@ -1,55 +1,21 @@
 # Precision Lab UI
 
-**Agent Skill Chuẩn Level-3 Đa Nền Tảng cho Giao Diện Obsidian Dark & Crisp Light Theo Phong Cách Swiss Editorial và Admin Ops.**
+**Hệ thống thiết kế Obsidian Dark & Crisp Light theo phong cách Swiss Editorial, UX Admin Ops hướng đối tượng, kiểm thử giao diện tĩnh/trực tiếp và máy chủ MCP tích hợp sẵn.**
 
 [![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)
-[![AgentSkills.io](https://img.shields.io/badge/AgentSkills.io-Compatible-10B981.svg)](https://agentskills.io/specification)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)
+[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](.mcp.json)
 
 > Read in English: **[README.md](README.md)**
 
-`precision-lab-ui` đóng gói một hệ thống thiết kế thực chiến—được đúc kết từ kiến trúc Next.js 16 + React 19 + Tailwind CSS v4—thành một **Agent Skill** chuẩn hóa duy nhất tại `skills/precision-lab-ui/`. Kho lưu trữ đi kèm bộ công cụ CLI Node.js không phụ thuộc thư viện ngoài để khởi tạo CSS tokens theo thương hiệu, kiểm tra tĩnh mã nguồn giao diện theo chuẩn WCAG 2.2 AA, và xác thực manifest đa nền tảng.
+`precision-lab-ui` cung cấp cho đội ngũ frontend và AI coding agent một hệ thống giao diện hoàn chỉnh cho Next.js, React 19 và Tailwind CSS v4. Hệ thống kết hợp chủ nghĩa tối giản Swiss Editorial, chuẩn ergonomics di động WCAG 2.2 AA, bộ CLI kiểm thử không phụ thuộc thư viện ngoài và máy chủ Model Context Protocol (MCP) tích hợp sẵn.
 
 ---
 
-## Kiến Trúc Phân Phối
+## Ngôn Ngữ Thiết Kế & Bảng Màu
 
-Một nguồn sự thật duy nhất (`skills/precision-lab-ui/SKILL.md`) phục vụ toàn bộ manifest của các nền tảng, tài liệu tham khảo có điều kiện, recipe thành phần UI, và script xác thực:
-
-```mermaid
-flowchart LR
-  Core["skills/precision-lab-ui/SKILL.md (Nguồn Chuẩn)"]
-  Core --> Refs["references/ (6 Tài Liệu Điều Kiện)"]
-  Core --> Assets["assets/ (CSS Primitives, DESIGN.template.md, Recipes)"]
-  Core --> Scripts["scripts/ (init-tokens, audit-ui, validate-skill)"]
-  Core --> Evals["evals/routing-cases.json (Kiểm Thử Kích Hoạt)"]
-
-  Claude[".claude-plugin/ (Claude Code)"] --> Core
-  Codex[".codex-plugin/ + .agents/ (OpenAI Codex)"] --> Core
-  Gemini["gemini-extension.json (Gemini CLI)"] --> Core
-  Antigravity[".antigravity-plugin/ (Google Antigravity)"] --> Core
-  SkillsSh["skills.sh / agentskills.io"] --> Core
-```
-
----
-
-## Cấp Độ Trưởng Thành Của Skill (L1–L4)
-
-`precision-lab-ui` đạt chuẩn kiểm chứng tất định **Level-3** và đóng gói phân phối đa nền tảng **Level-4**:
-
-| Cấp Độ | Phạm Vi | Năng Lực Trong `precision-lab-ui` |
-| :--- | :--- | :--- |
-| **L1: Markdown Core** | `SKILL.md` | Giao ước vận hành gọn nhẹ (`< 300` dòng) với ranh giới kích hoạt, nguyên tắc thiết kế và tiêu chí hoàn thành rõ ràng. |
-| **L2: Progressive Disclosure + Assets** | `references/` + `assets/` | 6 tài liệu tham khảo 1 cấp (`< 300` dòng/tệp), bộ CSS tokens Tailwind v4 độc lập, `DESIGN.template.md`, và 5 recipe React không emoji. |
-| **L3: Deterministic Scripts + Tests + Evals** | `scripts/` + `tests/` + `evals/` | **3 CLI Node.js >= 20 không dependency** (`init-tokens.mjs`, `audit-ui.mjs`, `validate-skill.mjs`), bộ unit test `node:test` và 18+ kịch bản routing eval. |
-| **L4: Cross-Marketplace Distribution** | Provider Manifests | Manifest đồng bộ cho Claude Code, OpenAI Codex, Gemini CLI, Google Antigravity và `skills.sh`, kiểm tra tự động qua CI. |
-
----
-
-## Triết Lý Thiết Kế & Hệ Thống Token
-
-Xây dựng theo chuẩn **Precision AI Systems Lab** (Editorial Minimal kết hợp Swiss Grid): đường viền 1px sắc nét, số liệu `tabular-nums`, tuyệt đối không dùng emoji trong UI, chuyển động vật lý `linear()`, và tuân thủ nghiêm ngặt WCAG 2.2 AA trên di động.
+Xây dựng trên đường viền mảnh `1px`, số liệu `tabular-nums`, tuyệt đối không dùng emoji trong UI và chuyển động vật lý `linear()`.
 
 | Vai Trò Token | Obsidian Dark (Mặc Định) | Crisp Light | Ghi Chú |
 | :--- | :--- | :--- | :--- |
@@ -57,149 +23,148 @@ Xây dựng theo chuẩn **Precision AI Systems Lab** (Editorial Minimal kết h
 | **Bề Mặt Nổi (`--card`)** | `#111115` | `#FAFAFA` | Thẻ, popover, bảng điều khiển quản trị |
 | **Chữ Chính (`--foreground`)** | `#FAFAFA` | `#09090B` | Độ tương phản cao |
 | **Chữ Phụ** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Nhãn phụ và siêu dữ liệu |
-| **Viền Mảnh (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | Đường phân tách cấu trúc 1px |
-| **Màu Nhấn (`a4-duo` mặc định)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Tùy biến qua `init-tokens.mjs` |
+| **Viền Mảnh (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | Đường phân tách cấu trúc `1px` |
+| **Màu Nhấn (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Tùy biến qua `init-tokens` |
 | **Trạng Thái Ngữ Nghĩa** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Tương tự | Nhãn trạng thái và kết quả audit |
 
-**Hệ Thống Font Chữ:**
-- **Tiêu đề (Display):** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (hiển thị dấu tiếng Việt mượt mà, không gãy glyph)
+**Bộ Ba Kiểu Chữ:**
+- **Tiêu đề (Display):** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (tránh lỗi gãy nét khi hiển thị dấu tiếng Việt)
 - **Nội dung (Body):** `Inter`, `system-ui`, `-apple-system`, `sans-serif`
 - **Mã / Số liệu (Mono):** `JetBrains Mono`, `Consolas`, `monospace` (chỉ dùng cho chỉ số, dấu thời gian, phím tắt `⌘K`, badge trạng thái và code)
 
----
-
-## Cài Đặt Nhanh
-
-### `skills.sh` / `agentskills.io` (Đa Nền Tảng)
-
-```bash
-npx skills add manhquydev/precision-lab-ui
-```
-
-### Anthropic Claude Code
-
-```text
-/plugin marketplace add manhquydev/precision-lab-ui
-/plugin install precision-lab-ui@precision-lab-marketplace
-```
-
-### OpenAI Codex
-
-```bash
-codex plugin marketplace add manhquydev/precision-lab-ui
-codex plugin install precision-lab-ui
-```
-
-### Google Gemini CLI
-
-```bash
-gemini extensions install https://github.com/manhquydev/precision-lab-ui
-```
-
-### Google Antigravity
-
-```bash
-git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui
-```
-
-### Cursor & OpenCode
-
-```bash
-npx skills add manhquydev/precision-lab-ui -a cursor
-npx skills add manhquydev/precision-lab-ui -a opencode
-```
+**Các Bề Mặt Trọng Tâm:**
+- **Public Swiss Editorial:** Phân mục đánh số (`01`, `02`, `03`), đường phân tách `1px`, bố cục hero 12 cột và ngăn kéo di động dùng `<dialog>` nguyên bản.
+- **Bảng Lệnh `⌘K` (Command Palette):** Điều hướng ưu tiên bàn phím (`⌘K` / `Ctrl+K`), hỗ trợ tìm kiếm không phân biệt dấu cho giao diện song ngữ.
+- **`CinematicWordmark`:** Hiệu ứng ánh sáng 4 lớp được điều tiết bởi `IntersectionObserver` (`0%` CPU khi ngoài khung nhìn) và tự động tắt khi bật `prefers-reduced-motion`.
+- **Chuyển Động Vật Lý:** Đường cong lò xo `linear()` (`--ease-spring-smooth`, `--ease-spring-bounce`) và hệ thống tải 3 tầng chỉ dùng compositor (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).
+- **Admin Ops Hướng Đối Tượng:** Không gian quản trị theo đối tượng nghiệp vụ với thang chỉnh sửa 4 bậc (sửa chữ trực tiếp -> điều khiển nguyên bản -> popover tổng hợp -> modal), tối đa `6` trường hiển thị mỗi biểu mẫu và `StickySaveBar` khi có thay đổi chưa lưu.
+- **Chuẩn Tiếng Việt & Thương Mại:** Nhịp đọc `.prose` với `line-height: 1.85` cho dấu chồng tầng, định dạng tiền tệ `₫` thẳng hàng `tabular-nums`, VietQR và kênh hỗ trợ Zalo.
 
 ---
 
-## Hướng Dẫn Sử Dụng CLI
+## Cơ Chế Kiểm Soát Tự Động
 
-Tất cả script chạy trực tiếp trên Node.js `>= 20`, không cần cài đặt thêm gói npm.
+Kiểm tra tĩnh (`audit-ui.mjs`, hỗ trợ nhận diện thẻ JSX nhiều dòng) và kiểm tra trình duyệt thực tế tùy chọn (`audit-live.mjs` qua Playwright) giúp phát hiện lỗi trước khi merge:
 
-### 1. Khởi Tạo Token & `DESIGN.md` (`init-tokens.mjs`)
+| Quy Tắc | Chế Độ | Lỗi Được Phát Hiện |
+| :--- | :--- | :--- |
+| `no-ui-emoji` | Tĩnh (`error`) | Emoji xuất hiện trong giao diện, badge hoặc tài liệu thay cho icon nét mảnh |
+| `ios-input-zoom` | Tĩnh (`error`) | Thẻ `<input>`, `<textarea>`, `<select>` (một dòng hoặc nhiều dòng JSX) dưới `16px` trên di động |
+| `forbidden-surface-gradient` | Tĩnh (`error`) | Dùng gradient màu nhấn lên bảng dữ liệu, ô nhập liệu, thanh bên hoặc hàng nội dung |
+| `touch-target-44` | Tĩnh (`warn`) | Nút/vùng chạm tương tác nhỏ hơn `44x44px` trên thiết bị cảm ứng |
+| `dvh-viewport` | Tĩnh (`warn`) | Dùng `100vh` / `h-screen` thay vì `100dvh` (`h-dvh`) |
+| `reduced-motion-guard` | Tĩnh (`warn`) | Keyframes/animation thiếu `@media (prefers-reduced-motion: reduce)` |
+| `shadow-stacking` | Tĩnh (`warn`) | Đổ bóng dày chồng chéo làm mờ cấu trúc viền `1px` |
+| `no-raw-template-leak` | Tĩnh (`warn`) | Chuỗi mẫu `{{TOKEN}}` chưa thay thế hoặc thuật ngữ nội bộ lọt ra giao diện người dùng |
+| Tràn khung nhìn ngang | Trực tiếp (`audit-live`) | Lỗi tràn ngang (`scrollWidth > innerWidth`) tại `375px` (di động) và `1440px` (desktop) |
+| Ergonomics thực tế | Trực tiếp (`audit-live`) | Kích thước chữ `<input>` thực tế `< 16px` và vùng chạm `< 44x44px` |
+| Tương phản & giảm chuyển động | Trực tiếp (`audit-live`) | Sai lệch tương phản Obsidian Dark / Crisp Light hoặc chuyển động không thu gọn |
 
-Sinh ra `precision-tokens.css`, `precision-modern-ui.css` và tệp `DESIGN.md` tùy biến theo thương hiệu từ `assets/DESIGN.template.md`.
+---
+
+## Bắt Đầu Nhanh
+
+Cài đặt vào công cụ lập trình AI chỉ với một lệnh:
+
+| Công Cụ | Lệnh Cài Đặt |
+| :--- | :--- |
+| **Đa Nền Tảng (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |
+| **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` rồi `/plugin install precision-lab-ui@precision-lab-marketplace` |
+| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin install precision-lab-ui` |
+| **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |
+| **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |
+| **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (hoặc `-a opencode`) |
+
+**Thử ngay các câu lệnh mẫu sau:**
+1. *"Khởi tạo token Precision Lab UI vào `./src/styles` với preset `indigo-cyan` cho thương hiệu 'Vector Ops' và tạo `DESIGN.md`."*
+2. *"Xây dựng trang chi tiết Đơn Hàng theo chuẩn Admin Ops hướng đối tượng với `AdminPageHeader`, `AdminStatCard`, `StickySaveBar` và giao diện di động đạt chuẩn `44px`."*
+3. *"Kiểm tra `./src/components` bằng `audit_ui_code` ở chế độ strict và sửa toàn bộ lỗi `ios-input-zoom`, `touch-target-44`, `no-ui-emoji`."*
+
+---
+
+## CLI & Máy Chủ MCP Tích Hợp
+
+Toàn bộ script CLI và máy chủ MCP chạy trực tiếp trên **Node.js >= 20**, không cần cài đặt thêm thư viện runtime.
+
+### Các Lệnh CLI
 
 ```bash
-# Dùng preset mặc định a4-duo (#0069FF -> #10B981)
+# 1. Khởi tạo CSS tokens, modern-ui.css và DESIGN.md theo thương hiệu
 node skills/precision-lab-ui/scripts/init-tokens.mjs \
   --brand "Acme Lab" \
   --preset a4-duo \
   --out ./src/styles \
   --design-doc ./DESIGN.md
 
-# Tùy chỉnh mã màu hex với chế độ xem trước --dry-run
-node skills/precision-lab-ui/scripts/init-tokens.mjs \
-  --brand "Nova Systems" \
-  --primary "#2563EB" \
-  --secondary "#14B8A6" \
-  --out ./src/styles \
-  --dry-run
-```
-
-**Các tham số hỗ trợ:** `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
-
-### 2. Kiểm Tra Tĩnh Giao Diện (`audit-ui.mjs`)
-
-Quét các tệp `.css`, `.html`, `.jsx`, `.tsx`, `.vue`, `.svelte` theo 8 quy tắc của Precision Lab (`no-ui-emoji`, `ios-input-zoom`, `touch-target-44`, `dvh-viewport`, `reduced-motion-guard`, `forbidden-surface-gradient`, `shadow-stacking`, `no-raw-template-leak`).
-
-```bash
-# Xuất báo cáo dạng văn bản; trả về mã lỗi 1 nếu có error hoặc warning (--strict)
+# 2. Kiểm tra tĩnh mã nguồn (JSX một/nhiều dòng, CSS, HTML, Vue, Svelte)
 node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict
 
-# Xuất JSON và bỏ qua thư mục build
-node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format json --ignore dist --ignore .next
+# 3. Kiểm tra trình duyệt thực tế (Playwright tùy chọn; trả về mã 2 kèm hướng dẫn nếu chưa cài)
+node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
+  --theme both \
+  --viewports both \
+  --screenshot-dir ./artifacts/qa \
+  --strict
 ```
 
-**Các tham số hỗ trợ:** `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (lặp lại được), `--help`.
+- Tham số `init-tokens.mjs`: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
+- Tham số `audit-ui.mjs`: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (lặp lại được), `--help`.
+- Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
 
-### 3. Xác Thực Skill & Manifest (`validate-skill.mjs`)
+### Máy Chủ MCP Tích Hợp
 
-Kiểm tra frontmatter của `SKILL.md`, giới hạn độ dài (`<= 300` dòng), liên kết nội bộ, tính sạch sẽ của recipe, `evals/routing-cases.json`, và toàn bộ manifest đa nền tảng.
+Khởi chạy trực tiếp bằng `npm run mcp` (`node mcp/server.mjs`, giao thức stdio JSON-RPC 2.0 hỗ trợ MCP `2026-07-28` `server/discover` và `2025-11-25` `initialize`), hoặc cấu hình `.mcp.json` trong dự án:
+
+```json
+{
+  "mcpServers": {
+    "precision-lab-ui": {
+      "command": "node",
+      "args": ["./mcp/server.mjs"]
+    }
+  }
+}
+```
+
+| Công Cụ MCP | Chức Năng & Tham Số Chính |
+| :--- | :--- |
+| `get_design_tokens` | Trả về CSS tokens & biến giao diện (`preset`, `primary`, `secondary`, `brand`) |
+| `scaffold_design_system` | Sinh `precision-tokens.css`, `precision-modern-ui.css` và `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
+| `audit_ui_code` | Kiểm tra tĩnh thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
+| `get_component_recipe` | Lấy mẫu React sẵn sàng dùng hoặc tài liệu tham khảo (`kind`: `"recipe" \| "reference"`, `name`) |
+| `audit_live_ui` | Kiểm tra DOM & computed-style thực tế qua Playwright tùy chọn (`url`, `theme`, `viewports`, `screenshotDir`, `timeout`) |
+
+Máy chủ cũng cung cấp 9 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://references/<slug>`) và 3 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`).
+
+---
+
+## Preset Màu & Component Recipe
+
+### 4 Preset Màu Thương Hiệu
+
+| Preset | Màu Nhấn Sáng (`135deg`) | Màu Nhấn Tối (`135deg`) | Phù Hợp Cho |
+| :--- | :--- | :--- | :--- |
+| `a4-duo` (mặc định) | `#0069FF` -> `#10B981` | `#3387FF` -> `#34D399` | Công cụ kỹ thuật & sản phẩm developer |
+| `indigo-cyan` | `#4F46E5` -> `#06B6D4` | `#6366F1` -> `#22D3EE` | Nền tảng dữ liệu & bảng điều khiển phân tích |
+| `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Studio sáng tạo & trang biên tập tương phản cao |
+| `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Tài liệu kỹ thuật & giao diện đơn sắc Swiss |
+
+### 5 Recipe React + Tailwind v4 Sẵn Sàng Tùy Biến
+
+Nằm trong [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/):
+- `command-palette.tsx` — Bảng lệnh `⌘K` điều hướng bàn phím, không dùng emoji.
+- `cinematic-wordmark.tsx` — Wordmark ánh sáng 4 lớp điều tiết bởi `IntersectionObserver`.
+- `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton` và `CopyMorphButton`.
+- `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.
+- `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.
+
+---
+
+## Phát Triển & Giấy Phép
 
 ```bash
-node skills/precision-lab-ui/scripts/validate-skill.mjs --root .
+npm test          # Chạy bộ kiểm thử node:test (tokens, static audit, live audit, MCP server, manifests)
+npm run validate  # Xác thực frontmatter, giới hạn dòng, liên kết và manifest đa nền tảng
 ```
-
-**Các tham số hỗ trợ:** `[--root <repoDir>]`, `--help`.
-
----
-
-## Cấu Trúc Thư Mục
-
-```text
-precision-lab-ui/
-├── .agents/plugins/marketplace.json      # Manifest marketplace cho OpenAI Codex
-├── .antigravity-plugin/plugin.json       # Manifest plugin cho Google Antigravity
-├── .claude-plugin/
-│   ├── marketplace.json                  # Manifest marketplace cho Claude Code
-│   └── plugin.json                       # Manifest plugin cho Claude Code
-├── .codex-plugin/plugin.json             # Manifest plugin cho OpenAI Codex
-├── .github/workflows/ci.yml              # CI Node 20/22 (npm test + validate)
-├── gemini-extension.json                 # Manifest extension cho Gemini CLI
-├── skills/precision-lab-ui/
-│   ├── SKILL.md                          # Tệp lõi chuẩn Level-3
-│   ├── assets/
-│   │   ├── DESIGN.template.md            # Mẫu DESIGN.md tham số hóa thương hiệu
-│   │   ├── precision-tokens.css          # Obsidian/Crisp Light + Tailwind v4 @theme
-│   │   ├── precision-modern-ui.css       # @starting-style dialog, grid, reduced motion
-│   │   └── recipes/                      # 5 recipe React + Tailwind v4 sẵn sàng dùng
-│   ├── evals/routing-cases.json          # Bộ kiểm thử kích hoạt và ranh giới âm
-│   ├── references/                       # 6 tài liệu hướng dẫn (<= 300 dòng/tệp)
-│   └── scripts/                          # init-tokens.mjs, audit-ui.mjs, validate-skill.mjs
-├── tests/                                # Bộ test node:test và dữ liệu mẫu
-├── CHANGELOG.md
-├── LICENSE
-├── package.json
-├── README.md
-└── README.vi.md
-```
-
----
-
-## Đóng Góp & Giấy Phép
-
-1. Fork kho lưu trữ và tạo nhánh mới từ `main`.
-2. Đảm bảo `npm test` và `npm run validate` vượt qua không lỗi.
-3. Giữ `SKILL.md` và mỗi tệp trong `references/` dưới 300 dòng, tuyệt đối không dùng emoji trong UI.
 
 Phát hành theo giấy phép [MIT License](LICENSE) (c) 2026 `manhquydev`.

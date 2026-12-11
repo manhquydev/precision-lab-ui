@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { auditDirectory, RULE_SEVERITY } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import {
+  auditContent,
+  auditDirectory,
+  auditFileContent,
+  RULE_SEVERITY,
+} from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 
 const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/audit-ui.mjs');
 const CLEAN_DIR = path.resolve('tests/fixtures/clean');
@@ -11,7 +16,7 @@ const ASSETS_DIR = path.resolve('skills/precision-lab-ui/assets');
 
 test('auditDirectory reports 0 findings on clean Precision Lab fixtures', () => {
   const report = auditDirectory(CLEAN_DIR);
-  assert.equal(report.scannedFiles, 2);
+  assert.equal(report.scannedFiles, 3);
   assert.equal(report.errors, 0);
   assert.equal(report.warnings, 0);
   assert.deepEqual(report.findings, []);
@@ -60,9 +65,39 @@ test('CLI --ignore excludes matching directories and --strict fails on warnings'
   );
   assert.equal(ignoredRes.status, 0);
   const parsed = JSON.parse(ignoredRes.stdout);
-  assert.equal(parsed.scannedFiles, 2);
+  assert.equal(parsed.scannedFiles, 3);
 
   // Warning-only file (bad-motion.css has errors too; test --ignore bad-component.tsx still has errors, so test --help here)
   const helpOut = execFileSync(process.execPath, [SCRIPT_PATH, '--help'], { encoding: 'utf8' });
   assert.ok(helpOut.includes('--strict'));
+});
+
+test('multi-line JSX tags report exact start lines and auditContent works inline', () => {
+  const report = auditDirectory(FLAWED_DIR, { ignore: ['bad-component.tsx', 'bad-motion.css'] });
+  assert.equal(report.scannedFiles, 1);
+  assert.deepEqual(
+    report.findings.map((f) => ({ rule: f.rule, line: f.line })),
+    [
+      { rule: 'touch-target-44', line: 8 },
+      { rule: 'ios-input-zoom', line: 16 },
+      { rule: 'forbidden-surface-gradient', line: 23 },
+    ]
+  );
+
+  const inlineClean = auditContent(
+    `<input\n  type="email"\n  onChange={(e) => setEmail(e.target.value)}\n  className="text-base md:text-sm"\n/>`,
+    'InlineClean.tsx'
+  );
+  assert.equal(inlineClean.passed, true);
+  assert.equal(inlineClean.errors, 0);
+  assert.equal(inlineClean.warnings, 0);
+
+  const inlineFlawed = auditContent(
+    `<aside\n  className="bg-gradient-to-b from-black to-zinc-900"\n/>`,
+    'InlineSidebar.tsx'
+  );
+  assert.equal(inlineFlawed.passed, false);
+  assert.equal(inlineFlawed.errors, 1);
+  assert.equal(inlineFlawed.findings[0].rule, 'forbidden-surface-gradient');
+  assert.equal(inlineFlawed.findings[0].line, 1);
 });

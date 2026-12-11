@@ -136,6 +136,22 @@ function checkNoEmojisAndTemplates(filePath, content, { allowTemplates }, errors
   }
 }
 
+function checkNoLegacyKeyframePrefix(filePath, content, errors) {
+  const lines = content.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const match = /\bmq-[a-z0-9-]*/i.exec(lines[i]);
+    if (match) {
+      errors.push(`Legacy "mq-" keyframe/class prefix "${match[0]}" in ${filePath}:${i + 1}; use "pl-" instead.`);
+    }
+  }
+}
+
+function hasMcpServerWiring(mcpEntry) {
+  if (!mcpEntry || typeof mcpEntry !== 'object') return false;
+  const args = Array.isArray(mcpEntry.args) ? mcpEntry.args.join(' ') : '';
+  return typeof mcpEntry.command === 'string' && args.includes('mcp/server.mjs');
+}
+
 function validateManifests(repoRoot, errors) {
   const manifestPaths = [];
   for (const dir of ['.claude-plugin', '.codex-plugin', '.agents', '.gemini', '.antigravity-plugin']) {
@@ -148,6 +164,12 @@ function validateManifests(repoRoot, errors) {
   if (fs.existsSync(geminiExt)) {
     manifestPaths.push(geminiExt);
   }
+  const mcpJson = path.join(repoRoot, '.mcp.json');
+  if (!fs.existsSync(mcpJson)) {
+    errors.push('Missing root .mcp.json manifest.');
+  } else {
+    manifestPaths.push(mcpJson);
+  }
 
   for (const manifestPath of manifestPaths) {
     let parsed;
@@ -159,6 +181,36 @@ function validateManifests(repoRoot, errors) {
     }
 
     const rel = path.relative(repoRoot, manifestPath).split(path.sep).join('/');
+
+    if (rel === '.mcp.json') {
+      if (!hasMcpServerWiring(parsed?.mcpServers?.['precision-lab-ui'])) {
+        errors.push('Root .mcp.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.');
+      }
+      continue;
+    }
+
+    if (rel === '.claude-plugin/plugin.json' || rel === '.antigravity-plugin/plugin.json') {
+      if (!hasMcpServerWiring(parsed?.mcpServers?.['precision-lab-ui'])) {
+        errors.push(`Manifest ${rel} must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.`);
+      }
+    }
+
+    if (rel === 'gemini-extension.json') {
+      const server = parsed?.mcpServers?.['precision-lab-ui'];
+      if (!hasMcpServerWiring(server) || typeof server?.cwd !== 'string' || !server.cwd) {
+        errors.push('Manifest gemini-extension.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs with "cwd".');
+      }
+    }
+
+    if (rel === '.codex-plugin/plugin.json') {
+      const caps = parsed?.interface?.capabilities;
+      if (parsed.mcpServers !== './.mcp.json') {
+        errors.push('Manifest .codex-plugin/plugin.json must set "mcpServers": "./.mcp.json".');
+      }
+      if (!Array.isArray(caps) || !caps.includes('mcp')) {
+        errors.push('Manifest .codex-plugin/plugin.json interface.capabilities must include "mcp".');
+      }
+    }
 
     if (parsed.skills !== undefined) {
       const skillEntries = Array.isArray(parsed.skills) ? parsed.skills : [parsed.skills];
@@ -311,6 +363,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     }
     validateMarkdownLinks(refFile, refContent, errors);
     checkNoEmojisAndTemplates(refFile, refContent, { allowTemplates: false }, errors);
+    checkNoLegacyKeyframePrefix(refFile, refContent, errors);
   }
 
   // Assets & recipes check
@@ -320,6 +373,17 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     const isTemplate = assetFile.endsWith('.template.md');
     const content = fs.readFileSync(assetFile, 'utf8');
     checkNoEmojisAndTemplates(assetFile, content, { allowTemplates: isTemplate }, errors);
+    checkNoLegacyKeyframePrefix(assetFile, content, errors);
+  }
+
+  // Runtime & MCP entrypoints check
+  const mcpServerPath = path.join(absRoot, 'mcp', 'server.mjs');
+  if (!fs.existsSync(mcpServerPath)) {
+    errors.push('Missing MCP server entrypoint: mcp/server.mjs');
+  }
+  const auditLivePath = path.join(skillDir, 'scripts', 'audit-live.mjs');
+  if (!fs.existsSync(auditLivePath)) {
+    errors.push('Missing live audit script: skills/precision-lab-ui/scripts/audit-live.mjs');
   }
 
   const manifestCount = validateManifests(absRoot, errors);
