@@ -1,0 +1,19 @@
+@keyframes bad-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.bad-box {
+  height: 100vh;
+  animation: bad-spin 1s linear infinite;
+  box-shadow: 0 2px 4px #000, 0 4px 8px #000, 0 8px 16px #000;
+}
+
+input {
+  font-size: 14px;
+}
+
+aside {
+  background: linear-gradient(135deg, #0069ff, #10b981);
+}

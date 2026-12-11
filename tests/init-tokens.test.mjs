@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {
+  normalizeHex,
+  hexToHsl,
+  liftForDarkMode,
+  resolveTokens,
+  generateTokensCss,
+  renderDesignDoc,
+} from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
+
+const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/init-tokens.mjs');
+const TOKENS_CSS_PATH = path.resolve('skills/precision-lab-ui/assets/precision-tokens.css');
+
+test('normalizeHex expands 3-digit hex and uppercases', () => {
+  assert.equal(normalizeHex('#0af'), '#00AAFF');
+  assert.equal(normalizeHex('  #10b981 '), '#10B981');
+  assert.throws(() => normalizeHex('0069FF'), /Invalid hex/);
+  assert.throws(() => normalizeHex('#12345'), /Invalid hex/);
+});
+
+test('hexToHsl and liftForDarkMode compute valid HSL and brighter dark-mode accents', () => {
+  const hsl = hexToHsl('#0069FF');
+  assert.equal(hsl.h, 215);
+  assert.equal(hsl.s, 100);
+  assert.equal(hsl.l, 50);
+
+  const lifted = liftForDarkMode('#0069FF');
+  const liftedHsl = hexToHsl(lifted);
+  assert.ok(liftedHsl.l > hsl.l, `Expected lifted lightness > ${hsl.l}, got ${liftedHsl.l}`);
+});
+
+test('resolveTokens supports all presets and custom overrides', () => {
+  for (const preset of ['a4-duo', 'indigo-cyan', 'amber-rose', 'monochrome-ink']) {
+    const resolved = resolveTokens({ brand: 'Acme', preset, primary: null, secondary: null });
+    assert.match(resolved.primary, /^#[0-9A-F]{6}$/);
+    assert.match(resolved.secondary, /^#[0-9A-F]{6}$/);
+    assert.match(resolved.primaryDark, /^#[0-9A-F]{6}$/);
+    assert.match(resolved.secondaryDark, /^#[0-9A-F]{6}$/);
+  }
+
+  const custom = resolveTokens({
+    brand: 'Custom Lab',
+    preset: 'a4-duo',
+    primary: '#2563eb',
+    secondary: '#0d9488',
+  });
+  assert.equal(custom.primary, '#2563EB');
+  assert.equal(custom.secondary, '#0D9488');
+  assert.notEqual(custom.primaryDark, '#3387FF');
+});
+
+test('generateTokensCss updates brand and theme token blocks without leaving template markers', () => {
+  const baseCss = fs.readFileSync(TOKENS_CSS_PATH, 'utf8');
+  const tokens = resolveTokens({
+    brand: 'Northstar',
+    preset: 'indigo-cyan',
+    primary: null,
+    secondary: null,
+  });
+  const out = generateTokensCss(baseCss, tokens);
+  assert.match(out, /--color-brand-primary:\s*#4f46e5;/);
+  assert.match(out, /--color-brand-secondary:\s*#06b6d4;/);
+  assert.match(out, /--brand-primary:\s*#6366f1;/);
+  assert.equal(/\{\{.*?\}\}/.test(out), false);
+});
+
+test('renderDesignDoc replaces all placeholders cleanly', () => {
+  const tmpl = '# {{BRAND_NAME}} ({{PRESET_NAME}})\n{{PRIMARY_HEX}} -> {{SECONDARY_HEX}}\n{{PRIMARY_DARK_HEX}} -> {{SECONDARY_DARK_HEX}}';
+  const rendered = renderDesignDoc(tmpl, {
+    brand: 'Helios',
+    preset: 'amber-rose',
+    primary: '#D97706',
+    secondary: '#E11D48',
+    primaryDark: '#F59E0B',
+    secondaryDark: '#FB7185',
+  });
+  assert.ok(rendered.includes('Helios (amber-rose)'));
+  assert.ok(rendered.includes('#D97706 -> #E11D48'));
+  assert.ok(rendered.includes('#F59E0B -> #FB7185'));
+  assert.equal(/\{\{.*?\}\}/.test(rendered), false);
+});
+
+test('CLI generates precision-tokens.css, precision-modern-ui.css, and DESIGN.md', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-init-'));
+  try {
+    const outDir = path.join(tmpDir, 'styles');
+    const designDoc = path.join(tmpDir, 'docs', 'DESIGN.md');
+
+    execFileSync(
+      process.execPath,
+      [
+        SCRIPT_PATH,
+        '--brand',
+        'Vector Lab',
+        '--preset',
+        'indigo-cyan',
+        '--out',
+        outDir,
+        '--design-doc',
+        designDoc,
+      ],
+      { encoding: 'utf8' }
+    );
+
+    assert.equal(fs.existsSync(path.join(outDir, 'precision-tokens.css')), true);
+    assert.equal(fs.existsSync(path.join(outDir, 'precision-modern-ui.css')), true);
+    assert.equal(fs.existsSync(designDoc), true);
+
+    const css = fs.readFileSync(path.join(outDir, 'precision-tokens.css'), 'utf8');
+    assert.ok(css.includes('#4f46e5'));
+    const doc = fs.readFileSync(designDoc, 'utf8');
+    assert.ok(doc.includes('Vector Lab'));
+    assert.equal(/\{\{.*?\}\}/.test(doc), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('CLI --dry-run writes nothing and exits 0', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-dry-'));
+  try {
+    const outDir = path.join(tmpDir, 'out');
+    const stdout = execFileSync(
+      process.execPath,
+      [SCRIPT_PATH, '--brand', 'DryBrand', '--out', outDir, '--dry-run'],
+      { encoding: 'utf8' }
+    );
+    const parsed = JSON.parse(stdout);
+    assert.equal(parsed.dryRun, true);
+    assert.equal(parsed.files.length, 3);
+    assert.equal(fs.existsSync(outDir), false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('CLI --help prints usage and invalid preset exits non-zero', () => {
+  const helpOut = execFileSync(process.execPath, [SCRIPT_PATH, '--help'], { encoding: 'utf8' });
+  assert.ok(helpOut.includes('--preset'));
+
+  assert.throws(
+    () => execFileSync(process.execPath, [SCRIPT_PATH, '--preset', 'invalid-preset'], { stdio: 'pipe' }),
+    /Command failed/
+  );
+});
