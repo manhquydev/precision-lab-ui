@@ -1,0 +1,393 @@
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileCode2,
+  Play,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
+import { FIXTURES, type AuditFixture } from '@/generated/content';
+import { auditContent } from '@/lib/audit-engine';
+import { useI18n } from '@/lib/i18n';
+import { auditCodeServerFn, type AuditServerResponse } from '@/server/audit';
+import { getAuditCopy, getRemediationHint } from './audit-copy';
+
+const EXTENSION_OPTIONS = [
+  { ext: '.tsx', label: 'component.tsx (.tsx)' },
+  { ext: '.jsx', label: 'component.jsx (.jsx)' },
+  { ext: '.css', label: 'styles.css (.css)' },
+  { ext: '.html', label: 'index.html (.html)' },
+] as const;
+
+function filenameForExt(ext: string): string {
+  switch (ext) {
+    case '.css':
+      return 'styles.css';
+    case '.html':
+      return 'index.html';
+    case '.jsx':
+      return 'component.jsx';
+    default:
+      return 'component.tsx';
+  }
+}
+
+export function AuditSandbox() {
+  const { locale } = useI18n();
+  const copy = getAuditCopy(locale);
+
+  const defaultFixture = FIXTURES.find((f) => f.category === 'flawed') ?? FIXTURES[0];
+  const cleanFixture = FIXTURES.find((f) => f.category === 'clean') ?? FIXTURES[0];
+
+  const [selectedFixtureId, setSelectedFixtureId] = useState<string>(defaultFixture?.id ?? '');
+  const [code, setCode] = useState<string>(defaultFixture?.code ?? '');
+  const [ext, setExt] = useState<string>(defaultFixture?.ext ?? '.tsx');
+  const [strict, setStrict] = useState<boolean>(true);
+  const [running, setRunning] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [result, setResult] = useState<AuditServerResponse>(() => {
+    const initial = auditContent(defaultFixture?.code ?? '', defaultFixture?.filename ?? 'component.tsx');
+    return {
+      ...initial,
+      strict: true,
+      effectivePassed: initial.strictPassed,
+    };
+  });
+
+  async function executeWorkerAudit(nextCode: string, nextExt: string, nextStrict: boolean) {
+    setRunning(true);
+    setErrorMsg(null);
+    try {
+      const response = await auditCodeServerFn({
+        data: {
+          code: nextCode,
+          filename: filenameForExt(nextExt),
+          strict: nextStrict,
+        },
+      });
+      setResult(response);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      setErrorMsg(`${copy.errorBannerPrefix} ${message}`);
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  function handleSelectFixture(fixture: AuditFixture) {
+    setSelectedFixtureId(fixture.id);
+    setCode(fixture.code);
+    setExt(fixture.ext);
+    void executeWorkerAudit(fixture.code, fixture.ext, strict);
+  }
+
+  function handleToggleStrict() {
+    const nextStrict = !strict;
+    setStrict(nextStrict);
+    void executeWorkerAudit(code, ext, nextStrict);
+  }
+
+  const cleanFixtures = FIXTURES.filter((f) => f.category === 'clean');
+  const flawedFixtures = FIXTURES.filter((f) => f.category === 'flawed');
+
+  return (
+    <div className="space-y-8">
+      <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
+        <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+          {copy.eyebrow}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-site-display text-2xl font-bold tracking-tight sm:text-4xl">
+            {copy.title}
+          </h1>
+          <span
+            data-testid="audit-verdict-pill"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-mono text-xs font-semibold uppercase tracking-wider"
+            style={{
+              borderColor: result.effectivePassed ? '#10B981' : '#EF4444',
+              color: result.effectivePassed ? '#10B981' : '#EF4444',
+              backgroundColor: result.effectivePassed
+                ? 'rgba(16, 185, 129, 0.10)'
+                : 'rgba(239, 68, 68, 0.10)',
+            }}
+          >
+            {result.effectivePassed ? (
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+            ) : (
+              <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
+            )}
+            <span>{result.effectivePassed ? copy.verdictPass : copy.verdictFail}</span>
+          </span>
+        </div>
+        <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">
+          {copy.subtitle}
+        </p>
+      </header>
+
+      <section aria-label={copy.fixturesLabel} className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            {copy.fixturesLabel}
+          </h2>
+          {cleanFixture && (
+            <button
+              type="button"
+              onClick={() => handleSelectFixture(cleanFixture)}
+              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>{copy.resetClean}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[#10B981]">
+              {copy.cleanGroup}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {cleanFixtures.map((fixture) => {
+                const active = selectedFixtureId === fixture.id;
+                return (
+                  <button
+                    key={fixture.id}
+                    type="button"
+                    onClick={() => handleSelectFixture(fixture)}
+                    className={`inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border px-3 font-mono text-xs transition-colors ${
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <FileCode2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{fixture.filename}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[#EF4444]">
+              {copy.flawedGroup}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {flawedFixtures.map((fixture) => {
+                const active = selectedFixtureId === fixture.id;
+                return (
+                  <button
+                    key={fixture.id}
+                    type="button"
+                    onClick={() => handleSelectFixture(fixture)}
+                    className={`inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border px-3 font-mono text-xs transition-colors ${
+                      active
+                        ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <FileCode2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{fixture.filename}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <label
+              htmlFor="audit-filename-select"
+              className="flex flex-col gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]"
+            >
+              <span>{copy.filenameLabel}</span>
+              <select
+                id="audit-filename-select"
+                value={ext}
+                onChange={(e) => setExt(e.target.value)}
+                className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base md:text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+              >
+                {EXTENSION_OPTIONS.map((option) => (
+                  <option key={option.ext} value={option.ext}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={strict}
+                onClick={handleToggleStrict}
+                className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3.5 font-mono text-xs transition-colors ${
+                  strict
+                    ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-muted)]'
+                }`}
+              >
+                <span>{strict ? copy.strictOn : copy.strictOff}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={running}
+                onClick={() => void executeWorkerAudit(code, ext, strict)}
+                className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-white disabled:opacity-60"
+              >
+                <Play className="h-4 w-4" strokeWidth={1.75} />
+                <span>{running ? copy.running : copy.runAudit}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="audit-code-textarea"
+              className="block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+            >
+              {copy.editorLabel}
+            </label>
+            <textarea
+              id="audit-code-textarea"
+              value={code}
+              onChange={(e) => {
+                setSelectedFixtureId('');
+                setCode(e.target.value);
+              }}
+              rows={18}
+              spellCheck={false}
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 font-mono text-base md:text-sm leading-relaxed text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+            />
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 font-mono text-xs text-[#EF4444]"
+            >
+              {errorMsg}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4 lg:col-span-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.errorsLabel}
+              </p>
+              <p
+                className="mt-1 font-mono text-2xl font-semibold tabular-nums"
+                style={{ color: result.errors > 0 ? '#EF4444' : '#10B981' }}
+              >
+                {result.errors}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.warningsLabel}
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-amber-500">
+                {result.warnings}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.totalFindingsLabel}
+              </p>
+              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+                {result.findings.length}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.modeLabel}
+              </p>
+              <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
+                {result.strict ? copy.modeStrict : copy.modeStandard}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <h2 className="mb-3 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+              {copy.findingsHeading} ({result.file})
+            </h2>
+
+            {result.findings.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-hairline)] px-4 py-8 text-center">
+                <CheckCircle2 className="mb-2 h-6 w-6 text-[#10B981]" strokeWidth={1.75} />
+                <p className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                  {copy.noFindingsTitle}
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.noFindingsDesc}</p>
+              </div>
+            ) : (
+              <ul className="max-h-[34rem] space-y-3 overflow-y-auto overscroll-contain pr-1">
+                {result.findings.map((finding, idx) => {
+                  const isError = finding.severity === 'error';
+                  return (
+                    <li
+                      key={`${finding.rule}-${finding.line}-${idx}`}
+                      className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
+                            style={{
+                              color: isError ? '#EF4444' : '#F59E0B',
+                              backgroundColor: isError
+                                ? 'rgba(239, 68, 68, 0.12)'
+                                : 'rgba(245, 158, 11, 0.12)',
+                            }}
+                          >
+                            {isError ? (
+                              <ShieldAlert className="h-3 w-3" strokeWidth={1.75} />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3" strokeWidth={1.75} />
+                            )}
+                            <span>{isError ? copy.ruleSeverityError : copy.ruleSeverityWarn}</span>
+                          </span>
+                          <code className="font-mono text-xs font-medium text-[var(--text-primary)]">
+                            {finding.rule}
+                          </code>
+                        </div>
+
+                        <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                          {copy.linePrefix} {finding.line}
+                        </span>
+                      </div>
+
+                      <p className="mt-2 text-xs leading-relaxed text-[var(--text-primary)]">
+                        {finding.message}
+                      </p>
+
+                      <p className="mt-2 border-t border-[var(--border-hairline)] pt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-primary)]">
+                          {copy.remediationLabel}:{' '}
+                        </span>
+                        {getRemediationHint(locale, finding.rule)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

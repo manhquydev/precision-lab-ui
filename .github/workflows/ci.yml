@@ -29,3 +29,42 @@ jobs:
 
       - name: Validate skill and provider manifests
         run: npm run validate
+
+  website-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync website content
+        run: pnpm sync
+
+      - name: Typecheck website
+        run: pnpm typecheck
+
+      - name: Run website unit tests
+        run: pnpm test
+
+      - name: Build website
+        run: pnpm build
+
+      - name: Run strict static UI audit
+        run: node ../skills/precision-lab-ui/scripts/audit-ui.mjs ./src --strict

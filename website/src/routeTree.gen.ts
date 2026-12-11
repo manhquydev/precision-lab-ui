@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditRouteImport } from './routes/audit'
 import { Route as DocsRouteImport } from './routes/docs'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 
@@ -30,6 +31,11 @@ const DocsRoute = DocsRouteImport.update({
   path: '/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecipesRoute = RecipesRouteImport.update({
   id: '/recipes',
   path: '/recipes',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/docs': typeof DocsRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/recipes': typeof RecipesRoute
   '/docs/$slug': typeof DocsSlugRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/docs': typeof DocsRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/recipes': typeof RecipesRoute
   '/docs/$slug': typeof DocsSlugRoute
 }
@@ -60,21 +68,30 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/docs': typeof DocsRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/recipes': typeof RecipesRoute
   '/docs/$slug': typeof DocsSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/audit' | '/docs' | '/recipes' | '/docs/$slug'
+  fullPaths: '/' | '/audit' | '/docs' | '/llms.txt' | '/recipes' | '/docs/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/audit' | '/docs' | '/recipes' | '/docs/$slug'
-  id: '__root__' | '/' | '/audit' | '/docs' | '/recipes' | '/docs/$slug'
+  to: '/' | '/audit' | '/docs' | '/llms.txt' | '/recipes' | '/docs/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/audit'
+    | '/docs'
+    | '/llms.txt'
+    | '/recipes'
+    | '/docs/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuditRoute: typeof AuditRoute
   DocsRoute: typeof DocsRouteWithChildren
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   RecipesRoute: typeof RecipesRoute
 }
 
@@ -99,6 +116,13 @@ declare module '@tanstack/react-router' {
       path: '/docs'
       fullPath: '/docs'
       preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recipes': {
@@ -132,6 +156,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuditRoute: AuditRoute,
   DocsRoute: DocsRouteWithChildren,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   RecipesRoute: RecipesRoute,
 }
 export const routeTree = rootRouteImport
