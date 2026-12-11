@@ -1,0 +1,192 @@
+/* Precision Lab UI — Design Tokens & Theme Polarity
+ * Default: Obsidian Dark (#09090B canvas, #111115 surface)
+ * Alternate: Crisp Light (#FFFFFF canvas, #FAFAFA surface)
+ * Brand Accent: A4 Duo (#0069FF -> #10B981 light; #3387FF -> #34D399 dark)
+ */
+
+@theme {
+  --color-obsidian: #09090b;
+  --color-obsidian-surface: #111115;
+  --color-ink: #09090b;
+  --color-panel: #111115;
+  --color-mist: #fafafa;
+
+  /* precision-lab-brand:start */
+  --color-brand-primary: #0069ff;
+  --color-brand-secondary: #10b981;
+  --color-brand-primary-dark: #3387ff;
+  --color-brand-secondary-dark: #34d399;
+  /* precision-lab-brand:end */
+
+  --color-verdict-pass: #10b981;
+  --color-verdict-fail: #ef4444;
+  --color-verdict-kill: #d63a2f;
+
+  --font-display: 'Space Grotesk', 'Be Vietnam Pro', 'Inter', system-ui, sans-serif;
+  --font-sans: var(--font-inter, 'Inter'), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono, 'JetBrains Mono'), 'Consolas', 'Monaco', 'Courier New', monospace;
+  --font-vietnamese: 'Be Vietnam Pro', var(--font-inter, 'Inter'), system-ui, sans-serif;
+}
+
+:root,
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --card: 240 10% 7.1%;
+  --card-foreground: 0 0% 98%;
+  --muted: 240 5.9% 12%;
+  --muted-foreground: 240 5% 64.9%;
+  --border: 240 3.7% 15.9%;
+
+  --surface-canvas: #09090b;
+  --surface-elevated: #111115;
+  --surface-muted: hsl(240 5.9% 12%);
+  --text-primary: #fafafa;
+  --text-muted: hsl(240 5% 64.9%);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+
+  /* precision-lab-dark-tokens:start */
+  --brand-primary: #3387ff;
+  --brand-secondary: #34d399;
+  --brand-primary-hsl: 215 100% 60%;
+  --brand-secondary-hsl: 158 64% 52%;
+  /* precision-lab-dark-tokens:end */
+
+  --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+  --focus-ring-color: var(--brand-primary);
+  --grid-line-color: rgba(255, 255, 255, 0.035);
+  --grain-opacity: 0.04;
+}
+
+:root.light,
+.light,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 98%;
+  --card-foreground: 240 10% 3.9%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --border: 240 5.9% 90%;
+
+  --surface-canvas: #ffffff;
+  --surface-elevated: #fafafa;
+  --surface-muted: #f4f4f5;
+  --text-primary: #09090b;
+  --text-muted: #52525b;
+  --border-hairline: #e4e4e7;
+
+  /* precision-lab-light-tokens:start */
+  --brand-primary: #0069ff;
+  --brand-secondary: #10b981;
+  --brand-primary-hsl: 215 100% 50%;
+  --brand-secondary-hsl: 160 84% 39%;
+  /* precision-lab-light-tokens:end */
+
+  --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+  --focus-ring-color: var(--brand-primary);
+  --grid-line-color: rgba(9, 9, 11, 0.04);
+  --grain-opacity: 0.03;
+}
+
+@layer base {
+  html {
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    scroll-padding-top: calc(5rem + env(safe-area-inset-top, 0px));
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+}
+
+.font-site-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.brand-gradient-text {
+  background-image: var(--brand-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.brand-gradient-surface {
+  background-image: var(--brand-gradient);
+}
+
+/* Vietnamese & Editorial Prose Rhythm */
+.prose {
+  line-height: 1.85;
+  text-align: justify;
+  text-wrap: pretty;
+}
+
+.prose > * + * {
+  margin-block-start: 1.1em;
+}
+
+.prose li {
+  text-align: start;
+}
+
+/* 3-Tier Compositor-Only Loading Keyframes */
+@keyframes pl-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pl-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pl-bar-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+@keyframes pl-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-gradient-surface,
+  [class*='pl-'] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

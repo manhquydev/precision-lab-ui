@@ -1,0 +1,250 @@
+/* Precision Lab UI — Modern CSS Primitives & Mobile WCAG 2.2 AA Guards */
+
+:root {
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring-bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --target-size: 36px;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring-smooth: linear(
+      0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 18.2%,
+      1.017 22%, 1.031 24.4%, 1.018 29%, 1.002 38%, 1
+    );
+    --ease-spring-bounce: linear(
+      0, 0.004, 0.016, 0.035, 0.063, 0.098, 0.141 13.6%, 0.25 18.1%,
+      0.565 27.2%, 0.751 31.8%, 0.903 36.3%, 1.018 40.9%, 1.089 45.4%,
+      1.118 50%, 1.11 54.5%, 1.081 59%, 1.019 68.1%, 0.992 77.2%,
+      0.994 86.3%, 1
+    );
+  }
+}
+
+/* Touch Target Enforcement (WCAG 2.5.5 / 2.5.8) */
+button,
+[role='button'],
+[role='tab'],
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+
+  button,
+  [role='tab'],
+  [role='button'],
+  nav a,
+  footer a {
+    min-height: var(--target-size);
+    min-width: var(--target-size);
+  }
+}
+
+/* Safe-Area Helpers */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Architectural Coordinate Grid & Static Grain */
+.bg-precision-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line-color, rgba(255, 255, 255, 0.035)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-color, rgba(255, 255, 255, 0.035)) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.lab-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  opacity: var(--grain-opacity, 0.04);
+  pointer-events: none;
+}
+
+/* Offscreen Section Rendering Optimization */
+.section-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
+/* Native <dialog> Top-Layer Transitions (@starting-style) */
+.precision-dialog,
+.command-palette-dialog,
+.mobile-nav-drawer {
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 2rem);
+  transition:
+    opacity 180ms var(--ease-snappy),
+    transform 220ms var(--ease-spring-smooth),
+    overlay 220ms allow-discrete,
+    display 220ms allow-discrete;
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+}
+
+.precision-dialog[open],
+.command-palette-dialog[open],
+.mobile-nav-drawer[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  .precision-dialog[open],
+  .command-palette-dialog[open],
+  .mobile-nav-drawer[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+.mobile-nav-drawer {
+  max-height: 100dvh;
+  transform: translateX(100%);
+}
+
+.mobile-nav-drawer[open] {
+  transform: translateX(0);
+}
+
+@starting-style {
+  .mobile-nav-drawer[open] {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+.precision-dialog::backdrop,
+.command-palette-dialog::backdrop,
+.mobile-nav-drawer::backdrop {
+  background-color: rgba(9, 9, 11, 0.65);
+  backdrop-filter: blur(4px);
+  transition:
+    opacity 180ms ease-out,
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+  opacity: 0;
+}
+
+.precision-dialog[open]::backdrop,
+.command-palette-dialog[open]::backdrop,
+.mobile-nav-drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .precision-dialog[open]::backdrop,
+  .command-palette-dialog[open]::backdrop,
+  .mobile-nav-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* CSS Scroll-Driven Reading Progress Bar (with --scroll-progress JS fallback) */
+.reading-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 60;
+  transform-origin: left center;
+  background-image: var(--brand-gradient, linear-gradient(135deg, #0069ff, #10b981));
+  transform: scaleX(var(--scroll-progress, 0));
+  pointer-events: none;
+}
+
+@keyframes precision-scroll-scale {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .reading-progress-bar {
+    transform: scaleX(0);
+    animation: precision-scroll-scale linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+/* Scroll Reveal (never starts invisible if unsupported) */
+.reveal-on-scroll {
+  opacity: 0.88;
+  transition: opacity 280ms var(--ease-snappy), transform 280ms var(--ease-spring-smooth);
+}
+
+@keyframes precision-reveal {
+  from {
+    opacity: 0.88;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .reveal-on-scroll {
+    animation: precision-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 25%;
+  }
+}
+
+/* Spotlight & Tilt Primitives */
+.lab-card {
+  position: relative;
+  transition: translate 180ms var(--ease-snappy), border-color 180ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lab-card:hover {
+    translate: 0 -2px;
+  }
+
+  .tilt-3d-root {
+    transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transition: transform 140ms var(--ease-snappy);
+  }
+}
+
+/* View Transitions */
+@view-transition {
+  navigation: auto;
+}
+
+/* Reduced Motion Guard */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .tilt-3d-root {
+    transform: none !important;
+  }
+
+  .lab-card:hover {
+    translate: none !important;
+  }
+}

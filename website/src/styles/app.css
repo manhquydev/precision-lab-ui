@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+@import "./precision-tokens.css";
+@import "./precision-modern-ui.css";
+
+/* Multi-preset instant dark + light switching via [data-preset="..."] */
+:root[data-preset="a4-duo"],
+:root.dark[data-preset="a4-duo"],
+:root[data-theme="dark"][data-preset="a4-duo"] {
+  --brand-primary: #3387ff;
+  --brand-secondary: #34d399;
+  --brand-primary-hsl: 215 100% 60%;
+  --brand-secondary-hsl: 158 64% 52%;
+}
+
+:root.light[data-preset="a4-duo"],
+:root[data-theme="light"][data-preset="a4-duo"] {
+  --brand-primary: #0069ff;
+  --brand-secondary: #10b981;
+  --brand-primary-hsl: 215 100% 50%;
+  --brand-secondary-hsl: 160 84% 39%;
+}
+
+:root[data-preset="indigo-cyan"],
+:root.dark[data-preset="indigo-cyan"],
+:root[data-theme="dark"][data-preset="indigo-cyan"] {
+  --brand-primary: #6366f1;
+  --brand-secondary: #22d3ee;
+  --brand-primary-hsl: 239 84% 67%;
+  --brand-secondary-hsl: 188 86% 53%;
+}
+
+:root.light[data-preset="indigo-cyan"],
+:root[data-theme="light"][data-preset="indigo-cyan"] {
+  --brand-primary: #4f46e5;
+  --brand-secondary: #06b6d4;
+  --brand-primary-hsl: 243 75% 59%;
+  --brand-secondary-hsl: 189 94% 43%;
+}
+
+:root[data-preset="amber-rose"],
+:root.dark[data-preset="amber-rose"],
+:root[data-theme="dark"][data-preset="amber-rose"] {
+  --brand-primary: #f59e0b;
+  --brand-secondary: #fb7185;
+  --brand-primary-hsl: 38 92% 50%;
+  --brand-secondary-hsl: 351 95% 71%;
+}
+
+:root.light[data-preset="amber-rose"],
+:root[data-theme="light"][data-preset="amber-rose"] {
+  --brand-primary: #d97706;
+  --brand-secondary: #e11d48;
+  --brand-primary-hsl: 32 95% 44%;
+  --brand-secondary-hsl: 347 77% 50%;
+}
+
+:root[data-preset="monochrome-ink"],
+:root.dark[data-preset="monochrome-ink"],
+:root[data-theme="dark"][data-preset="monochrome-ink"] {
+  --brand-primary: #fafafa;
+  --brand-secondary: #a1a1aa;
+  --brand-primary-hsl: 0 0% 98%;
+  --brand-secondary-hsl: 240 5% 65%;
+}
+
+:root.light[data-preset="monochrome-ink"],
+:root[data-theme="light"][data-preset="monochrome-ink"] {
+  --brand-primary: #18181b;
+  --brand-secondary: #52525b;
+  --brand-primary-hsl: 240 6% 10%;
+  --brand-secondary-hsl: 240 5% 34%;
+}
+
+@keyframes pl-progress-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.pl-progress-indeterminate {
+  animation: pl-progress-sweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-progress-indeterminate {
+    animation: none !important;
+  }
+}
