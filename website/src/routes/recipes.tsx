@@ -1,30 +1,130 @@
+import { useMemo, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
-import { RECIPES } from '@/generated/content';
+import { RECIPES, type ComponentRecipe } from '@/generated/content';
+import { useI18n } from '@/lib/i18n';
+import { RecipeSectionShell } from '@/components/recipes/RecipeSectionShell';
+import { CommandPaletteDemo } from '@/components/recipes/CommandPaletteDemo';
+import { CinematicWordmarkDemo } from '@/components/recipes/CinematicWordmarkDemo';
+import { MotionPrimitivesDemo } from '@/components/recipes/MotionPrimitivesDemo';
+import { AdminSurfacePatternsDemo } from '@/components/recipes/AdminSurfacePatternsDemo';
+import { LoadingSystemDemo } from '@/components/recipes/LoadingSystemDemo';
+import { RECIPES_COPY, type RecipeSlug } from '@/components/recipes/recipes-copy';
 
 export const Route = createFileRoute('/recipes')({
-  component: RecipesStubPage,
+  component: RecipesWorkbenchPage,
 });
 
-function RecipesStubPage() {
+const RECIPE_ORDER: RecipeSlug[] = [
+  'command-palette',
+  'cinematic-wordmark',
+  'motion-primitives',
+  'admin-surface-patterns',
+  'loading-system',
+];
+
+function RecipesWorkbenchPage() {
+  const { locale } = useI18n();
+  const copy = RECIPES_COPY[locale];
+  const [activeSlug, setActiveSlug] = useState<RecipeSlug>('command-palette');
+
+  const recipeBySlug = useMemo(() => {
+    const map = new Map<string, ComponentRecipe>();
+    for (const r of RECIPES) {
+      map.set(r.slug, r);
+    }
+    return map;
+  }, []);
+
+  const handleJump = (slug: RecipeSlug) => {
+    setActiveSlug(slug);
+    const el = document.getElementById(slug);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="font-site-display text-2xl font-bold">Component Recipes</h1>
-        <p className="text-sm text-[var(--text-muted)]">
-          Synced from skills/precision-lab-ui/assets/recipes.
+    <div className="space-y-8">
+      {/* Swiss Editorial Page Header */}
+      <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
+        <div className="font-mono text-xs uppercase tracking-widest text-[var(--brand-primary)]">
+          {copy.page.eyebrow}
+        </div>
+        <h1 className="font-site-display text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          {copy.page.title}
+        </h1>
+        <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+          {copy.page.subtitle}
         </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {RECIPES.map((recipe) => (
-          <article
-            key={recipe.slug}
-            className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
+
+        {/* Section Jump Tabs */}
+        <nav aria-label={copy.page.jumpLabel} className="pt-3">
+          <div
+            role="tablist"
+            aria-label={copy.page.jumpLabel}
+            className="flex flex-wrap gap-2"
           >
-            <h2 className="font-site-display text-base font-semibold">{recipe.name}</h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">{recipe.description}</p>
-            <p className="mt-3 font-mono text-xs text-[var(--text-muted)]">{recipe.filename}</p>
-          </article>
-        ))}
+            {RECIPE_ORDER.map((slug) => {
+              const meta = copy.sections[slug];
+              const isSelected = activeSlug === slug;
+              return (
+                <button
+                  key={slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => handleJump(slug)}
+                  className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+                  }`}
+                >
+                  <span className="font-mono text-[11px] opacity-80">{meta.index}</span>
+                  <span>{meta.tabLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </header>
+
+      {/* 5 Interactive Recipe Sections */}
+      <div className="space-y-8">
+        <RecipeSectionShell
+          slug="command-palette"
+          recipe={recipeBySlug.get('command-palette')}
+        >
+          <CommandPaletteDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="cinematic-wordmark"
+          recipe={recipeBySlug.get('cinematic-wordmark')}
+        >
+          <CinematicWordmarkDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="motion-primitives"
+          recipe={recipeBySlug.get('motion-primitives')}
+        >
+          <MotionPrimitivesDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="admin-surface-patterns"
+          recipe={recipeBySlug.get('admin-surface-patterns')}
+        >
+          <AdminSurfacePatternsDemo />
+        </RecipeSectionShell>
+
+        <RecipeSectionShell
+          slug="loading-system"
+          recipe={recipeBySlug.get('loading-system')}
+        >
+          <LoadingSystemDemo />
+        </RecipeSectionShell>
       </div>
     </div>
   );
