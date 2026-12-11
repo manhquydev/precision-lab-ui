@@ -1,9 +1,16 @@
 {
   "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/packages/cli/schemas/gemini-extension.json",
   "name": "precision-lab-ui",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
   "skills": [
     "skills/precision-lab-ui"
-  ]
+  ],
+  "mcpServers": {
+    "precision-lab-ui": {
+      "command": "node",
+      "args": ["${extensionPath}/mcp/server.mjs"],
+      "cwd": "${extensionPath}"
+    }
+  }
 }

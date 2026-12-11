@@ -5,6 +5,24 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-11
+
+### Added
+- **Zero-Dependency Stdio MCP Server (`mcp/server.mjs`, `mcp/tools.mjs`, `mcp/resources.mjs`):**
+  - Implements MCP `2026-07-28` (`server/discover`) and `2025-11-25` (`initialize`) over JSON-RPC 2.0 stdio with zero external dependencies.
+  - Exposes 5 tools with JSON Schema 2020-12 and `structuredContent`: `get_design_tokens`, `scaffold_design_system`, `audit_ui_code`, `get_component_recipe`, and `audit_live_ui`.
+  - Exposes 9 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, and 6 `precision-lab://references/<slug>` guides) and 3 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`).
+- **Live Browser Runtime QA (`skills/precision-lab-ui/scripts/audit-live.mjs`):**
+  - Zero-dep Node.js `>= 20` CLI with opt-in dynamic `import('playwright')` (exits `2` with install hint if Playwright is unavailable).
+  - Checks `375px` mobile and `1440px` desktop horizontal overflow, computed mobile `<input>`/`<textarea>`/`<select>` font-size `< 16px`, interactive touch targets `< 44x44px`, Obsidian Dark / Crisp Light polarity, `prefers-reduced-motion` collapse, and optional screenshots.
+- **Root `.mcp.json` & `package.json` `2.0.0` Binaries:** Added `npm run mcp`, `npm run audit:live`, and `bin` entries (`precision-lab-mcp`, `precision-lab-init`, `precision-lab-audit`, `precision-lab-audit-live`).
+
+### Changed
+- **Multi-Line JSX Static Auditing (`skills/precision-lab-ui/scripts/audit-ui.mjs`):** Upgraded `ios-input-zoom`, `touch-target-44`, and `forbidden-surface-gradient` to detect multi-line JSX tags accurately and exported `auditContent(content, filePath)` for inline MCP audits.
+- **Brand-Neutral CSS Keyframes:** Renamed `mq-breathe`, `mq-q-orbit`, `mq-bar-slide`, and `mq-shimmer` to `pl-breathe`, `pl-orbit`, `pl-bar-slide`, and `pl-shimmer` across `assets/precision-tokens.css` and `references/public-editorial-and-motion.md`.
+- **Cross-Provider Manifests (`2.0.0`):** Wired MCP server configuration across `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `gemini-extension.json`, and `.antigravity-plugin/plugin.json`, with updated validation in `validate-skill.mjs`.
+- **Product-First Documentation (`README.md`, `README.vi.md`):** Rewrote bilingual READMEs to focus on design identity, automatic static/live guardrails, CLI + MCP usage, presets, and component recipes.
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

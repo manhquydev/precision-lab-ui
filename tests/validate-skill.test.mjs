@@ -12,7 +12,9 @@ function createSyntheticRepo(tmpDir) {
   const skillDir = path.join(tmpDir, 'skills', 'precision-lab-ui');
   fs.mkdirSync(path.join(skillDir, 'references'), { recursive: true });
   fs.mkdirSync(path.join(skillDir, 'assets', 'recipes'), { recursive: true });
+  fs.mkdirSync(path.join(skillDir, 'scripts'), { recursive: true });
   fs.mkdirSync(path.join(skillDir, 'evals'), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, 'mcp'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.claude-plugin'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.codex-plugin'), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, '.antigravity-plugin'), { recursive: true });
@@ -33,9 +35,11 @@ See [tokens reference](references/tokens.md).
     'utf8'
   );
 
-  fs.writeFileSync(path.join(skillDir, 'references', 'tokens.md'), '# Tokens\n\nClean reference.\n', 'utf8');
+  fs.writeFileSync(path.join(skillDir, 'references', 'tokens.md'), '# Tokens\n\nClean reference with pl-breathe.\n', 'utf8');
   fs.writeFileSync(path.join(skillDir, 'assets', 'DESIGN.template.md'), '# {{BRAND_NAME}}\n', 'utf8');
   fs.writeFileSync(path.join(skillDir, 'assets', 'recipes', 'card.tsx'), 'export const Card = () => null;\n', 'utf8');
+  fs.writeFileSync(path.join(tmpDir, 'mcp', 'server.mjs'), 'export {};\n', 'utf8');
+  fs.writeFileSync(path.join(skillDir, 'scripts', 'audit-live.mjs'), 'export {};\n', 'utf8');
 
   const categories = ['positive', 'near_miss', 'adjacent_negative', 'no_skill'];
   const cases = Array.from({ length: 18 }, (_, i) => ({
@@ -48,23 +52,52 @@ See [tokens reference](references/tokens.md).
   fs.writeFileSync(path.join(skillDir, 'evals', 'routing-cases.json'), JSON.stringify({ cases }, null, 2), 'utf8');
 
   fs.writeFileSync(
+    path.join(tmpDir, '.mcp.json'),
+    JSON.stringify({
+      mcpServers: { 'precision-lab-ui': { command: 'node', args: ['./mcp/server.mjs'] } },
+    }),
+    'utf8'
+  );
+  fs.writeFileSync(
     path.join(tmpDir, '.claude-plugin', 'plugin.json'),
-    JSON.stringify({ name: 'precision-lab-ui', version: '1.0.0' }),
+    JSON.stringify({
+      name: 'precision-lab-ui',
+      version: '2.0.0',
+      mcpServers: { 'precision-lab-ui': { command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/mcp/server.mjs'] } },
+    }),
     'utf8'
   );
   fs.writeFileSync(
     path.join(tmpDir, '.codex-plugin', 'plugin.json'),
-    JSON.stringify({ name: 'precision-lab-ui', skills: './skills/' }),
+    JSON.stringify({
+      name: 'precision-lab-ui',
+      version: '2.0.0',
+      skills: './skills/',
+      mcpServers: './.mcp.json',
+      interface: { capabilities: ['skills', 'mcp'] },
+    }),
     'utf8'
   );
   fs.writeFileSync(
     path.join(tmpDir, '.antigravity-plugin', 'plugin.json'),
-    JSON.stringify({ name: 'precision-lab-ui', skills: ['skills/precision-lab-ui'] }),
+    JSON.stringify({
+      name: 'precision-lab-ui',
+      version: '2.0.0',
+      skills: ['skills/precision-lab-ui'],
+      mcpServers: { 'precision-lab-ui': { command: 'node', args: ['./mcp/server.mjs'] } },
+    }),
     'utf8'
   );
   fs.writeFileSync(
     path.join(tmpDir, 'gemini-extension.json'),
-    JSON.stringify({ name: 'precision-lab-ui', skills: ['skills/precision-lab-ui'] }),
+    JSON.stringify({
+      name: 'precision-lab-ui',
+      version: '2.0.0',
+      skills: ['skills/precision-lab-ui'],
+      mcpServers: {
+        'precision-lab-ui': { command: 'node', args: ['${extensionPath}/mcp/server.mjs'], cwd: '${extensionPath}' },
+      },
+    }),
     'utf8'
   );
 }
@@ -89,7 +122,7 @@ test('validateSkillRepo passes on a valid synthetic repository', () => {
     const res = validateSkillRepo(tmpDir);
     assert.equal(res.valid, true, `Expected valid repo, got errors: ${res.errors.join('; ')}`);
     assert.equal(res.stats.evalCount, 18);
-    assert.equal(res.stats.manifestCount, 4);
+    assert.equal(res.stats.manifestCount, 5);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -124,6 +157,40 @@ See [missing](references/does-not-exist.md).
     assert.ok(joined.includes('UI emoji detected'));
     assert.ok(joined.includes('Unfinished template marker'));
     assert.ok(joined.includes('Invalid JSON'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('validateSkillRepo catches missing MCP/live scripts, broken MCP manifests, and legacy mq- prefixes', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-val-mcp-'));
+  try {
+    createSyntheticRepo(tmpDir);
+    const skillDir = path.join(tmpDir, 'skills', 'precision-lab-ui');
+
+    fs.rmSync(path.join(tmpDir, 'mcp', 'server.mjs'));
+    fs.rmSync(path.join(skillDir, 'scripts', 'audit-live.mjs'));
+    fs.rmSync(path.join(tmpDir, '.mcp.json'));
+    fs.writeFileSync(
+      path.join(tmpDir, '.codex-plugin', 'plugin.json'),
+      JSON.stringify({ name: 'precision-lab-ui', skills: './skills/', interface: { capabilities: ['skills'] } }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(skillDir, 'references', 'tokens.md'),
+      '# Tokens\n\nLegacy @keyframes mq-breathe {}\n',
+      'utf8'
+    );
+
+    const res = validateSkillRepo(tmpDir);
+    assert.equal(res.valid, false);
+    const joined = res.errors.join('\n');
+    assert.ok(joined.includes('Missing MCP server entrypoint: mcp/server.mjs'));
+    assert.ok(joined.includes('Missing live audit script: skills/precision-lab-ui/scripts/audit-live.mjs'));
+    assert.ok(joined.includes('Missing root .mcp.json manifest'));
+    assert.ok(joined.includes('must set "mcpServers": "./.mcp.json"'));
+    assert.ok(joined.includes('interface.capabilities must include "mcp"'));
+    assert.ok(joined.includes('Legacy "mq-" keyframe/class prefix "mq-breathe"'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

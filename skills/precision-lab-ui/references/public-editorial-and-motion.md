@@ -59,6 +59,6 @@ Provide cubic-bezier fallbacks and upgrade to multi-stop `linear()` springs wher
 
 All loading animations use compositor-only properties (`transform`, `opacity`) — never animate `width`, `height`, `top`, or `left`.
 
-1. **Tier 1 — App / Auth Splash (`BrandLogoSplash`):** Centered dual-glyph brand mark with `mq-breathe` pulse and subtle label.
-2. **Tier 2 — Navigation & Inline (`BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`):** Route-click top bar (`mq-bar-slide`), orbiting ring spinner (`mq-q-orbit`), and 3-dot gradient breathing loader for async/AI responses.
-3. **Tier 3 — Contextual Skeletons (`ContextualSkeletons`):** Shape-matched skeleton blocks (`mq-shimmer` via `translateX`) matching actual card/table geometry to prevent CLS.
+1. **Tier 1 — App / Auth Splash (`BrandLogoSplash`):** Centered dual-glyph brand mark with `pl-breathe` pulse and subtle label.
+2. **Tier 2 — Navigation & Inline (`BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`):** Route-click top bar (`pl-bar-slide`), orbiting ring spinner (`pl-orbit`), and 3-dot gradient breathing loader for async/AI responses.
+3. **Tier 3 — Contextual Skeletons (`ContextualSkeletons`):** Shape-matched skeleton blocks (`pl-shimmer` via `translateX`) matching actual card/table geometry to prevent CLS.
