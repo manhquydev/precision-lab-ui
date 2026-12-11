@@ -22,20 +22,44 @@ export function SpotlightGrid({
 
     let rect = el.getBoundingClientRect();
     let rafId = 0;
+    let isVisible = true;
+    let isPageVisible = !document.hidden;
 
     const updateRect = () => {
       rect = el.getBoundingClientRect();
     };
     const ro = new ResizeObserver(updateRect);
     ro.observe(el);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = Boolean(entry?.isIntersecting);
+        if (!isVisible && rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(el);
+
+    const onVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      if (!isPageVisible && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     window.addEventListener('scroll', updateRect, { passive: true });
     window.addEventListener('resize', updateRect, { passive: true });
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!isVisible || !isPageVisible) return;
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       if (rafId) window.cancelAnimationFrame(rafId);
       rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
         el.dataset.spotlightActive = 'true';
         el.style.setProperty('--mx', `${x.toFixed(1)}px`);
         el.style.setProperty('--my', `${y.toFixed(1)}px`);
@@ -51,6 +75,8 @@ export function SpotlightGrid({
 
     return () => {
       ro.disconnect();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateRect);
       window.removeEventListener('resize', updateRect);

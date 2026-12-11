@@ -263,7 +263,7 @@ export function LayoutShell({
           if (e.target === drawerRef.current) setDrawerOpen(false);
         }}
         aria-label={t.actions.openMenu}
-        className="mobile-nav-drawer ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
+        className="mobile-nav-drawer overscroll-contain ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
       >
         <div className="flex h-full flex-col justify-between p-4">
           <div className="space-y-4">

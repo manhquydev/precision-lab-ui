@@ -103,7 +103,7 @@ export function McpReferenceSection() {
             {activeTab === 'tools' &&
               copy.tools.map((tool) => (
                 <div key={tool.name} className="py-3.5 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-[var(--brand-primary)] sm:text-sm">
                       {tool.name}
                     </code>
@@ -120,7 +120,7 @@ export function McpReferenceSection() {
             {activeTab === 'resources' &&
               copy.resources.map((res) => (
                 <div key={res.uri} className="py-3 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                     <code className="font-mono text-xs font-medium text-[var(--text-primary)]">
                       {res.uri}
                     </code>
@@ -137,7 +137,7 @@ export function McpReferenceSection() {
             {activeTab === 'prompts' &&
               copy.prompts.map((prompt) => (
                 <div key={prompt.name} className="py-3.5 first:pt-0 last:pb-0">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-[var(--brand-secondary)] sm:text-sm">
                       {prompt.name}
                     </code>

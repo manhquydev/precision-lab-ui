@@ -933,7 +933,8 @@ function collectUxHeuristics(filePath, content) {
   }
 
   // 2. <dialog> closedby / backdrop dismiss + overscroll-behavior
-  if (/<dialog\b/i.test(content)) {
+  const dialogExts = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
+  if (dialogExts.has(ext) && /<dialog\b/i.test(content)) {
     const hasDismiss = /\bclosedby\b|\bonClick\b|\bonCancel\b|\bonClose\b/i.test(content);
     const hasOverscroll = /\boverscroll-(?:contain|y-contain|none)\b|overscroll-behavior/i.test(content);
     if (!hasDismiss || !hasOverscroll) {

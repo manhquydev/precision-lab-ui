@@ -595,6 +595,14 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
   .lab-card {
     transition:
       border-color 120ms ease-out,

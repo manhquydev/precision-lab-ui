@@ -23,11 +23,15 @@ export function CinematicWordmarkDemo() {
 
     let rafId = 0;
     let isVisible = false;
+    let isPageVisible = !document.hidden;
     let isHovering = false;
     let angle = 0;
 
     const tick = () => {
-      if (!isVisible) return;
+      if (!isVisible || !isPageVisible) {
+        rafId = 0;
+        return;
+      }
       if (!isHovering) {
         angle += 0.014;
         const x = 50 + Math.cos(angle) * 34;
@@ -38,19 +42,30 @@ export function CinematicWordmarkDemo() {
       rafId = window.requestAnimationFrame(tick);
     };
 
+    const syncLoop = () => {
+      const shouldRun = isVisible && isPageVisible;
+      if (shouldRun && !rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      } else if (!shouldRun && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = Boolean(entry?.isIntersecting);
-        if (isVisible && !rafId) {
-          rafId = window.requestAnimationFrame(tick);
-        } else if (!isVisible && rafId) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        syncLoop();
       },
       { threshold: 0.05 }
     );
     observer.observe(el);
+
+    const onVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onPointerMove = (event: PointerEvent) => {
       if (!finePointer.matches) return;
@@ -74,6 +89,7 @@ export function CinematicWordmarkDemo() {
 
     return () => {
       observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerenter', onPointerEnter);

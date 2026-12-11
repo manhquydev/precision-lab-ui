@@ -98,7 +98,7 @@ export function RecipeSectionShell({
 
       {showSource && recipe?.code && (
         <div className="mt-5 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
-          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-muted)] px-4 py-2">
+          <div className="flex min-w-0 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-muted)] px-4 py-2">
             <span className="font-mono text-xs text-[var(--text-muted)]">
               {copy.page.sourceFileLabel}: skills/precision-lab-ui/assets/recipes/{recipe.filename}
             </span>

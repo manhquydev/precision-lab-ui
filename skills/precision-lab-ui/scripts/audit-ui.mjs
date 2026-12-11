@@ -10,6 +10,7 @@ const DEFAULT_IGNORES = new Set([
   '.next',
   'build',
   'coverage',
+  'generated',
 ]);
 
 const SCAN_EXTENSIONS = new Set(['.css', '.html', '.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);

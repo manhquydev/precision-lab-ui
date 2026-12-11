@@ -194,7 +194,7 @@ export function DocsOverview() {
                   key={prompt.name}
                   className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-[var(--text-primary)]">
                       {prompt.name}
                     </code>
