@@ -406,7 +406,7 @@ export function auditFileContent(filePath, content) {
           );
         }
       }
-    } else if (/content-visibility\s*:\s*auto\b/i.test(line)) {
+    } else if (/content-visibility\s*:\s*auto\b/i.test(line.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\*.*$/, ''))) {
       // 12. content-visibility-trap
       const block = lines.slice(i, Math.min(lines.length, i + 4)).join(' ');
       if (!/contain-intrinsic-size\s*:/i.test(block)) {

@@ -206,7 +206,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 5);
+    assert.equal(listRecipes.result.structuredContent.items.length, 9);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
