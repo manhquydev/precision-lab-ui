@@ -6,6 +6,7 @@ const SAFE_HREF_PREFIXES = ['http://', 'https://', '/', '#', 'mailto:'] as const
 
 export function isSafeHref(href: string): boolean {
   const normalized = href.trim().toLowerCase();
+  if (normalized.startsWith('//')) return false;
   return SAFE_HREF_PREFIXES.some((prefix) => normalized.startsWith(prefix));
 }
 
