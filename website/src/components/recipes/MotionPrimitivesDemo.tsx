@@ -325,7 +325,7 @@ export function MotionPrimitivesDemo() {
           <Tilt3DLayer depth="md" className="mt-4">
             <MagneticButton
               onClick={() => setClicks((c) => c + 1)}
-              className="bg-[var(--brand-primary)] text-white hover:opacity-95"
+              className="bg-[var(--brand-primary)] text-[var(--brand-foreground)] hover:opacity-95"
             >
               <MousePointerClick className="h-4 w-4" strokeWidth={1.75} />
               <span>{copy.magneticLabel}</span>

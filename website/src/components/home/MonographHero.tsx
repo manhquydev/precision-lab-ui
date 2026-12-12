@@ -76,7 +76,7 @@ export function MonographHero() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/recipes"
-              className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-5 text-sm font-medium text-white transition-opacity hover:opacity-95"
+              className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-5 text-sm font-medium text-[var(--on-brand-gradient)] transition-opacity hover:opacity-95"
             >
               <span>{copy.exploreRecipes}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />

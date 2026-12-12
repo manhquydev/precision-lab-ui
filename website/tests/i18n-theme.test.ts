@@ -1,7 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { getAuditCopy, getRemediationHint } from '../src/components/audit/audit-copy';
 import { getDocsCopy, REFERENCE_LOCALIZED } from '../src/components/docs/docs-data';
 import { sanitizeDocText } from '../src/components/docs/MarkdownReader';
+import {
+  ARCHETYPES,
+  synthesizeDirection,
+  wcagContrast,
+} from '../src/components/home/CreativeDirectionPlayground';
+import { useSyncedTheme } from '../src/components/home/HomePrimitives';
 import { REFERENCES } from '../src/generated/content';
 import { RULE_SEVERITY, type AuditRuleId } from '../src/lib/audit-engine';
 import { DICTIONARIES, normalizeVietnamese } from '../src/lib/i18n';
@@ -11,6 +22,9 @@ import {
   resolveInitialPreset,
   resolveInitialTheme,
   THEME_INIT_SCRIPT,
+  ThemeContext,
+  useTheme,
+  type ThemeContextValue,
 } from '../src/lib/theme';
 
 describe('i18n EN/VI key parity and Vietnamese normalization', () => {
@@ -58,6 +72,7 @@ describe('i18n EN/VI key parity and Vietnamese normalization', () => {
       ...Object.values(DICTIONARIES.vi.actions),
       ...Object.values(DICTIONARIES.vi.commandSections),
       ...Object.values(DICTIONARIES.vi.footer),
+      ...Object.values(DICTIONARIES.vi.playground),
       ...Object.values(getAuditCopy('vi')),
       ...Object.values(getDocsCopy('vi')),
       ...(Object.keys(RULE_SEVERITY) as AuditRuleId[]).map((r) => getRemediationHint('vi', r)),
@@ -98,5 +113,103 @@ describe('theme polarity and preset contracts', () => {
     expect(THEME_INIT_SCRIPT).toContain("prefers-color-scheme: light");
     expect(THEME_INIT_SCRIPT).toContain("pl-theme");
     expect(THEME_INIT_SCRIPT).toContain("pl-preset");
+  });
+
+  it('keeps multiple ThemeContext consumers (useTheme & useSyncedTheme) in sync', () => {
+    const sharedValue: ThemeContextValue = {
+      mounted: true,
+      theme: 'light',
+      preset: 'amber-rose',
+      setTheme: () => {},
+      toggleTheme: () => {},
+      setPreset: () => {},
+    };
+
+    function HeaderConsumer() {
+      const { theme, preset } = useTheme();
+      return React.createElement('span', { 'data-role': 'header' }, `${theme}:${preset}`);
+    }
+
+    function HeroConsumer() {
+      const { theme, preset } = useSyncedTheme();
+      return React.createElement('span', { 'data-role': 'hero' }, `${theme}:${preset}`);
+    }
+
+    const html = renderToStaticMarkup(
+      React.createElement(
+        ThemeContext.Provider,
+        { value: sharedValue },
+        React.createElement(HeaderConsumer),
+        React.createElement(HeroConsumer)
+      )
+    );
+
+    expect(html).toContain('data-role="header">light:amber-rose<');
+    expect(html).toContain('data-role="hero">light:amber-rose<');
+  });
+
+  it('guarantees WCAG AA >= 4.5:1 for every preset x polarity token in app.css', () => {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const appCss = fs.readFileSync(path.resolve(__dirname, '../src/styles/app.css'), 'utf8');
+
+    const parseHex = (hex: string) => {
+      const clean = hex.replace('#', '');
+      const n = parseInt(clean, 16);
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+    };
+
+    for (const preset of PRESET_OPTIONS) {
+      for (const polarity of ['dark', 'light'] as const) {
+        const blockRe = new RegExp(
+          `:root\\[data-theme="${polarity}"\\]\\[data-preset="${preset.id}"\\]\\s*\\{([^}]+)\\}`,
+          'm'
+        );
+        const match = appCss.match(blockRe);
+        expect(match, `Missing CSS block for ${preset.id} (${polarity})`).toBeTruthy();
+        const block = match![1];
+
+        const primary = block.match(/--brand-primary:\s*(#[0-9a-fA-F]{6})/)?.[1];
+        const secondary = block.match(/--brand-secondary:\s*(#[0-9a-fA-F]{6})/)?.[1];
+        const brandFg = block.match(/--brand-foreground:\s*(#[0-9a-fA-F]{6})/)?.[1];
+        const secondaryFg = block.match(/--brand-secondary-foreground:\s*(#[0-9a-fA-F]{6})/)?.[1];
+        const gradientFg = block.match(/--on-brand-gradient:\s*(#[0-9a-fA-F]{6})/)?.[1];
+
+        expect(primary).toBeTruthy();
+        expect(secondary).toBeTruthy();
+        expect(brandFg).toBeTruthy();
+        expect(secondaryFg).toBeTruthy();
+        expect(gradientFg).toBeTruthy();
+
+        const primaryRatio = wcagContrast(parseHex(primary!), parseHex(brandFg!));
+        const secondaryRatio = wcagContrast(parseHex(secondary!), parseHex(secondaryFg!));
+        const pRgb = parseHex(primary!);
+        const sRgb = parseHex(secondary!);
+        const midRgb = {
+          r: Math.round((pRgb.r + sRgb.r) / 2),
+          g: Math.round((pRgb.g + sRgb.g) / 2),
+          b: Math.round((pRgb.b + sRgb.b) / 2),
+        };
+        const gradientMidRatio = wcagContrast(midRgb, parseHex(gradientFg!));
+
+        expect(primaryRatio, `${preset.id} ${polarity} primary`).toBeGreaterThanOrEqual(4.5);
+        expect(secondaryRatio, `${preset.id} ${polarity} secondary`).toBeGreaterThanOrEqual(4.5);
+        expect(gradientMidRatio, `${preset.id} ${polarity} gradient mid`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('guarantees WCAG AA >= 4.5:1 for all 6 playground archetypes across polarities and hues', () => {
+    const sampleHues = [0, 60, 120, 180, 240, 300];
+    for (const archetype of ARCHETYPES) {
+      for (const polarity of ['dark', 'light'] as const) {
+        for (const hue of sampleHues) {
+          const result = synthesizeDirection(archetype, hue, polarity);
+          expect(
+            result.wcagRatio,
+            `${archetype.id} ${polarity} hue=${hue}`
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
   });
 });

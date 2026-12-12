@@ -47,6 +47,59 @@ export interface Dictionary {
   footer: {
     tagline: string;
     license: string;
+    ctaEyebrow: string;
+    ctaTitle: string;
+    ctaSubtitle: string;
+    ctaAudit: string;
+    ctaDocs: string;
+    colBrandTitle: string;
+    colNavTitle: string;
+    colStandardsTitle: string;
+    colHealthTitle: string;
+    copyInstall: string;
+    copiedInstall: string;
+    llmsIndex: string;
+    githubRepo: string;
+    mcpSpec: string;
+    probeLabel: string;
+    probeOk: string;
+    probeChecking: string;
+    probeError: string;
+    probeRefresh: string;
+    treeToggle: string;
+    treeSearchPlaceholder: string;
+    treeEmpty: string;
+    treeRoutesLabel: string;
+    treeDocsLabel: string;
+    treeRecipesLabel: string;
+  };
+  playground: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    archetypeLabel: string;
+    hueLabel: string;
+    polarityLabel: string;
+    darkLabel: string;
+    lightLabel: string;
+    motionLabel: string;
+    motionSubtle: string;
+    motionEditorial: string;
+    motionKinetic: string;
+    motionSpatial: string;
+    previewBadge: string;
+    previewTitle: string;
+    previewBody: string;
+    previewPrimaryCta: string;
+    previewSecondaryCta: string;
+    previewMetricLabel: string;
+    wcagLabel: string;
+    apcaLabel: string;
+    tabCss: string;
+    tabDtcg: string;
+    tabMcp: string;
+    copyOutput: string;
+    copiedOutput: string;
   };
 }
 
@@ -81,6 +134,59 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     footer: {
       tagline: 'Obsidian Dark & Crisp Light Swiss editorial design system.',
       license: 'MIT License',
+      ctaEyebrow: 'READY TO AUDIT',
+      ctaTitle: 'Ship deterministic interfaces without contrast regressions.',
+      ctaSubtitle: 'Run the 13-rule static UI auditor in your browser or connect the MCP server to your coding agent.',
+      ctaAudit: 'Open Audit Sandbox',
+      ctaDocs: 'Read Specification',
+      colBrandTitle: 'Skill & CLI',
+      colNavTitle: 'Navigation',
+      colStandardsTitle: 'MCP & Standards',
+      colHealthTitle: 'Edge Health Probe',
+      copyInstall: 'Copy',
+      copiedInstall: 'Copied',
+      llmsIndex: 'llms.txt Machine Index',
+      githubRepo: 'GitHub Repository',
+      mcpSpec: 'MCP 2026-07-28 (8 tools)',
+      probeLabel: '/api/health',
+      probeOk: 'Operational',
+      probeChecking: 'Probing...',
+      probeError: 'Unavailable',
+      probeRefresh: 'Re-probe',
+      treeToggle: '$ tree ./precision-lab-ui',
+      treeSearchPlaceholder: 'Filter routes, docs, or recipes...',
+      treeEmpty: 'No matching entries in tree.',
+      treeRoutesLabel: 'Routes',
+      treeDocsLabel: 'References (9)',
+      treeRecipesLabel: 'Recipes (9)',
+    },
+    playground: {
+      eyebrow: 'CREATIVE DESIGN ENGINE',
+      title: 'Synthesize distinct creative directions, not cookie-cutter templates.',
+      subtitle: 'Switch between 6 aesthetic archetypes, shift the OKLCH hue, and inspect real-time WCAG AA + APCA contrast math before exporting tokens or calling MCP.',
+      archetypeLabel: 'Aesthetic Archetype',
+      hueLabel: 'OKLCH Hue',
+      polarityLabel: 'Preview Polarity',
+      darkLabel: 'Dark',
+      lightLabel: 'Light',
+      motionLabel: 'Motion / 3D Archetype',
+      motionSubtle: 'Subtle Hairline',
+      motionEditorial: 'Editorial Ease',
+      motionKinetic: 'Kinetic Snap',
+      motionSpatial: 'Spatial Tilt 3D',
+      previewBadge: 'SCOPED LIVE PREVIEW',
+      previewTitle: 'Object-First Surface Contract',
+      previewBody: 'Every token—background, border weight, radius, display type, and auto-contrast CTA ink—adapts deterministically to the chosen archetype.',
+      previewPrimaryCta: 'Deploy Tokens',
+      previewSecondaryCta: 'Inspect Diff',
+      previewMetricLabel: 'Contrast Gate',
+      wcagLabel: 'WCAG AA',
+      apcaLabel: 'APCA Lc',
+      tabCss: 'CSS OKLCH Tokens',
+      tabDtcg: 'W3C DTCG JSON',
+      tabMcp: 'MCP Call',
+      copyOutput: 'Copy Output',
+      copiedOutput: 'Copied',
     },
   },
   vi: {
@@ -113,6 +219,59 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
     footer: {
       tagline: 'Hệ thống thiết kế Swiss editorial với hai cực Obsidian Dark & Crisp Light.',
       license: 'Giấy phép MIT',
+      ctaEyebrow: 'SẴN SÀNG KIỂM ĐỊNH',
+      ctaTitle: 'Xuất bản giao diện chuẩn xác, không lỗi tương phản.',
+      ctaSubtitle: 'Chạy bộ kiểm định tĩnh 13 quy tắc ngay trên trình duyệt hoặc kết nối máy chủ MCP vào tác tử lập trình.',
+      ctaAudit: 'Mở Kiểm định UI',
+      ctaDocs: 'Đọc Đặc tả',
+      colBrandTitle: 'Kỹ năng & CLI',
+      colNavTitle: 'Điều hướng',
+      colStandardsTitle: 'MCP & Tiêu chuẩn',
+      colHealthTitle: 'Kiểm tra Edge Health',
+      copyInstall: 'Sao chép',
+      copiedInstall: 'Đã chép',
+      llmsIndex: 'Chỉ mục llms.txt',
+      githubRepo: 'Kho mã GitHub',
+      mcpSpec: 'MCP 2026-07-28 (8 công cụ)',
+      probeLabel: '/api/health',
+      probeOk: 'Hoạt động tốt',
+      probeChecking: 'Đang kiểm tra...',
+      probeError: 'Không phản hồi',
+      probeRefresh: 'Đo lại',
+      treeToggle: '$ tree ./precision-lab-ui',
+      treeSearchPlaceholder: 'Lọc tuyến trang, tài liệu hoặc mẫu UI...',
+      treeEmpty: 'Không có mục phù hợp trong cây.',
+      treeRoutesLabel: 'Tuyến trang',
+      treeDocsLabel: 'Tài liệu chuẩn (9)',
+      treeRecipesLabel: 'Mẫu thành phần (9)',
+    },
+    playground: {
+      eyebrow: 'BỘ MÁY THIẾT KẾ SÁNG TẠO',
+      title: 'Tổng hợp hướng thẩm mỹ riêng biệt, thoát khỏi khuôn mẫu rập khuôn.',
+      subtitle: 'Chuyển đổi 6 phong cách thẩm mỹ, điều chỉnh góc sắc độ OKLCH và kiểm chứng độ tương phản WCAG AA + APCA theo thời gian thực trước khi xuất token hoặc gọi MCP.',
+      archetypeLabel: 'Phong cách thẩm mỹ',
+      hueLabel: 'Sắc độ OKLCH',
+      polarityLabel: 'Cực giao diện xem trước',
+      darkLabel: 'Tối',
+      lightLabel: 'Sáng',
+      motionLabel: 'Chuyển động / 3D',
+      motionSubtle: 'Viền tinh tế',
+      motionEditorial: 'Nhịp biên tập',
+      motionKinetic: 'Bật nảy động lực',
+      motionSpatial: 'Nghiêng không gian 3D',
+      previewBadge: 'XEM TRƯỚC ĐỘC LẬP',
+      previewTitle: 'Hợp đồng bề mặt hướng đối tượng',
+      previewBody: 'Mọi token—nền, độ dày viền, bo góc, kiểu chữ hiển thị và màu chữ nút tự động tương phản—đều biến đổi nhất quán theo phong cách đã chọn.',
+      previewPrimaryCta: 'Triển khai Token',
+      previewSecondaryCta: 'Xem thay đổi',
+      previewMetricLabel: 'Cổng tương phản',
+      wcagLabel: 'WCAG AA',
+      apcaLabel: 'APCA Lc',
+      tabCss: 'Token CSS OKLCH',
+      tabDtcg: 'JSON W3C DTCG',
+      tabMcp: 'Lệnh gọi MCP',
+      copyOutput: 'Sao chép mã',
+      copiedOutput: 'Đã chép',
     },
   },
 };

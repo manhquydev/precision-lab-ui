@@ -84,7 +84,7 @@ function RecipesWorkbenchPage() {
                   onClick={() => handleJump(slug)}
                   className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-medium transition-colors ${
                     isSelected
-                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
                       : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
                   }`}
                 >

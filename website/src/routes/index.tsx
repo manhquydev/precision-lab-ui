@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { CreativeDirectionPlayground } from '@/components/home/CreativeDirectionPlayground';
 import { GuardrailsSection } from '@/components/home/GuardrailsSection';
 import { McpReferenceSection } from '@/components/home/McpReferenceSection';
 import { MonographHero } from '@/components/home/MonographHero';
@@ -14,6 +15,7 @@ function EditorialHomePage() {
   return (
     <div className="space-y-16 pb-8">
       <MonographHero />
+      <CreativeDirectionPlayground />
       <RecipesPreviewSection />
       <GuardrailsSection />
       <QuickStartSection />
