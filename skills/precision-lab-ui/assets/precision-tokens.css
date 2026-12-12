@@ -4,7 +4,7 @@
  * Brand Accent: A4 Duo (#0069FF -> #047857 light; #3387FF -> #34D399 dark)
  */
 
-@theme {
+@theme inline {
   --color-obsidian: #09090b;
   --color-obsidian-surface: #111115;
   --color-ink: #09090b;
@@ -14,7 +14,7 @@
   /* precision-lab-brand:start */
   --color-brand-primary: #0069ff;
   --color-brand-secondary: #047857;
-  --color-brand-primary-dark: #3387ff;
+  --color-brand-primary-dark: #4d9aff;
   --color-brand-secondary-dark: #34d399;
   /* precision-lab-brand:end */
 
@@ -49,7 +49,7 @@
   --border-hairline: rgba(255, 255, 255, 0.1);
 
   /* precision-lab-dark-tokens:start */
-  --brand-primary: #3387ff;
+  --brand-primary: #4d9aff;
   --brand-secondary: #34d399;
   --brand-foreground: #09090b;
   --brand-secondary-foreground: #09090b;

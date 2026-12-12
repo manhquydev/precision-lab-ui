@@ -217,7 +217,7 @@ export function AuditSandbox() {
                 id="audit-filename-select"
                 value={ext}
                 onChange={(e) => setExt(e.target.value)}
-                className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base md:text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+                className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
               >
                 {EXTENSION_OPTIONS.map((option) => (
                   <option key={option.ext} value={option.ext}>
@@ -270,7 +270,7 @@ export function AuditSandbox() {
               }}
               rows={18}
               spellCheck={false}
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 font-mono text-base md:text-sm leading-relaxed text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 font-mono text-base md:text-sm leading-relaxed text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
             />
           </div>
 

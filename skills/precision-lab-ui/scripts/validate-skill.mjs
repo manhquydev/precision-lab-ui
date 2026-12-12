@@ -2,6 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { TOOL_DEFINITIONS, searchPatternRegistry, lookupUiTerminology } from '../../../mcp/tools.mjs';
+import { listResources } from '../../../mcp/resources.mjs';
+import { RULE_SEVERITY } from './audit-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -483,6 +486,71 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   const evalCount = validateRoutingCases(path.join(skillDir, 'evals', 'routing-cases.json'), errors);
   const terminologyCount = validateTerminology(assetsDir, errors);
 
+  const recipeFiles = collectFilesRecursive(path.join(assetsDir, 'recipes')).filter((f) => f.endsWith('.tsx'));
+  let extraStats = {};
+
+  if (absRoot === DEFAULT_REPO_ROOT) {
+    const expectedVersion = '5.0.0';
+    const pkgPath = path.join(absRoot, 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    if (pkg.version !== expectedVersion) {
+      errors.push(`package.json version must be ${expectedVersion} (got ${pkg.version}).`);
+    }
+    if (fm.data?.metadata?.version !== expectedVersion) {
+      errors.push(`SKILL.md metadata.version must be ${expectedVersion} (got ${fm.data?.metadata?.version}).`);
+    }
+    const versionedManifests = [
+      'gemini-extension.json',
+      '.claude-plugin/plugin.json',
+      '.codex-plugin/plugin.json',
+      '.antigravity-plugin/plugin.json',
+    ];
+    for (const rel of versionedManifests) {
+      const m = JSON.parse(fs.readFileSync(path.join(absRoot, rel), 'utf8'));
+      if (m.version !== expectedVersion) {
+        errors.push(`Manifest ${rel} version must be ${expectedVersion} (got ${m.version}).`);
+      }
+    }
+    const claudeMkt = JSON.parse(fs.readFileSync(path.join(absRoot, '.claude-plugin/marketplace.json'), 'utf8'));
+    if (claudeMkt.metadata?.version !== expectedVersion || claudeMkt.plugins?.[0]?.version !== expectedVersion) {
+      errors.push(`.claude-plugin/marketplace.json versions must be ${expectedVersion}.`);
+    }
+    const agentsMkt = JSON.parse(fs.readFileSync(path.join(absRoot, '.agents/plugins/marketplace.json'), 'utf8'));
+    if (agentsMkt.plugins?.[0]?.version !== expectedVersion) {
+      errors.push(`.agents/plugins/marketplace.json plugin version must be ${expectedVersion}.`);
+    }
+
+    const staticRuleCount = Object.keys(RULE_SEVERITY).length;
+    const resourceCount = listResources().length;
+    const toolDefsBytes = Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8');
+
+    if (recipeFiles.length !== 20) errors.push(`Expected 20 recipes (got ${recipeFiles.length}).`);
+    if (refFiles.length !== 14) errors.push(`Expected 14 references (got ${refFiles.length}).`);
+    if (staticRuleCount !== 18) errors.push(`Expected 18 static rules (got ${staticRuleCount}).`);
+    if (resourceCount !== 19) errors.push(`Expected 19 MCP resources (got ${resourceCount}).`);
+    if (TOOL_DEFINITIONS.length !== 12) errors.push(`Expected 12 MCP tools (got ${TOOL_DEFINITIONS.length}).`);
+    if (toolDefsBytes >= 12000) errors.push(`TOOL_DEFINITIONS exceeds 12000 bytes (${toolDefsBytes}).`);
+
+    const regData = JSON.parse(fs.readFileSync(path.join(assetsDir, 'registry.json'), 'utf8'));
+    const termData = JSON.parse(fs.readFileSync(path.join(assetsDir, 'terminology.json'), 'utf8'));
+    if (regData.version !== expectedVersion) errors.push(`registry.json version must be ${expectedVersion}.`);
+    if (termData.version !== expectedVersion) errors.push(`terminology.json version must be ${expectedVersion}.`);
+
+    const compactRegistryBytes = Buffer.byteLength(JSON.stringify(searchPatternRegistry(regData, {})), 'utf8');
+    const compactTermBytes = Buffer.byteLength(JSON.stringify(lookupUiTerminology(termData, {})), 'utf8');
+    if (compactRegistryBytes >= 5000) errors.push(`Compact search_pattern_registry exceeds 5000 bytes (${compactRegistryBytes}).`);
+    if (compactTermBytes >= 8000) errors.push(`Compact lookup_ui_terminology exceeds 8000 bytes (${compactTermBytes}).`);
+
+    extraStats = {
+      recipeCount: recipeFiles.length,
+      staticRuleCount,
+      resourceCount,
+      toolDefsBytes,
+      compactRegistryBytes,
+      compactTermBytes,
+    };
+  }
+
   return {
     valid: errors.length === 0,
     errors,
@@ -493,6 +561,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
       manifestCount,
       evalCount,
       terminologyCount,
+      ...extraStats,
     },
   };
 }

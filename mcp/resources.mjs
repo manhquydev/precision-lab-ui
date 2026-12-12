@@ -28,6 +28,7 @@ export const RPC_ERRORS = {
 const REFERENCE_TITLES = {
   'admin-ux-law': 'Admin UX Law (Object-First Ops, 4-Rung Ladder, StickySaveBar)',
   'anti-patterns-and-scar-tissue': 'Anti-Patterns & Scar Tissue',
+  'core-interactive-primitives': 'Core Interactive Primitives (Combobox, AdminDataTable, Tabs, Accordion, BottomSheet, FormKit)',
   'creative-aesthetic-grammar': 'Creative Aesthetic Grammar (Archetypes, OKLCH & Anti-Cookie-Cutter)',
   'design-tokens-and-polarity': 'Design Tokens & Dual Polarity (Obsidian Dark / Crisp Light)',
   'editorial-footer-architecture': 'Editorial Monolith Footer Architecture (Tree, Health Probe & Contrast)',
@@ -77,7 +78,7 @@ export function listResources() {
       uri: 'precision-lab://registry/json',
       name: 'registry.json',
       title: 'Precision Lab Pattern Registry',
-      description: 'Single Source of Truth JSON registry for all 15 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
+      description: 'Single Source of Truth JSON registry for all 20 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
       mimeType: 'application/json',
     },
     {

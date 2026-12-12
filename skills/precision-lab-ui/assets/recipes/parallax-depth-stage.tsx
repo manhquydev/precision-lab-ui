@@ -194,11 +194,17 @@ export function ParallaxDepthStage({
   return (
     <section
       ref={sectionRef}
+      data-slot="parallax-depth-stage"
       onPointerMove={onPointerMove}
       onPointerLeave={handlePointerLeave}
-      className={`relative min-h-[72dvh] overflow-hidden border-b border-[#E4E4E7] bg-[#FAFAFA] dark:border-white/10 dark:bg-[#09090B] ${className}`}
+      className={`relative min-h-[72dvh] overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] ${className}`}
     >
-      <div ref={sceneRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+      <div
+        ref={sceneRef}
+        aria-hidden="true"
+        data-slot="parallax-layer-scene"
+        className="pointer-events-none absolute inset-0 z-0"
+      >
         {layers?.scene && !failedLayers.scene ? (
           <img src={layers.scene} alt="" onError={() => markFailed('scene')} className="h-full w-full object-cover opacity-55" />
         ) : (
@@ -206,28 +212,49 @@ export function ParallaxDepthStage({
         )}
       </div>
 
-      <div ref={midRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+      <div
+        ref={midRef}
+        aria-hidden="true"
+        data-slot="parallax-layer-mid"
+        className="pointer-events-none absolute inset-0 z-10"
+      >
         {layers?.mid && !failedLayers.mid && (
           <img src={layers.mid} alt="" onError={() => markFailed('mid')} className="h-full w-full object-cover opacity-40" />
         )}
       </div>
 
-      <div ref={nearRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20">
+      <div
+        ref={nearRef}
+        aria-hidden="true"
+        data-slot="parallax-layer-near"
+        className="pointer-events-none absolute inset-0 z-20"
+      >
         {layers?.near && !failedLayers.near && (
           <img src={layers.near} alt="" onError={() => markFailed('near')} className="h-full w-full object-cover opacity-30" />
         )}
       </div>
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 bg-gradient-to-b from-transparent via-white/40 to-white dark:via-[#09090B]/55 dark:to-[#09090B]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-30"
+        style={{
+          backgroundImage:
+            'linear-gradient(to bottom, transparent, color-mix(in srgb, var(--surface-canvas) 50%, transparent), var(--surface-canvas))',
+        }}
+      />
 
-      <div ref={titleRef} className="relative z-40 mx-auto flex min-h-[72dvh] max-w-5xl flex-col justify-end px-6 py-16">
-        <span className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand-primary,#0069FF)]">
+      <div
+        ref={titleRef}
+        data-slot="parallax-content"
+        className="relative z-40 mx-auto flex min-h-[72dvh] max-w-5xl flex-col justify-end px-6 py-16"
+      >
+        <span className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand-primary)]">
           {eyebrow}
         </span>
-        <h1 className="font-site-display mt-3 max-w-3xl text-4xl font-bold tracking-tight text-neutral-950 sm:text-5xl dark:text-neutral-50">
+        <h1 className="font-site-display mt-3 max-w-3xl text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
           {title}
         </h1>
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-300">
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--text-muted)]">
           {description}
         </p>
         {actions && <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>}

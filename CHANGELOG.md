@@ -5,6 +5,26 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-12-13
+
+### Added
+- **5 Token-Pure Core Interactive Primitive Recipes (`15 -> 20`) & Reference #14 (`13 -> 14`):**
+  - Added `accessible-combobox.tsx` (WAI-ARIA 1.2 listbox, IME-safe Enter, order-preserving clear), `admin-data-table.tsx` (`aria-sort`, `tabular-nums`, indeterminate select-all, responsive card-stack), `tabs-and-accordion.tsx` (roving `tabIndex`, CSS grid collapse), `bottom-sheet.tsx` (`<dialog closedby="any">`, `max-h-[85dvh]`, `visualViewport` keyboard clearance), and `form-validation-kit.tsx` (`FormField`, `Checkbox`, `RadioGroup`, `AlertBanner`, `ConfirmAlertDialog`), all wired with `data-slot` / `data-state` hooks and semantic CSS surface tokens.
+  - Added `skills/precision-lab-ui/references/core-interactive-primitives.md` (14th canonical reference, 19th MCP resource `precision-lab://references/core-interactive-primitives`) with 6-locale localization in `website/src/components/docs/docs-data.ts`.
+- **W3C DTCG 2025.10 Resolver & Contrast Diff (`dtcg-compiler.mjs`):**
+  - Added `resolveDtcgResolver` (sets, modifiers, `resolutionOrder`, external `$ref`), `resolveDtcgAliases` with deterministic cycle detection, Tailwind v4 `@theme inline` + `light-dark()` default emission (with `legacyThemeSyntax: true` fallback), and `diffDtcgContrast`.
+- **3 New Static UI Audit Rules (`15 -> 18`) & Live Audit Hardening:**
+  - Added Rule #16 `theme-inline-var` (`warn`), Rule #17 `img-alt-required` (`error`), and Rule #18 `focus-visible-ring` (`warn`) in `audit-ui.mjs`, plus `.vue` template interpolation exclusion for `no-raw-template-leak`.
+  - Hardened `audit-live.mjs` with CSS Color 4 `oklch()` / `color(srgb)` luminance parsing, `--mask-selectors` for visual regression diffs, `document.fonts.ready` waiting, `reducedMotion` reset between preset sweeps, and `position: sticky` + `button[type=button]`/`a` fixed-overlap detection.
+- **Terminology Expansion (`41 -> 43` Terms):**
+  - Added `data-table` and `alert-dialog` to `skills/precision-lab-ui/assets/terminology.json` (`43` canonical terms, `12` disambiguations, `13` disciplines).
+
+### Changed
+- **Token-Pure Recipe Refactor:** Refactored existing `.tsx` recipes to remove hardcoded polarity hexes (`#09090B`, `#111115`, `#E4E4E7`) in favor of semantic CSS custom properties (`--surface-canvas`, `--surface-elevated`, `--surface-muted`, `--border-hairline`, `--text-primary`, `--text-muted`).
+- **i18n Cleanup & 6-Locale v5.0.0 Parity:**
+  - Removed the 6 dead `footer_colHealthTitle` / `footer_probe*` keys from `website/messages/{en,vi,es,ja,ko,zh}.json` and `website/src/lib/i18n.ts`.
+  - Replaced hardcoded `"all 12 recipes"` in `website/src/components/docs/DocsOverview.tsx` with dynamic `SYSTEM_COUNTS.recipes`, and synced `18` rules, `12` tools, `14` references, and `20` recipes across all 6 locales, `README.md`, `README.vi.md`, `docs/PHILOSOPHY.md`, `docs/ROADMAP.md`, and `website/tests/*.test.ts`.
+
 ## [4.1.0] - 2026-12-12
 
 ### Added

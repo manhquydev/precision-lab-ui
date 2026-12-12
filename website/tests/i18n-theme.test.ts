@@ -53,12 +53,12 @@ describe('i18n EN/VI key parity and Vietnamese normalization', () => {
     }
   });
 
-  it('has identical keys between EN and VI docs copy and covers all 13 references', () => {
+  it('has identical keys between EN and VI docs copy and covers all 14 references', () => {
     const en = getDocsCopy('en');
     const vi = getDocsCopy('vi');
     expect(Object.keys(en).sort()).toEqual(Object.keys(vi).sort());
 
-    expect(REFERENCES.length).toBe(13);
+    expect(REFERENCES.length).toBe(14);
     for (const doc of REFERENCES) {
       const localized = REFERENCE_LOCALIZED[doc.slug];
       expect(localized).toBeDefined();
@@ -238,10 +238,10 @@ describe('SSOT anti-drift and recipes workbench parity', () => {
     expect(SYSTEM_COUNTS.liveChecks).toBeGreaterThan(0);
   });
 
-  it('has EN/VI parity and proper Vietnamese diacritics across all 15 recipes', () => {
+  it('has EN/VI parity and proper Vietnamese diacritics across all 20 recipes', () => {
     const enSections = Object.keys(RECIPES_COPY.en.sections).sort();
     const viSections = Object.keys(RECIPES_COPY.vi.sections).sort();
-    expect(enSections).toHaveLength(15);
+    expect(enSections).toHaveLength(20);
     expect(enSections).toEqual(viSections);
     expect(Object.keys(RECIPES_COPY.en.page).sort()).toEqual(
       Object.keys(RECIPES_COPY.vi.page).sort()

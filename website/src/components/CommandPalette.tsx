@@ -166,7 +166,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
             }}
             placeholder={t.actions.searchPlaceholder}
             autoFocus
-            className="w-full bg-transparent py-2 text-base md:text-sm text-neutral-950 outline-none placeholder:text-neutral-500 dark:text-neutral-50 dark:placeholder:text-neutral-400"
+            className="w-full bg-transparent py-2 text-base md:text-sm text-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] placeholder:text-neutral-500 dark:text-neutral-50 dark:placeholder:text-neutral-400"
           />
           <button
             type="button"

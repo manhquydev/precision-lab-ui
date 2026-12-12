@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TOOL_DEFINITIONS, INTERACTION_BLUEPRINTS, lookupUiTerminology } from '../mcp/tools.mjs';
+import { TOOL_DEFINITIONS, INTERACTION_BLUEPRINTS, lookupUiTerminology, searchPatternRegistry } from '../mcp/tools.mjs';
 import { listResources, listPrompts } from '../mcp/resources.mjs';
-import { RULE_SEVERITY } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import { RULE_SEVERITY, auditContent } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 import { LIVE_RULE_SEVERITY } from '../skills/precision-lab-ui/scripts/audit-live.mjs';
 import { parseFrontmatter } from '../skills/precision-lab-ui/scripts/validate-skill.mjs';
+import { SUPPORTED_FRAMEWORKS, adaptPatternForFramework } from '../skills/precision-lab-ui/scripts/framework-adapters.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,9 +16,9 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 
-test('registry.json matches package.json/SKILL.md/manifests 4.1.0, all 15 recipes, 13 refs, 12 tools, 10 blueprints, and zero emojis', () => {
+test('registry.json matches package.json/SKILL.md/manifests 5.0.0, all 20 recipes, 14 refs, 12 tools, 19 resources, 18 static rules, and <12KB diet', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '4.1.0');
+  assert.equal(pkg.version, '5.0.0');
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.devDependencies, undefined);
 
@@ -29,24 +30,24 @@ test('registry.json matches package.json/SKILL.md/manifests 4.1.0, all 15 recipe
   ];
   for (const mf of manifestFiles) {
     const parsed = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, mf), 'utf8'));
-    assert.equal(parsed.version, '4.1.0', `Expected ${mf} version to be 4.1.0`);
+    assert.equal(parsed.version, '5.0.0', `Expected ${mf} version to be 5.0.0`);
   }
   const claudeMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.claude-plugin/marketplace.json'), 'utf8'));
-  assert.equal(claudeMkt.metadata.version, '4.1.0');
-  assert.equal(claudeMkt.plugins[0].version, '4.1.0');
+  assert.equal(claudeMkt.metadata.version, '5.0.0');
+  assert.equal(claudeMkt.plugins[0].version, '5.0.0');
   const agentsMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.agents/plugins/marketplace.json'), 'utf8'));
-  assert.equal(agentsMkt.plugins[0].version, '4.1.0');
+  assert.equal(agentsMkt.plugins[0].version, '5.0.0');
 
   const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'SKILL.md'), 'utf8');
   const fm = parseFrontmatter(skillMd);
-  assert.equal(fm.data?.metadata?.version, '4.1.0');
+  assert.equal(fm.data?.metadata?.version, '5.0.0');
 
   const registryPath = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json');
   const registryRaw = fs.readFileSync(registryPath, 'utf8');
   assert.equal(EMOJI_RE.test(registryRaw), false, 'registry.json must contain zero UI emojis');
 
   const registry = JSON.parse(registryRaw);
-  assert.equal(registry.version, '4.1.0');
+  assert.equal(registry.version, '5.0.0');
   assert.equal(registry.schemaVersion, '1.0.0');
   assert.deepEqual(registry.categories, ['ai-agent', 'controls', 'motion-3d', 'editorial-ops']);
 
@@ -63,23 +64,30 @@ test('registry.json matches package.json/SKILL.md/manifests 4.1.0, all 15 recipe
     .filter((e) => e.isFile() && e.name.endsWith('.md'))
     .map((e) => e.name);
 
-  assert.equal(recipeFiles.length, 15);
-  assert.equal(refFiles.length, 13);
+  assert.equal(recipeFiles.length, 20);
+  assert.equal(refFiles.length, 14);
   assert.equal(TOOL_DEFINITIONS.length, 12);
-  assert.equal(listResources().length, 18);
+  assert.ok(Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8') < 12000);
+  assert.equal(listResources().length, 19);
   assert.equal(listPrompts().length, 6);
   assert.equal(Object.keys(INTERACTION_BLUEPRINTS).length, 10);
+  assert.equal(Object.keys(RULE_SEVERITY).length, 18);
 
   // Exact live counts anti-drift check
   assert.equal(registry.counts.recipes, recipeFiles.length);
   assert.equal(registry.counts.references, refFiles.length);
   assert.equal(registry.counts.mcpTools, TOOL_DEFINITIONS.length);
+  assert.equal(registry.counts.mcpResources, listResources().length);
   assert.equal(registry.counts.mcpPrompts, listPrompts().length);
   assert.equal(registry.counts.staticRules, Object.keys(RULE_SEVERITY).length);
   assert.equal(registry.counts.liveChecks, Object.keys(LIVE_RULE_SEVERITY).length);
 
-  // 1-to-1 match with all 15 .tsx files
-  assert.equal(registry.items.length, 15);
+  // 1-to-1 match with all 20 .tsx files
+  assert.equal(registry.items.length, 20);
+  const compactSearch = searchPatternRegistry(registry, {});
+  assert.equal(compactSearch.compact, true);
+  assert.equal(compactSearch.items.length, 20);
+  assert.ok(Buffer.byteLength(JSON.stringify(compactSearch), 'utf8') < 5000);
   const registryFilenames = registry.items.map((item) => item.filename).sort();
   assert.deepEqual(registryFilenames, recipeFiles);
 
@@ -105,14 +113,19 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.equal(EMOJI_RE.test(termRaw), false, 'terminology.json must contain zero UI emojis');
 
   const terminology = JSON.parse(termRaw);
-  assert.equal(terminology.version, '4.1.0');
+  assert.equal(terminology.version, '5.0.0');
   assert.equal(terminology.disciplines.length, 13);
   assert.equal(terminology.disambiguations.length, 12);
   assert.ok(terminology.terms.length >= 38);
 
-  const viRes = lookupUiTerminology(terminology, { query: 'nut an danh cho nguoi dung ban phim' });
+  const compactDefault = lookupUiTerminology(terminology, {});
+  assert.equal(compactDefault.compact, true);
+  assert.ok(Buffer.byteLength(JSON.stringify(compactDefault), 'utf8') < 8000);
+
+  const viRes = lookupUiTerminology(terminology, { query: 'nut an danh cho nguoi dung ban phim', compact: false });
   assert.ok(viRes.totalMatches >= 1);
   assert.equal(viRes.matches[0].slug, 'skip-to-content');
+  assert.ok(viRes.matches[0].whenToUse);
 
   const enRes = lookupUiTerminology(terminology, { query: 'breadcrumb trail', category: 'navigation' });
   assert.ok(enRes.totalMatches >= 1);
@@ -122,4 +135,42 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.equal(pairRes.disambiguations.length, 1);
   assert.ok(pairRes.matches.some((m) => m.slug === 'tooltip'));
   assert.ok(pairRes.matches.some((m) => m.slug === 'popover'));
+});
+
+test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 20 recipes across 4 frameworks', () => {
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
+  );
+  assert.equal(registry.items.length, 20);
+
+  for (const fw of SUPPORTED_FRAMEWORKS) {
+    const seen = new Set();
+    for (const item of registry.items) {
+      const adapted = adaptPatternForFramework(item, fw);
+      assert.equal(adapted.framework, fw);
+      assert.ok(adapted.starterCode.length > 100, `Expected non-trivial code for ${item.slug} (${fw})`);
+      assert.equal(seen.has(adapted.starterCode), false, `Duplicate starterCode for ${item.slug} (${fw})`);
+      seen.add(adapted.starterCode);
+
+      if (fw === 'react') assert.match(adapted.starterCode, /export function /);
+      if (fw === 'vue') assert.match(adapted.starterCode, /<script setup lang="ts">/);
+      if (fw === 'svelte') assert.match(adapted.starterCode, /\$props\(\)/);
+      if (fw === 'web-components') {
+        assert.match(adapted.starterCode, /extends HTMLElement/);
+        assert.match(adapted.starterCode, /customElements\.define/);
+      }
+
+      const ext = fw === 'react' ? '.tsx' : fw === 'vue' ? '.vue' : fw === 'svelte' ? '.svelte' : '.ts';
+      const audit = auditContent(adapted.starterCode, `${item.slug}${ext}`);
+      assert.equal(audit.errors, 0, `Static audit errors for ${item.slug} (${fw}): ${JSON.stringify(audit.findings)}`);
+    }
+  }
+
+  for (const slug of ['command-palette', 'editorial-overlays', 'bottom-sheet', 'admin-surface-patterns']) {
+    const item = registry.items.find((i) => i.slug === slug);
+    const wc = adaptPatternForFramework(item, 'web-components');
+    assert.match(wc.starterCode, /<dialog/);
+  }
+  const fb = adaptPatternForFramework(registry.items.find((i) => i.slug === 'feedback-primitives'), 'web-components');
+  assert.match(fb.starterCode, /popover="auto"/);
 });

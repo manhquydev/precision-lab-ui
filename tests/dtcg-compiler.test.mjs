@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import {
   DTCG_SCHEMA_URL,
+  DTCG_RESOLVER_VERSION,
+  resolveDtcgAliases,
+  resolveDtcgResolver,
   compileDtcgTokens,
+  diffDtcgContrast,
 } from '../skills/precision-lab-ui/scripts/dtcg-compiler.mjs';
 
-test('compileDtcgTokens compiles W3C DTCG JSON to Tailwind v4 @theme CSS and DESIGN.md', () => {
+const COMPILER_SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/dtcg-compiler.mjs');
+
+test('compileDtcgTokens emits Tailwind v4 @theme inline + light-dark() CSS by default and DESIGN.md', () => {
   const dtcgInput = JSON.stringify({
     $schema: DTCG_SCHEMA_URL,
     color: {
@@ -34,14 +44,71 @@ test('compileDtcgTokens compiles W3C DTCG JSON to Tailwind v4 @theme CSS and DES
   assert.equal(res.brand, 'Acme Cloud');
   assert.equal(res.contrastReport.passed, true);
   assert.ok(res.contrastReport.checks.length >= 8);
-  assert.ok(res.outputs.css.includes('@theme {'));
-  assert.ok(res.outputs.css.includes('--brand-primary: #0069FF;'));
-  assert.ok(res.outputs.css.includes('--brand-primary: #3387FF;'));
+  assert.ok(res.outputs.css.includes('@theme inline {'));
+  assert.ok(res.outputs.css.includes('color-scheme: light dark;'));
+  assert.ok(res.outputs.css.includes('--brand-primary: light-dark(#0069FF, #3387FF);'));
+  assert.ok(!res.outputs.css.includes('.dark, [data-theme="dark"]'));
   assert.equal(res.outputs.dtcg.$schema, DTCG_SCHEMA_URL);
   assert.ok(res.outputs.designMd.includes('# Acme Cloud — DESIGN.md'));
 });
 
-test('compileDtcgTokens parses CSS (including oklch()) and compiles back to DTCG JSON', () => {
+test('compileDtcgTokens supports legacyThemeSyntax: true for classic :root / .dark CSS', () => {
+  const res = compileDtcgTokens({
+    inputFormat: 'dtcg',
+    content: {
+      color: {
+        light: {
+          brandPrimary: { $value: '#0069FF', $type: 'color' },
+        },
+        dark: {
+          brandPrimary: { $value: '#3387FF', $type: 'color' },
+        },
+      },
+    },
+    brand: 'Legacy Lab',
+    outputFormats: ['css'],
+    legacyThemeSyntax: true,
+  });
+
+  assert.ok(res.outputs.css.includes('@theme {'));
+  assert.ok(!res.outputs.css.includes('@theme inline {'));
+  assert.ok(res.outputs.css.includes(':root, [data-theme="light"] {'));
+  assert.ok(res.outputs.css.includes('.dark, [data-theme="dark"] {'));
+  assert.ok(res.outputs.css.includes('--brand-primary: #0069FF;'));
+  assert.ok(res.outputs.css.includes('--brand-primary: #3387FF;'));
+});
+
+test('compileDtcgTokens round-trips @theme inline + light-dark() CSS (including oklch()) back to DTCG JSON', () => {
+  const cssInput = `
+    :root {
+      color-scheme: light dark;
+      --surface-canvas: light-dark(#ffffff, #09090b);
+      --text-primary: light-dark(#09090b, #fafafa);
+      --brand-primary: light-dark(oklch(0.55 0.22 255), #3387ff);
+      --brand-foreground: light-dark(#ffffff, #09090b);
+    }
+    @theme inline {
+      --color-surface-canvas: var(--surface-canvas);
+      --color-brand-primary: var(--brand-primary);
+    }
+  `;
+
+  const res = compileDtcgTokens({
+    inputFormat: 'css',
+    content: cssInput,
+    brand: 'RoundTrip Lab',
+    outputFormats: ['dtcg', 'css'],
+  });
+
+  assert.equal(res.outputs.dtcg.$schema, DTCG_SCHEMA_URL);
+  assert.equal(res.outputs.dtcg.color.light.canvas.$value, '#FFFFFF');
+  assert.equal(res.outputs.dtcg.color.dark.canvas.$value, '#09090B');
+  assert.match(res.outputs.dtcg.color.light.brandPrimary.$value, /^#[0-9A-F]{6}$/);
+  assert.equal(res.outputs.dtcg.color.dark.brandPrimary.$value, '#3387FF');
+  assert.ok(res.outputs.css.includes('@theme inline {'));
+});
+
+test('compileDtcgTokens parses legacy CSS (including oklch()) and compiles back to DTCG JSON', () => {
   const cssInput = `
     :root {
       --surface-canvas: #ffffff;
@@ -93,6 +160,413 @@ test('compileDtcgTokens parses DESIGN.md table and flags low-contrast pairs in c
   assert.ok(failed.length >= 1);
   assert.equal(failed[0].polarity, 'light');
   assert.ok(res.outputs.designMd.includes('AA Fail'));
+});
+
+test('resolveDtcgAliases resolves transitive {token.path} aliases, DTCG 2025.10 color objects, and $root tokens', () => {
+  const tree = {
+    palette: {
+      $type: 'color',
+      blue: {
+        $root: { $value: '#0069FF' },
+        srgb: { $value: { colorSpace: 'srgb', components: [0.2, 0.529, 1], hex: '#3387FF' } },
+      },
+    },
+    semantic: {
+      accent: { $value: '{palette.blue}' },
+      cta: { $value: '{semantic.accent}' },
+      ctaDark: { $value: '{palette.blue.srgb}' },
+    },
+    border: {
+      hairline: { $value: '1px solid {semantic.cta}', $type: 'border' },
+    },
+  };
+
+  const resolved = resolveDtcgAliases(tree);
+  assert.equal(resolved.semantic.accent.$value, '#0069FF');
+  assert.equal(resolved.semantic.accent.$type, 'color');
+  assert.equal(resolved.semantic.cta.$value, '#0069FF');
+  assert.equal(resolved.semantic.cta.$type, 'color');
+  assert.deepEqual(resolved.semantic.ctaDark.$value, {
+    colorSpace: 'srgb',
+    components: [0.2, 0.529, 1],
+    hex: '#3387FF',
+  });
+  assert.equal(resolved.border.hairline.$value, '1px solid #0069FF');
+});
+
+test('resolveDtcgAliases detects cycles deterministically and names the cycle path', () => {
+  const selfCycle = {
+    color: {
+      loop: { $value: '{color.loop}', $type: 'color' },
+    },
+  };
+  assert.throws(
+    () => resolveDtcgAliases(selfCycle),
+    /Circular token alias detected: color\.loop -> color\.loop/
+  );
+
+  const cycleA = {
+    tokens: {
+      c: { $value: '{tokens.a}' },
+      b: { $value: '{tokens.c}' },
+      a: { $value: '{tokens.b}' },
+    },
+  };
+  const cycleB = {
+    tokens: {
+      a: { $value: '{tokens.b}' },
+      b: { $value: '{tokens.c}' },
+      c: { $value: '{tokens.a}' },
+    },
+  };
+
+  let errA;
+  let errB;
+  assert.throws(() => resolveDtcgAliases(cycleA), (err) => {
+    errA = err.message;
+    return /Circular token alias detected: tokens\.a -> tokens\.b -> tokens\.c -> tokens\.a/.test(err.message);
+  });
+  assert.throws(() => resolveDtcgAliases(cycleB), (err) => {
+    errB = err.message;
+    return true;
+  });
+  assert.equal(errA, errB);
+});
+
+test('resolveDtcgResolver applies W3C DTCG 2025.10 sets, modifiers, and resolutionOrder', () => {
+  const resolver = {
+    version: DTCG_RESOLVER_VERSION,
+    sets: {
+      primitives: {
+        sources: [
+          {
+            palette: {
+              ink: { $value: '#09090B', $type: 'color' },
+              paper: { $value: '#FFFFFF', $type: 'color' },
+              blueLight: { $value: '#0069FF', $type: 'color' },
+              blueDark: { $value: '#3387FF', $type: 'color' },
+            },
+            radius: {
+              md: { $value: '0.5rem', $type: 'dimension' },
+            },
+          },
+        ],
+      },
+      semanticBase: {
+        sources: [
+          { $ref: '#/sets/primitives' },
+          {
+            color: {
+              canvas: { $value: '{palette.paper}', $type: 'color' },
+              text: { $value: '{palette.ink}', $type: 'color' },
+              brandPrimary: { $value: '{palette.blueLight}', $type: 'color' },
+            },
+          },
+        ],
+      },
+    },
+    modifiers: {
+      theme: {
+        default: 'light',
+        contexts: {
+          light: [
+            {
+              color: {
+                brandForeground: { $value: '#FFFFFF', $type: 'color' },
+              },
+            },
+          ],
+          dark: [
+            {
+              color: {
+                canvas: { $value: '{palette.ink}', $type: 'color' },
+                text: { $value: '{palette.paper}', $type: 'color' },
+                brandPrimary: { $value: '{palette.blueDark}', $type: 'color' },
+                brandForeground: { $value: '#09090B', $type: 'color' },
+              },
+            },
+          ],
+        },
+      },
+    },
+    resolutionOrder: [
+      { $ref: '#/sets/semanticBase' },
+      { $ref: '#/modifiers/theme' },
+    ],
+  };
+
+  const defaultResolved = resolveDtcgResolver(resolver);
+  assert.equal(defaultResolved.color.canvas.$value, '#FFFFFF');
+  assert.equal(defaultResolved.color.brandPrimary.$value, '#0069FF');
+  assert.equal(defaultResolved.color.brandForeground.$value, '#FFFFFF');
+
+  const darkResolved = resolveDtcgResolver(resolver, { theme: 'dark' });
+  assert.equal(darkResolved.color.canvas.$value, '#09090B');
+  assert.equal(darkResolved.color.text.$value, '#FFFFFF');
+  assert.equal(darkResolved.color.brandPrimary.$value, '#3387FF');
+  assert.equal(darkResolved.color.brandForeground.$value, '#09090B');
+  assert.equal(darkResolved.radius.md.$value, '0.5rem');
+});
+
+test('resolveDtcgResolver rejects modifier-to-modifier $ref, #/resolutionOrder $ref, and invalid inputs', () => {
+  const modToMod = {
+    version: '2025.10',
+    modifiers: {
+      a: {
+        default: 'x',
+        contexts: { x: [{ $ref: '#/modifiers/b' }] },
+      },
+      b: {
+        default: 'y',
+        contexts: { y: [{ color: { canvas: { $value: '#FFFFFF' } } }] },
+      },
+    },
+    resolutionOrder: [{ $ref: '#/modifiers/a' }],
+  };
+  assert.throws(
+    () => resolveDtcgResolver(modToMod),
+    /modifier-to-modifier references are forbidden/
+  );
+
+  const refResolutionOrder = {
+    version: '2025.10',
+    sets: {
+      base: {
+        sources: [{ $ref: '#/resolutionOrder/1' }],
+      },
+    },
+    resolutionOrder: [
+      { $ref: '#/sets/base' },
+      { sources: [{ color: { canvas: { $value: '#FFFFFF' } } }] },
+    ],
+  };
+  assert.throws(
+    () => resolveDtcgResolver(refResolutionOrder),
+    /referencing #\/resolutionOrder is forbidden/
+  );
+
+  const missingSelection = {
+    version: '2025.10',
+    modifiers: {
+      theme: {
+        contexts: {
+          light: [{ color: { canvas: { $value: '#FFFFFF' } } }],
+        },
+      },
+    },
+    resolutionOrder: [{ $ref: '#/modifiers/theme' }],
+  };
+  assert.throws(
+    () => resolveDtcgResolver(missingSelection),
+    /Missing selection for modifier "theme"/
+  );
+
+  assert.throws(
+    () => resolveDtcgResolver({ version: '1.0', resolutionOrder: [] }),
+    /Expected "2025.10"/
+  );
+});
+
+test('resolveDtcgResolver resolves external $ref files when baseDir is provided', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dtcg-resolver-ext-'));
+  try {
+    fs.writeFileSync(
+      path.join(tmpDir, 'base.tokens.json'),
+      JSON.stringify({
+        color: {
+          light: {
+            canvas: { $value: '#FFFFFF', $type: 'color' },
+            text: { $value: '#09090B', $type: 'color' },
+          },
+        },
+      }),
+      'utf8'
+    );
+
+    const resolver = {
+      version: '2025.10',
+      sets: {
+        core: {
+          sources: [{ $ref: './base.tokens.json' }],
+        },
+      },
+      resolutionOrder: [{ $ref: '#/sets/core' }],
+    };
+
+    const resolved = resolveDtcgResolver(resolver, {}, { baseDir: tmpDir });
+    assert.equal(resolved.color.light.canvas.$value, '#FFFFFF');
+    assert.equal(resolved.color.light.text.$value, '#09090B');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('compileDtcgTokens accepts inputFormat: "resolver" and resolverDoc directly', () => {
+  const resolverDoc = {
+    version: '2025.10',
+    sets: {
+      palette: {
+        sources: [
+          {
+            brand: {
+              lightPrimary: { $value: '#0069FF', $type: 'color' },
+              darkPrimary: { $value: '#3387FF', $type: 'color' },
+            },
+          },
+        ],
+      },
+    },
+    modifiers: {
+      theme: {
+        default: 'light',
+        contexts: {
+          light: [
+            {
+              color: {
+                canvas: { $value: '#FFFFFF', $type: 'color' },
+                text: { $value: '#09090B', $type: 'color' },
+                brandPrimary: { $value: '{brand.lightPrimary}', $type: 'color' },
+                brandForeground: { $value: '#FFFFFF', $type: 'color' },
+              },
+            },
+          ],
+          dark: [
+            {
+              color: {
+                canvas: { $value: '#09090B', $type: 'color' },
+                text: { $value: '#FAFAFA', $type: 'color' },
+                brandPrimary: { $value: '{brand.darkPrimary}', $type: 'color' },
+                brandForeground: { $value: '#09090B', $type: 'color' },
+              },
+            },
+          ],
+        },
+      },
+    },
+    resolutionOrder: [{ $ref: '#/sets/palette' }, { $ref: '#/modifiers/theme' }],
+  };
+
+  const res = compileDtcgTokens({
+    resolverDoc,
+    brand: 'Resolver Studio',
+  });
+
+  assert.equal(res.inputFormat, 'resolver');
+  assert.equal(res.contrastReport.passed, true);
+  assert.ok(res.outputs.css.includes('@theme inline {'));
+  assert.ok(res.outputs.css.includes('--brand-primary: light-dark(#0069FF, #3387FF);'));
+  assert.equal(res.outputs.dtcg.color.light.brandPrimary.$value, '#0069FF');
+  assert.equal(res.outputs.dtcg.color.dark.brandPrimary.$value, '#3387FF');
+
+  const explicitRes = compileDtcgTokens({
+    inputFormat: 'resolver',
+    content: JSON.stringify(resolverDoc),
+    selection: { theme: 'dark' },
+    brand: 'Resolver Dark',
+  });
+  assert.equal(explicitRes.outputs.dtcg.color.dark.brandPrimary.$value, '#3387FF');
+  assert.equal(explicitRes.resolvedTokens.color.canvas.$value, '#09090B');
+});
+
+test('diffDtcgContrast reports contrast delta regressions and improvements accurately', () => {
+  const beforeTokens = {
+    color: {
+      light: {
+        canvas: { $value: '#FFFFFF', $type: 'color' },
+        text: { $value: '#09090B', $type: 'color' },
+        brandPrimary: { $value: '#0069FF', $type: 'color' },
+        brandForeground: { $value: '#FFFFFF', $type: 'color' },
+      },
+      dark: {
+        canvas: { $value: '#09090B', $type: 'color' },
+        text: { $value: '#FAFAFA', $type: 'color' },
+        brandPrimary: { $value: '#3387FF', $type: 'color' },
+        brandForeground: { $value: '#09090B', $type: 'color' },
+      },
+    },
+  };
+
+  const regressedTokens = {
+    color: {
+      light: {
+        canvas: { $value: '#FFFFFF', $type: 'color' },
+        text: { $value: '#A1A1AA', $type: 'color' },
+        brandPrimary: { $value: '#0052CC', $type: 'color' },
+        brandForeground: { $value: '#FFFFFF', $type: 'color' },
+      },
+      dark: {
+        canvas: { $value: '#09090B', $type: 'color' },
+        text: { $value: '#FAFAFA', $type: 'color' },
+        brandPrimary: { $value: '#3387FF', $type: 'color' },
+        brandForeground: { $value: '#09090B', $type: 'color' },
+      },
+    },
+  };
+
+  const diff = diffDtcgContrast(beforeTokens, regressedTokens);
+  assert.equal(diff.hasRegressions, true);
+  assert.equal(diff.passed, false);
+  assert.ok(diff.regressions.some((r) => r.polarity === 'light' && r.pair === 'text on canvas' && r.wcagDelta < 0));
+  assert.ok(diff.improvements.some((i) => i.polarity === 'light' && i.pair === 'brandForeground on brandPrimary' && i.wcagDelta > 0));
+  assert.match(diff.summary, /contrast regression/i);
+
+  const cleanDiff = diffDtcgContrast(beforeTokens, beforeTokens);
+  assert.equal(cleanDiff.hasRegressions, false);
+  assert.equal(cleanDiff.passed, true);
+  assert.equal(cleanDiff.regressions.length, 0);
+});
+
+test('CLI --diff compares token files and exits 1 on regressions, 0 when clean', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dtcg-diff-cli-'));
+  try {
+    const beforePath = path.join(tmpDir, 'before.tokens.json');
+    const afterBadPath = path.join(tmpDir, 'after-bad.tokens.json');
+
+    fs.writeFileSync(
+      beforePath,
+      JSON.stringify({
+        color: {
+          light: {
+            canvas: { $value: '#FFFFFF', $type: 'color' },
+            text: { $value: '#09090B', $type: 'color' },
+          },
+        },
+      }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      afterBadPath,
+      JSON.stringify({
+        color: {
+          light: {
+            canvas: { $value: '#FFFFFF', $type: 'color' },
+            text: { $value: '#A1A1AA', $type: 'color' },
+          },
+        },
+      }),
+      'utf8'
+    );
+
+    const failRes = spawnSync(
+      process.execPath,
+      [COMPILER_SCRIPT_PATH, '--diff', beforePath, afterBadPath, '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(failRes.status, 1);
+    const parsedFail = JSON.parse(failRes.stdout);
+    assert.equal(parsedFail.hasRegressions, true);
+    assert.ok(parsedFail.regressions.length >= 1);
+
+    const passRes = spawnSync(
+      process.execPath,
+      [COMPILER_SCRIPT_PATH, '--diff', beforePath, beforePath],
+      { encoding: 'utf8' }
+    );
+    assert.equal(passRes.status, 0);
+    assert.match(passRes.stdout, /Status: PASS/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('compileDtcgTokens rejects invalid inputFormat or outputFormats', () => {

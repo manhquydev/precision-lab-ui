@@ -79,12 +79,12 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
     expect(m.nav_overview({}, { locale: 'ko' })).toBe('개요');
     expect(m.nav_overview({}, { locale: 'es' })).toBe('Resumen');
 
-    expect(m.docs_specCount({ count: '11' }, { locale: 'en' })).toBe('11 specifications');
-    expect(m.docs_specCount({ count: '11' }, { locale: 'vi' })).toBe('11 tài liệu đặc tả');
-    expect(m.docs_specCount({ count: '11' }, { locale: 'zh' })).toBe('11 份规范文档');
-    expect(m.docs_specCount({ count: '11' }, { locale: 'ja' })).toBe('11 件の仕様書');
-    expect(m.docs_specCount({ count: '11' }, { locale: 'ko' })).toBe('11개 명세');
-    expect(m.docs_specCount({ count: '11' }, { locale: 'es' })).toBe('11 especificaciones');
+    expect(m.docs_specCount({ count: '14' }, { locale: 'en' })).toBe('14 specifications');
+    expect(m.docs_specCount({ count: '14' }, { locale: 'vi' })).toBe('14 tài liệu đặc tả');
+    expect(m.docs_specCount({ count: '14' }, { locale: 'zh' })).toBe('14 份规范文档');
+    expect(m.docs_specCount({ count: '14' }, { locale: 'ja' })).toBe('14 件の仕様書');
+    expect(m.docs_specCount({ count: '14' }, { locale: 'ko' })).toBe('14개 명세');
+    expect(m.docs_specCount({ count: '14' }, { locale: 'es' })).toBe('14 especificaciones');
 
     for (const locale of SUPPORTED_LOCALES) {
       const dict = getDictionary(locale);
@@ -135,16 +135,41 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
     }
   });
 
-  it('keeps v4.1.0 15-rule, 12-tool, 13-reference, and 15-recipe counts synced across all 6 Paraglide message catalogs', () => {
+  it('keeps v5.0.0 18-rule, 12-tool, 14-reference, and 20-recipe counts synced and excludes dead footer_probe* keys across all 6 Paraglide message catalogs', () => {
+    const deadMessageKeys = [
+      'footer_colHealthTitle',
+      'footer_probeLabel',
+      'footer_probeOk',
+      'footer_probeChecking',
+      'footer_probeError',
+      'footer_probeRefresh',
+    ] as const;
+    const deadFooterProps = [
+      'colHealthTitle',
+      'probeLabel',
+      'probeOk',
+      'probeChecking',
+      'probeError',
+      'probeRefresh',
+    ] as const;
+
     for (const locale of SUPPORTED_LOCALES) {
       const catalog = loadMessages(locale);
+      for (const deadKey of deadMessageKeys) {
+        expect(deadKey in catalog, `Dead key ${deadKey} still present in ${locale}.json`).toBe(false);
+      }
+      const footerDict = DICTIONARIES[locale].footer as Record<string, string>;
+      for (const deadProp of deadFooterProps) {
+        expect(deadProp in footerDict, `Dead prop ${deadProp} still present in DICTIONARIES.${locale}.footer`).toBe(false);
+      }
+
       expect(catalog.footer_mcpSpec, `Stale MCP tool count in ${locale}.footer_mcpSpec`).toContain('12');
       expect(catalog.footer_mcpSpec, `Stale 11 tool count in ${locale}.footer_mcpSpec`).not.toContain('11');
-      expect(catalog.footer_treeDocsLabel, `Stale reference count in ${locale}.footer_treeDocsLabel`).toContain('13');
-      expect(catalog.footer_treeRecipesLabel, `Stale recipe count in ${locale}.footer_treeRecipesLabel`).toContain('15');
-      expect(catalog.footer_ctaSubtitle, `Stale rule count in ${locale}.footer_ctaSubtitle`).toContain('15');
-      expect(catalog.audit_eyebrow, `Stale rule count in ${locale}.audit_eyebrow`).toContain('15');
-      expect(catalog.audit_noFindings, `Stale rule count in ${locale}.audit_noFindings`).toContain('15');
+      expect(catalog.footer_treeDocsLabel, `Stale reference count in ${locale}.footer_treeDocsLabel`).toContain('14');
+      expect(catalog.footer_treeRecipesLabel, `Stale recipe count in ${locale}.footer_treeRecipesLabel`).toContain('20');
+      expect(catalog.footer_ctaSubtitle, `Stale rule count in ${locale}.footer_ctaSubtitle`).toContain('18');
+      expect(catalog.audit_eyebrow, `Stale rule count in ${locale}.audit_eyebrow`).toContain('18');
+      expect(catalog.audit_noFindings, `Stale rule count in ${locale}.audit_noFindings`).toContain('18');
     }
   });
 });

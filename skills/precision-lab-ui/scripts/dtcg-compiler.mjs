@@ -1,6 +1,10 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {
   normalizeHex,
+  rgbToHex,
   contrastRatio,
   apcaContrast,
   resolveTokens,
@@ -10,8 +14,11 @@ import {
 import { oklchToHex } from './creative-engine.mjs';
 
 export const DTCG_SCHEMA_URL = 'https://tr.designtokens.org/format/';
-export const DTCG_INPUT_FORMATS = ['dtcg', 'css', 'design-md'];
+export const DTCG_RESOLVER_VERSION = '2025.10';
+export const DTCG_INPUT_FORMATS = ['dtcg', 'css', 'design-md', 'resolver'];
 export const DTCG_OUTPUT_FORMATS = ['css', 'dtcg', 'design-md'];
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const DEFAULT_SURFACE_LIGHT = {
   canvas: '#FFFFFF',
@@ -29,7 +36,79 @@ const DEFAULT_SURFACE_DARK = {
   border: '#27272A',
 };
 
+const COLOR_KEYS = [
+  'canvas',
+  'elevated',
+  'muted',
+  'text',
+  'border',
+  'brandPrimary',
+  'brandSecondary',
+  'brandForeground',
+  'onBrandGradient',
+];
+
+const NESTED_COLOR_PATHS = {
+  canvas: ['surface', 'canvas'],
+  elevated: ['surface', 'elevated'],
+  muted: ['surface', 'muted'],
+  text: ['text', 'primary'],
+  border: ['border', 'hairline'],
+  brandPrimary: ['brand', 'primary'],
+  brandSecondary: ['brand', 'secondary'],
+  brandForeground: ['brand', 'foreground'],
+  onBrandGradient: ['brand', 'onGradient'],
+};
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isDtcgToken(node) {
+  return isPlainObject(node) && Object.hasOwn(node, '$value');
+}
+
+function deepClone(value) {
+  return structuredClone(value);
+}
+
+function parseJsonInput(input, label = 'JSON') {
+  if (typeof input === 'string') {
+    if (!input.trim()) {
+      throw new Error(`${label} input must be a non-empty JSON string.`);
+    }
+    try {
+      return JSON.parse(input);
+    } catch (err) {
+      throw new Error(`Invalid ${label}: ${err.message}`);
+    }
+  }
+  return input;
+}
+
 function parseColorValue(raw) {
+  if (isPlainObject(raw)) {
+    if (typeof raw.hex === 'string') {
+      const cleanedHex = raw.hex.trim();
+      if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleanedHex)) {
+        return normalizeHex(cleanedHex);
+      }
+    }
+    if (raw.colorSpace === 'srgb' && Array.isArray(raw.components) && raw.components.length >= 3) {
+      const [r, g, b] = raw.components;
+      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+        return rgbToHex(r * 255, g * 255, b * 255);
+      }
+    }
+    if (raw.colorSpace === 'oklch' && Array.isArray(raw.components) && raw.components.length >= 3) {
+      const [L, C, H] = raw.components;
+      if (Number.isFinite(L) && Number.isFinite(C) && Number.isFinite(H)) {
+        return oklchToHex(L, C, H);
+      }
+    }
+    return null;
+  }
+
   if (typeof raw !== 'string') return null;
   const cleaned = raw.replace(/!important/gi, '').replace(/[`'"]/g, '').trim();
   if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleaned)) {
@@ -47,7 +126,517 @@ function parseColorValue(raw) {
       return oklchToHex(L, C, H);
     }
   }
+  const rgbMatch = cleaned.match(
+    /^rgb\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i
+  );
+  if (rgbMatch) {
+    const r = Number(rgbMatch[1]);
+    const g = Number(rgbMatch[2]);
+    const b = Number(rgbMatch[3]);
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+      return rgbToHex(r, g, b);
+    }
+  }
   return null;
+}
+
+function splitLightDarkArgs(rawVal) {
+  if (typeof rawVal !== 'string') return null;
+  const trimmed = rawVal.replace(/!important/gi, '').trim();
+  const match = /^light-dark\(\s*([\s\S]+)\s*\)$/i.exec(trimmed);
+  if (!match) return null;
+  const inner = match[1];
+  let depth = 0;
+  let splitIdx = -1;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      splitIdx = i;
+      break;
+    }
+  }
+  if (splitIdx === -1) return null;
+  return {
+    lightRaw: inner.slice(0, splitIdx).trim(),
+    darkRaw: inner.slice(splitIdx + 1).trim(),
+  };
+}
+
+function normalizeDimensionValue(val) {
+  if (typeof val === 'string' && val.trim()) return val.trim();
+  if (isPlainObject(val) && Number.isFinite(val.value) && typeof val.unit === 'string' && val.unit.trim()) {
+    return `${val.value}${val.unit.trim()}`;
+  }
+  return null;
+}
+
+function normalizeFontFamilyValue(val) {
+  if (typeof val === 'string' && val.trim()) return val.trim();
+  if (Array.isArray(val) && val.length > 0) {
+    const parts = val
+      .filter((item) => typeof item === 'string' && item.trim())
+      .map((item) => {
+        const trimmed = item.trim();
+        if (/\s/.test(trimmed) && !/^['"].*['"]$/.test(trimmed)) {
+          return `'${trimmed}'`;
+        }
+        return trimmed;
+      });
+    if (parts.length > 0) return parts.join(', ');
+  }
+  return null;
+}
+
+/**
+ * Resolve transitive `{token.path}` aliases across a W3C DTCG token tree
+ * with deterministic cycle detection (throws an Error naming the cycle path).
+ */
+export function resolveDtcgAliases(tokenTree) {
+  if (!isPlainObject(tokenTree)) {
+    throw new Error('DTCG token tree must be a JSON object.');
+  }
+  const cloned = deepClone(tokenTree);
+  const tokenEntries = new Map();
+
+  function collectTokens(node, prefix, inheritedType) {
+    if (!isPlainObject(node)) return;
+    const currentType = typeof node.$type === 'string' ? node.$type : inheritedType;
+    if (isDtcgToken(node)) {
+      if (prefix.length > 0) {
+        tokenEntries.set(prefix.join('.'), { node, inheritedType: currentType });
+      }
+      return;
+    }
+
+    const keys = Object.keys(node).sort();
+    for (const key of keys) {
+      if (FORBIDDEN_KEYS.has(key)) continue;
+      if (key.startsWith('$') && key !== '$root') continue;
+      const child = node[key];
+      if (!isPlainObject(child)) continue;
+      collectTokens(child, [...prefix, key], currentType);
+    }
+  }
+
+  collectTokens(cloned, [], undefined);
+
+  function lookupTokenPath(rawPath) {
+    const parts = rawPath.trim().split('.');
+    if (parts.some((p) => !p || FORBIDDEN_KEYS.has(p))) return null;
+    const directKey = parts.join('.');
+    if (tokenEntries.has(directKey)) {
+      return { path: directKey, ...tokenEntries.get(directKey) };
+    }
+    const rootKey = `${directKey}.$root`;
+    if (tokenEntries.has(rootKey)) {
+      return { path: rootKey, ...tokenEntries.get(rootKey) };
+    }
+    return null;
+  }
+
+  const resolvedCache = new Map();
+  const visitingSet = new Set();
+
+  function resolveValue(val, ownerPath, visitingStack) {
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      const exactAlias = /^\{([^{}\s]+)\}$/.exec(trimmed);
+      if (exactAlias) {
+        const targetRaw = exactAlias[1];
+        const target = lookupTokenPath(targetRaw);
+        if (!target) {
+          throw new Error(`Unresolved token alias "{${targetRaw}}" referenced by "${ownerPath}".`);
+        }
+        const resolvedTarget = resolvePath(target.path, visitingStack);
+        return {
+          value: deepClone(resolvedTarget.$value),
+          targetType: resolvedTarget.$type,
+        };
+      }
+
+      if (/\{[^{}\s]+\}/.test(val)) {
+        const interpolated = val.replace(/\{([^{}\s]+)\}/g, (_, targetRaw) => {
+          const target = lookupTokenPath(targetRaw);
+          if (!target) {
+            throw new Error(`Unresolved token alias "{${targetRaw}}" referenced by "${ownerPath}".`);
+          }
+          const resolvedTarget = resolvePath(target.path, visitingStack);
+          if (
+            typeof resolvedTarget.$value !== 'string' &&
+            typeof resolvedTarget.$value !== 'number' &&
+            typeof resolvedTarget.$value !== 'boolean'
+          ) {
+            throw new Error(
+              `Token alias "{${targetRaw}}" in "${ownerPath}" cannot be interpolated into a string.`
+            );
+          }
+          return String(resolvedTarget.$value);
+        });
+        return { value: interpolated, targetType: undefined };
+      }
+
+      return { value: val, targetType: undefined };
+    }
+
+    if (Array.isArray(val)) {
+      return {
+        value: val.map((item) => resolveValue(item, ownerPath, visitingStack).value),
+        targetType: undefined,
+      };
+    }
+
+    if (isPlainObject(val)) {
+      const nextObj = {};
+      for (const k of Object.keys(val).sort()) {
+        if (FORBIDDEN_KEYS.has(k)) continue;
+        nextObj[k] = resolveValue(val[k], ownerPath, visitingStack).value;
+      }
+      return { value: nextObj, targetType: undefined };
+    }
+
+    return { value: val, targetType: undefined };
+  }
+
+  function resolvePath(tokenPath, visitingStack) {
+    if (resolvedCache.has(tokenPath)) {
+      return resolvedCache.get(tokenPath);
+    }
+    if (visitingSet.has(tokenPath)) {
+      const idx = visitingStack.indexOf(tokenPath);
+      const cycle = [...(idx >= 0 ? visitingStack.slice(idx) : visitingStack), tokenPath];
+      throw new Error(`Circular token alias detected: ${cycle.join(' -> ')}`);
+    }
+
+    const entry = tokenEntries.get(tokenPath);
+    if (!entry) {
+      throw new Error(`Unresolved token alias "${tokenPath}".`);
+    }
+
+    visitingSet.add(tokenPath);
+    visitingStack.push(tokenPath);
+    try {
+      const { value, targetType } = resolveValue(entry.node.$value, tokenPath, visitingStack);
+      const effectiveType =
+        typeof entry.node.$type === 'string'
+          ? entry.node.$type
+          : targetType ?? entry.inheritedType;
+      entry.node.$value = value;
+      if (effectiveType && entry.node.$type === undefined) {
+        entry.node.$type = effectiveType;
+      }
+      const result = { $value: value, $type: effectiveType };
+      resolvedCache.set(tokenPath, result);
+      return result;
+    } finally {
+      visitingStack.pop();
+      visitingSet.delete(tokenPath);
+    }
+  }
+
+  for (const tokenPath of [...tokenEntries.keys()].sort()) {
+    resolvePath(tokenPath, []);
+  }
+
+  return cloned;
+}
+
+function validateResolverRefs(node, scope, contextLabel) {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      validateResolverRefs(item, scope, contextLabel);
+    }
+    return;
+  }
+  if (!isPlainObject(node)) return;
+
+  if (Object.hasOwn(node, '$ref')) {
+    if (typeof node.$ref !== 'string' || !node.$ref.trim()) {
+      throw new Error(`Invalid $ref in ${contextLabel}: expected non-empty string.`);
+    }
+    const ref = node.$ref.trim();
+    const hashIdx = ref.indexOf('#');
+    const fragment = hashIdx >= 0 ? ref.slice(hashIdx + 1) : '';
+    if (fragment === '/resolutionOrder' || fragment.startsWith('/resolutionOrder/')) {
+      throw new Error(
+        `Invalid $ref "${ref}" in ${contextLabel}: referencing #/resolutionOrder is forbidden by W3C DTCG 2025.10.`
+      );
+    }
+    if (scope === 'modifier' && (fragment === '/modifiers' || fragment.startsWith('/modifiers/'))) {
+      throw new Error(
+        `Invalid $ref "${ref}" in ${contextLabel}: modifier-to-modifier references are forbidden by W3C DTCG 2025.10.`
+      );
+    }
+    if (scope === 'set' && (fragment === '/modifiers' || fragment.startsWith('/modifiers/'))) {
+      throw new Error(
+        `Invalid $ref "${ref}" in ${contextLabel}: sets cannot reference modifiers in W3C DTCG 2025.10.`
+      );
+    }
+  }
+
+  for (const [key, val] of Object.entries(node)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
+    validateResolverRefs(val, scope, contextLabel);
+  }
+}
+
+function resolveJsonPointer(rootObj, pointer) {
+  if (pointer === '' || pointer === '/') return rootObj;
+  const rawSegments = pointer.startsWith('/') ? pointer.slice(1).split('/') : pointer.split('/');
+  let curr = rootObj;
+  for (const rawSeg of rawSegments) {
+    const seg = rawSeg.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (FORBIDDEN_KEYS.has(seg) || !curr || typeof curr !== 'object' || !Object.hasOwn(curr, seg)) {
+      throw new Error(`Unresolved JSON Pointer "#${pointer}".`);
+    }
+    curr = curr[seg];
+  }
+  return curr;
+}
+
+function mergeTokenTrees(target, source) {
+  if (isDtcgToken(source)) {
+    const clonedSource = deepClone(source);
+    if (isDtcgToken(target) && target.$type !== undefined && clonedSource.$type === undefined) {
+      clonedSource.$type = target.$type;
+    }
+    return clonedSource;
+  }
+  if (!isPlainObject(source)) {
+    return deepClone(source);
+  }
+  const out = isPlainObject(target) && !isDtcgToken(target) ? deepClone(target) : {};
+  for (const [key, val] of Object.entries(source)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
+    if (key.startsWith('$') && key !== '$root') {
+      out[key] = deepClone(val);
+    } else {
+      out[key] = mergeTokenTrees(out[key], val);
+    }
+  }
+  return out;
+}
+
+/**
+ * Resolve a W3C DTCG `2025.10` Resolver Module document (`*.resolver.json`)
+ * with `sets`, `modifiers`, and `resolutionOrder`, validating against forbidden
+ * modifier-to-modifier and `#/resolutionOrder` `$ref`s and resolving `{token.path}` aliases.
+ */
+export function resolveDtcgResolver(resolverDoc, selection = {}, options = {}) {
+  const doc = parseJsonInput(resolverDoc, 'DTCG resolver');
+  if (!isPlainObject(doc)) {
+    throw new Error('DTCG resolver document must be a JSON object.');
+  }
+  if (doc.version !== DTCG_RESOLVER_VERSION) {
+    throw new Error(
+      `Unsupported or missing DTCG resolver version "${String(doc.version ?? '')}". Expected "${DTCG_RESOLVER_VERSION}".`
+    );
+  }
+  if (!Array.isArray(doc.resolutionOrder)) {
+    throw new Error('DTCG resolver document must include a "resolutionOrder" array.');
+  }
+  if (doc.sets !== undefined && !isPlainObject(doc.sets)) {
+    throw new Error('DTCG resolver "sets" must be an object when provided.');
+  }
+  if (doc.modifiers !== undefined && !isPlainObject(doc.modifiers)) {
+    throw new Error('DTCG resolver "modifiers" must be an object when provided.');
+  }
+  if (selection !== undefined && selection !== null && !isPlainObject(selection)) {
+    throw new Error('DTCG resolver selection must be a plain object.');
+  }
+
+  const sets = doc.sets ?? {};
+  const modifiers = doc.modifiers ?? {};
+  const activeSelection = selection ?? {};
+  const baseDir = options.baseDir ? path.resolve(options.baseDir) : null;
+
+  for (const [setName, setDef] of Object.entries(sets)) {
+    if (FORBIDDEN_KEYS.has(setName)) continue;
+    if (!isPlainObject(setDef) || !Array.isArray(setDef.sources)) {
+      throw new Error(`Invalid set "${setName}": expected an object with a "sources" array.`);
+    }
+    validateResolverRefs(setDef, 'set', `set "${setName}"`);
+  }
+
+  for (const [modName, modDef] of Object.entries(modifiers)) {
+    if (FORBIDDEN_KEYS.has(modName)) continue;
+    if (!isPlainObject(modDef) || !isPlainObject(modDef.contexts)) {
+      throw new Error(`Invalid modifier "${modName}": expected an object with a "contexts" map.`);
+    }
+    for (const [ctxName, ctxSources] of Object.entries(modDef.contexts)) {
+      if (FORBIDDEN_KEYS.has(ctxName)) continue;
+      if (!Array.isArray(ctxSources)) {
+        throw new Error(`Invalid context "${ctxName}" in modifier "${modName}": expected a sources array.`);
+      }
+    }
+    if (modDef.default !== undefined) {
+      if (typeof modDef.default !== 'string' || !Object.hasOwn(modDef.contexts, modDef.default)) {
+        throw new Error(
+          `Invalid default "${String(modDef.default)}" for modifier "${modName}": must match a key in contexts.`
+        );
+      }
+    }
+    validateResolverRefs(modDef, 'modifier', `modifier "${modName}"`);
+  }
+
+  for (let i = 0; i < doc.resolutionOrder.length; i += 1) {
+    const item = doc.resolutionOrder[i];
+    const itemScope = isPlainObject(item) && isPlainObject(item.contexts) ? 'modifier' : 'resolutionOrder';
+    validateResolverRefs(item, itemScope, `resolutionOrder[${i}]`);
+  }
+
+  for (const [modName, ctxName] of Object.entries(activeSelection)) {
+    if (FORBIDDEN_KEYS.has(modName)) continue;
+    if (typeof ctxName !== 'string') {
+      throw new Error(`Invalid selection for modifier "${modName}": expected a string context name.`);
+    }
+    if (Object.hasOwn(modifiers, modName) && !Object.hasOwn(modifiers[modName].contexts, ctxName)) {
+      throw new Error(
+        `Unknown context "${ctxName}" for modifier "${modName}". Available contexts: ${Object.keys(modifiers[modName].contexts).join(', ')}.`
+      );
+    }
+  }
+
+  const fileCache = new Map();
+
+  function loadExternalJson(filePart, ref) {
+    if (!baseDir) {
+      throw new Error(`External $ref "${ref}" requires options.baseDir.`);
+    }
+    const resolvedPath = path.resolve(baseDir, filePart);
+    if (!fileCache.has(resolvedPath)) {
+      if (!fs.existsSync(resolvedPath)) {
+        throw new Error(`External $ref file not found: "${ref}" (${resolvedPath}).`);
+      }
+      const raw = fs.readFileSync(resolvedPath, 'utf8');
+      fileCache.set(resolvedPath, parseJsonInput(raw, `external $ref "${ref}"`));
+    }
+    return { data: fileCache.get(resolvedPath), dir: path.dirname(resolvedPath) };
+  }
+
+  function evaluateSources(sources, refStack) {
+    let acc = {};
+    for (const src of sources) {
+      if (!isPlainObject(src)) {
+        throw new Error('Resolver source entry must be a JSON object.');
+      }
+      if (Object.hasOwn(src, '$ref')) {
+        const resolved = resolveRef(src.$ref.trim(), refStack, false);
+        acc = mergeTokenTrees(acc, resolved);
+      } else {
+        acc = mergeTokenTrees(acc, src);
+      }
+    }
+    return acc;
+  }
+
+  function resolveRef(ref, refStack, fromResolutionOrder) {
+    if (refStack.includes(ref)) {
+      throw new Error(`Circular $ref detected in DTCG resolver: ${[...refStack, ref].join(' -> ')}`);
+    }
+    const nextStack = [...refStack, ref];
+    const hashIdx = ref.indexOf('#');
+    const filePart = hashIdx >= 0 ? ref.slice(0, hashIdx) : ref;
+    const pointer = hashIdx >= 0 ? ref.slice(hashIdx + 1) : '';
+
+    if (filePart) {
+      const ext = loadExternalJson(filePart, ref);
+      const target = pointer ? resolveJsonPointer(ext.data, pointer) : ext.data;
+      if (isPlainObject(target) && target.version === DTCG_RESOLVER_VERSION && Array.isArray(target.resolutionOrder)) {
+        return resolveDtcgResolver(target, activeSelection, { baseDir: ext.dir });
+      }
+      if (Array.isArray(target)) {
+        return evaluateSources(target, nextStack);
+      }
+      if (!isPlainObject(target)) {
+        throw new Error(`External $ref "${ref}" must resolve to a token object or sources array.`);
+      }
+      return target;
+    }
+
+    if (pointer.startsWith('/sets/')) {
+      const parts = pointer.slice('/sets/'.length).split('/');
+      const setName = parts[0];
+      if (!setName || !Object.hasOwn(sets, setName)) {
+        throw new Error(`Unresolved $ref "${ref}": set "${setName}" not found.`);
+      }
+      if (parts.length === 1) {
+        return evaluateSources(sets[setName].sources, nextStack);
+      }
+      const sub = resolveJsonPointer(doc, pointer);
+      return Array.isArray(sub) ? evaluateSources(sub, nextStack) : sub;
+    }
+
+    if (pointer.startsWith('/modifiers/')) {
+      const modName = pointer.slice('/modifiers/'.length).split('/')[0];
+      if (!modName || !Object.hasOwn(modifiers, modName)) {
+        throw new Error(`Unresolved $ref "${ref}": modifier "${modName}" not found.`);
+      }
+      const modDef = modifiers[modName];
+      const chosen = Object.hasOwn(activeSelection, modName) ? activeSelection[modName] : modDef.default;
+      if (chosen === undefined) {
+        throw new Error(`Missing selection for modifier "${modName}" which has no default context.`);
+      }
+      if (!Object.hasOwn(modDef.contexts, chosen)) {
+        throw new Error(
+          `Unknown context "${chosen}" for modifier "${modName}". Available contexts: ${Object.keys(modDef.contexts).join(', ')}.`
+        );
+      }
+      return evaluateSources(modDef.contexts[chosen], nextStack);
+    }
+
+    if (fromResolutionOrder) {
+      throw new Error(
+        `Invalid $ref "${ref}" in resolutionOrder: must target #/sets/<name> or #/modifiers/<name>.`
+      );
+    }
+
+    const internal = resolveJsonPointer(doc, pointer);
+    if (Array.isArray(internal)) {
+      return evaluateSources(internal, nextStack);
+    }
+    if (!isPlainObject(internal)) {
+      throw new Error(`Invalid $ref "${ref}": target must be a token object.`);
+    }
+    return internal;
+  }
+
+  let mergedTree = {};
+  for (let i = 0; i < doc.resolutionOrder.length; i += 1) {
+    const item = doc.resolutionOrder[i];
+    if (!isPlainObject(item)) {
+      throw new Error(`Invalid resolutionOrder[${i}]: expected an object.`);
+    }
+
+    if (Object.hasOwn(item, '$ref')) {
+      const resolved = resolveRef(item.$ref.trim(), [], true);
+      mergedTree = mergeTokenTrees(mergedTree, resolved);
+    } else if (Array.isArray(item.sources)) {
+      mergedTree = mergeTokenTrees(mergedTree, evaluateSources(item.sources, []));
+    } else if (isPlainObject(item.contexts)) {
+      const modName = typeof item.name === 'string' ? item.name : null;
+      const chosen =
+        modName && Object.hasOwn(activeSelection, modName) ? activeSelection[modName] : item.default;
+      if (chosen === undefined) {
+        throw new Error(
+          `Missing selection for inline modifier at resolutionOrder[${i}] which has no default context.`
+        );
+      }
+      if (!Object.hasOwn(item.contexts, chosen)) {
+        throw new Error(
+          `Unknown context "${chosen}" for inline modifier at resolutionOrder[${i}].`
+        );
+      }
+      mergedTree = mergeTokenTrees(mergedTree, evaluateSources(item.contexts[chosen], []));
+    } else {
+      throw new Error(
+        `Invalid resolutionOrder[${i}]: expected $ref, inline set ("sources"), or inline modifier ("contexts").`
+      );
+    }
+  }
+
+  return resolveDtcgAliases(mergedTree);
 }
 
 function createBaseModel(brand = 'Precision Lab') {
@@ -77,53 +666,115 @@ function createBaseModel(brand = 'Precision Lab') {
   };
 }
 
+function mapColorGroup(group, target) {
+  if (!isPlainObject(group)) return;
+  for (const k of COLOR_KEYS) {
+    let entry = group[k];
+    if (entry === undefined && NESTED_COLOR_PATHS[k]) {
+      const [g1, g2] = NESTED_COLOR_PATHS[k];
+      entry = isPlainObject(group[g1]) ? group[g1][g2] : undefined;
+    }
+    const rawVal = isPlainObject(entry) && Object.hasOwn(entry, '$value') ? entry.$value : entry;
+    const hex = parseColorValue(rawVal);
+    if (hex) target[k] = hex;
+  }
+}
+
+function applyDtcgTreeToModel(resolvedDoc, model, defaultPolarity = 'light') {
+  if (isPlainObject(resolvedDoc.color)) {
+    const hasLight = isPlainObject(resolvedDoc.color.light);
+    const hasDark = isPlainObject(resolvedDoc.color.dark);
+    if (hasLight) mapColorGroup(resolvedDoc.color.light, model.light);
+    if (hasDark) mapColorGroup(resolvedDoc.color.dark, model.dark);
+    if (!hasLight && !hasDark) {
+      mapColorGroup(resolvedDoc.color, defaultPolarity === 'dark' ? model.dark : model.light);
+    }
+  }
+
+  if (isPlainObject(resolvedDoc.radius)) {
+    for (const k of ['sm', 'md', 'lg']) {
+      const entry = resolvedDoc.radius[k];
+      const rawVal = isPlainObject(entry) && Object.hasOwn(entry, '$value') ? entry.$value : entry;
+      const val = normalizeDimensionValue(rawVal);
+      if (val) model.radius[k] = val;
+    }
+  }
+
+  if (isPlainObject(resolvedDoc.typography)) {
+    for (const k of ['display', 'body', 'mono']) {
+      const entry = resolvedDoc.typography[k];
+      const rawVal = isPlainObject(entry) && Object.hasOwn(entry, '$value') ? entry.$value : entry;
+      const val = normalizeFontFamilyValue(rawVal);
+      if (val) model.typography[k] = val;
+    }
+  }
+}
+
 function parseDtcgInput(content, model) {
-  const doc = typeof content === 'string' ? JSON.parse(content) : content;
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+  const doc = parseJsonInput(content, 'DTCG');
+  if (!isPlainObject(doc)) {
     throw new Error('DTCG input must be a JSON object.');
   }
+  const resolved = resolveDtcgAliases(doc);
+  applyDtcgTreeToModel(resolved, model);
+}
 
-  const mapColorGroup = (group, target) => {
-    if (!group || typeof group !== 'object') return;
-    const keys = [
-      'canvas',
-      'elevated',
-      'muted',
-      'text',
-      'border',
-      'brandPrimary',
-      'brandSecondary',
-      'brandForeground',
-      'onBrandGradient',
-    ];
-    for (const k of keys) {
-      const entry = group[k];
-      const rawVal = entry && typeof entry === 'object' ? entry.$value : entry;
-      const hex = parseColorValue(rawVal);
-      if (hex) target[k] = hex;
-    }
-  };
-
-  if (doc.color && typeof doc.color === 'object') {
-    mapColorGroup(doc.color.light, model.light);
-    mapColorGroup(doc.color.dark, model.dark);
-  }
-
-  if (doc.radius && typeof doc.radius === 'object') {
-    for (const k of ['sm', 'md', 'lg']) {
-      const entry = doc.radius[k];
-      const val = entry && typeof entry === 'object' ? entry.$value : entry;
-      if (typeof val === 'string' && val.trim()) model.radius[k] = val.trim();
+function findPolarityModifier(resolverDoc) {
+  if (!isPlainObject(resolverDoc.modifiers)) return null;
+  const referencedMods = new Set();
+  for (const item of resolverDoc.resolutionOrder ?? []) {
+    if (isPlainObject(item) && typeof item.$ref === 'string') {
+      const m = /^#\/modifiers\/([^/]+)$/.exec(item.$ref.trim());
+      if (m) referencedMods.add(m[1]);
     }
   }
-
-  if (doc.typography && typeof doc.typography === 'object') {
-    for (const k of ['display', 'body', 'mono']) {
-      const entry = doc.typography[k];
-      const val = entry && typeof entry === 'object' ? entry.$value : entry;
-      if (typeof val === 'string' && val.trim()) model.typography[k] = val.trim();
+  for (const modName of referencedMods) {
+    const modDef = resolverDoc.modifiers[modName];
+    if (
+      isPlainObject(modDef) &&
+      isPlainObject(modDef.contexts) &&
+      Object.hasOwn(modDef.contexts, 'light') &&
+      Object.hasOwn(modDef.contexts, 'dark')
+    ) {
+      return modName;
     }
   }
+  return null;
+}
+
+function inferSelectedPolarity(resolverDoc, selection = {}) {
+  for (const [modName, ctx] of Object.entries(selection)) {
+    if (typeof ctx === 'string' && /(?:dark|obsidian|night)/i.test(ctx)) {
+      return 'dark';
+    }
+    if (typeof ctx === 'string' && /(?:light|crisp|day)/i.test(ctx)) {
+      return 'light';
+    }
+    if (modName && isPlainObject(resolverDoc.modifiers?.[modName])) {
+      const def = resolverDoc.modifiers[modName].default;
+      if (typeof def === 'string' && /(?:dark|obsidian|night)/i.test(def)) return 'dark';
+    }
+  }
+  return 'light';
+}
+
+function parseResolverIntoModel(content, model, selection = {}, baseDir) {
+  const doc = parseJsonInput(content, 'DTCG resolver');
+  if (!isPlainObject(doc)) {
+    throw new Error('DTCG resolver input must be a JSON object.');
+  }
+  const polarityMod = findPolarityModifier(doc);
+  if (polarityMod && !Object.hasOwn(selection, polarityMod)) {
+    const lightTree = resolveDtcgResolver(doc, { ...selection, [polarityMod]: 'light' }, { baseDir });
+    const darkTree = resolveDtcgResolver(doc, { ...selection, [polarityMod]: 'dark' }, { baseDir });
+    applyDtcgTreeToModel(lightTree, model, 'light');
+    applyDtcgTreeToModel(darkTree, model, 'dark');
+    return resolveDtcgResolver(doc, selection, { baseDir });
+  }
+
+  const resolvedTree = resolveDtcgResolver(doc, selection, { baseDir });
+  applyDtcgTreeToModel(resolvedTree, model, inferSelectedPolarity(doc, selection));
+  return resolvedTree;
 }
 
 const CSS_VAR_TO_KEY = {
@@ -186,6 +837,16 @@ function parseCssInput(content, model) {
 
       const key = CSS_VAR_TO_KEY[prop];
       if (!key) continue;
+
+      const lightDark = splitLightDarkArgs(val);
+      if (lightDark) {
+        const lightHex = parseColorValue(lightDark.lightRaw);
+        const darkHex = parseColorValue(lightDark.darkRaw);
+        if (lightHex) model.light[key] = lightHex;
+        if (darkHex) model.dark[key] = darkHex;
+        continue;
+      }
+
       const hex = parseColorValue(val);
       if (!hex) continue;
 
@@ -252,10 +913,70 @@ function evaluateContrast(model) {
   };
 }
 
-function emitTailwindCss(model) {
+function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
+  if (legacyThemeSyntax) {
+    return [
+      `/* Precision Lab UI — Tailwind v4 @theme & Dual-Polarity Tokens (${model.brand}) */`,
+      `@theme {`,
+      `  --color-surface-canvas: var(--surface-canvas);`,
+      `  --color-surface-elevated: var(--surface-elevated);`,
+      `  --color-surface-muted: var(--surface-muted);`,
+      `  --color-text-primary: var(--text-primary);`,
+      `  --color-border-hairline: var(--border-hairline);`,
+      `  --color-brand-primary: var(--brand-primary);`,
+      `  --color-brand-secondary: var(--brand-secondary);`,
+      `  --color-brand-foreground: var(--brand-foreground);`,
+      `  --color-on-brand-gradient: var(--on-brand-gradient);`,
+      `  --radius-sm: ${model.radius.sm};`,
+      `  --radius-md: ${model.radius.md};`,
+      `  --radius-lg: ${model.radius.lg};`,
+      `  --font-display: ${model.typography.display};`,
+      `  --font-body: ${model.typography.body};`,
+      `  --font-mono: ${model.typography.mono};`,
+      `}`,
+      ``,
+      `:root, [data-theme="light"] {`,
+      `  --surface-canvas: ${model.light.canvas};`,
+      `  --surface-elevated: ${model.light.elevated};`,
+      `  --surface-muted: ${model.light.muted};`,
+      `  --text-primary: ${model.light.text};`,
+      `  --border-hairline: ${model.light.border};`,
+      `  --brand-primary: ${model.light.brandPrimary};`,
+      `  --brand-secondary: ${model.light.brandSecondary};`,
+      `  --brand-foreground: ${model.light.brandForeground};`,
+      `  --on-brand-gradient: ${model.light.onBrandGradient};`,
+      `}`,
+      ``,
+      `.dark, [data-theme="dark"] {`,
+      `  --surface-canvas: ${model.dark.canvas};`,
+      `  --surface-elevated: ${model.dark.elevated};`,
+      `  --surface-muted: ${model.dark.muted};`,
+      `  --text-primary: ${model.dark.text};`,
+      `  --border-hairline: ${model.dark.border};`,
+      `  --brand-primary: ${model.dark.brandPrimary};`,
+      `  --brand-secondary: ${model.dark.brandSecondary};`,
+      `  --brand-foreground: ${model.dark.brandForeground};`,
+      `  --on-brand-gradient: ${model.dark.onBrandGradient};`,
+      `}`,
+    ].join('\n');
+  }
+
   return [
-    `/* Precision Lab UI — Tailwind v4 @theme & Dual-Polarity Tokens (${model.brand}) */`,
-    `@theme {`,
+    `/* Precision Lab UI — Tailwind v4 @theme inline & light-dark() Tokens (${model.brand}) */`,
+    `:root {`,
+    `  color-scheme: light dark;`,
+    `  --surface-canvas: light-dark(${model.light.canvas}, ${model.dark.canvas});`,
+    `  --surface-elevated: light-dark(${model.light.elevated}, ${model.dark.elevated});`,
+    `  --surface-muted: light-dark(${model.light.muted}, ${model.dark.muted});`,
+    `  --text-primary: light-dark(${model.light.text}, ${model.dark.text});`,
+    `  --border-hairline: light-dark(${model.light.border}, ${model.dark.border});`,
+    `  --brand-primary: light-dark(${model.light.brandPrimary}, ${model.dark.brandPrimary});`,
+    `  --brand-secondary: light-dark(${model.light.brandSecondary}, ${model.dark.brandSecondary});`,
+    `  --brand-foreground: light-dark(${model.light.brandForeground}, ${model.dark.brandForeground});`,
+    `  --on-brand-gradient: light-dark(${model.light.onBrandGradient}, ${model.dark.onBrandGradient});`,
+    `}`,
+    ``,
+    `@theme inline {`,
     `  --color-surface-canvas: var(--surface-canvas);`,
     `  --color-surface-elevated: var(--surface-elevated);`,
     `  --color-surface-muted: var(--surface-muted);`,
@@ -271,30 +992,6 @@ function emitTailwindCss(model) {
     `  --font-display: ${model.typography.display};`,
     `  --font-body: ${model.typography.body};`,
     `  --font-mono: ${model.typography.mono};`,
-    `}`,
-    ``,
-    `:root, [data-theme="light"] {`,
-    `  --surface-canvas: ${model.light.canvas};`,
-    `  --surface-elevated: ${model.light.elevated};`,
-    `  --surface-muted: ${model.light.muted};`,
-    `  --text-primary: ${model.light.text};`,
-    `  --border-hairline: ${model.light.border};`,
-    `  --brand-primary: ${model.light.brandPrimary};`,
-    `  --brand-secondary: ${model.light.brandSecondary};`,
-    `  --brand-foreground: ${model.light.brandForeground};`,
-    `  --on-brand-gradient: ${model.light.onBrandGradient};`,
-    `}`,
-    ``,
-    `.dark, [data-theme="dark"] {`,
-    `  --surface-canvas: ${model.dark.canvas};`,
-    `  --surface-elevated: ${model.dark.elevated};`,
-    `  --surface-muted: ${model.dark.muted};`,
-    `  --text-primary: ${model.dark.text};`,
-    `  --border-hairline: ${model.dark.border};`,
-    `  --brand-primary: ${model.dark.brandPrimary};`,
-    `  --brand-secondary: ${model.dark.brandSecondary};`,
-    `  --brand-foreground: ${model.dark.brandForeground};`,
-    `  --on-brand-gradient: ${model.dark.onBrandGradient};`,
     `}`,
   ].join('\n');
 }
@@ -361,7 +1058,7 @@ function emitDesignMd(model, contrastReport) {
   return [
     `# ${model.brand} — DESIGN.md`,
     ``,
-    `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v4.0.0\`)`,
+    `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v5.0.0\`)`,
     ``,
     `## Dual-Polarity Token Matrix`,
     ``,
@@ -378,22 +1075,27 @@ function emitDesignMd(model, contrastReport) {
 
 /**
  * Compile design tokens bidirectionally between W3C DTCG 2025.10 JSON,
- * Tailwind v4 `@theme` CSS, and `DESIGN.md`.
+ * W3C DTCG 2025.10 Resolver Modules, Tailwind v4 `@theme inline` CSS, and `DESIGN.md`.
  */
 export function compileDtcgTokens({
   inputFormat,
   content,
+  resolverDoc,
+  selection = {},
   brand = 'Precision Lab',
   outputFormats = DTCG_OUTPUT_FORMATS,
+  legacyThemeSyntax = false,
+  baseDir,
 } = {}) {
-  if (!DTCG_INPUT_FORMATS.includes(inputFormat)) {
+  const effectiveFormat = inputFormat === undefined && resolverDoc !== undefined ? 'resolver' : inputFormat;
+
+  if (!DTCG_INPUT_FORMATS.includes(effectiveFormat)) {
     throw new Error(
-      `Unsupported inputFormat "${inputFormat}". Expected one of: ${DTCG_INPUT_FORMATS.join(', ')}.`
+      `Unsupported inputFormat "${effectiveFormat}". Expected one of: ${DTCG_INPUT_FORMATS.join(', ')}.`
     );
   }
-  const requested = Array.isArray(outputFormats) && outputFormats.length > 0
-    ? outputFormats
-    : DTCG_OUTPUT_FORMATS;
+  const requested =
+    Array.isArray(outputFormats) && outputFormats.length > 0 ? outputFormats : DTCG_OUTPUT_FORMATS;
   for (const fmt of requested) {
     if (!DTCG_OUTPUT_FORMATS.includes(fmt)) {
       throw new Error(
@@ -403,39 +1105,66 @@ export function compileDtcgTokens({
   }
 
   const model = createBaseModel(brand);
+  const initial = {
+    lightPrimary: model.light.brandPrimary,
+    lightSecondary: model.light.brandSecondary,
+    lightFg: model.light.brandForeground,
+    lightGradFg: model.light.onBrandGradient,
+    darkPrimary: model.dark.brandPrimary,
+    darkSecondary: model.dark.brandSecondary,
+    darkFg: model.dark.brandForeground,
+    darkGradFg: model.dark.onBrandGradient,
+  };
+  let resolvedTokens;
 
-  if (inputFormat === 'dtcg') {
+  if (effectiveFormat === 'dtcg') {
     parseDtcgInput(content, model);
-  } else if (inputFormat === 'css') {
+  } else if (effectiveFormat === 'css') {
     parseCssInput(content, model);
-  } else if (inputFormat === 'design-md') {
+  } else if (effectiveFormat === 'design-md') {
     parseDesignMdInput(content, model);
+  } else if (effectiveFormat === 'resolver') {
+    const rawResolver = resolverDoc ?? content;
+    resolvedTokens = parseResolverIntoModel(rawResolver, model, selection, baseDir);
   }
 
-  // Ensure brandForeground / onBrandGradient remain populated if omitted
-  if (!model.light.brandForeground) {
-    model.light.brandForeground = pickReadableForeground(model.light.brandPrimary).hex;
+  if (
+    !model.light.brandForeground ||
+    ((model.light.brandPrimary !== initial.lightPrimary) && model.light.brandForeground === initial.lightFg)
+  ) {
+    model.light.brandForeground = pickReadableForeground(model.light.brandPrimary);
   }
-  if (!model.dark.brandForeground) {
-    model.dark.brandForeground = pickReadableForeground(model.dark.brandPrimary).hex;
+  if (
+    !model.dark.brandForeground ||
+    ((model.dark.brandPrimary !== initial.darkPrimary) && model.dark.brandForeground === initial.darkFg)
+  ) {
+    model.dark.brandForeground = pickReadableForeground(model.dark.brandPrimary);
   }
-  if (!model.light.onBrandGradient) {
+  if (
+    !model.light.onBrandGradient ||
+    ((model.light.brandPrimary !== initial.lightPrimary || model.light.brandSecondary !== initial.lightSecondary) &&
+      model.light.onBrandGradient === initial.lightGradFg)
+  ) {
     model.light.onBrandGradient = pickGradientForeground(
       model.light.brandPrimary,
       model.light.brandSecondary
-    ).hex;
+    );
   }
-  if (!model.dark.onBrandGradient) {
+  if (
+    !model.dark.onBrandGradient ||
+    ((model.dark.brandPrimary !== initial.darkPrimary || model.dark.brandSecondary !== initial.darkSecondary) &&
+      model.dark.onBrandGradient === initial.darkGradFg)
+  ) {
     model.dark.onBrandGradient = pickGradientForeground(
       model.dark.brandPrimary,
       model.dark.brandSecondary
-    ).hex;
+    );
   }
 
   const contrastReport = evaluateContrast(model);
   const outputs = {};
   if (requested.includes('css')) {
-    outputs.css = emitTailwindCss(model);
+    outputs.css = emitTailwindCss(model, { legacyThemeSyntax: Boolean(legacyThemeSyntax) });
   }
   if (requested.includes('dtcg')) {
     outputs.dtcg = emitDtcgJson(model);
@@ -444,11 +1173,294 @@ export function compileDtcgTokens({
     outputs.designMd = emitDesignMd(model, contrastReport);
   }
 
-  return {
+  const result = {
     brand: model.brand,
-    inputFormat,
+    inputFormat: effectiveFormat,
     outputFormats: requested,
     contrastReport,
     outputs,
   };
+  if (resolvedTokens !== undefined) {
+    result.resolvedTokens = resolvedTokens;
+  }
+  return result;
+}
+
+function extractContrastReportFromInput(input, options = {}) {
+  const model = createBaseModel(options.brand ?? 'Precision Lab');
+  let parsed = input;
+
+  if (typeof parsed === 'string') {
+    const trimmed = parsed.trim();
+    if (trimmed.startsWith('{')) {
+      parsed = parseJsonInput(trimmed, 'tokens');
+    } else if (/^\s*(?::root|@theme|\.dark|\.light)/m.test(trimmed)) {
+      parseCssInput(trimmed, model);
+      return evaluateContrast(model);
+    } else if (/^\|.*\|/m.test(trimmed)) {
+      parseDesignMdInput(trimmed, model);
+      return evaluateContrast(model);
+    } else {
+      throw new Error('Unsupported token input format for contrast diff.');
+    }
+  }
+
+  if (!isPlainObject(parsed)) {
+    throw new Error('Token input for contrast diff must be a JSON object or token document string.');
+  }
+
+  if (isPlainObject(parsed.outputs) && isPlainObject(parsed.outputs.dtcg)) {
+    parsed = parsed.outputs.dtcg;
+  }
+
+  if (parsed.version === DTCG_RESOLVER_VERSION && Array.isArray(parsed.resolutionOrder)) {
+    parseResolverIntoModel(parsed, model, options.selection ?? {}, options.baseDir);
+  } else {
+    const resolved = resolveDtcgAliases(parsed);
+    applyDtcgTreeToModel(resolved, model);
+  }
+
+  return evaluateContrast(model);
+}
+
+/**
+ * Compare contrast ratios between two DTCG token sets (or resolver documents)
+ * and report contrast delta regressions.
+ */
+export function diffDtcgContrast(beforeTokens, afterTokens, options = {}) {
+  const before = extractContrastReportFromInput(beforeTokens, options);
+  const after = extractContrastReportFromInput(afterTokens, options);
+
+  const afterByKey = new Map(after.checks.map((c) => [`${c.polarity}:${c.pair}`, c]));
+  const deltas = [];
+
+  for (const b of before.checks) {
+    const a = afterByKey.get(`${b.polarity}:${b.pair}`);
+    if (!a) continue;
+    const wcagDelta = Number((a.wcagRatio - b.wcagRatio).toFixed(2));
+    const apcaDelta = a.apcaLc - b.apcaLc;
+    const regressed = !a.wcagAA && (b.wcagAA || wcagDelta < 0);
+
+    let status = 'unchanged';
+    if (regressed) {
+      status = 'regressed';
+    } else if ((!b.wcagAA && a.wcagAA) || wcagDelta > 0) {
+      status = 'improved';
+    } else if (wcagDelta < 0) {
+      status = 'decreased';
+    }
+
+    deltas.push({
+      polarity: b.polarity,
+      pair: b.pair,
+      beforeFg: b.fg,
+      beforeBg: b.bg,
+      afterFg: a.fg,
+      afterBg: a.bg,
+      beforeWcag: b.wcagRatio,
+      afterWcag: a.wcagRatio,
+      wcagDelta,
+      beforeWcagAA: b.wcagAA,
+      afterWcagAA: a.wcagAA,
+      beforeApca: b.apcaLc,
+      afterApca: a.apcaLc,
+      apcaDelta,
+      status,
+      regressed,
+    });
+  }
+
+  const regressions = deltas.filter((d) => d.regressed);
+  const improvements = deltas.filter((d) => d.status === 'improved');
+  const decreases = deltas.filter((d) => d.wcagDelta < 0);
+  const hasRegressions = regressions.length > 0;
+  const summary = hasRegressions
+    ? `${regressions.length} contrast regression(s) detected: ${regressions
+        .map((r) => `${r.polarity} ${r.pair} (${r.beforeWcag}:1 -> ${r.afterWcag}:1, delta ${r.wcagDelta})`)
+        .join('; ')}.`
+    : `No contrast regressions detected (${deltas.length} pairs checked).`;
+
+  return {
+    hasRegressions,
+    passed: !hasRegressions,
+    before,
+    after,
+    deltas,
+    regressions,
+    improvements,
+    decreases,
+    summary,
+  };
+}
+
+function formatContrastDiffText(diff) {
+  const lines = [
+    `Precision Lab UI — DTCG Contrast Diff`,
+    `Status: ${diff.hasRegressions ? 'REGRESSION DETECTED' : 'PASS'}`,
+    `Summary: ${diff.summary}`,
+    ``,
+  ];
+  for (const d of diff.deltas) {
+    const sign = d.wcagDelta > 0 ? '+' : '';
+    const apcaSign = d.apcaDelta > 0 ? '+' : '';
+    lines.push(
+      `[${d.status.toUpperCase()}] ${d.polarity} ${d.pair}: ${d.beforeWcag}:1 -> ${d.afterWcag}:1 (${sign}${d.wcagDelta}), APCA Lc ${d.beforeApca} -> ${d.afterApca} (${apcaSign}${d.apcaDelta})`
+    );
+  }
+  return lines.join('\n');
+}
+
+function printHelp() {
+  process.stdout.write(
+    [
+      `Usage: dtcg-compiler.mjs [options]`,
+      ``,
+      `Options:`,
+      `  --diff <before> <after>        Compare two token files (.json, .resolver.json, .css, .md) for contrast regressions`,
+      `  --input <file>                 Input token file to compile`,
+      `  --input-format <fmt>           dtcg | css | design-md | resolver`,
+      `  --output-format <fmt>          css | dtcg | design-md | all (default: css)`,
+      `  --brand <name>                 Brand name (default: "Precision Lab")`,
+      `  --selection <json>             Modifier selection JSON for resolver inputs`,
+      `  --legacy-theme                 Emit classic @theme + :root / .dark CSS instead of @theme inline + light-dark()`,
+      `  --format <text|json>           Output format for --diff (default: text)`,
+      `  --out <file>                   Write compiled output to file`,
+      `  -h, --help                     Show this help message`,
+      ``,
+    ].join('\n')
+  );
+}
+
+export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
+  const opts = {
+    diff: null,
+    input: null,
+    inputFormat: null,
+    outputFormat: 'css',
+    brand: 'Precision Lab',
+    selection: {},
+    legacyThemeSyntax: false,
+    format: 'text',
+    out: null,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      opts.help = true;
+    } else if (arg === '--legacy-theme') {
+      opts.legacyThemeSyntax = true;
+    } else if (arg === '--diff') {
+      const beforeFile = argv[i + 1];
+      const afterFile = argv[i + 2];
+      if (!beforeFile || !afterFile || beforeFile.startsWith('--') || afterFile.startsWith('--')) {
+        throw new Error('--diff requires two file paths: --diff <beforeFile> <afterFile>');
+      }
+      opts.diff = [beforeFile, afterFile];
+      i += 2;
+    } else if (
+      arg === '--input' ||
+      arg === '--input-format' ||
+      arg === '--output-format' ||
+      arg === '--brand' ||
+      arg === '--selection' ||
+      arg === '--format' ||
+      arg === '--out'
+    ) {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`);
+      }
+      if (arg === '--input') opts.input = val;
+      if (arg === '--input-format') opts.inputFormat = val;
+      if (arg === '--output-format') opts.outputFormat = val;
+      if (arg === '--brand') opts.brand = val;
+      if (arg === '--selection') opts.selection = JSON.parse(val);
+      if (arg === '--format') opts.format = val;
+      if (arg === '--out') opts.out = val;
+      i += 1;
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
+
+  if (opts.help) {
+    printHelp();
+    return { exitCode: 0 };
+  }
+
+  if (opts.diff) {
+    const [beforePath, afterPath] = opts.diff.map((p) => path.resolve(process.cwd(), p));
+    const beforeRaw = fs.readFileSync(beforePath, 'utf8');
+    const afterRaw = fs.readFileSync(afterPath, 'utf8');
+    const diff = diffDtcgContrast(beforeRaw, afterRaw, {
+      brand: opts.brand,
+      selection: opts.selection,
+      baseDir: path.dirname(afterPath),
+    });
+    const outText =
+      opts.format === 'json' ? JSON.stringify(diff, null, 2) : formatContrastDiffText(diff);
+    process.stdout.write(`${outText}\n`);
+    return { exitCode: diff.hasRegressions ? 1 : 0, diff };
+  }
+
+  if (!opts.input) {
+    throw new Error('Provide --input <file> or --diff <beforeFile> <afterFile>. Use --help for usage.');
+  }
+
+  const inputPath = path.resolve(process.cwd(), opts.input);
+  const raw = fs.readFileSync(inputPath, 'utf8');
+  let inputFormat = opts.inputFormat;
+  if (!inputFormat) {
+    if (inputPath.endsWith('.resolver.json')) inputFormat = 'resolver';
+    else if (inputPath.endsWith('.json')) {
+      const parsed = JSON.parse(raw);
+      inputFormat = parsed?.version === DTCG_RESOLVER_VERSION && Array.isArray(parsed?.resolutionOrder)
+        ? 'resolver'
+        : 'dtcg';
+    } else if (inputPath.endsWith('.css')) inputFormat = 'css';
+    else if (inputPath.endsWith('.md')) inputFormat = 'design-md';
+    else throw new Error('Could not infer --input-format from file extension.');
+  }
+
+  const outputFormats = opts.outputFormat === 'all' ? DTCG_OUTPUT_FORMATS : [opts.outputFormat];
+  const result = compileDtcgTokens({
+    inputFormat,
+    content: raw,
+    selection: opts.selection,
+    brand: opts.brand,
+    outputFormats,
+    legacyThemeSyntax: opts.legacyThemeSyntax,
+    baseDir: path.dirname(inputPath),
+  });
+
+  const payload =
+    opts.format === 'json' || opts.outputFormat === 'all'
+      ? JSON.stringify(result, null, 2)
+      : opts.outputFormat === 'dtcg'
+        ? JSON.stringify(result.outputs.dtcg, null, 2)
+        : opts.outputFormat === 'design-md'
+          ? result.outputs.designMd
+          : result.outputs.css;
+
+  if (opts.out) {
+    const outPath = path.resolve(process.cwd(), opts.out);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, `${payload}\n`, 'utf8');
+  } else {
+    process.stdout.write(`${payload}\n`);
+  }
+
+  return { exitCode: 0, result };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  try {
+    const res = runDtcgCompilerCli();
+    process.exit(res.exitCode);
+  } catch (err) {
+    process.stderr.write(`Error: ${err.message}\n`);
+    process.exit(1);
+  }
 }

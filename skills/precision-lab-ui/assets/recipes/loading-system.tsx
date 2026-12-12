@@ -16,18 +16,20 @@ export function BrandLogoSplash({
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-white text-neutral-950 dark:bg-[#09090B] dark:text-neutral-50"
+      data-slot="brand-logo-splash"
+      data-state="loading"
+      className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--surface-canvas)] text-[var(--text-primary)]"
     >
-      <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] dark:border-white/10 dark:bg-[#111115]">
+      <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
         <span
           className="h-5 w-5 rounded-full motion-safe:animate-pulse"
           style={{
             backgroundImage:
-              'linear-gradient(135deg, var(--brand-primary, #0069FF), var(--brand-secondary, #10B981))',
+              'linear-gradient(135deg, var(--brand-primary), var(--brand-secondary))',
           }}
         />
       </div>
-      <span className="font-mono text-xs tracking-wider uppercase text-neutral-500 dark:text-neutral-400">
+      <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
         {label}
       </span>
     </div>
@@ -42,6 +44,8 @@ export function BrandSpinner({ size = 18 }: { size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
+      data-slot="brand-spinner"
+      data-state="loading"
       className="motion-safe:animate-spin"
     >
       <circle
@@ -54,7 +58,7 @@ export function BrandSpinner({ size = 18 }: { size?: number }) {
       />
       <path
         d="M21 12a9 9 0 0 0-9-9"
-        stroke="var(--brand-primary, #0069FF)"
+        stroke="var(--brand-primary)"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
@@ -67,12 +71,14 @@ export function AiThinkingLoader({ label = 'Processing' }: { label?: string }) {
     <div
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 font-mono text-xs text-neutral-600 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300"
+      data-slot="ai-thinking-loader"
+      data-state="loading"
+      className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-1.5 font-mono text-xs text-[var(--text-muted)]"
     >
       <span className="flex items-center gap-1" aria-hidden="true">
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary,#0069FF)] motion-safe:animate-pulse" />
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-secondary,#10B981)] motion-safe:animate-pulse [animation-delay:150ms]" />
-        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary,#0069FF)] motion-safe:animate-pulse [animation-delay:300ms]" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)] motion-safe:animate-pulse" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-secondary)] motion-safe:animate-pulse [animation-delay:150ms]" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)] motion-safe:animate-pulse [animation-delay:300ms]" />
       </span>
       <span>{label}</span>
     </div>
@@ -83,11 +89,13 @@ export function ContextualCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="rounded-xl border border-[#E4E4E7] bg-white p-5 dark:border-white/10 dark:bg-[#111115]"
+      data-slot="contextual-card-skeleton"
+      data-state="loading"
+      className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
     >
-      <div className="h-3 w-24 rounded bg-neutral-200/80 motion-safe:animate-pulse dark:bg-white/10" />
-      <div className="mt-3 h-7 w-32 rounded bg-neutral-200/80 motion-safe:animate-pulse dark:bg-white/10" />
-      <div className="mt-4 h-3 w-full rounded bg-neutral-100 motion-safe:animate-pulse dark:bg-white/5" />
+      <div className="h-3 w-24 rounded bg-[var(--surface-muted)] motion-safe:animate-pulse" />
+      <div className="mt-3 h-7 w-32 rounded bg-[var(--surface-muted)] motion-safe:animate-pulse" />
+      <div className="mt-4 h-3 w-full rounded bg-[var(--surface-muted)] motion-safe:animate-pulse" />
     </div>
   );
 }

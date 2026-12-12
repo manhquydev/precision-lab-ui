@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { ADAPTED_RECIPES_DATA, RECIPES } from '../src/generated/content';
 import { auditContent } from '../src/lib/audit-engine';
 import {
   buildShadcnRegistryIndex,
@@ -54,7 +55,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
     expect(discover.result.tools).toHaveLength(12);
-    expect(discover.result.resources).toHaveLength(18);
+    expect(discover.result.resources).toHaveLength(19);
     expect(discover.result.prompts).toHaveLength(6);
   });
 
@@ -97,6 +98,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(lookupTool?.inputSchema.additionalProperties).toBe(false);
     expect(Object.keys(lookupTool?.inputSchema.properties ?? {}).sort()).toEqual([
       'category',
+      'compact',
       'comparePair',
       'discipline',
       'limit',
@@ -104,10 +106,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       'slug',
     ]);
     const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    expect(recipeTool?.description).toContain('15 Precision Lab UI');
-    expect(recipeTool?.description).toContain('13 Markdown design references');
+    expect(recipeTool?.description).toContain('20 Precision Lab UI');
+    expect(recipeTool?.description).toContain('14 Markdown design references');
     const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
-    expect(searchTool?.description).toContain('15 Precision Lab UI');
+    expect(searchTool?.description).toContain('20 Precision Lab UI');
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -218,6 +220,39 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
   });
 
   it('executes search_pattern_registry, get_interaction_blueprint, get_component_recipe, and get_design_tokens', async () => {
+    const compactSearchRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 39,
+      method: 'tools/call',
+      params: {
+        name: 'search_pattern_registry',
+        arguments: { query: 'command' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          compact: boolean;
+          nextAction?: string;
+          items: Array<{
+            slug: string;
+            name: string;
+            category: string;
+            description: string;
+            aesthetics: string[];
+            code?: string;
+            starterCode?: string;
+          }>;
+        };
+      };
+    };
+    expect(compactSearchRes.result.structuredContent.compact).toBe(true);
+    expect(compactSearchRes.result.structuredContent.nextAction).toBeTruthy();
+    const compactCmd = compactSearchRes.result.structuredContent.items.find((i) => i.slug === 'command-palette');
+    expect(compactCmd).toBeDefined();
+    expect(compactCmd?.aesthetics.length).toBeGreaterThan(0);
+    expect(compactCmd?.code).toBeUndefined();
+    expect(compactCmd?.starterCode).toBeUndefined();
+
     const searchRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
       id: 40,
@@ -233,17 +268,20 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     })) as {
       result: {
         structuredContent: {
+          compact: boolean;
           totalMatches: number;
-          items: Array<{ slug: string; motionLevel: string; agentPrompt: string; code?: string }>;
+          items: Array<{ slug: string; motionLevel: string; agentPrompt: string; code?: string; starterCode?: string }>;
         };
       };
     };
+    expect(searchRes.result.structuredContent.compact).toBe(false);
     expect(searchRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
     const cmd = searchRes.result.structuredContent.items.find((i) => i.slug === 'command-palette');
     expect(cmd).toBeDefined();
     expect(cmd?.motionLevel).toBe('calm-zero-motion');
     expect(cmd?.agentPrompt).toContain('<precision_lab_pattern slug="command-palette"');
     expect(cmd?.code).toContain('dialog');
+    expect(cmd?.starterCode).toContain('closedby="any"');
 
     const bpRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -281,6 +319,17 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     })) as { result: { structuredContent: { tokensCss: string; designDoc: string } } };
     expect(tokensRes.result.structuredContent.tokensCss).toContain('--brand-primary');
     expect(tokensRes.result.structuredContent.designDoc).toContain('Test Brand');
+
+    const defaultTokensRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 44,
+      method: 'tools/call',
+      params: {
+        name: 'get_design_tokens',
+        arguments: { brand: 'A4 Duo Brand', preset: 'a4-duo' },
+      },
+    })) as { result: { structuredContent: { tokens: { primaryDark: string } } } };
+    expect(defaultTokensRes.result.structuredContent.tokens.primaryDark).toBe('#4D9AFF');
   });
 
   it('reads all key resources and gets prompts', async () => {
@@ -300,7 +349,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(15);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(20);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -332,7 +381,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(15);
+    expect(index.items).toHaveLength(20);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();
@@ -395,7 +444,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     const sc = fromDtcg.result.structuredContent;
     expect(sc.sourceFormat).toBe('dtcg');
     expect(sc.tokenCount).toBeGreaterThanOrEqual(20);
-    expect(sc.cssTokens).toContain('@theme {');
+    expect(sc.cssTokens).toContain('@theme inline {');
     expect(sc.cssTokens).toContain('--brand-primary:');
     expect(sc.designMd).toContain('# Quantum UI — DESIGN.md');
     expect(sc.contrastReport.light.foregroundOnPrimary.aaPass).toBe(true);
@@ -517,7 +566,26 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
   it('supports vue, svelte, and web-components in search_pattern_registry and buildShadcnRegistryItem', async () => {
     for (const fw of ['vue', 'svelte', 'web-components'] as const) {
-      const searchRes = (await handleEdgeMcpMessage({
+      const compactSearchRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 39,
+      method: 'tools/call',
+      params: {
+        name: 'search_pattern_registry',
+        arguments: { query: 'command' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          items: Array<{ slug: string; code?: string }>;
+        };
+      };
+    };
+    const compactCmd = compactSearchRes.result.structuredContent.items.find((i) => i.slug === 'command-palette');
+    expect(compactCmd).toBeDefined();
+    expect(compactCmd?.code).toBeUndefined();
+
+    const searchRes = (await handleEdgeMcpMessage({
         jsonrpc: '2.0',
         id: 70,
         method: 'tools/call',
@@ -547,14 +615,29 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       if (fw === 'vue') {
         expect(regItem?.files[0].path).toBe('components/precision-lab/command-palette.vue');
         expect(regItem?.files[0].content).toContain('<script setup lang="ts">');
+        expect(regItem?.files[0].content).toContain('<dialog');
       } else if (fw === 'svelte') {
         expect(regItem?.files[0].path).toBe('components/precision-lab/command-palette.svelte');
         expect(regItem?.files[0].content).toContain('$props()');
+        expect(regItem?.files[0].content).toContain('<dialog');
       } else {
         expect(regItem?.files[0].path).toBe('components/precision-lab/command-palette.element.ts');
         expect(regItem?.files[0].content).toContain('customElements.define');
+        expect(regItem?.files[0].content).toContain('closedby="any"');
       }
     }
+
+    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(20);
+    for (const recipe of RECIPES) {
+      for (const fw of ['react', 'vue', 'svelte', 'web-components'] as const) {
+        const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[fw];
+        expect(adapted).toBeDefined();
+        expect(adapted.code.length).toBeGreaterThan(80);
+        expect(adapted.filename.length).toBeGreaterThan(3);
+      }
+    }
+    const feedbackWc = buildShadcnRegistryItem('feedback-primitives', 'web-components');
+    expect(feedbackWc?.files[0].content).toContain('popover="auto"');
   });
 
   it('returns structured suggestedPatches from audit_ux_surface', async () => {
@@ -625,21 +708,64 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
         structuredContent: {
           query: string;
           version: string;
+          compact: boolean;
+          nextAction?: string;
           totalTerms: number;
           totalMatches: number;
-          matches: Array<{ slug: string; matchScore: number }>;
+          matches: Array<{
+            slug: string;
+            matchScore: number;
+            confusedWith?: string[];
+            whenToUse?: string;
+            avoidWhen?: string;
+          }>;
           disambiguations: unknown[];
-          disciplines: unknown[];
+          disciplines: Array<{ id: string; name: string; shortName: string }>;
         };
       };
     };
     expect(viRes.result.isError).toBeUndefined();
     expect(viRes.result.structuredContent.query).toBe('nút quay lên đầu trang');
-    expect(viRes.result.structuredContent.version).toBe('4.1.0');
-    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(38);
+    expect(viRes.result.structuredContent.version).toBe('5.0.0');
+    expect(viRes.result.structuredContent.compact).toBe(true);
+    expect(viRes.result.structuredContent.nextAction).toBeTruthy();
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(43);
     expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
+    expect(viRes.result.structuredContent.matches.length).toBeLessThanOrEqual(8);
     expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
     expect(typeof viRes.result.structuredContent.matches[0].matchScore).toBe('number');
+    expect(Array.isArray(viRes.result.structuredContent.matches[0].confusedWith)).toBe(true);
+    expect(viRes.result.structuredContent.matches[0].whenToUse).toBeUndefined();
+    expect(viRes.result.structuredContent.matches[0].avoidWhen).toBeUndefined();
+    expect(viRes.result.structuredContent.disciplines.length).toBeGreaterThanOrEqual(1);
+
+    const fullTermRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 96,
+      method: 'tools/call',
+      params: { name: 'lookup_ui_terminology', arguments: { slug: 'back-to-top', compact: false } },
+    })) as {
+      result: {
+        structuredContent: {
+          compact: boolean;
+          matches: Array<{ whenToUse?: string; avoidWhen?: string }>;
+        };
+      };
+    };
+    expect(fullTermRes.result.structuredContent.compact).toBe(false);
+    expect(fullTermRes.result.structuredContent.matches[0].whenToUse).toBeTruthy();
+    expect(fullTermRes.result.structuredContent.matches[0].avoidWhen).toBeTruthy();
+
+    const defaultScaffoldRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 95,
+      method: 'tools/call',
+      params: {
+        name: 'scaffold_design_system',
+        arguments: { brand: 'Compact Default' },
+      },
+    })) as { result: { structuredContent: { dryRun: boolean } } };
+    expect(defaultScaffoldRes.result.structuredContent.dryRun).toBe(true);
 
     const grayRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',

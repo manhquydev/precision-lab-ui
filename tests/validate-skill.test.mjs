@@ -237,7 +237,7 @@ test('validateSkillRepo validates terminology.json and catches invalid recipeSlu
     fs.writeFileSync(
       path.join(assetsDir, 'terminology.json'),
       JSON.stringify({
-        version: '4.1.0',
+        version: '5.0.0',
         disciplines: [{ id: 'ui', name: 'UI' }],
         disambiguations: [{ id: 'a-vs-b', title: 'A vs B', terms: ['a', 'b'] }],
         terms: [{ slug: 'a', canonicalName: 'A', recipeSlug: 'card' }],
@@ -251,7 +251,7 @@ test('validateSkillRepo validates terminology.json and catches invalid recipeSlu
     fs.writeFileSync(
       path.join(assetsDir, 'terminology.json'),
       JSON.stringify({
-        version: '4.1.0',
+        version: '5.0.0',
         disciplines: [],
         disambiguations: [],
         terms: [{ slug: 'a', canonicalName: 'A 🚀', recipeSlug: 'missing-recipe' }],
@@ -268,6 +268,18 @@ test('validateSkillRepo validates terminology.json and catches invalid recipeSlu
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('validateSkillRepo passes on canonical v5.0.0 repo with 20 recipes, 14 refs, 18 rules, 19 resources, and <12KB diet', () => {
+  const res = validateSkillRepo();
+  assert.equal(res.valid, true, `Expected canonical repo valid, got: ${res.errors.join('; ')}`);
+  assert.equal(res.stats.recipeCount, 20);
+  assert.equal(res.stats.referenceCount, 14);
+  assert.equal(res.stats.staticRuleCount, 18);
+  assert.equal(res.stats.resourceCount, 19);
+  assert.ok(res.stats.toolDefsBytes < 12000);
+  assert.ok(res.stats.compactRegistryBytes < 5000);
+  assert.ok(res.stats.compactTermBytes < 8000);
 });
 
 test('CLI --help prints usage', () => {

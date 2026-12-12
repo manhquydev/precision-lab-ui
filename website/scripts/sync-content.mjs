@@ -2,6 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  SUPPORTED_FRAMEWORKS,
+  adaptPatternForFramework,
+} from '../../skills/precision-lab-ui/scripts/framework-adapters.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const websiteRoot = path.resolve(__dirname, '..');
@@ -177,6 +181,36 @@ const FALLBACK_RECIPE_META = {
     category: 'Controls',
     tags: ['toast', 'tooltip', 'popover', 'empty-state', 'copy-code'],
     aesthetics: ['Monochrome Ink', 'Swiss Editorial', 'Spatial Bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'accessible-combobox': {
+    category: 'Controls',
+    tags: ['combobox', 'select', 'autocomplete', 'ime', 'a11y'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'admin-data-table': {
+    category: 'Editorial & Ops',
+    tags: ['data-table', 'sorting', 'selection', 'responsive', 'admin'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'tabs-and-accordion': {
+    category: 'Controls',
+    tags: ['tabs', 'accordion', 'roving-tabindex', 'disclosure', 'a11y'],
+    aesthetics: ['swiss-editorial', 'high-craft-monochrome', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'bottom-sheet': {
+    category: 'Controls',
+    tags: ['bottom-sheet', 'dialog', 'mobile', 'visual-viewport', 'overscroll'],
+    aesthetics: ['swiss-editorial', 'warm-organic', 'high-craft-monochrome', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'form-validation-kit': {
+    category: 'Controls',
+    tags: ['form', 'validation', 'checkbox', 'radio-group', 'alert-dialog', 'banner'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
     dependencies: ['react', 'lucide-react'],
   },
 };
@@ -518,6 +552,40 @@ const recipes = recipesRaw.map(({ filename, content }) => {
   };
 });
 
+function adaptDependenciesForFramework(deps, framework) {
+  if (framework === 'react') return deps;
+  if (framework === 'vue') {
+    return deps.map((d) => (d === 'lucide-react' ? 'lucide-vue-next' : d));
+  }
+  if (framework === 'svelte') {
+    return deps.map((d) => (d === 'lucide-react' ? 'lucide-svelte' : d));
+  }
+  return deps.filter((d) => d !== 'lucide-react');
+}
+
+function adaptFilenameForFramework(filename, framework) {
+  const base = filename.replace(/\.(tsx|ts|jsx|js)$/i, '');
+  if (framework === 'react') return filename;
+  if (framework === 'vue') return `${base}.vue`;
+  if (framework === 'svelte') return `${base}.svelte`;
+  return `${base}.element.ts`;
+}
+
+const adaptedRecipesData = {};
+for (const recipe of recipes) {
+  const byFramework = {};
+  for (const fw of SUPPORTED_FRAMEWORKS) {
+    const adapted = adaptPatternForFramework(recipe, fw);
+    byFramework[fw] = {
+      code: stripEmojis(adapted.starterCode),
+      filename: adaptFilenameForFramework(recipe.filename, fw),
+      dependencies: adaptDependenciesForFramework(recipe.dependencies, fw),
+      promptAddendum: stripEmojis(adapted.promptAddendum),
+    };
+  }
+  adaptedRecipesData[recipe.slug] = byFramework;
+}
+
 const precisionTokensCss = readAssetRaw('skills/precision-lab-ui/assets/precision-tokens.css');
 const precisionModernUiCss = readAssetRaw('skills/precision-lab-ui/assets/precision-modern-ui.css');
 const designTemplateMd = readAssetRaw('skills/precision-lab-ui/assets/DESIGN.template.md');
@@ -611,6 +679,13 @@ export interface ComponentRecipe {
   agentPrompt: string;
   dependencies: string[];
   code: string;
+}
+
+export interface AdaptedRecipeVariant {
+  code: string;
+  filename: string;
+  dependencies: string[];
+  promptAddendum: string;
 }
 
 export interface InteractionBlueprint {
@@ -740,6 +815,8 @@ export const MCP_PROMPTS_META: McpPromptMeta[] = ${JSON.stringify(mcpPromptsMeta
 export const REFERENCES: ReferenceDoc[] = ${JSON.stringify(references, null, 2)};
 
 export const RECIPES: ComponentRecipe[] = ${JSON.stringify(recipes, null, 2)};
+
+export const ADAPTED_RECIPES_DATA: Record<string, Record<string, AdaptedRecipeVariant>> = ${JSON.stringify(adaptedRecipesData, null, 2)};
 
 export const FIXTURES: AuditFixture[] = ${JSON.stringify(fixtures, null, 2)};
 

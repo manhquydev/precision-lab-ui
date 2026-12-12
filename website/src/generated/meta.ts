@@ -81,17 +81,17 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "4.1.0";
+export const SKILL_VERSION = "5.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 15,
-  "references": 13,
+  "recipes": 20,
+  "references": 14,
   "mcpTools": 12,
-  "mcpResources": 18,
+  "mcpResources": 19,
   "mcpPrompts": 6,
-  "staticRules": 15,
+  "staticRules": 18,
   "liveChecks": 13,
-  "terminologyTerms": 41,
+  "terminologyTerms": 43,
   "disambiguations": 12,
   "disciplines": 13
 };
@@ -106,6 +106,11 @@ export const REFERENCE_META: ReferenceMeta[] = [
     "slug": "anti-patterns-and-scar-tissue",
     "title": "Anti-Patterns & Commit-Evidenced Scar Tissue",
     "summary": "Every rule below traces directly to a real production regression or cleanup commit. Avoid these failure modes by construction."
+  },
+  {
+    "slug": "core-interactive-primitives",
+    "title": "Core Interactive Primitives (v5.0.0)",
+    "summary": "Token-pure, WCAG 2.2 AA interactive primitives with semantic `data-slot` / `data-state` hooks, IME-safe keyboard handling, `>= 44px` coarse-pointer hit targets, and zero hardcoded "
   },
   {
     "slug": "creative-aesthetic-grammar",
@@ -166,6 +171,20 @@ export const REFERENCE_META: ReferenceMeta[] = [
 
 export const RECIPE_META: RecipeMeta[] = [
   {
+    "slug": "accessible-combobox",
+    "name": "Accessible Combobox",
+    "filename": "accessible-combobox.tsx",
+    "description": "Precision Lab Recipe: Accessible Combobox",
+    "category": "controls",
+    "tags": [
+      "combobox",
+      "select",
+      "autocomplete",
+      "ime",
+      "a11y"
+    ]
+  },
+  {
     "slug": "adaptive-bento-grid",
     "name": "Adaptive Bento Grid",
     "filename": "adaptive-bento-grid.tsx",
@@ -177,6 +196,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "layout",
       "css-variables",
       "responsive"
+    ]
+  },
+  {
+    "slug": "admin-data-table",
+    "name": "Admin Data Table",
+    "filename": "admin-data-table.tsx",
+    "description": "Precision Lab Recipe: Admin Data Table",
+    "category": "editorial-ops",
+    "tags": [
+      "data-table",
+      "sorting",
+      "selection",
+      "responsive",
+      "admin"
     ]
   },
   {
@@ -205,6 +238,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "tool-trace",
       "citations",
       "ai-ui"
+    ]
+  },
+  {
+    "slug": "bottom-sheet",
+    "name": "Bottom Sheet",
+    "filename": "bottom-sheet.tsx",
+    "description": "Precision Lab Recipe: Mobile-First Bottom Sheet",
+    "category": "controls",
+    "tags": [
+      "bottom-sheet",
+      "dialog",
+      "mobile",
+      "visual-viewport",
+      "overscroll"
     ]
   },
   {
@@ -278,6 +325,21 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "form-validation-kit",
+    "name": "Form Validation Kit",
+    "filename": "form-validation-kit.tsx",
+    "description": "Precision Lab Recipe: Form Validation & Alert Kit",
+    "category": "controls",
+    "tags": [
+      "form",
+      "validation",
+      "checkbox",
+      "radio-group",
+      "alert-dialog",
+      "banner"
+    ]
+  },
+  {
     "slug": "loading-system",
     "name": "Loading System",
     "filename": "loading-system.tsx",
@@ -331,6 +393,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "scroll",
       "depth",
       "storytelling"
+    ]
+  },
+  {
+    "slug": "tabs-and-accordion",
+    "name": "Tabs And Accordion",
+    "filename": "tabs-and-accordion.tsx",
+    "description": "Precision Lab Recipe: Tabs & Accordion Primitives",
+    "category": "controls",
+    "tags": [
+      "tabs",
+      "accordion",
+      "roving-tabindex",
+      "disclosure",
+      "a11y"
     ]
   },
   {

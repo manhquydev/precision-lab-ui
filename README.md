@@ -62,9 +62,13 @@ Static checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-i
 | `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |
 | `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |
 | `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |
-| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |
-| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets |
-| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed` control overlaps |
+| `oklch-apca-palette-contrast` | Static (`warn`) | CSS selector blocks failing WCAG AA (`4.5:1`) or APCA Lc contrast in hex or `oklch()` |
+| `theme-inline-var` | Static (`warn`) | Tailwind v4 `@theme` blocks referencing `var(--...)` without `@theme inline` |
+| `img-alt-required` | Static (`error`) | `<img>` elements missing `alt` attributes |
+| `focus-visible-ring` | Static (`warn`) | `outline-none` / `outline: none` without a `focus-visible` ring replacement |
+| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient/OKLCH/`color(srgb)` fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |
+| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets, CLS, `--mask-selectors` visual diff |
+| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed`/`sticky` control overlaps |
 | Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |
 
 ---
@@ -118,7 +122,7 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 - `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
 - `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`.
-- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
+- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
 - `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.
 
 ### Built-in & Remote MCP Server
@@ -144,18 +148,18 @@ Start locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 suppo
 | :--- | :--- |
 | `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
-| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA Lc verification (`inputFormat`, `content`, `brand`, `outputFormats`) |
-| `search_pattern_registry` | Search all 15 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
+| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON (with resolver sets/modifiers & alias cycle detection), Tailwind v4 `@theme inline` + `light-dark()` CSS, and `DESIGN.md` with WCAG AA, APCA Lc, and contrast diff verification (`inputFormat`, `content`, `brand`, `outputFormats`) |
+| `search_pattern_registry` | Search all 20 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
-| `audit_ui_code` | Run all 15 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
-| `get_component_recipe` | Fetch any of the 15 React recipes or 13 design references (`kind`: `"recipe" \| "reference"`, `name`) |
-| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Run 15 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |
+| `audit_ui_code` | Run all 18 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
+| `get_component_recipe` | Fetch any of the 20 React recipes or 14 design references (`kind`: `"recipe" \| "reference"`, `name`) |
+| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |
+| `audit_ux_surface` | Run 18 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
-| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 8 surfaces including `sticky-docs-shell` (`surface`) |
-| `lookup_ui_terminology` | Reverse-lookup canonical UI terms, disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `includeSpecimens`) |
+| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 10 surfaces including `sticky-docs-shell`, `navigation-chrome`, and `feedback-primitives` (`surface`) |
+| `lookup_ui_terminology` | Reverse-lookup 43 canonical UI terms, 12 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
 
-Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
+Also exposes 19 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, and 14 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 
 ---
 
@@ -170,10 +174,11 @@ Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://mo
 | `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |
 | `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |
 
-### Ready-to-Adapt React + Tailwind v4 Recipes (15 Total)
+### Ready-to-Adapt React + Tailwind v4 Recipes (20 Total)
 
 Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):
-- `navigation-chrome.tsx`, `feedback-overlays.tsx`, `footer-system.tsx` — `SkipToContent`, `Breadcrumbs`, `ScrollSpyToc`, `BackToTop`, `Toast`/`Banner`/`EmptyState`/`StatusPill`, and the 5-archetype `FooterSystem`.
+- `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, `form-validation-kit.tsx` — Token-pure core interactive primitives with `data-slot`/`data-state` hooks, WAI-ARIA 1.2 wiring, `visualViewport` keyboard clearance, and WCAG 2.2 AA touch/IME safety.
+- `navigation-chrome.tsx`, `feedback-primitives.tsx`, `footer-architectures.tsx` — `SkipToContent`, `Breadcrumbs`, `ScrollSpyToc`, `BackToTop`, `Toast`/`Banner`/`EmptyState`/`StatusPill`, and the 5-archetype `FooterSystem`.
 - `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.
 - `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.
 - `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.

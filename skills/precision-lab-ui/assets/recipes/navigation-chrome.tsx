@@ -22,6 +22,7 @@ export function SkipToContent({
   return (
     <a
       href={`#${targetId}`}
+      data-slot="skip-to-content"
       className="fixed -top-24 left-4 z-50 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-lg px-4 py-2 text-sm font-semibold opacity-0 focus:top-4 focus:opacity-100 brand-gradient-surface focus:text-[var(--on-brand-gradient)]"
     >
       {label}
@@ -59,7 +60,9 @@ export function BackToTop({
       type="button"
       onClick={scrollToTop}
       aria-label={label}
-      className="fixed right-5 bottom-5 z-40 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full border border-[#E4E4E7] bg-white/95 px-3 text-neutral-900 shadow-md transition-transform hover:-translate-y-0.5 dark:border-white/15 dark:bg-[#111115]/95 dark:text-neutral-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      data-slot="back-to-top"
+      data-state="visible"
+      className="fixed right-5 bottom-5 z-40 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-[var(--text-primary)] shadow-md transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
@@ -74,15 +77,15 @@ export interface BreadcrumbSegment {
 
 export function Breadcrumbs({ items }: { items: BreadcrumbSegment[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="min-w-0 overflow-x-auto">
-      <ol className="flex flex-wrap items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400">
+    <nav aria-label="Breadcrumb" data-slot="breadcrumbs" className="min-w-0 overflow-x-auto">
+      <ol className="flex flex-wrap items-center gap-1 text-sm text-[var(--text-muted)]">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;
           return (
             <li key={`${item.label}-${idx}`} className="inline-flex min-w-0 items-center gap-1">
               {idx > 0 && (
                 <ChevronRight
-                  className="h-3.5 w-3.5 shrink-0 text-neutral-400 dark:text-neutral-500"
+                  className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
@@ -90,14 +93,16 @@ export function Breadcrumbs({ items }: { items: BreadcrumbSegment[] }) {
               {isLast || !item.href ? (
                 <span
                   aria-current={isLast ? 'page' : undefined}
-                  className="inline-flex min-h-[44px] items-center truncate px-1.5 font-medium text-neutral-950 dark:text-neutral-50"
+                  data-slot="breadcrumb-current"
+                  data-state={isLast ? 'active' : 'inactive'}
+                  className="inline-flex min-h-[44px] items-center truncate px-1.5 font-medium text-[var(--text-primary)]"
                 >
                   {item.label}
                 </span>
               ) : (
                 <a
                   href={item.href}
-                  className="inline-flex min-h-[44px] touch-manipulation items-center truncate rounded-md px-1.5 hover:text-neutral-950 dark:hover:text-neutral-100"
+                  className="inline-flex min-h-[44px] touch-manipulation items-center truncate rounded-md px-1.5 transition-colors hover:text-[var(--text-primary)] motion-reduce:transition-none"
                 >
                   {item.label}
                 </a>
@@ -148,11 +153,11 @@ export function ScrollSpyToc({
   }, [headings]);
 
   return (
-    <nav aria-label="Table of contents" className="min-w-0 space-y-2">
-      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+    <nav aria-label="Table of contents" data-slot="scroll-spy-toc" className="min-w-0 space-y-2">
+      <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
         {title}
       </p>
-      <ul className="space-y-0.5 border-l border-[#E4E4E7] dark:border-white/10">
+      <ul className="space-y-0.5 border-l border-[var(--border-hairline)]">
         {headings.map((h) => {
           const isActive = activeId === h.id;
           return (
@@ -160,13 +165,15 @@ export function ScrollSpyToc({
               <a
                 href={`#${h.id}`}
                 aria-current={isActive ? 'location' : undefined}
+                data-slot="toc-link"
+                data-state={isActive ? 'active' : 'inactive'}
                 onClick={() => setActiveId(h.id)}
                 className={`-ml-px flex min-h-[44px] touch-manipulation items-center border-l-2 py-1.5 pr-2 text-sm transition-colors motion-reduce:transition-none ${
                   h.level === 3 ? 'pl-6' : 'pl-3'
                 } ${
                   isActive
-                    ? 'border-[var(--brand-primary,#0069FF)] font-medium text-neutral-950 dark:text-neutral-50'
-                    : 'border-transparent text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
+                    ? 'border-[var(--brand-primary)] font-medium text-[var(--text-primary)]'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <span className="truncate">{h.title}</span>
@@ -193,13 +200,13 @@ export function Pagination({
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
 
   return (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1.5">
+    <nav aria-label="Pagination" data-slot="pagination" className="flex flex-wrap items-center gap-1.5">
       <button
         type="button"
         disabled={currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
         aria-label="Previous page"
-        className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300"
+        className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
       >
         <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
       </button>
@@ -212,10 +219,12 @@ export function Pagination({
             type="button"
             onClick={() => onPageChange(page)}
             aria-current={isActive ? 'page' : undefined}
+            data-slot="pagination-page"
+            data-state={isActive ? 'active' : 'inactive'}
             className={`inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg px-3 font-mono text-sm tabular-nums transition-colors motion-reduce:transition-none ${
               isActive
                 ? 'brand-gradient-surface font-semibold text-[var(--on-brand-gradient)]'
-                : 'border border-[#E4E4E7] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:bg-white/5'
+                : 'border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'
             }`}
           >
             {page}
@@ -228,7 +237,7 @@ export function Pagination({
         disabled={currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
         aria-label="Next page"
-        className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300"
+        className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-sm text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
       >
         <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
       </button>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, BookOpen, Check, Copy, Globe, Terminal, Wrench } from 'lucide-react';
-import { REFERENCES, SKILL_VERSION } from '@/generated/content';
+import { REFERENCES, SKILL_VERSION, SYSTEM_COUNTS } from '@/generated/content';
 import { useI18n, type Locale } from '@/lib/i18n';
 import {
   getDocsCopy,
@@ -49,7 +49,7 @@ const DOCS_OVERVIEW_EXTRA: Record<
     remoteNote: 'Zero-install hosted MCP endpoint (Streamable HTTP) ready for Claude, Cursor, and Codex.',
     registryLabel: 'Public Registry URL (/r/registry.json)',
     registryNote:
-      'Shadcn-compatible JSON pattern registry for all 12 recipes. Append ?framework=vue|svelte|web-components on /r/{slug}.json and use compile_dtcg_tokens for W3C DTCG compilation.',
+      `Shadcn-compatible JSON pattern registry for all ${SYSTEM_COUNTS.recipes} recipes. Append ?framework=vue|svelte|web-components on /r/{slug}.json and use compile_dtcg_tokens for W3C DTCG compilation.`,
   },
   vi: {
     stdioNote:
@@ -58,7 +58,7 @@ const DOCS_OVERVIEW_EXTRA: Record<
     remoteNote: 'Điểm cuối MCP trực tuyến không cần cài đặt (Streamable HTTP) dùng ngay cho Claude, Cursor và Codex.',
     registryLabel: 'URL Registry Công khai (/r/registry.json)',
     registryNote:
-      'Kho chỉ mục JSON tương thích Shadcn cho toàn bộ 12 mẫu thành phần. Hỗ trợ ?framework=vue|svelte|web-components trên /r/{slug}.json và compile_dtcg_tokens.',
+      `Kho chỉ mục JSON tương thích Shadcn cho toàn bộ ${SYSTEM_COUNTS.recipes} mẫu thành phần. Hỗ trợ ?framework=vue|svelte|web-components trên /r/{slug}.json và compile_dtcg_tokens.`,
   },
   zh: {
     stdioNote: '请在克隆仓库的根目录运行，或将 "mcp/server.mjs" 替换为本地检出目录的绝对路径。',
@@ -66,7 +66,7 @@ const DOCS_OVERVIEW_EXTRA: Record<
     remoteNote: '免安装的托管 MCP 端点（Streamable HTTP），可直接接入 Claude、Cursor 与 Codex。',
     registryLabel: '公共注册表 URL (/r/registry.json)',
     registryNote:
-      '兼容 Shadcn 的 JSON 模式注册表，涵盖全部 12 个组件配方。支持在 /r/{slug}.json 上附加 ?framework=vue|svelte|web-components，并可通过 compile_dtcg_tokens 编译 W3C DTCG。',
+      `兼容 Shadcn 的 JSON 模式注册表，涵盖全部 ${SYSTEM_COUNTS.recipes} 个组件配方。支持在 /r/{slug}.json 上附加 ?framework=vue|svelte|web-components，并可通过 compile_dtcg_tokens 编译 W3C DTCG。`,
   },
   ja: {
     stdioNote: 'クローンしたリポジトリのルートから実行するか、"mcp/server.mjs" をローカルの絶対パスに置き換えてください。',
@@ -74,7 +74,7 @@ const DOCS_OVERVIEW_EXTRA: Record<
     remoteNote: 'インストール不要のホステッド MCP エンドポイント（Claude、Cursor、Codex 対応）。',
     registryLabel: '公開レジストリ URL (/r/registry.json)',
     registryNote:
-      '全 12 レシピを収録した Shadcn 互換 JSON パターンレジストリ。/r/{slug}.json?framework=vue|svelte|web-components および compile_dtcg_tokens に対応。',
+      `全 ${SYSTEM_COUNTS.recipes} レシピを収録した Shadcn 互換 JSON パターンレジストリ。/r/{slug}.json?framework=vue|svelte|web-components および compile_dtcg_tokens に対応。`,
   },
   ko: {
     stdioNote: '복제한 저장소 루트에서 실행하거나 "mcp/server.mjs"를 로컬 체크아웃의 절대 경로로 바꾸세요.',
@@ -82,7 +82,7 @@ const DOCS_OVERVIEW_EXTRA: Record<
     remoteNote: 'Claude, Cursor, Codex에서 바로 사용할 수 있는 무설치 호스팅 MCP 엔드포인트(Streamable HTTP)입니다.',
     registryLabel: '공개 레지스트리 URL (/r/registry.json)',
     registryNote:
-      '12개 레시피 전체를 위한 Shadcn 호환 JSON 패턴 레지스트리입니다. /r/{slug}.json?framework=vue|svelte|web-components 및 compile_dtcg_tokens를 지원합니다.',
+      `${SYSTEM_COUNTS.recipes}개 레시피 전체를 위한 Shadcn 호환 JSON 패턴 레지스트리입니다. /r/{slug}.json?framework=vue|svelte|web-components 및 compile_dtcg_tokens를 지원합니다.`,
   },
   es: {
     stdioNote: 'Ejecuta desde la raíz del repositorio clonado o reemplaza "mcp/server.mjs" por la ruta absoluta a tu copia local.',
@@ -90,7 +90,7 @@ const DOCS_OVERVIEW_EXTRA: Record<
     remoteNote: 'Endpoint MCP alojado sin instalación (Streamable HTTP) listo para Claude, Cursor y Codex.',
     registryLabel: 'URL del registro público (/r/registry.json)',
     registryNote:
-      'Registro de patrones JSON compatible con Shadcn para las 12 recetas. Admite ?framework=vue|svelte|web-components en /r/{slug}.json y compile_dtcg_tokens.',
+      `Registro de patrones JSON compatible con Shadcn para las ${SYSTEM_COUNTS.recipes} recetas. Admite ?framework=vue|svelte|web-components en /r/{slug}.json y compile_dtcg_tokens.`,
   },
 };
 

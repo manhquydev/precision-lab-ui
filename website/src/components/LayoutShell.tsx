@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { BackToTop } from '@/components/chrome/BackToTop';
 import { SkipToContent } from '@/components/chrome/SkipToContent';
 import { ToastProvider, ToastRegion } from '@/components/chrome/ToastProvider';
@@ -183,30 +183,23 @@ export function LayoutShell({
             <label className="sr-only" htmlFor="preset-switcher">
               {t.actions.presetLabel}
             </label>
-            <div className="relative hidden shrink-0 md:inline-flex md:items-center">
-              <select
-                id="preset-switcher"
-                value={preset}
-                onChange={(e) => {
-                  if (isValidPreset(e.target.value)) {
-                    onChangePreset(e.target.value);
-                  }
-                }}
-                aria-label={t.actions.presetLabel}
-                className="min-h-11 min-w-[10.25rem] appearance-none whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pl-3 pr-8 font-mono text-base md:text-sm text-[var(--text-primary)]"
-              >
-                {PRESET_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-            </div>
+            <select
+              id="preset-switcher"
+              value={preset}
+              onChange={(e) => {
+                if (isValidPreset(e.target.value)) {
+                  onChangePreset(e.target.value);
+                }
+              }}
+              aria-label={t.actions.presetLabel}
+              className="hidden min-h-11 min-w-[11.5rem] shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base leading-normal text-[var(--text-primary)] md:inline-block md:text-sm"
+            >
+              {PRESET_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
 
             <label className="sr-only" htmlFor="locale-switcher">
               {t.actions.languageLabel}
@@ -220,7 +213,7 @@ export function LayoutShell({
                 }
               }}
               aria-label={t.actions.languageLabel}
-              className="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-base md:text-sm uppercase text-[var(--text-primary)]"
+              className="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 py-2 font-mono text-base uppercase leading-normal text-[var(--text-primary)] md:text-sm"
             >
               {LOCALE_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -341,7 +334,7 @@ export function LayoutShell({
                     onChangePreset(e.target.value);
                   }
                 }}
-                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-base md:text-sm text-[var(--text-primary)]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base leading-normal text-[var(--text-primary)] md:text-sm"
               >
                 {PRESET_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -364,7 +357,7 @@ export function LayoutShell({
                     setLocale(e.target.value);
                   }
                 }}
-                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-base md:text-sm text-[var(--text-primary)]"
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base leading-normal text-[var(--text-primary)] md:text-sm"
               >
                 {LOCALE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>

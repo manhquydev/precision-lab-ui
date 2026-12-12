@@ -91,24 +91,176 @@ const NON_TEXT_INPUT_TYPES = new Set([
   'color',
 ]);
 
+function parseAlphaToken(raw) {
+  if (raw === undefined || raw === null) return 1;
+  const trimmed = String(raw).trim().toLowerCase();
+  if (!trimmed || trimmed === 'none') return 0;
+  if (trimmed.endsWith('%')) {
+    const val = Number(trimmed.slice(0, -1));
+    return Number.isFinite(val) ? Math.max(0, Math.min(1, val / 100)) : null;
+  }
+  const val = Number(trimmed);
+  return Number.isFinite(val) ? Math.max(0, Math.min(1, val)) : null;
+}
+
+function parseNumberOrPercent(raw, percentScale = 1, noneValue = 0) {
+  const trimmed = String(raw).trim().toLowerCase();
+  if (trimmed === 'none') return noneValue;
+  if (trimmed.endsWith('%')) {
+    const val = Number(trimmed.slice(0, -1));
+    return Number.isFinite(val) ? (val / 100) * percentScale : null;
+  }
+  const val = Number(trimmed);
+  return Number.isFinite(val) ? val : null;
+}
+
+function parseHueDegrees(raw) {
+  const trimmed = String(raw).trim().toLowerCase();
+  if (trimmed === 'none') return 0;
+  let deg;
+  if (trimmed.endsWith('deg')) deg = Number(trimmed.slice(0, -3));
+  else if (trimmed.endsWith('rad')) deg = (Number(trimmed.slice(0, -3)) * 180) / Math.PI;
+  else if (trimmed.endsWith('grad')) deg = Number(trimmed.slice(0, -4)) * 0.9;
+  else if (trimmed.endsWith('turn')) deg = Number(trimmed.slice(0, -4)) * 360;
+  else deg = Number(trimmed);
+  if (!Number.isFinite(deg)) return null;
+  return ((deg % 360) + 360) % 360;
+}
+
+function oklchToLinearSrgb(L, C, H) {
+  const hRad = (H * Math.PI) / 180;
+  const a = C * Math.cos(hRad);
+  const b = C * Math.sin(hRad);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  return {
+    r: +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    b: -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  };
+}
+
+function inLinearGamut({ r, g, b }) {
+  const eps = 1e-6;
+  return r >= -eps && r <= 1 + eps && g >= -eps && g <= 1 + eps && b >= -eps && b <= 1 + eps;
+}
+
+function srgbToLinearLuminance(r, g, b) {
+  const toLinear = (c) => {
+    const clamped = Math.max(0, Math.min(1, c));
+    return clamped <= 0.04045 ? clamped / 12.92 : ((clamped + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
 export function parseCssColorLuminance(cssColor) {
   if (!cssColor || typeof cssColor !== 'string') return null;
-  const match = cssColor.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
-  if (!match) return null;
-  const r = Number(match[1]) / 255;
-  const g = Number(match[2]) / 255;
-  const b = Number(match[3]) / 255;
-  const a = match[4] !== undefined ? Number(match[4]) : 1;
-  if (a === 0) return null;
+  const trimmed = cssColor.trim();
 
-  const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  // Hex (#RGB, #RRGGBB, #RGBA, #RRGGBBAA)
+  const hexMatch = trimmed.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  if (hexMatch) {
+    let h = hexMatch[1];
+    if (h.length === 3 || h.length === 4) {
+      h = h.split('').map((c) => c + c).join('');
+    }
+    const r = Number.parseInt(h.slice(0, 2), 16) / 255;
+    const g = Number.parseInt(h.slice(2, 4), 16) / 255;
+    const b = Number.parseInt(h.slice(4, 6), 16) / 255;
+    const a = h.length === 8 ? Number.parseInt(h.slice(6, 8), 16) / 255 : 1;
+    if (a === 0) return null;
+    return srgbToLinearLuminance(r, g, b);
+  }
+
+  // Legacy comma-separated rgb(...) / rgba(...)
+  const commaRgbMatch = trimmed.match(
+    /^rgba?\(\s*([\d.]+%?)\s*,\s*([\d.]+%?)\s*,\s*([\d.]+%?)(?:\s*,\s*([\d.]+%?))?\s*\)$/i
+  );
+  if (commaRgbMatch) {
+    const r = parseNumberOrPercent(commaRgbMatch[1], 255);
+    const g = parseNumberOrPercent(commaRgbMatch[2], 255);
+    const b = parseNumberOrPercent(commaRgbMatch[3], 255);
+    const a = parseAlphaToken(commaRgbMatch[4]);
+    if (r === null || g === null || b === null || a === null || a === 0) return null;
+    return srgbToLinearLuminance(r / 255, g / 255, b / 255);
+  }
+
+  // CSS Color 4 space-separated rgb(r g b [/ a])
+  const spaceRgbMatch = trimmed.match(
+    /^rgba?\(\s*([^\s/,]+)\s+([^\s/,]+)\s+([^\s/,]+)(?:\s*\/\s*([^\s)]+))?\s*\)$/i
+  );
+  if (spaceRgbMatch) {
+    const r = parseNumberOrPercent(spaceRgbMatch[1], 255);
+    const g = parseNumberOrPercent(spaceRgbMatch[2], 255);
+    const b = parseNumberOrPercent(spaceRgbMatch[3], 255);
+    const a = parseAlphaToken(spaceRgbMatch[4]);
+    if (r === null || g === null || b === null || a === null || a === 0) return null;
+    return srgbToLinearLuminance(r / 255, g / 255, b / 255);
+  }
+
+  // CSS Color 4 color(srgb r g b [/ a]) and color(srgb-linear r g b [/ a])
+  const colorFnMatch = trimmed.match(
+    /^color\(\s*(srgb-linear|srgb)\s+([^\s/)]+)\s+([^\s/)]+)\s+([^\s/)]+)(?:\s*\/\s*([^\s)]+))?\s*\)$/i
+  );
+  if (colorFnMatch) {
+    const space = colorFnMatch[1].toLowerCase();
+    const r = parseNumberOrPercent(colorFnMatch[2], 1);
+    const g = parseNumberOrPercent(colorFnMatch[3], 1);
+    const b = parseNumberOrPercent(colorFnMatch[4], 1);
+    const a = parseAlphaToken(colorFnMatch[5]);
+    if (r === null || g === null || b === null || a === null || a === 0) return null;
+    if (space === 'srgb-linear') {
+      const clamp01 = (c) => Math.max(0, Math.min(1, c));
+      return 0.2126 * clamp01(r) + 0.7152 * clamp01(g) + 0.0722 * clamp01(b);
+    }
+    return srgbToLinearLuminance(r, g, b);
+  }
+
+  // CSS Color 4 oklch(L C H [/ a])
+  const oklchMatch = trimmed.match(
+    /^oklch\(\s*([^\s/)]+)\s+([^\s/)]+)\s+([^\s/)]+)(?:\s*\/\s*([^\s)]+))?\s*\)$/i
+  );
+  if (oklchMatch) {
+    const L = parseNumberOrPercent(oklchMatch[1], 1);
+    const C = parseNumberOrPercent(oklchMatch[2], 0.4);
+    const H = parseHueDegrees(oklchMatch[3]);
+    const a = parseAlphaToken(oklchMatch[4]);
+    if (L === null || C === null || H === null || a === null || a === 0) return null;
+    const clampedL = Math.max(0, Math.min(1, L));
+    const normC = Math.max(0, C);
+    let rgb = oklchToLinearSrgb(clampedL, normC, H);
+    if (!inLinearGamut(rgb) && normC > 0) {
+      let lo = 0;
+      let hi = normC;
+      for (let i = 0; i < 24; i += 1) {
+        const mid = (lo + hi) / 2;
+        const candidate = oklchToLinearSrgb(clampedL, mid, H);
+        if (inLinearGamut(candidate)) {
+          lo = mid;
+          rgb = candidate;
+        } else {
+          hi = mid;
+        }
+      }
+      rgb = oklchToLinearSrgb(clampedL, lo, H);
+    }
+    const clamp01 = (c) => Math.max(0, Math.min(1, c));
+    return 0.2126 * clamp01(rgb.r) + 0.7152 * clamp01(rgb.g) + 0.0722 * clamp01(rgb.b);
+  }
+
+  return null;
 }
 
 export function parseGradientStops(backgroundImage) {
   if (!backgroundImage || typeof backgroundImage !== 'string') return [];
-  if (!/linear-gradient\s*\(/i.test(backgroundImage)) return [];
-  const matches = backgroundImage.match(/rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*[\d.]+)?\s*\)/gi);
+  if (!/(?:linear|radial|conic)-gradient\s*\(/i.test(backgroundImage)) return [];
+  const matches = backgroundImage.match(
+    /rgba?\([^)]+\)|oklch\([^)]+\)|color\(\s*srgb(?:-linear)?\s+[^)]+\)|#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})\b/gi
+  );
   return matches || [];
 }
 
@@ -366,6 +518,7 @@ Options:
   --baseline-dir <dir>              Compare screenshots against baseline PNGs in directory
   --update-baselines                Write/overwrite baseline PNGs in --baseline-dir
   --diff-threshold <0..1>           Visual regression pixel diff ratio threshold (default: 0.02)
+  --mask-selectors <csv>            CSS selectors to mask during visual regression screenshots
   --timeout <ms>                    Navigation timeout in ms (default: 15000)
   --format <text|json>              Output format (default: text)
   --strict                          Treat warnings as failures (exit code 1)
@@ -400,6 +553,7 @@ export function parseArgs(argv = []) {
     baselineDir: null,
     updateBaselines: false,
     diffThreshold: 0.02,
+    maskSelectors: null,
     timeout: 15000,
     format: 'text',
     strict: false,
@@ -480,6 +634,10 @@ export function parseArgs(argv = []) {
         throw new Error(`Invalid --diff-threshold "${argv[i + 1]}". Expected number between 0 and 1.`);
       }
       opts.diffThreshold = val;
+      i += 1;
+    } else if (arg === '--mask-selectors') {
+      const list = parseCsvList(argv[i + 1], '--mask-selectors');
+      opts.maskSelectors = opts.maskSelectors ? [...opts.maskSelectors, ...list] : list;
       i += 1;
     } else if (arg === '--timeout') {
       const val = Number(argv[i + 1]);
@@ -602,7 +760,7 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
         const style = window.getComputedStyle(el);
         const bgColor = style.backgroundColor || '';
         const bgImage = style.backgroundImage || '';
-        const hasGradient = /linear-gradient\s*\(/i.test(bgImage);
+        const hasGradient = /(?:linear|radial|conic)-gradient\s*\(/i.test(bgImage);
         const hasSolidBg =
           bgColor && bgColor !== 'rgba(0, 0, 0, 0)' && bgColor !== 'transparent';
         if (!hasGradient && !hasSolidBg) return null;
@@ -628,25 +786,43 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
         selector: buildSelector(img),
       }));
 
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isInViewport = (rect) =>
+      rect.width > 0 &&
+      rect.height > 0 &&
+      rect.right > 0 &&
+      rect.left < vw &&
+      rect.bottom > 0 &&
+      rect.top < vh;
+
     const fixedOverlaps = [];
     const fixedElements = Array.from(document.querySelectorAll('*')).filter((el) => {
       if (!isVisible(el)) return false;
-      return window.getComputedStyle(el).position === 'fixed';
+      const style = window.getComputedStyle(el);
+      if (style.pointerEvents === 'none') return false;
+      if (style.position !== 'fixed' && style.position !== 'sticky') return false;
+      return isInViewport(el.getBoundingClientRect());
     });
     const primaryControls = Array.from(
       document.querySelectorAll(
-        'input:not([type="hidden"]), textarea, select, button[type="submit"], [role="tab"]'
+        'input:not([type="hidden"]), textarea, select, button, a, [role="tab"]'
       )
-    ).filter(isVisible);
+    ).filter((el) => isVisible(el) && isInViewport(el.getBoundingClientRect()));
 
     for (const fixedEl of fixedElements) {
       const fRect = fixedEl.getBoundingClientRect();
-      if (fRect.width === 0 || fRect.height === 0) continue;
       for (const target of primaryControls) {
-        if (fixedEl === target || fixedEl.contains(target)) continue;
+        if (fixedEl === target || fixedEl.contains(target) || target.contains(fixedEl)) continue;
         const tRect = target.getBoundingClientRect();
-        const overlapX = Math.max(0, Math.min(fRect.right, tRect.right) - Math.max(fRect.left, tRect.left));
-        const overlapY = Math.max(0, Math.min(fRect.bottom, tRect.bottom) - Math.max(fRect.top, tRect.top));
+        const overlapX = Math.max(
+          0,
+          Math.min(vw, fRect.right, tRect.right) - Math.max(0, fRect.left, tRect.left)
+        );
+        const overlapY = Math.max(
+          0,
+          Math.min(vh, fRect.bottom, tRect.bottom) - Math.max(0, fRect.top, tRect.top)
+        );
         const area = overlapX * overlapY;
         if (area > 0) {
           fixedOverlaps.push({
@@ -764,6 +940,16 @@ function resolvePresetList(presets) {
     }
   }
   return list;
+}
+
+function resolveMaskSelectors(maskSelectors) {
+  if (Array.isArray(maskSelectors)) {
+    return maskSelectors.map((s) => String(s).trim()).filter(Boolean);
+  }
+  if (typeof maskSelectors === 'string' && maskSelectors.trim()) {
+    return maskSelectors.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 function routeToSlug(route) {
@@ -946,6 +1132,7 @@ export async function runLiveAudit(options = {}) {
     baselineDir = null,
     updateBaselines = false,
     diffThreshold = 0.02,
+    maskSelectors = null,
     timeout = 15000,
     strict = false,
     playwrightLoader = null,
@@ -989,6 +1176,7 @@ export async function runLiveAudit(options = {}) {
   const viewportList = resolveViewportList(devices, viewports);
   const routeList = resolveRouteList(routes);
   const presetList = resolvePresetList(presets);
+  const resolvedMasks = resolveMaskSelectors(maskSelectors);
 
   if (screenshotDir) {
     fs.mkdirSync(screenshotDir, { recursive: true });
@@ -1059,6 +1247,10 @@ export async function runLiveAudit(options = {}) {
             await page.goto(targetUrl, { waitUntil: 'load', timeout });
 
             for (const currentPreset of presetList) {
+              if (typeof page.emulateMedia === 'function') {
+                await page.emulateMedia({ reducedMotion: 'no-preference' });
+              }
+
               if (currentPreset) {
                 const tokens = resolveTokens({ preset: currentPreset, brand: 'Audit', primary: null, secondary: null });
                 const isDark = currentTheme === 'dark';
@@ -1079,25 +1271,63 @@ export async function runLiveAudit(options = {}) {
                 );
               }
 
+              if (typeof page.evaluate === 'function') {
+                await page.evaluate(() => document.fonts?.ready);
+              }
+
               if (screenshotDir || baselineDir) {
                 const routeSuffix = currentRoute ? `-${routeToSlug(currentRoute)}` : '';
                 const presetSuffix = currentPreset ? `-${currentPreset}` : '';
                 const filename = `${vp.name}-${currentTheme}${routeSuffix}${presetSuffix}.png`;
                 let shotBuffer = null;
 
-                if (screenshotDir) {
-                  const shotPath = path.join(screenshotDir, filename);
-                  const res = await page.screenshot({ path: shotPath, fullPage: false });
-                  screenshots.push(shotPath);
-                  if (Buffer.isBuffer(res)) {
-                    shotBuffer = res;
-                  } else if (fs.existsSync(shotPath)) {
-                    shotBuffer = fs.readFileSync(shotPath);
+                const maskLocators =
+                  resolvedMasks.length > 0 && typeof page.locator === 'function'
+                    ? resolvedMasks.map((sel) => page.locator(sel))
+                    : null;
+                const needsCssMaskFallback =
+                  resolvedMasks.length > 0 && !maskLocators && typeof page.evaluate === 'function';
+
+                if (needsCssMaskFallback) {
+                  await page.evaluate((selectors) => {
+                    window.__precisionMaskedEls = [];
+                    for (const sel of selectors) {
+                      for (const el of document.querySelectorAll(sel)) {
+                        window.__precisionMaskedEls.push([el, el.style.visibility]);
+                        el.style.visibility = 'hidden';
+                      }
+                    }
+                  }, resolvedMasks);
+                }
+
+                try {
+                  const shotOpts = {
+                    fullPage: false,
+                    ...(maskLocators ? { mask: maskLocators } : {}),
+                  };
+                  if (screenshotDir) {
+                    const shotPath = path.join(screenshotDir, filename);
+                    const res = await page.screenshot({ ...shotOpts, path: shotPath });
+                    screenshots.push(shotPath);
+                    if (Buffer.isBuffer(res)) {
+                      shotBuffer = res;
+                    } else if (fs.existsSync(shotPath)) {
+                      shotBuffer = fs.readFileSync(shotPath);
+                    }
+                  } else {
+                    const res = await page.screenshot(shotOpts);
+                    if (Buffer.isBuffer(res)) {
+                      shotBuffer = res;
+                    }
                   }
-                } else {
-                  const res = await page.screenshot({ fullPage: false });
-                  if (Buffer.isBuffer(res)) {
-                    shotBuffer = res;
+                } finally {
+                  if (needsCssMaskFallback) {
+                    await page.evaluate(() => {
+                      for (const [el, prev] of window.__precisionMaskedEls || []) {
+                        el.style.visibility = prev;
+                      }
+                      delete window.__precisionMaskedEls;
+                    });
                   }
                 }
 

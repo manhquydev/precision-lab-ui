@@ -33,6 +33,9 @@ export const RULE_SEVERITY = {
   'missing-touch-action': 'warn',
   'hardcoded-accent-foreground': 'error',
   'oklch-apca-palette-contrast': 'warn',
+  'theme-inline-var': 'warn',
+  'img-alt-required': 'error',
+  'focus-visible-ring': 'warn',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -128,15 +131,78 @@ function parseCssColorToHex(rawValue) {
 }
 
 const CSS_PALETTE_PAIRS = [
-  ['--brand-foreground', '--brand-primary'],
-  ['--text-primary', '--surface-canvas'],
+  { fgVar: '--brand-foreground', bgVar: '--brand-primary', minApca: 45, label: 'UI/large' },
+  { fgVar: '--text-primary', bgVar: '--surface-canvas', minApca: 60, label: 'body' },
 ];
+
+function stripCssCommentsPreserveLines(content) {
+  return content.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+}
+
+function checkThemeInlineVar(content, filePath, findings, lineOffset = 0) {
+  const stripped = stripCssCommentsPreserveLines(content);
+  const themeRe = /@theme\b([^{};]*)\{/gi;
+  let match;
+  while ((match = themeRe.exec(stripped)) !== null) {
+    const header = match[1] || '';
+    const hasInline = /\binline\b/i.test(header);
+    const openBraceIdx = match.index + match[0].length - 1;
+    let depth = 1;
+    let quote = null;
+    let i = openBraceIdx + 1;
+
+    while (i < stripped.length && depth > 0) {
+      const ch = stripped[i];
+      if (quote) {
+        if (ch === '\\') {
+          i += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '{') {
+        depth += 1;
+      } else if (ch === '}') {
+        depth -= 1;
+      }
+      i += 1;
+    }
+
+    const body = stripped.slice(openBraceIdx + 1, Math.max(openBraceIdx + 1, i - 1));
+    if (!hasInline && /\bvar\(\s*--/i.test(body)) {
+      const headerLine = lineOffset + (stripped.slice(0, match.index).match(/\n/g)?.length || 0) + 1;
+      addFinding(
+        findings,
+        filePath,
+        headerLine,
+        'theme-inline-var',
+        '`@theme` block references CSS custom properties (`var(--...)`) without `@theme inline`; use `@theme inline { ... }` in Tailwind v4.'
+      );
+    }
+  }
+}
+
+function checkCssFocusVisible(content, filePath, findings, lineOffset = 0) {
+  const stripped = stripCssCommentsPreserveLines(content);
+  if (/:focus-visible\b/i.test(stripped)) return;
+  const cssLines = stripped.split(/\r?\n/);
+  for (let i = 0; i < cssLines.length; i += 1) {
+    if (/\boutline\s*:\s*none\b/i.test(cssLines[i])) {
+      addFinding(
+        findings,
+        filePath,
+        lineOffset + i + 1,
+        'focus-visible-ring',
+        '`outline: none` in CSS without a `:focus-visible` focus ring replacement.'
+      );
+    }
+  }
+}
 
 function checkCssPaletteContrast(content, filePath, findings) {
   // Strip CSS comments while preserving newlines for accurate line numbers
-  const stripped = content.replace(/\/\*[\s\S]*?\*\//g, (m) =>
-    m.replace(/[^\n]/g, ' ')
-  );
+  const stripped = stripCssCommentsPreserveLines(content);
   const stack = [];
   let line = 1;
   let tokenStart = 0;
@@ -166,7 +232,7 @@ function checkCssPaletteContrast(content, filePath, findings) {
           declLine += rawDecl.match(/\n/g)?.length || 0;
         }
 
-        for (const [fgVar, bgVar] of CSS_PALETTE_PAIRS) {
+        for (const { fgVar, bgVar, minApca, label } of CSS_PALETTE_PAIRS) {
           const fgDecl = top.declarations.get(fgVar);
           const bgDecl = top.declarations.get(bgVar);
           if (!fgDecl || !bgDecl) continue;
@@ -174,14 +240,23 @@ function checkCssPaletteContrast(content, filePath, findings) {
           const bgHex = parseCssColorToHex(bgDecl.value);
           if (!fgHex || !bgHex) continue;
           const wcag = contrastRatio(fgHex, bgHex);
+          const absLc = Math.abs(apcaContrast(fgHex, bgHex));
+          const lcDisplay = Number(absLc.toFixed(1));
           if (wcag < 4.5) {
-            const lc = Math.round(Math.abs(apcaContrast(fgHex, bgHex)));
             addFinding(
               findings,
               filePath,
               fgDecl.line,
               'oklch-apca-palette-contrast',
-              `Palette pair ${fgVar} (${fgHex}) on ${bgVar} (${bgHex}) fails WCAG AA (${wcag.toFixed(2)}:1 < 4.5:1, APCA Lc ${lc}).`
+              `Palette pair ${fgVar} (${fgHex}) on ${bgVar} (${bgHex}) fails WCAG AA (${wcag.toFixed(2)}:1 < 4.5:1, APCA Lc ${lcDisplay}).`
+            );
+          } else if (absLc < minApca) {
+            addFinding(
+              findings,
+              filePath,
+              fgDecl.line,
+              'oklch-apca-palette-contrast',
+              `Palette pair ${fgVar} (${fgHex}) on ${bgVar} (${bgHex}) fails APCA ${label} contrast (|Lc| ${lcDisplay} < ${minApca}, WCAG ${wcag.toFixed(2)}:1).`
             );
           }
         }
@@ -286,6 +361,7 @@ export function extractOpeningTags(content) {
               tags.push({
                 tagName: tagName.toLowerCase(),
                 startLine,
+                endLine: scanLine,
                 text: content.slice(i, j + 1),
               });
               closed = true;
@@ -348,6 +424,10 @@ export function auditFileContent(filePath, content) {
     }
     // 15. oklch-apca-palette-contrast
     checkCssPaletteContrast(content, filePath, findings);
+    // 16. theme-inline-var
+    checkThemeInlineVar(content, filePath, findings);
+    // 18. focus-visible-ring (CSS)
+    checkCssFocusVisible(content, filePath, findings);
   } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
@@ -463,18 +543,20 @@ export function auditFileContent(filePath, content) {
       }
     }
 
-    // 8. no-raw-template-leak
+    // 8. no-raw-template-leak (exclude .vue where {{ ... }} is standard template interpolation)
     if (ext !== '.css') {
-      // Match {{identifier}} in copy while ignoring React inline prop objects like style={{ ... }}
-      const scrubbed = line.replace(/\w+\s*=\s*\{\{[^}]*\}\}/g, '');
-      if (/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/.test(scrubbed)) {
-        addFinding(
-          findings,
-          filePath,
-          lineNum,
-          'no-raw-template-leak',
-          'Raw `{{...}}` template placeholder detected in UI source.'
-        );
+      if (ext !== '.vue') {
+        // Match {{identifier}} in copy while ignoring React inline prop objects like style={{ ... }}
+        const scrubbed = line.replace(/\w+\s*=\s*\{\{[^}]*\}\}/g, '');
+        if (/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/.test(scrubbed)) {
+          addFinding(
+            findings,
+            filePath,
+            lineNum,
+            'no-raw-template-leak',
+            'Raw `{{...}}` template placeholder detected in UI source.'
+          );
+        }
       }
 
       // 9. ime-safe-enter-submit
@@ -598,6 +680,78 @@ export function auditFileContent(filePath, content) {
           tag.startLine,
           'hardcoded-accent-foreground',
           'Accent/gradient surface pairs with hardcoded `text-white`/`text-black`/`text-[#fff|#000]`; use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.'
+        );
+      }
+
+      // 17. img-alt-required
+      if (tag.tagName === 'img') {
+        const rawLine = lines[tag.startLine - 1] || '';
+        const isProseImgMention =
+          tag.text === '<img>' &&
+          (ext === '.ts' ||
+            /['"`][^'"`]*<img>[^'"`]*['"`]/.test(rawLine) ||
+            /^\s*\/\//.test(rawLine));
+        if (!isProseImgMention && !/(?:^|[\s:])alt\s*=/i.test(tag.text)) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'img-alt-required',
+            '`<img>` element is missing an `alt=` attribute (use descriptive text or `alt=""` for decorative images).'
+          );
+        }
+      }
+
+      // 18. focus-visible-ring (tag-level)
+      if (
+        (/\b(?:[\w-]+:)*outline-none\b|\boutline\s*:\s*(?:['"]none['"]|none\b)/i.test(tag.text)) &&
+        !/focus-visible:|:focus-visible/i.test(tag.text)
+      ) {
+        addFinding(
+          findings,
+          filePath,
+          tag.startLine,
+          'focus-visible-ring',
+          '`outline-none` / `outline: none` used without a `focus-visible:` or `:focus-visible` focus ring.'
+        );
+      }
+    }
+
+    // Check <style> blocks in .html / .vue / .svelte for theme-inline-var and focus-visible-ring
+    const styleBlockRanges = [];
+    if (['.html', '.vue', '.svelte'].includes(ext)) {
+      const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+      let styleMatch;
+      while ((styleMatch = styleRe.exec(content)) !== null) {
+        const openEnd = styleMatch.index + styleMatch[0].indexOf('>') + 1;
+        const styleStartLine = (content.slice(0, openEnd).match(/\n/g)?.length || 0);
+        const styleEndLine =
+          styleStartLine + (styleMatch[1].match(/\n/g)?.length || 0) + 1;
+        styleBlockRanges.push([styleStartLine + 1, styleEndLine]);
+        checkThemeInlineVar(styleMatch[1], filePath, findings, styleStartLine);
+        checkCssFocusVisible(styleMatch[1], filePath, findings, styleStartLine);
+      }
+    }
+
+    // Fallback check for standalone outline-none / outline: none outside extracted tags & <style> blocks
+    const inTagOrStyle = (lineNum) =>
+      tags.some((t) => lineNum >= t.startLine && lineNum <= (t.endLine ?? t.startLine)) ||
+      styleBlockRanges.some(([s, e]) => lineNum >= s && lineNum <= e);
+    for (let i = 0; i < lines.length; i += 1) {
+      const lineNum = i + 1;
+      if (inTagOrStyle(lineNum)) continue;
+      const lineText = lines[i];
+      if (/^\s*(?:\/\/|\/\*|\*)/.test(lineText)) continue;
+      if (
+        /\b(?:[\w-]+:)*outline-none\b|\boutline\s*:\s*(?:['"]none['"]|none\b)/i.test(lineText) &&
+        !/focus-visible:|:focus-visible/i.test(lineText)
+      ) {
+        addFinding(
+          findings,
+          filePath,
+          lineNum,
+          'focus-visible-ring',
+          '`outline-none` / `outline: none` used without a `focus-visible:` or `:focus-visible` focus ring.'
         );
       }
     }

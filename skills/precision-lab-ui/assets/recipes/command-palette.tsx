@@ -8,7 +8,7 @@
  */
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Command, Search, X } from 'lucide-react';
 
 export interface CommandItem {
@@ -36,6 +36,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [remoteItems, setRemoteItems] = useState<CommandItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     setMounted(true);
@@ -80,22 +81,45 @@ export function CommandPalette({
     return () => controller.abort();
   }, [query, onSearch]);
 
-  const filtered = query.trim()
-    ? [
-        ...items.filter((item) =>
-          item.label.toLowerCase().includes(query.toLowerCase())
-        ),
-        ...remoteItems,
-      ]
-    : items;
+  const filtered = useMemo(
+    () =>
+      query.trim()
+        ? [
+            ...items.filter((item) =>
+              item.label.toLowerCase().includes(query.toLowerCase())
+            ),
+            ...remoteItems,
+          ]
+        : items,
+    [items, query, remoteItems]
+  );
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, open]);
 
   const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter') return;
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (filtered.length > 0) {
+
+    if (e.key === 'ArrowDown' && filtered.length > 0) {
       e.preventDefault();
-      filtered[0].onSelect();
-      setOpen(false);
+      setActiveIndex((prev) => (prev + 1) % filtered.length);
+      return;
+    }
+
+    if (e.key === 'ArrowUp' && filtered.length > 0) {
+      e.preventDefault();
+      setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
+      return;
+    }
+
+    if (e.key === 'Enter' && filtered.length > 0) {
+      const target = filtered[activeIndex] ?? filtered[0];
+      if (target) {
+        e.preventDefault();
+        target.onSelect();
+        setOpen(false);
+      }
     }
   };
 
@@ -104,12 +128,14 @@ export function CommandPalette({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-mono text-neutral-600 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20"
+        data-slot="command-palette-trigger"
+        data-state={open ? 'open' : 'closed'}
+        className="inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] motion-reduce:transition-none"
         aria-label="Open command palette"
       >
         <Command className="h-3.5 w-3.5" strokeWidth={1.75} />
         <span className="hidden sm:inline">Search</span>
-        <kbd className="rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] dark:border-white/10">
+        <kbd className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10px]">
           {mounted ? 'Cmd+K' : 'Ctrl+K'}
         </kbd>
       </button>
@@ -118,14 +144,20 @@ export function CommandPalette({
         ref={dialogRef}
         closedby="any"
         aria-label="Command palette"
+        data-slot="command-palette"
+        data-state={open ? 'open' : 'closed'}
         onClose={() => setOpen(false)}
         onPointerDown={(e) => {
           if (e.target === dialogRef.current) setOpen(false);
         }}
-        className="command-palette-dialog rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-none dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
+        className="command-palette-dialog rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-0 text-[var(--text-primary)] shadow-none"
       >
-        <div className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2 dark:border-white/10">
-          <Search className="h-4 w-4 shrink-0 text-neutral-400" strokeWidth={1.75} />
+        <div
+          data-slot="command-palette-input-row"
+          data-state={loading ? 'loading' : 'idle'}
+          className="flex items-center gap-2 border-b border-[var(--border-hairline)] px-3 py-2"
+        >
+          <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
           <input
             type="search"
             value={query}
@@ -133,12 +165,12 @@ export function CommandPalette({
             onKeyDown={handleInputKeyDown}
             placeholder={placeholder}
             autoFocus
-            className="min-w-0 w-full bg-transparent py-2 text-base md:text-sm outline-none placeholder:text-neutral-400"
+            className="min-w-0 w-full bg-transparent py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] md:text-sm"
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5"
+            className="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] motion-reduce:transition-none"
             aria-label="Close command palette"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
@@ -146,42 +178,52 @@ export function CommandPalette({
         </div>
 
         {loading && (
-          <div className="h-0.5 w-full overflow-hidden bg-neutral-100 dark:bg-white/5">
+          <div className="h-0.5 w-full overflow-hidden bg-[var(--surface-muted)]">
             <div className="cmd-scanline" />
           </div>
         )}
 
         <div className="max-h-[60dvh] overflow-y-auto overscroll-contain p-2">
           {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
               No matching commands.
             </p>
           ) : (
             <ul className="space-y-1">
-              {filtered.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      item.onSelect();
-                      setOpen(false);
-                    }}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-white/5"
-                  >
-                    <span className="min-w-0 truncate">
-                      <span className="mr-2 font-mono text-[11px] uppercase tracking-wider text-neutral-400">
-                        {item.section}
+              {filtered.map((item, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        item.onSelect();
+                        setOpen(false);
+                      }}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      data-slot="command-palette-item"
+                      data-state={isActive ? 'active' : 'inactive'}
+                      className={`flex min-h-11 w-full touch-manipulation items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors motion-reduce:transition-none ${
+                        isActive
+                          ? 'bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                          : 'text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'
+                      }`}
+                    >
+                      <span className="min-w-0 truncate">
+                        <span className="mr-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                          {item.section}
+                        </span>
+                        {item.label}
                       </span>
-                      {item.label}
-                    </span>
-                    {item.shortcut && (
-                      <kbd className="shrink-0 font-mono text-[11px] text-neutral-400">
-                        {item.shortcut}
-                      </kbd>
-                    )}
-                  </button>
-                </li>
-              ))}
+                      {item.shortcut && (
+                        <kbd className="shrink-0 font-mono text-[11px] text-[var(--text-muted)]">
+                          {item.shortcut}
+                        </kbd>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

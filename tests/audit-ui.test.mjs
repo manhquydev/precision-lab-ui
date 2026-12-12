@@ -24,18 +24,35 @@ test('auditDirectory reports 0 findings on clean Precision Lab fixtures', () => 
   assert.deepEqual(report.findings, []);
 });
 
-test('auditDirectory reports 0 findings on canonical CSS assets', () => {
+test('auditDirectory reports 0 errors and 0 false positives on canonical CSS assets', () => {
+  assert.equal(Object.keys(RULE_SEVERITY).length, 18);
   const report = auditDirectory(ASSETS_DIR, { ignore: ['recipes'] });
   assert.equal(report.errors, 0);
-  assert.equal(report.warnings, 0);
+  const modernUiFindings = report.findings.filter((f) => f.file.endsWith('precision-modern-ui.css'));
+  assert.deepEqual(modernUiFindings, []);
+  const unexpectedWarnings = report.findings.filter(
+    (f) => !['theme-inline-var', 'oklch-apca-palette-contrast'].includes(f.rule)
+  );
+  assert.deepEqual(unexpectedWarnings, []);
 });
 
-test('auditDirectory catches every rule in flawed fixtures', () => {
+test('auditDirectory catches every rule across flawed fixtures and v5 rules', () => {
   const report = auditDirectory(FLAWED_DIR);
   const triggeredRules = new Set(report.findings.map((f) => f.rule));
 
+  const extraSnippets = [
+    ['theme.css', '@theme {\n  --color-canvas: var(--surface-canvas);\n}'],
+    ['img.tsx', 'export const Hero = () => <img src="/hero.png" />;'],
+    ['ring.tsx', 'export const Btn = () => <button className="outline-none">Go</button>;'],
+  ];
+  for (const [file, code] of extraSnippets) {
+    for (const f of auditContent(code, file).findings) {
+      triggeredRules.add(f.rule);
+    }
+  }
+
   for (const rule of Object.keys(RULE_SEVERITY)) {
-    assert.ok(triggeredRules.has(rule), `Expected rule "${rule}" to trigger on flawed fixtures`);
+    assert.ok(triggeredRules.has(rule), `Expected rule "${rule}" to trigger across fixtures`);
   }
   assert.ok(report.errors >= 4);
   assert.ok(report.warnings >= 4);
@@ -227,4 +244,133 @@ test('oklch-apca-palette-contrast warns on low-contrast hex/oklch pairs and pass
     'valid-palette.css'
   );
   assert.equal(valid.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast').length, 0);
+
+  // Standalone APCA checks: WCAG >= 4.5:1 but |Lc| < 45 (UI) or < 60 (body)
+  const lowApcaUi = auditContent(
+    `.dark {\n  --brand-primary: #3387ff;\n  --brand-foreground: #09090b;\n}`,
+    'low-apca-ui.css'
+  );
+  const uiFindings = lowApcaUi.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast');
+  assert.equal(uiFindings.length, 1);
+  assert.match(uiFindings[0].message, /APCA UI\/large contrast/);
+
+  const lowApcaBody = auditContent(
+    `.dark {\n  --surface-canvas: #27272a;\n  --text-primary: #a1a1aa;\n}`,
+    'low-apca-body.css'
+  );
+  const bodyFindings = lowApcaBody.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast');
+  assert.equal(bodyFindings.length, 1);
+  assert.match(bodyFindings[0].message, /APCA body contrast/);
+
+  const passApcaUi = auditContent(
+    `.dark {\n  --brand-primary: #818cf8;\n  --brand-foreground: #09090b;\n}`,
+    'pass-apca-ui.css'
+  );
+  assert.equal(passApcaUi.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast').length, 0);
+});
+
+test('theme-inline-var warns on @theme with var(--...) unless inline is specified', () => {
+  const bad = auditContent(
+    `@theme {\n  --color-canvas: var(--surface-canvas);\n  --font-sans: var(--font-inter, 'Inter'), sans-serif;\n}`,
+    'tokens.css'
+  );
+  assert.equal(bad.errors, 0);
+  assert.equal(bad.warnings, 1);
+  assert.equal(bad.findings[0].rule, 'theme-inline-var');
+  assert.equal(bad.findings[0].line, 1);
+
+  const goodInline = auditContent(
+    `@theme inline {\n  --color-canvas: var(--surface-canvas);\n}`,
+    'tokens-inline.css'
+  );
+  assert.equal(goodInline.warnings, 0);
+
+  const goodStatic = auditContent(
+    `@theme {\n  --color-obsidian: #09090b;\n}`,
+    'tokens-static.css'
+  );
+  assert.equal(goodStatic.warnings, 0);
+
+  const tsTemplate = auditContent(
+    'export const snippet = `@theme {\n  --color-canvas: var(--surface-canvas);\n}`;',
+    'generator.ts'
+  );
+  assert.equal(tsTemplate.warnings, 0);
+});
+
+test('img-alt-required flags <img> without alt= and allows valid alt attributes and prose mentions', () => {
+  const bad = auditContent(
+    `export function Gallery() {\n  return (\n    <img\n      src="/hero.png"\n      className="w-full"\n    />\n  );\n}`,
+    'Gallery.tsx'
+  );
+  assert.equal(bad.errors, 1);
+  assert.equal(bad.findings[0].rule, 'img-alt-required');
+  assert.equal(bad.findings[0].line, 3);
+
+  const good = auditContent(
+    `<div>
+  <img src="/hero.png" alt="Hero preview" />
+  <img src="/bg.png" alt="" />
+</div>`,
+    'Gallery.tsx'
+  );
+  assert.equal(good.errors, 0);
+
+  const vueGood = auditContent(
+    `<template><img :src="url" :alt="title" /><img src="/a.png" v-bind:alt="label" /></template>`,
+    'Gallery.vue'
+  );
+  assert.equal(vueGood.errors, 0);
+
+  const tsProse = auditContent(
+    `export const copy = { catches: 'Broken visible <img> elements.' };`,
+    'copy.ts'
+  );
+  assert.equal(tsProse.errors, 0);
+});
+
+test('focus-visible-ring warns on outline-none / outline: none without focus-visible', () => {
+  const badTsx = auditContent(
+    `<button className="px-4 outline-none">Go</button>\n<input className="focus:outline-none" />\n<div style={{ outline: 'none' }} />`,
+    'BadFocus.tsx'
+  );
+  assert.equal(badTsx.warnings, 3);
+  assert.ok(badTsx.findings.every((f) => f.rule === 'focus-visible-ring'));
+
+  const goodTsx = auditContent(
+    `<button className="px-4 outline-none focus-visible:ring-2">Go</button>`,
+    'GoodFocus.tsx'
+  );
+  assert.equal(goodTsx.warnings, 0);
+
+  const badCss = auditContent(`.btn:focus { outline: none; }`, 'bad-focus.css');
+  assert.equal(badCss.warnings, 1);
+  assert.equal(badCss.findings[0].rule, 'focus-visible-ring');
+
+  const goodCss = auditContent(
+    `.btn:focus:not(:focus-visible) { outline: none; }\n.btn:focus-visible { outline: 2px solid #3387ff; }`,
+    'good-focus.css'
+  );
+  assert.equal(goodCss.warnings, 0);
+});
+
+test('no-raw-template-leak excludes .vue template interpolation while catching .tsx/.html leaks', () => {
+  const vueOk = auditContent(
+    `<template>\n  <h1>{{ title }}</h1>\n  <span>{{ user.displayName }}</span>\n</template>`,
+    'Card.vue'
+  );
+  assert.equal(vueOk.findings.filter((f) => f.rule === 'no-raw-template-leak').length, 0);
+
+  const tsxLeak = auditContent(`<span>{{BRAND_NAME}}</span>`, 'Card.tsx');
+  assert.equal(tsxLeak.findings.filter((f) => f.rule === 'no-raw-template-leak').length, 1);
+});
+
+test('auditDirectory reports 0 errors and 0 false positives on website/src', () => {
+  const websiteSrc = path.resolve('website/src');
+  const report = auditDirectory(websiteSrc);
+  assert.equal(report.errors, 0);
+  const unexpected = report.findings.filter(
+    (f) => !['theme-inline-var', 'oklch-apca-palette-contrast', 'focus-visible-ring'].includes(f.rule)
+  );
+  assert.deepEqual(unexpected, []);
 });

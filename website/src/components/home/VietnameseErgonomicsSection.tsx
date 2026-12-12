@@ -105,7 +105,7 @@ export function VietnameseErgonomicsSection() {
                   value={sampleInput}
                   onChange={(e) => setSampleInput(e.target.value)}
                   placeholder={copy.inputPlaceholder}
-                  className="min-h-11 w-full bg-transparent text-base md:text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                  className="min-h-11 w-full bg-transparent text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] placeholder:text-[var(--text-muted)]"
                 />
               </div>
             </div>

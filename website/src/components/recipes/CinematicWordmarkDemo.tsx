@@ -176,7 +176,7 @@ export function CinematicWordmarkDemo() {
             value={wordmark}
             onChange={(e) => setWordmark(e.target.value)}
             placeholder={copy.inputPlaceholder}
-            className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base md:text-sm font-mono uppercase text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+            className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base md:text-sm font-mono uppercase text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
           />
         </div>
         <p className="text-xs text-[var(--text-muted)]">{copy.presetNote}</p>

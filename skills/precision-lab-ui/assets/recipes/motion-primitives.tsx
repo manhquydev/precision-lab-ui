@@ -96,7 +96,7 @@ export function SpotlightGrid({
   }, []);
 
   return (
-    <div ref={gridRef} className={`relative ${className}`}>
+    <div ref={gridRef} data-slot="spotlight-grid" className={`relative ${className}`}>
       {children}
     </div>
   );
@@ -112,7 +112,7 @@ export function Tilt3DLayer({
   className?: string;
 }) {
   const depthClass = depth === 'md' ? 'tilt-3d-layer-md' : 'tilt-3d-layer-sm';
-  return <div className={`${depthClass} ${className}`}>{children}</div>;
+  return <div data-slot="tilt-3d-layer" className={`${depthClass} ${className}`}>{children}</div>;
 }
 
 export function Tilt3DCard({
@@ -186,7 +186,8 @@ export function Tilt3DCard({
   return (
     <div
       ref={cardRef}
-      className={`tilt-3d-root lab-card ${withSpotlightBorder ? 'spotlight-border' : ''} rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}
+      data-slot="tilt-3d-card"
+      className={`tilt-3d-root lab-card ${withSpotlightBorder ? 'spotlight-border' : ''} rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] ${className}`}
     >
       {withGlare && <div aria-hidden="true" className="tilt-3d-glare" />}
       {children}
@@ -205,8 +206,10 @@ export function BorderBeamCard({
 }) {
   return (
     <div
+      data-slot="border-beam-card"
+      data-state={active ? 'active' : 'idle'}
       data-active={active ? 'true' : undefined}
-      className={`border-beam-card rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}
+      className={`border-beam-card rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] ${className}`}
     >
       {children}
     </div>
@@ -269,7 +272,8 @@ export function MagneticButton({
       ref={btnRef}
       type="button"
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-[translate] duration-200 [transition-timing-function:var(--ease-spring-bounce,ease-out)] ${className}`}
+      data-slot="magnetic-button"
+      className={`inline-flex min-h-11 touch-manipulation items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-[translate] duration-200 [transition-timing-function:var(--ease-spring-bounce,ease-out)] motion-reduce:transition-none ${className}`}
     >
       {children}
     </button>
@@ -297,7 +301,9 @@ export function CopyMorphButton({
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-mono text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:text-neutral-200 dark:hover:border-white/20"
+      data-slot="copy-morph-button"
+      data-state={status}
+      className="inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--text-muted)] motion-reduce:transition-none"
     >
       {status === 'copied' ? (
         <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={2} />

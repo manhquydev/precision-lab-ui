@@ -18,27 +18,1626 @@ function toKebabCase(id) {
   return clean.includes('-') ? clean : `pl-${clean || 'pattern'}`;
 }
 
-const PATTERN_ADAPTER_GUIDANCE = {
-  'footer-architectures': {
-    addendum:
-      'Include 5 IA footer archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) and a compact StatusPill legal-bar pattern (single /api/health mount fetch + manual refresh).',
-    landmark: 'footer',
-    roleHint: 'contentinfo',
-    controlLabel: 'Operational Status',
+const FRAMEWORK_RULES = {
+  react:
+    'Target React 18/19 + TypeScript with Precision Lab semantic CSS variables (--surface-canvas, --surface-elevated, --border-hairline, --text-primary, --brand-primary, --brand-foreground), >= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.',
+  vue:
+    'Target Vue 3 Composition API (<script setup lang="ts">) with ref/computed reactivity, Precision Lab semantic CSS variables (--surface-canvas, --surface-elevated, --border-hairline, --text-primary, --brand-primary, --brand-foreground), >= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.',
+  svelte:
+    'Target Svelte 5 runes ($props, $state, $derived, $effect) with <script lang="ts">, Precision Lab semantic CSS variables (--surface-canvas, --surface-elevated, --border-hairline, --text-primary, --brand-primary, --brand-foreground), >= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.',
+  'web-components':
+    'Target a zero-dependency native HTMLElement Web Component with Shadow DOM, inheriting Precision Lab CSS custom properties, >= 44px touch targets (touch-action: manipulation), native <dialog>/popover="auto" where applicable, and @media (prefers-reduced-motion: reduce).',
+};
+
+function wcShell(tagName, className, styles, renderBody, setupScript = '') {
+  return `export class ${className}Element extends HTMLElement {
+  #root: ShadowRoot;
+  constructor() {
+    super();
+    this.#root = this.attachShadow({ mode: 'open' });
+  }
+  connectedCallback() {
+    this.render();
+  }
+  render() {
+    this.#root.innerHTML = \`
+      <style>
+        :host { display: block; min-width: 0; font-family: inherit; color: var(--text-primary, #09090b); }
+        * { box-sizing: border-box; }
+        .surface { border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-elevated, #f4f4f5); border-radius: 0.75rem; padding: 1.25rem; }
+        .btn { min-height: 44px; min-width: 44px; padding: 0 1rem; border-radius: 0.5rem; border: 1px solid var(--border-hairline, #e4e4e7); background: var(--brand-primary, #0069ff); color: var(--brand-foreground, #ffffff); font-weight: 500; cursor: pointer; touch-action: manipulation; }
+        .btn-ghost { min-height: 44px; min-width: 44px; padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-hairline, #e4e4e7); background: transparent; color: var(--text-primary, #09090b); cursor: pointer; touch-action: manipulation; }
+        .field { min-height: 44px; font-size: max(1rem, 16px); padding: 0 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-canvas, #ffffff); color: var(--text-primary, #09090b); }
+        ${styles}
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { transition: none !important; animation: none !important; }
+        }
+      </style>
+      ${renderBody}
+    \`;
+    ${setupScript}
+  }
+}
+if (!customElements.get('${tagName}')) {
+  customElements.define('${tagName}', ${className}Element);
+}`;
+}
+
+const RECIPE_ADAPTERS = {
+  'accessible-combobox': {
+    addendum: 'WAI-ARIA 1.2 Combobox with role="combobox", aria-activedescendant, ArrowUp/ArrowDown, IME-safe Enter/Escape, order-preserving clear, and 44px option rows.',
+    react: (n) => `import * as React from 'react';
+
+export interface ComboboxOption { value: string; label: string; disabled?: boolean; }
+export interface ${n}Props { label: string; options: ComboboxOption[]; value?: string; onChange?: (v: string) => void; }
+
+export function ${n}({ label, options, value = '', onChange }: ${n}Props) {
+  const listId = React.useId();
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState(value);
+  const [activeIdx, setActiveIdx] = React.useState(0);
+  const filtered = React.useMemo(
+    () => options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())),
+    [options, query]
+  );
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpen(true);
+      setActiveIdx((i) => Math.min(filtered.length - 1, i + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter' && open && filtered[activeIdx] && !filtered[activeIdx].disabled) {
+      e.preventDefault();
+      setQuery(filtered[activeIdx].label);
+      onChange?.(filtered[activeIdx].value);
+      setOpen(false);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div data-slot="combobox" data-state={open ? 'open' : 'closed'} className="relative min-w-0">
+      <label htmlFor={\`\${listId}-input\`} className="block text-sm font-medium text-[var(--text-primary)]">{label}</label>
+      <div className="mt-1 flex items-center gap-2">
+        <input
+          id={\`\${listId}-input\`}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={open && filtered[activeIdx] ? \`\${listId}-opt-\${activeIdx}\` : undefined}
+          value={query}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => { setQuery(e.target.value); setOpen(true); setActiveIdx(0); }}
+          onKeyDown={handleKeyDown}
+          className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)]"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear selection"
+            onClick={() => { setQuery(''); onChange?.(''); setOpen(false); }}
+            className="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-sm touch-manipulation"
+          >Clear</button>
+        )}
+      </div>
+      {open && (
+        <ul id={listId} role="listbox" className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+          {filtered.map((opt, idx) => (
+            <li
+              key={opt.value}
+              id={\`\${listId}-opt-\${idx}\`}
+              role="option"
+              aria-selected={idx === activeIdx}
+              aria-disabled={opt.disabled}
+              onClick={() => { if (!opt.disabled) { setQuery(opt.label); onChange?.(opt.value); setOpen(false); } }}
+              className="flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm text-[var(--text-primary)] aria-selected:bg-[var(--brand-primary)] aria-selected:text-[var(--brand-foreground)]"
+            >{opt.label}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, computed } from 'vue';
+export interface ComboboxOption { value: string; label: string; disabled?: boolean; }
+const props = defineProps<{ label: string; options: ComboboxOption[]; modelValue?: string }>();
+const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>();
+const open = ref(false);
+const query = ref(props.modelValue ?? '');
+const activeIdx = ref(0);
+const filtered = computed(() => props.options.filter((o) => o.label.toLowerCase().includes(query.value.toLowerCase())));
+
+function onKeyDown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); open.value = true; activeIdx.value = Math.min(filtered.value.length - 1, activeIdx.value + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx.value = Math.max(0, activeIdx.value - 1); }
+  else if (e.key === 'Enter' && open.value && filtered.value[activeIdx.value] && !filtered.value[activeIdx.value].disabled) {
+    e.preventDefault();
+    query.value = filtered.value[activeIdx.value].label;
+    emit('update:modelValue', filtered.value[activeIdx.value].value);
+    open.value = false;
+  } else if (e.key === 'Escape') { open.value = false; }
+}
+</script>
+<template>
+  <div data-slot="combobox" :data-state="open ? 'open' : 'closed'" class="min-w-0">
+    <label for="pl-combo-input" class="block text-sm font-medium text-[var(--text-primary)]">{{ props.label }}</label>
+    <div class="mt-1 flex gap-2">
+      <input id="pl-combo-input" v-model="query" role="combobox" aria-autocomplete="list" :aria-expanded="open" aria-controls="pl-combo-list"
+        class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm"
+        @focus="open = true" @keydown="onKeyDown" />
+      <button v-if="query" type="button" aria-label="Clear selection" class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation"
+        @click="query = ''; emit('update:modelValue', ''); open = false">Clear</button>
+    </div>
+    <ul v-if="open" id="pl-combo-list" role="listbox" class="mt-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+      <li v-for="(opt, idx) in filtered" :key="opt.value" role="option" :aria-selected="idx === activeIdx"
+        class="flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm"
+        @click="!opt.disabled && (query = opt.label, emit('update:modelValue', opt.value), open = false)">{{ opt.label }}</li>
+    </ul>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface ComboboxOption { value: string; label: string; disabled?: boolean; }
+  interface Props { label?: string; options?: ComboboxOption[]; onChange?: (v: string) => void; }
+  let { label = 'Select option', options = [], onChange }: Props = $props();
+  let open = $state(false);
+  let query = $state('');
+  let activeIdx = $state(0);
+  let filtered = $derived(options.filter((o) => o.label.toLowerCase().includes(query.toLowerCase())));
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); open = true; activeIdx = Math.min(filtered.length - 1, activeIdx + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(0, activeIdx - 1); }
+    else if (e.key === 'Enter' && open && filtered[activeIdx] && !filtered[activeIdx].disabled) {
+      e.preventDefault();
+      query = filtered[activeIdx].label;
+      onChange?.(filtered[activeIdx].value);
+      open = false;
+    } else if (e.key === 'Escape') { open = false; }
+  }
+</script>
+<div data-slot="combobox" data-state={open ? 'open' : 'closed'} class="min-w-0">
+  <label for="pl-combo" class="block text-sm font-medium text-[var(--text-primary)]">{label}</label>
+  <div class="mt-1 flex gap-2">
+    <input id="pl-combo" bind:value={query} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls="pl-combo-list"
+      onfocus={() => (open = true)} onkeydown={onKeyDown}
+      class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+    {#if query}
+      <button type="button" aria-label="Clear selection" onclick={() => { query = ''; onChange?.(''); open = false; }}
+        class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation">Clear</button>
+    {/if}
+  </div>
+  {#if open}
+    <ul id="pl-combo-list" role="listbox" class="mt-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+      {#each filtered as opt, idx}
+        <li role="option" aria-selected={idx === activeIdx} onclick={() => { if (!opt.disabled) { query = opt.label; onChange?.(opt.value); open = false; } }}
+          class="flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm">{opt.label}</li>
+      {/each}
+    </ul>
+  {/if}
+</div>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `ul { list-style: none; margin: 0.25rem 0 0; padding: 0.25rem; border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.5rem; background: var(--surface-elevated, #f4f4f5); }
+       li { min-height: 44px; display: flex; align-items: center; padding: 0 0.75rem; border-radius: 0.375rem; cursor: pointer; }
+       li[aria-selected="true"] { background: var(--brand-primary, #0069ff); color: var(--brand-foreground, #ffffff); }`,
+      `<div data-slot="combobox">
+        <label for="cb-in">Option</label>
+        <input id="cb-in" class="field" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cb-list" />
+        <ul id="cb-list" role="listbox" hidden></ul>
+      </div>`,
+      `const input = this.#root.querySelector('#cb-in');
+       const list = this.#root.querySelector('#cb-list');
+       input?.addEventListener('keydown', (e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Escape' && list) list.hidden = true; });`
+    ),
   },
-  'navigation-chrome': {
-    addendum:
-      'Include SkipToContent (#main-content), BackToTop (prefers-reduced-motion guard), semantic Breadcrumbs (aria-current="page"), ScrollSpyToc, and tabular-nums Pagination.',
-    landmark: 'nav',
-    roleHint: 'navigation',
-    controlLabel: 'Back to top',
+
+  'adaptive-bento-grid': {
+    addendum: 'Asymmetric 2x2/2x1/1x1 responsive Bento grid collapsing cleanly on 375px mobile with min-w-0, tabular-nums KPIs, and --on-brand-gradient highlight tiles.',
+    react: (n) => `import * as React from 'react';
+
+export interface BentoTileData { id: string; title: string; metric: string; span?: '2x2' | '2x1' | '1x1'; accent?: boolean; href?: string; }
+export interface ${n}Props { tiles: BentoTileData[]; }
+
+export function ${n}({ tiles }: ${n}Props) {
+  return (
+    <section data-slot="bento-grid" className="grid grid-cols-1 gap-4 md:grid-cols-4">
+      {tiles.map((tile) => {
+        const spanCls = tile.span === '2x2' ? 'md:col-span-2 md:row-span-2' : tile.span === '2x1' ? 'md:col-span-2' : 'md:col-span-1';
+        const toneCls = tile.accent
+          ? 'bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] text-[var(--on-brand-gradient)]'
+          : 'bg-[var(--surface-elevated)] text-[var(--text-primary)]';
+        return (
+          <article key={tile.id} className={\`min-w-0 rounded-xl border border-[var(--border-hairline)] p-6 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 \${spanCls} \${toneCls}\`}>
+            <h3 className="text-sm font-medium opacity-80">{tile.title}</h3>
+            <p className="mt-3 font-mono text-3xl font-semibold tabular-nums">{tile.metric}</p>
+            {tile.href && (
+              <a href={tile.href} className="mt-4 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 touch-manipulation">Inspect</a>
+            )}
+          </article>
+        );
+      })}
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+export interface BentoTileData { id: string; title: string; metric: string; span?: '2x2' | '2x1' | '1x1'; accent?: boolean; }
+const props = defineProps<{ tiles: BentoTileData[] }>();
+</script>
+<template>
+  <section data-slot="bento-grid" class="grid grid-cols-1 gap-4 md:grid-cols-4">
+    <article v-for="tile in props.tiles" :key="tile.id"
+      :class="['min-w-0 rounded-xl border border-[var(--border-hairline)] p-6 motion-reduce:transition-none',
+        tile.span === '2x2' ? 'md:col-span-2 md:row-span-2' : tile.span === '2x1' ? 'md:col-span-2' : '',
+        tile.accent ? 'bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] text-[var(--on-brand-gradient)]' : 'bg-[var(--surface-elevated)] text-[var(--text-primary)]']">
+      <h3 class="text-sm font-medium opacity-80">{{ tile.title }}</h3>
+      <p class="mt-3 font-mono text-3xl font-semibold tabular-nums">{{ tile.metric }}</p>
+    </article>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface BentoTileData { id: string; title: string; metric: string; span?: '2x2' | '2x1' | '1x1'; accent?: boolean; }
+  interface Props { tiles?: BentoTileData[]; }
+  let { tiles = [] }: Props = $props();
+</script>
+<section data-slot="bento-grid" class="grid grid-cols-1 gap-4 md:grid-cols-4">
+  {#each tiles as tile (tile.id)}
+    <article class="min-w-0 rounded-xl border border-[var(--border-hairline)] p-6 motion-reduce:transition-none {tile.span === '2x2' ? 'md:col-span-2 md:row-span-2' : tile.span === '2x1' ? 'md:col-span-2' : ''} {tile.accent ? 'bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] text-[var(--on-brand-gradient)]' : 'bg-[var(--surface-elevated)] text-[var(--text-primary)]'}">
+      <h3 class="text-sm font-medium opacity-80">{tile.title}</h3>
+      <p class="mt-3 font-mono text-3xl font-semibold tabular-nums">{tile.metric}</p>
+    </article>
+  {/each}
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+       @media (min-width: 768px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .span-2 { grid-column: span 2; } }
+       .accent { background: linear-gradient(135deg, var(--brand-primary, #0069ff), var(--brand-secondary, #06b6d4)); color: var(--on-brand-gradient, #ffffff); }
+       .kpi { font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; font-size: 1.75rem; font-weight: 600; }`,
+      `<section class="grid" data-slot="bento-grid">
+        <article class="surface span-2 accent"><h3>Throughput</h3><p class="kpi">99.98%</p></article>
+        <article class="surface"><h3>Latency</h3><p class="kpi">14ms</p></article>
+        <article class="surface"><h3>Errors</h3><p class="kpi">0</p></article>
+      </section>`
+    ),
   },
+
+  'admin-data-table': {
+    addendum: '1px hairline AdminDataTable with zero surface gradients, aria-sort columns, IME-safe text-base md:text-sm filter, indeterminate select-all, and md:hidden mobile card stack.',
+    react: (n) => `import * as React from 'react';
+
+export interface DataTableRow { id: string; name: string; status: string; amount: number; }
+export interface ${n}Props { rows: DataTableRow[]; }
+
+export function ${n}({ rows }: ${n}Props) {
+  const [filter, setFilter] = React.useState('');
+  const [sortDir, setSortDir] = React.useState<'ascending' | 'descending'>('ascending');
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const selectAllRef = React.useRef<HTMLInputElement>(null);
+
+  const visible = React.useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    return [...rows]
+      .filter((r) => !q || r.name.toLowerCase().includes(q))
+      .sort((a, b) => (sortDir === 'ascending' ? a.amount - b.amount : b.amount - a.amount));
+  }, [rows, filter, sortDir]);
+
+  React.useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = selected.size > 0 && selected.size < visible.length;
+    }
+  }, [selected, visible.length]);
+
+  return (
+    <section data-slot="admin-data-table" className="min-w-0 space-y-3">
+      <input
+        type="search"
+        aria-label="Filter records"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        onKeyDown={(e) => { if (e.nativeEvent.isComposing || e.keyCode === 229) return; }}
+        placeholder="Filter..."
+        className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm"
+      />
+      <div className="hidden overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] md:block">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-[var(--border-hairline)]">
+              <th className="w-11 p-2"><input ref={selectAllRef} type="checkbox" aria-label="Select all rows"
+                checked={visible.length > 0 && selected.size === visible.length}
+                onChange={(e) => setSelected(e.target.checked ? new Set(visible.map((r) => r.id)) : new Set())} /></th>
+              <th className="p-3 font-medium">Name</th>
+              <th className="p-3 font-medium">Status</th>
+              <th aria-sort={sortDir} className="p-3 text-right font-medium">
+                <button type="button" onClick={() => setSortDir((d) => (d === 'ascending' ? 'descending' : 'ascending'))}
+                  className="inline-flex min-h-11 items-center font-medium touch-manipulation">Amount</button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((r) => (
+              <tr key={r.id} className="border-b border-[var(--border-hairline)]">
+                <td className="p-2"><input type="checkbox" aria-label={\`Select \${r.name}\`} checked={selected.has(r.id)}
+                  onChange={() => setSelected((prev) => { const next = new Set(prev); next.has(r.id) ? next.delete(r.id) : next.add(r.id); return next; })} /></td>
+                <td className="p-3">{r.name}</td>
+                <td className="p-3 text-[var(--text-muted)]">{r.status}</td>
+                <td className="p-3 text-right font-mono tabular-nums">{r.amount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="space-y-2 md:hidden">
+        {visible.map((r) => (
+          <div key={r.id} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <div className="flex justify-between font-medium"><span>{r.name}</span><span className="font-mono tabular-nums">{r.amount}</span></div>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">{r.status}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, computed } from 'vue';
+export interface DataTableRow { id: string; name: string; status: string; amount: number; }
+const props = defineProps<{ rows: DataTableRow[] }>();
+const filter = ref('');
+const sortDir = ref<'ascending' | 'descending'>('ascending');
+const visible = computed(() => [...props.rows]
+  .filter((r) => !filter.value || r.name.toLowerCase().includes(filter.value.toLowerCase()))
+  .sort((a, b) => sortDir.value === 'ascending' ? a.amount - b.amount : b.amount - a.amount));
+</script>
+<template>
+  <section data-slot="admin-data-table" class="min-w-0 space-y-3">
+    <input v-model="filter" type="search" aria-label="Filter records" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+    <div class="hidden overflow-x-auto rounded-xl border border-[var(--border-hairline)] md:block">
+      <table class="w-full border-collapse text-left text-sm">
+        <thead><tr class="border-b border-[var(--border-hairline)]"><th class="p-3">Name</th><th class="p-3">Status</th><th :aria-sort="sortDir" class="p-3 text-right">
+          <button type="button" class="min-h-11 touch-manipulation" @click="sortDir = sortDir === 'ascending' ? 'descending' : 'ascending'">Amount</button>
+        </th></tr></thead>
+        <tbody><tr v-for="r in visible" :key="r.id" class="border-b border-[var(--border-hairline)]"><td class="p-3">{{ r.name }}</td><td class="p-3">{{ r.status }}</td><td class="p-3 text-right font-mono tabular-nums">{{ r.amount }}</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface DataTableRow { id: string; name: string; status: string; amount: number; }
+  interface Props { rows?: DataTableRow[]; }
+  let { rows = [] }: Props = $props();
+  let filter = $state('');
+  let sortDir = $state<'ascending' | 'descending'>('ascending');
+  let visible = $derived([...rows]
+    .filter((r) => !filter || r.name.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => sortDir === 'ascending' ? a.amount - b.amount : b.amount - a.amount));
+</script>
+<section data-slot="admin-data-table" class="min-w-0 space-y-3">
+  <input bind:value={filter} type="search" aria-label="Filter records" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+  <div class="hidden overflow-x-auto rounded-xl border border-[var(--border-hairline)] md:block">
+    <table class="w-full border-collapse text-left text-sm">
+      <thead><tr class="border-b border-[var(--border-hairline)]"><th class="p-3">Name</th><th class="p-3">Status</th><th aria-sort={sortDir} class="p-3 text-right">
+        <button type="button" class="min-h-11 touch-manipulation" onclick={() => (sortDir = sortDir === 'ascending' ? 'descending' : 'ascending')}>Amount</button>
+      </th></tr></thead>
+      <tbody>{#each visible as r (r.id)}<tr class="border-b border-[var(--border-hairline)]"><td class="p-3">{r.name}</td><td class="p-3">{r.status}</td><td class="p-3 text-right font-mono tabular-nums">{r.amount}</td></tr>{/each}</tbody>
+    </table>
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+       th, td { padding: 0.75rem; border-bottom: 1px solid var(--border-hairline, #e4e4e7); text-align: left; }
+       .num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono, monospace); }`,
+      `<section data-slot="admin-data-table">
+        <input class="field" type="search" aria-label="Filter records" placeholder="Filter..." />
+        <table><thead><tr><th>Name</th><th aria-sort="none" class="num">Amount</th></tr></thead><tbody><tr><td>Order #1024</td><td class="num">240</td></tr></tbody></table>
+      </section>`
+    ),
+  },
+
+  'admin-surface-patterns': {
+    addendum: 'Object-first Admin workspace with StickySaveBar, 1px hairline stat panels, and native <dialog closedby="any"> confirmation.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { dirty?: boolean; saving?: boolean; onSave?: () => void; onDiscard?: () => void; }
+
+export function ${n}({ dirty = false, saving = false, onSave, onDiscard }: ${n}Props) {
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+  return (
+    <section data-slot="admin-surface" className="min-w-0 space-y-4">
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">Workspace Configuration</h2>
+        <button type="button" onClick={() => dialogRef.current?.showModal()}
+          className="mt-4 min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm font-medium touch-manipulation">Archive Record</button>
+      </div>
+      {dirty && (
+        <div role="region" aria-label="Unsaved changes" className="sticky bottom-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <span className="text-sm text-[var(--text-primary)]">Unsaved changes</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={onDiscard} className="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Discard</button>
+            <button type="button" disabled={saving} onClick={onSave} className="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">{saving ? 'Saving...' : 'Save'}</button>
+          </div>
+        </div>
+      )}
+      <dialog ref={dialogRef} closedby="any" onPointerDown={(e) => { if (e.target === dialogRef.current) dialogRef.current?.close(); }}
+        className="overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]">
+        <h3 className="text-base font-semibold">Confirm Archive</h3>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={() => dialogRef.current?.close()} className="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Cancel</button>
+        </div>
+      </dialog>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = withDefaults(defineProps<{ dirty?: boolean; saving?: boolean }>(), { dirty: false, saving: false });
+const emit = defineEmits<{ (e: 'save'): void; (e: 'discard'): void }>();
+const dialogRef = ref<HTMLDialogElement | null>(null);
+</script>
+<template>
+  <section data-slot="admin-surface" class="min-w-0 space-y-4">
+    <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+      <button type="button" class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation" @click="dialogRef?.showModal()">Archive Record</button>
+    </div>
+    <div v-if="props.dirty" class="sticky bottom-4 flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <span class="text-sm">Unsaved changes</span>
+      <div class="flex gap-2">
+        <button type="button" class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation" @click="emit('discard')">Discard</button>
+        <button type="button" :disabled="props.saving" class="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation" @click="emit('save')">Save</button>
+      </div>
+    </div>
+    <dialog ref="dialogRef" closedby="any" class="overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+      <button type="button" class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation" @click="dialogRef?.close()">Close</button>
+    </dialog>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { dirty?: boolean; saving?: boolean; onSave?: () => void; onDiscard?: () => void; }
+  let { dirty = false, saving = false, onSave, onDiscard }: Props = $props();
+  let dialogEl: HTMLDialogElement | undefined;
+</script>
+<section data-slot="admin-surface" class="min-w-0 space-y-4">
+  <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+    <button type="button" onclick={() => dialogEl?.showModal()} class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Archive Record</button>
+  </div>
+  {#if dirty}
+    <div class="sticky bottom-4 flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <span class="text-sm">Unsaved changes</span>
+      <div class="flex gap-2">
+        <button type="button" onclick={onDiscard} class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Discard</button>
+        <button type="button" disabled={saving} onclick={onSave} class="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">Save</button>
+      </div>
+    </div>
+  {/if}
+  <dialog bind:this={dialogEl} closedby="any" class="overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+    <button type="button" onclick={() => dialogEl?.close()} class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Close</button>
+  </dialog>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `dialog { border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.75rem; background: var(--surface-elevated, #f4f4f5); overscroll-behavior: contain; padding: 1.5rem; }`,
+      `<section class="surface" data-slot="admin-surface">
+        <button type="button" class="btn-ghost" id="open-dlg">Archive Record</button>
+        <dialog id="confirm-dlg" closedby="any"><p>Confirm archive?</p><button type="button" class="btn" id="close-dlg">Close</button></dialog>
+      </section>`,
+      `const dlg = this.#root.querySelector('#confirm-dlg');
+       this.#root.querySelector('#open-dlg')?.addEventListener('click', () => dlg?.showModal());
+       this.#root.querySelector('#close-dlg')?.addEventListener('click', () => dlg?.close());`
+    ),
+  },
+
+  'ai-agent-surface': {
+    addendum: 'Streaming AI message card with role="status" aria-live="polite", expandable tool-call trace pills (aria-expanded, tabular-nums), and 44px citation chips.',
+    react: (n) => `import * as React from 'react';
+
+export interface ToolTraceItem { id: string; name: string; durationMs: number; output: string; }
+export interface ${n}Props { model?: string; thinking?: boolean; content: string; traces?: ToolTraceItem[]; citations?: string[]; }
+
+export function ${n}({ model = 'precision-model', thinking = false, content, traces = [], citations = [] }: ${n}Props) {
+  const [openTrace, setOpenTrace] = React.useState<string | null>(null);
+  return (
+    <article data-slot="ai-agent-surface" className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <header className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-[var(--text-muted)]">{model}</span>
+        {thinking && <span role="status" aria-live="polite" className="text-xs text-[var(--brand-primary)] motion-reduce:animate-none">Thinking...</span>}
+      </header>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {traces.map((t) => (
+          <div key={t.id} className="min-w-0">
+            <button type="button" aria-expanded={openTrace === t.id} onClick={() => setOpenTrace(openTrace === t.id ? null : t.id)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] px-3 text-xs touch-manipulation">
+              <span className="truncate">{t.name}</span>
+              <span className="font-mono tabular-nums text-[var(--text-muted)]">{t.durationMs}ms</span>
+            </button>
+            {openTrace === t.id && <pre className="mt-2 overflow-x-auto rounded-lg border border-[var(--border-hairline)] p-3 font-mono text-xs">{t.output}</pre>}
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-[var(--text-primary)] [text-wrap:pretty]">{content}</p>
+      {citations.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {citations.map((c, idx) => (
+            <button key={c} type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] px-3 text-xs touch-manipulation">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--brand-primary)] font-mono text-[var(--brand-foreground)]">{idx + 1}</span>
+              <span className="truncate">{c}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = withDefaults(defineProps<{ model?: string; thinking?: boolean; content: string }>(), { model: 'precision-model', thinking: false });
+const expanded = ref(false);
+</script>
+<template>
+  <article data-slot="ai-agent-surface" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <header class="flex items-center justify-between gap-2">
+      <span class="font-mono text-xs text-[var(--text-muted)]">{{ props.model }}</span>
+      <span v-if="props.thinking" role="status" aria-live="polite" class="text-xs motion-reduce:animate-none">Thinking...</span>
+    </header>
+    <button type="button" :aria-expanded="expanded" class="mt-3 min-h-11 rounded-lg border border-[var(--border-hairline)] px-3 text-xs touch-manipulation" @click="expanded = !expanded">
+      Tool trace <span class="font-mono tabular-nums">12ms</span>
+    </button>
+    <p class="mt-3 text-sm text-[var(--text-primary)]">{{ props.content }}</p>
+  </article>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { model?: string; thinking?: boolean; content?: string; }
+  let { model = 'precision-model', thinking = false, content = '' }: Props = $props();
+  let expanded = $state(false);
+</script>
+<article data-slot="ai-agent-surface" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <header class="flex items-center justify-between gap-2">
+    <span class="font-mono text-xs text-[var(--text-muted)]">{model}</span>
+    {#if thinking}<span role="status" aria-live="polite" class="text-xs motion-reduce:animate-none">Thinking...</span>{/if}
+  </header>
+  <button type="button" aria-expanded={expanded} onclick={() => (expanded = !expanded)} class="mt-3 min-h-11 rounded-lg border border-[var(--border-hairline)] px-3 text-xs touch-manipulation">
+    Tool trace <span class="font-mono tabular-nums">12ms</span>
+  </button>
+  <p class="mt-3 text-sm text-[var(--text-primary)]">{content}</p>
+</article>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.meta { font-family: var(--font-mono, monospace); font-size: 0.75rem; font-variant-numeric: tabular-nums; }`,
+      `<article class="surface" data-slot="ai-agent-surface">
+        <div role="status" aria-live="polite" class="meta">precision-model • ready</div>
+        <button type="button" class="btn-ghost" aria-expanded="false" id="trace-btn">Tool trace (12ms)</button>
+        <p><slot></slot></p>
+      </article>`,
+      `const btn = this.#root.querySelector('#trace-btn');
+       btn?.addEventListener('click', () => btn.setAttribute('aria-expanded', String(btn.getAttribute('aria-expanded') !== 'true')));`
+    ),
+  },
+
+  'bottom-sheet': {
+    addendum: 'Mobile-first BottomSheet on native <dialog closedby="any"> with max-h-[85dvh], overscroll-contain, visualViewport keyboard-aware padding, and safe-area insets.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { open: boolean; title: string; onClose: () => void; children?: React.ReactNode; }
+
+export function ${n}({ open, title, onClose, children }: ${n}Props) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  const [kbPad, setKbPad] = React.useState(0);
+  React.useEffect(() => {
+    const dlg = ref.current;
+    if (!dlg) return;
+    if (open && !dlg.open) dlg.showModal();
+    if (!open && dlg.open) dlg.close();
+  }, [open]);
+  React.useEffect(() => {
+    if (!open || !window.visualViewport) return;
+    const sync = () => setKbPad(Math.max(0, window.innerHeight - window.visualViewport!.height));
+    window.visualViewport.addEventListener('resize', sync);
+    return () => window.visualViewport?.removeEventListener('resize', sync);
+  }, [open]);
+
+  return (
+    <dialog ref={ref} closedby="any" data-slot="bottom-sheet" data-state={open ? 'open' : 'closed'}
+      onClose={onClose} onPointerDown={(e) => { if (e.target === ref.current) onClose(); }}
+      style={{ paddingBottom: \`calc(\${kbPad}px + env(safe-area-inset-bottom))\` }}
+      className="mt-auto mb-0 w-full max-w-none max-h-[85dvh] overscroll-contain rounded-t-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 text-[var(--text-primary)]">
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <button type="button" aria-label="Close sheet" onClick={onClose} className="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] touch-manipulation">Close</button>
+      </header>
+      <div className="mt-3">{children}</div>
+    </dialog>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, watch } from 'vue';
+const props = defineProps<{ open: boolean; title: string }>();
+const emit = defineEmits<{ (e: 'close'): void }>();
+const dlg = ref<HTMLDialogElement | null>(null);
+watch(() => props.open, (v) => { if (v) dlg.value?.showModal(); else dlg.value?.close(); });
+</script>
+<template>
+  <dialog ref="dlg" closedby="any" data-slot="bottom-sheet" :data-state="props.open ? 'open' : 'closed'"
+    class="mt-auto mb-0 w-full max-h-[85dvh] overscroll-contain rounded-t-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+    @close="emit('close')">
+    <header class="flex items-center justify-between"><h2 class="text-base font-semibold">{{ props.title }}</h2>
+      <button type="button" aria-label="Close sheet" class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] touch-manipulation" @click="emit('close')">Close</button>
+    </header>
+    <slot />
+  </dialog>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { open?: boolean; title?: string; onClose?: () => void; }
+  let { open = false, title = 'Details', onClose }: Props = $props();
+  let dlg: HTMLDialogElement | undefined;
+  $effect(() => { if (open && !dlg?.open) dlg?.showModal(); else if (!open && dlg?.open) dlg?.close(); });
+</script>
+<dialog bind:this={dlg} closedby="any" onclose={onClose} data-slot="bottom-sheet" data-state={open ? 'open' : 'closed'}
+  class="mt-auto mb-0 w-full max-h-[85dvh] overscroll-contain rounded-t-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+  <header class="flex items-center justify-between"><h2 class="text-base font-semibold">{title}</h2>
+    <button type="button" aria-label="Close sheet" onclick={onClose} class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] touch-manipulation">Close</button>
+  </header>
+</dialog>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `dialog { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 85dvh; overscroll-behavior: contain; border-radius: 1rem 1rem 0 0; border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-elevated, #f4f4f5); padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }`,
+      `<button type="button" class="btn" id="open-sheet">Open Sheet</button>
+       <dialog id="sheet" closedby="any" data-slot="bottom-sheet">
+         <button type="button" class="btn-ghost" aria-label="Close sheet" id="close-sheet">Close</button>
+         <slot></slot>
+       </dialog>`,
+      `const dlg = this.#root.querySelector('#sheet');
+       this.#root.querySelector('#open-sheet')?.addEventListener('click', () => dlg?.showModal());
+       this.#root.querySelector('#close-sheet')?.addEventListener('click', () => dlg?.close());`
+    ),
+  },
+
+  'cinematic-wordmark': {
+    addendum: 'Display wordmark hero lockup with tight tracking (-0.03em), text-wrap: balance, monospace eyebrow, and reduced-motion static fallback.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { brand?: string; eyebrow?: string; subtitle?: string; }
+
+export function ${n}({ brand = 'PRECISION LAB', eyebrow = 'SYSTEMS ARCHITECTURE', subtitle = 'Editorial restraint with high-contrast precision.' }: ${n}Props) {
+  return (
+    <header data-slot="cinematic-wordmark" className="min-w-0 py-10">
+      <p className="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{eyebrow}</p>
+      <h1 className="mt-3 text-4xl font-bold tracking-[-0.03em] [text-wrap:balance] md:text-6xl bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] bg-clip-text text-transparent motion-reduce:transition-none">
+        {brand}
+      </h1>
+      <p className="mt-3 max-w-2xl text-base text-[var(--text-muted)] [text-wrap:pretty]">{subtitle}</p>
+    </header>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+const props = withDefaults(defineProps<{ brand?: string; eyebrow?: string; subtitle?: string }>(), {
+  brand: 'PRECISION LAB', eyebrow: 'SYSTEMS ARCHITECTURE', subtitle: 'Editorial restraint with high-contrast precision.',
+});
+</script>
+<template>
+  <header data-slot="cinematic-wordmark" class="min-w-0 py-10">
+    <p class="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{{ props.eyebrow }}</p>
+    <h1 class="mt-3 text-4xl font-bold tracking-[-0.03em] [text-wrap:balance] md:text-6xl bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] bg-clip-text text-transparent">{{ props.brand }}</h1>
+    <p class="mt-3 max-w-2xl text-base text-[var(--text-muted)] [text-wrap:pretty]">{{ props.subtitle }}</p>
+  </header>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { brand?: string; eyebrow?: string; subtitle?: string; }
+  let { brand = 'PRECISION LAB', eyebrow = 'SYSTEMS ARCHITECTURE', subtitle = 'Editorial restraint with high-contrast precision.' }: Props = $props();
+</script>
+<header data-slot="cinematic-wordmark" class="min-w-0 py-10">
+  <p class="font-mono text-xs uppercase tracking-widest text-[var(--text-muted)]">{eyebrow}</p>
+  <h1 class="mt-3 text-4xl font-bold tracking-[-0.03em] [text-wrap:balance] md:text-6xl bg-[linear-gradient(135deg,var(--brand-primary),var(--brand-secondary))] bg-clip-text text-transparent">{brand}</h1>
+  <p class="mt-3 max-w-2xl text-base text-[var(--text-muted)] [text-wrap:pretty]">{subtitle}</p>
+</header>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `h1 { margin: 0.75rem 0 0; font-size: clamp(2.25rem, 6vw, 4rem); letter-spacing: -0.03em; text-wrap: balance; background: linear-gradient(135deg, var(--brand-primary, #0069ff), var(--brand-secondary, #06b6d4)); -webkit-background-clip: text; color: transparent; }
+       .eyebrow { font-family: var(--font-mono, monospace); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted, #71717a); }`,
+      `<header data-slot="cinematic-wordmark"><p class="eyebrow">SYSTEMS ARCHITECTURE</p><h1>PRECISION LAB</h1></header>`
+    ),
+  },
+
+  'command-palette': {
+    addendum: 'Native <dialog closedby="any"> Command-K palette with overscroll-contain, text-base md:text-sm input, IME-safe Enter/Escape, and >=44px rows.',
+    react: (n) => `import * as React from 'react';
+
+export interface CommandItem { id: string; label: string; shortcut?: string; onSelect?: () => void; }
+export interface ${n}Props { open: boolean; items: CommandItem[]; onClose: () => void; }
+
+export function ${n}({ open, items, onClose }: ${n}Props) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  const [query, setQuery] = React.useState('');
+  const [idx, setIdx] = React.useState(0);
+  const filtered = React.useMemo(() => items.filter((i) => i.label.toLowerCase().includes(query.toLowerCase())), [items, query]);
+
+  React.useEffect(() => {
+    const dlg = ref.current;
+    if (!dlg) return;
+    if (open && !dlg.open) dlg.showModal();
+    if (!open && dlg.open) dlg.close();
+  }, [open]);
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setIdx((i) => Math.min(filtered.length - 1, i + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setIdx((i) => Math.max(0, i - 1)); }
+    else if (e.key === 'Enter' && filtered[idx]) { e.preventDefault(); filtered[idx].onSelect?.(); onClose(); }
+    else if (e.key === 'Escape') { onClose(); }
+  }
+
+  return (
+    <dialog ref={ref} closedby="any" data-slot="command-palette" onClose={onClose}
+      onPointerDown={(e) => { if (e.target === ref.current) onClose(); }}
+      className="w-full max-w-lg overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-[var(--text-primary)]">
+      <input type="search" aria-label="Search commands" value={query} onChange={(e) => { setQuery(e.target.value); setIdx(0); }} onKeyDown={onKeyDown}
+        placeholder="Type a command..." className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+      <ul role="listbox" className="mt-2 max-h-72 overflow-y-auto space-y-1">
+        {filtered.map((item, i) => (
+          <li key={item.id}>
+            <button type="button" onClick={() => { item.onSelect?.(); onClose(); }}
+              className={\`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm touch-manipulation \${i === idx ? 'bg-[var(--surface-muted)]' : ''}\`}>
+              <span>{item.label}</span>
+              {item.shortcut && <kbd className="font-mono text-xs text-[var(--text-muted)]">{item.shortcut}</kbd>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </dialog>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, computed, watch } from 'vue';
+const props = defineProps<{ open: boolean; items: { id: string; label: string }[] }>();
+const emit = defineEmits<{ (e: 'close'): void; (e: 'select', id: string): void }>();
+const dlg = ref<HTMLDialogElement | null>(null);
+const query = ref('');
+const filtered = computed(() => props.items.filter((i) => i.label.toLowerCase().includes(query.value.toLowerCase())));
+watch(() => props.open, (v) => { if (v) dlg.value?.showModal(); else dlg.value?.close(); });
+</script>
+<template>
+  <dialog ref="dlg" closedby="any" class="w-full max-w-lg overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3" @close="emit('close')">
+    <input v-model="query" type="search" aria-label="Search commands" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+    <ul class="mt-2 space-y-1"><li v-for="i in filtered" :key="i.id">
+      <button type="button" class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm touch-manipulation" @click="emit('select', i.id); emit('close')">{{ i.label }}</button>
+    </li></ul>
+  </dialog>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { open?: boolean; items?: { id: string; label: string }[]; onClose?: () => void; onSelect?: (id: string) => void; }
+  let { open = false, items = [], onClose, onSelect }: Props = $props();
+  let dlg: HTMLDialogElement | undefined;
+  let query = $state('');
+  let filtered = $derived(items.filter((i) => i.label.toLowerCase().includes(query.toLowerCase())));
+  $effect(() => { if (open && !dlg?.open) dlg?.showModal(); else if (!open && dlg?.open) dlg?.close(); });
+</script>
+<dialog bind:this={dlg} closedby="any" onclose={onClose} class="w-full max-w-lg overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3">
+  <input bind:value={query} type="search" aria-label="Search commands" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+  <ul class="mt-2 space-y-1">{#each filtered as i (i.id)}<li>
+    <button type="button" onclick={() => { onSelect?.(i.id); onClose?.(); }} class="flex min-h-11 w-full items-center rounded-lg px-3 text-sm touch-manipulation">{i.label}</button>
+  </li>{/each}</ul>
+</dialog>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `dialog { width: min(32rem, calc(100vw - 2rem)); overscroll-behavior: contain; border-radius: 0.75rem; border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-elevated, #f4f4f5); padding: 0.75rem; }`,
+      `<button type="button" class="btn" id="cmd-open">Command Menu (Cmd+K)</button>
+       <dialog id="cmd-dlg" closedby="any" data-slot="command-palette">
+         <input class="field" type="search" aria-label="Search commands" placeholder="Type a command..." />
+         <button type="button" class="btn-ghost" id="cmd-close">Close</button>
+       </dialog>`,
+      `const dlg = this.#root.querySelector('#cmd-dlg');
+       this.#root.querySelector('#cmd-open')?.addEventListener('click', () => dlg?.showModal());
+       this.#root.querySelector('#cmd-close')?.addEventListener('click', () => dlg?.close());`
+    ),
+  },
+
+  'editorial-overlays': {
+    addendum: 'Responsive mobile navigation drawer using native <dialog closedby="any">, max-h-[100dvh], safe-area-inset-bottom, >=44px links, and solid surfaces.',
+    react: (n) => `import * as React from 'react';
+
+export interface NavItem { href: string; label: string; }
+export interface ${n}Props { open: boolean; items: NavItem[]; onClose: () => void; }
+
+export function ${n}({ open, items, onClose }: ${n}Props) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  React.useEffect(() => {
+    const dlg = ref.current;
+    if (!dlg) return;
+    if (open && !dlg.open) dlg.showModal();
+    if (!open && dlg.open) dlg.close();
+  }, [open]);
+
+  return (
+    <dialog ref={ref} closedby="any" data-slot="editorial-drawer" onClose={onClose}
+      className="ml-auto mr-0 my-0 h-full max-h-[100dvh] w-80 max-w-full overscroll-contain border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[var(--text-primary)]">
+      <div className="flex items-center justify-between">
+        <span className="font-semibold">Navigation</span>
+        <button type="button" aria-label="Close navigation" onClick={onClose} className="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] touch-manipulation">Close</button>
+      </div>
+      <nav aria-label="Mobile" className="mt-4 flex flex-col gap-1">
+        {items.map((item) => (
+          <a key={item.href} href={item.href} onClick={onClose} className="flex min-h-11 items-center rounded-lg px-3 text-sm touch-manipulation hover:bg-[var(--surface-elevated)]">{item.label}</a>
+        ))}
+      </nav>
+    </dialog>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, watch } from 'vue';
+const props = defineProps<{ open: boolean; items: { href: string; label: string }[] }>();
+const emit = defineEmits<{ (e: 'close'): void }>();
+const dlg = ref<HTMLDialogElement | null>(null);
+watch(() => props.open, (v) => { if (v) dlg.value?.showModal(); else dlg.value?.close(); });
+</script>
+<template>
+  <dialog ref="dlg" closedby="any" class="ml-auto mr-0 my-0 h-full max-h-[100dvh] w-80 overscroll-contain bg-[var(--surface-canvas)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]" @close="emit('close')">
+    <button type="button" aria-label="Close navigation" class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] touch-manipulation" @click="emit('close')">Close</button>
+    <nav aria-label="Mobile" class="mt-4 flex flex-col gap-1"><a v-for="i in props.items" :key="i.href" :href="i.href" class="flex min-h-11 items-center px-3 text-sm touch-manipulation">{{ i.label }}</a></nav>
+  </dialog>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { open?: boolean; items?: { href: string; label: string }[]; onClose?: () => void; }
+  let { open = false, items = [], onClose }: Props = $props();
+  let dlg: HTMLDialogElement | undefined;
+  $effect(() => { if (open && !dlg?.open) dlg?.showModal(); else if (!open && dlg?.open) dlg?.close(); });
+</script>
+<dialog bind:this={dlg} closedby="any" onclose={onClose} class="ml-auto mr-0 my-0 h-full max-h-[100dvh] w-80 overscroll-contain bg-[var(--surface-canvas)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+  <button type="button" aria-label="Close navigation" onclick={onClose} class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] touch-manipulation">Close</button>
+  <nav aria-label="Mobile" class="mt-4 flex flex-col gap-1">{#each items as i (i.href)}<a href={i.href} class="flex min-h-11 items-center px-3 text-sm touch-manipulation">{i.label}</a>{/each}</nav>
+</dialog>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `dialog { margin: 0 0 0 auto; height: 100%; max-height: 100dvh; width: 20rem; overscroll-behavior: contain; border: 0; border-left: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-canvas, #ffffff); padding: 1.25rem; }`,
+      `<button type="button" class="btn-ghost" aria-label="Open navigation" id="nav-open">Menu</button>
+       <dialog id="nav-dlg" closedby="any" data-slot="editorial-drawer">
+         <button type="button" class="btn-ghost" aria-label="Close navigation" id="nav-close">Close</button>
+         <nav aria-label="Mobile"><slot></slot></nav>
+       </dialog>`,
+      `const dlg = this.#root.querySelector('#nav-dlg');
+       this.#root.querySelector('#nav-open')?.addEventListener('click', () => dlg?.showModal());
+       this.#root.querySelector('#nav-close')?.addEventListener('click', () => dlg?.close());`
+    ),
+  },
+
   'feedback-primitives': {
-    addendum:
-      'Include aria-live="polite" ToastRegion, role="tooltip" Tooltip, click-triggered Popover with Escape dismiss, EmptyState with recovery CTA, and CopyCodeButton.',
-    landmark: 'section',
-    roleHint: 'status',
-    controlLabel: 'Copy snippet',
+    addendum: 'Non-blocking feedback kit with aria-live="polite" ToastRegion, popover="auto" Popover, role="tooltip" Tooltip, EmptyState, and 44px CopyCodeButton.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { message?: string; code?: string; }
+
+export function ${n}({ message = 'Saved configuration', code = 'npx precision-lab-audit ./src' }: ${n}Props) {
+  const [copied, setCopied] = React.useState(false);
+  const [openPopover, setOpenPopover] = React.useState(false);
+  return (
+    <section data-slot="feedback-primitives" className="min-w-0 space-y-3">
+      <div role="status" aria-live="polite" className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3 text-sm text-[var(--text-primary)]">{message}</div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" aria-expanded={openPopover} onClick={() => setOpenPopover((v) => !v)}
+          className="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Details</button>
+        <button type="button" onClick={() => { navigator.clipboard?.writeText(code); setCopied(true); }}
+          className="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">{copied ? 'Copied' : 'Copy'}</button>
+      </div>
+      {openPopover && <div role="dialog" className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-sm">Synced via Precision Lab tokens.</div>}
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = withDefaults(defineProps<{ message?: string; code?: string }>(), { message: 'Saved configuration', code: 'npx precision-lab-audit ./src' });
+const copied = ref(false);
+const openPopover = ref(false);
+function copy() { navigator.clipboard?.writeText(props.code); copied.value = true; }
+</script>
+<template>
+  <section data-slot="feedback-primitives" class="min-w-0 space-y-3">
+    <div role="status" aria-live="polite" class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3 text-sm">{{ props.message }}</div>
+    <div class="flex gap-2">
+      <button type="button" :aria-expanded="openPopover" class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation" @click="openPopover = !openPopover">Details</button>
+      <button type="button" class="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { message?: string; code?: string; }
+  let { message = 'Saved configuration', code = 'npx precision-lab-audit ./src' }: Props = $props();
+  let copied = $state(false);
+  let openPopover = $state(false);
+</script>
+<section data-slot="feedback-primitives" class="min-w-0 space-y-3">
+  <div role="status" aria-live="polite" class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3 text-sm">{message}</div>
+  <div class="flex gap-2">
+    <button type="button" aria-expanded={openPopover} onclick={() => (openPopover = !openPopover)} class="min-h-11 rounded-lg border border-[var(--border-hairline)] px-4 text-sm touch-manipulation">Details</button>
+    <button type="button" onclick={() => { navigator.clipboard?.writeText(code); copied = true; }} class="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">{copied ? 'Copied' : 'Copy'}</button>
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `[popover] { border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.75rem; background: var(--surface-elevated, #f4f4f5); padding: 1rem; color: var(--text-primary, #09090b); }`,
+      `<section class="surface" data-slot="feedback-primitives">
+        <div role="status" aria-live="polite">Saved configuration</div>
+        <button type="button" class="btn-ghost" popovertarget="fb-pop">Details</button>
+        <div id="fb-pop" popover="auto">Synced via Precision Lab native popover="auto".</div>
+      </section>`
+    ),
+  },
+
+  'footer-architectures': {
+    addendum: '5-archetype FooterSystem with single-mount StatusPill (/api/health, cache: "no-store"), tabular-nums latency popover, and 44px links.',
+    react: (n) => `import * as React from 'react';
+
+export interface FooterColumnGroup { title: string; links: { label: string; href: string }[]; }
+export interface ${n}Props { brand?: string; columns: FooterColumnGroup[]; }
+
+export function ${n}({ brand = 'Precision Lab', columns }: ${n}Props) {
+  const [status, setStatus] = React.useState('Operational');
+  const [open, setOpen] = React.useState(false);
+  const refresh = React.useCallback(async () => {
+    try { const res = await fetch('/api/health', { cache: 'no-store' }); setStatus(res.ok ? 'Operational' : 'Degraded'); }
+    catch { setStatus('Offline'); }
+  }, []);
+  React.useEffect(() => { refresh(); }, [refresh]);
+
+  return (
+    <footer data-slot="footer-system" className="min-w-0 border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)] py-10">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
+        {columns.map((col) => (
+          <div key={col.title}>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{col.title}</h3>
+            <ul className="mt-3 space-y-1">{col.links.map((l) => (
+              <li key={l.href}><a href={l.href} className="inline-flex min-h-11 items-center text-sm text-[var(--text-primary)] touch-manipulation">{l.label}</a></li>
+            ))}</ul>
+          </div>
+        ))}
+      </div>
+      <div className="mt-8 flex items-center justify-between border-t border-[var(--border-hairline)] pt-6">
+        <span className="text-sm text-[var(--text-muted)]">{brand}</span>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="min-h-11 rounded-full border border-[var(--border-hairline)] px-4 font-mono text-xs tabular-nums touch-manipulation">{status}</button>
+      </div>
+    </footer>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+const props = withDefaults(defineProps<{ brand?: string; columns: { title: string; links: { label: string; href: string }[] }[] }>(), { brand: 'Precision Lab' });
+const status = ref('Operational');
+onMounted(async () => { try { const r = await fetch('/api/health', { cache: 'no-store' }); status.value = r.ok ? 'Operational' : 'Degraded'; } catch { status.value = 'Offline'; } });
+</script>
+<template>
+  <footer data-slot="footer-system" class="min-w-0 border-t border-[var(--border-hairline)] py-10">
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-4">
+      <div v-for="col in props.columns" :key="col.title"><h3 class="text-xs font-semibold uppercase">{{ col.title }}</h3>
+        <ul class="mt-3"><li v-for="l in col.links" :key="l.href"><a :href="l.href" class="inline-flex min-h-11 items-center text-sm touch-manipulation">{{ l.label }}</a></li></ul>
+      </div>
+    </div>
+    <div class="mt-8 flex justify-between border-t border-[var(--border-hairline)] pt-6">
+      <span class="text-sm">{{ props.brand }}</span>
+      <span class="font-mono text-xs tabular-nums">{{ status }}</span>
+    </div>
+  </footer>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { brand?: string; columns?: { title: string; links: { label: string; href: string }[] }[]; }
+  let { brand = 'Precision Lab', columns = [] }: Props = $props();
+  let status = $state('Operational');
+  $effect(() => { fetch('/api/health', { cache: 'no-store' }).then((r) => (status = r.ok ? 'Operational' : 'Degraded')).catch(() => (status = 'Offline')); });
+</script>
+<footer data-slot="footer-system" class="min-w-0 border-t border-[var(--border-hairline)] py-10">
+  <div class="grid grid-cols-1 gap-8 md:grid-cols-4">
+    {#each columns as col (col.title)}
+      <div><h3 class="text-xs font-semibold uppercase">{col.title}</h3>
+        <ul class="mt-3">{#each col.links as l (l.href)}<li><a href={l.href} class="inline-flex min-h-11 items-center text-sm touch-manipulation">{l.label}</a></li>{/each}</ul>
+      </div>
+    {/each}
+  </div>
+  <div class="mt-8 flex justify-between border-t border-[var(--border-hairline)] pt-6"><span>{brand}</span><span class="font-mono text-xs tabular-nums">{status}</span></div>
+</footer>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `footer { border-top: 1px solid var(--border-hairline, #e4e4e7); padding: 2rem 0; }
+       [popover] { border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.75rem; background: var(--surface-elevated, #f4f4f5); padding: 0.75rem 1rem; font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; }`,
+      `<footer data-slot="footer-system">
+        <button type="button" class="btn-ghost" popovertarget="health-pop">Operational Status</button>
+        <div id="health-pop" popover="auto">GET /api/health • 200 OK</div>
+      </footer>`
+    ),
+  },
+
+  'form-validation-kit': {
+    addendum: 'Accessible FormField (aria-invalid, aria-describedby, role="alert", text-base md:text-sm, IME-safe Enter), Checkbox, RadioGroup, and ConfirmAlertDialog.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { label: string; error?: string; onSubmit?: (val: string) => void; }
+
+export function ${n}({ label, error, onSubmit }: ${n}Props) {
+  const id = React.useId();
+  const [val, setVal] = React.useState('');
+  return (
+    <form data-slot="form-validation-kit" onSubmit={(e) => { e.preventDefault(); onSubmit?.(val); }} className="min-w-0 space-y-3">
+      <div>
+        <label htmlFor={id} className="block text-sm font-medium text-[var(--text-primary)]">{label}</label>
+        <input id={id} value={val} aria-invalid={Boolean(error)} aria-describedby={error ? \`\${id}-err\` : undefined}
+          onChange={(e) => setVal(e.target.value)}
+          onKeyDown={(e) => { if (e.nativeEvent.isComposing || e.keyCode === 229) e.preventDefault(); }}
+          className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+        {error && <p id={\`\${id}-err\`} role="alert" className="mt-1 text-xs text-red-500">{error}</p>}
+      </div>
+      <button type="submit" className="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">Submit</button>
+    </form>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = defineProps<{ label: string; error?: string }>();
+const emit = defineEmits<{ (e: 'submit', val: string): void }>();
+const val = ref('');
+</script>
+<template>
+  <form data-slot="form-validation-kit" class="min-w-0 space-y-3" @submit.prevent="emit('submit', val)">
+    <label for="pl-field" class="block text-sm font-medium">{{ props.label }}</label>
+    <input id="pl-field" v-model="val" :aria-invalid="Boolean(props.error)" aria-describedby="pl-field-err" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+    <p v-if="props.error" id="pl-field-err" role="alert" class="text-xs text-red-500">{{ props.error }}</p>
+    <button type="submit" class="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">Submit</button>
+  </form>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { label?: string; error?: string; onSubmit?: (v: string) => void; }
+  let { label = 'Email', error, onSubmit }: Props = $props();
+  let val = $state('');
+</script>
+<form data-slot="form-validation-kit" onsubmit={(e) => { e.preventDefault(); onSubmit?.(val); }} class="min-w-0 space-y-3">
+  <label for="pl-field" class="block text-sm font-medium">{label}</label>
+  <input id="pl-field" bind:value={val} aria-invalid={Boolean(error)} aria-describedby={error ? 'pl-field-err' : undefined} class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" />
+  {#if error}<p id="pl-field-err" role="alert" class="text-xs text-red-500">{error}</p>{/if}
+  <button type="submit" class="min-h-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation">Submit</button>
+</form>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `dialog { border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.75rem; background: var(--surface-elevated, #f4f4f5); padding: 1.25rem; }`,
+      `<form data-slot="form-validation-kit">
+        <label for="f-in">Email</label>
+        <input id="f-in" class="field" aria-describedby="f-err" />
+        <p id="f-err" role="alert" hidden></p>
+        <button type="submit" class="btn">Validate</button>
+        <dialog role="alertdialog" closedby="none"><p>Confirm submission</p></dialog>
+      </form>`
+    ),
+  },
+
+  'loading-system': {
+    addendum: 'Zero-CLS skeleton placeholders (aria-hidden="true") with reserved dimensions, single aria-live="polite" status, and motion-reduce:animate-none.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { label?: string; lines?: number; }
+
+export function ${n}({ label = 'Loading workspace...', lines = 3 }: ${n}Props) {
+  return (
+    <section data-slot="loading-system" className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+      <span role="status" aria-live="polite" className="sr-only">{label}</span>
+      <div aria-hidden="true" className="space-y-3">
+        <div className="h-5 w-1/3 animate-pulse rounded bg-[var(--surface-muted)] motion-reduce:animate-none" />
+        {Array.from({ length: lines }).map((_, idx) => (
+          <div key={idx} className="h-4 w-full animate-pulse rounded bg-[var(--surface-muted)] motion-reduce:animate-none" />
+        ))}
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+const props = withDefaults(defineProps<{ label?: string; lines?: number }>(), { label: 'Loading workspace...', lines: 3 });
+</script>
+<template>
+  <section data-slot="loading-system" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+    <span role="status" aria-live="polite" class="sr-only">{{ props.label }}</span>
+    <div aria-hidden="true" class="space-y-3">
+      <div v-for="n in props.lines" :key="n" class="h-4 w-full animate-pulse rounded bg-[var(--surface-muted)] motion-reduce:animate-none" />
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { label?: string; lines?: number; }
+  let { label = 'Loading workspace...', lines = 3 }: Props = $props();
+</script>
+<section data-slot="loading-system" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6">
+  <span role="status" aria-live="polite" class="sr-only">{label}</span>
+  <div aria-hidden="true" class="space-y-3">
+    {#each Array.from({ length: lines }) as _}
+      <div class="h-4 w-full animate-pulse rounded bg-[var(--surface-muted)] motion-reduce:animate-none"></div>
+    {/each}
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.sk { height: 1rem; border-radius: 0.25rem; background: var(--surface-muted, #e4e4e7); margin-top: 0.75rem; }`,
+      `<section class="surface" data-slot="loading-system">
+        <span role="status" aria-live="polite">Loading...</span>
+        <div aria-hidden="true"><div class="sk"></div><div class="sk"></div></div>
+      </section>`
+    ),
+  },
+
+  'motion-primitives': {
+    addendum: 'Pointer-reactive SpotlightGrid / Tilt3DCard gated behind (hover: hover) and (pointer: fine) and prefers-reduced-motion: no-preference with ResizeObserver.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { title?: string; children?: React.ReactNode; }
+
+export function ${n}({ title = 'Interactive Surface', children }: ${n}Props) {
+  const cardRef = React.useRef<HTMLDivElement>(null);
+  const [tilt, setTilt] = React.useState({ rx: 0, ry: 0 });
+  const canTilt = React.useCallback(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches, []);
+
+  return (
+    <div ref={cardRef} data-slot="tilt-3d-card"
+      onPointerMove={(e) => {
+        if (!canTilt() || !cardRef.current) return;
+        const r = cardRef.current.getBoundingClientRect();
+        setTilt({ ry: ((e.clientX - r.left) / r.width - 0.5) * 6, rx: (0.5 - (e.clientY - r.top) / r.height) * 6 });
+      }}
+      onPointerLeave={() => setTilt({ rx: 0, ry: 0 })}
+      style={{ transform: \`perspective(900px) rotateX(\${tilt.rx}deg) rotateY(\${tilt.ry}deg)\` }}
+      className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 transition-transform duration-150 motion-reduce:transform-none motion-reduce:transition-none">
+      <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+      <div className="mt-2">{children}</div>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = withDefaults(defineProps<{ title?: string }>(), { title: 'Interactive Surface' });
+const rx = ref(0); const ry = ref(0);
+function onMove(e: PointerEvent) {
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  ry.value = ((e.clientX - r.left) / r.width - 0.5) * 6;
+  rx.value = (0.5 - (e.clientY - r.top) / r.height) * 6;
+}
+</script>
+<template>
+  <div data-slot="tilt-3d-card" :style="{ transform: \`perspective(900px) rotateX(\${rx}deg) rotateY(\${ry}deg)\` }"
+    class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 motion-reduce:transform-none"
+    @pointermove="onMove" @pointerleave="rx = 0; ry = 0">
+    <h3 class="text-base font-semibold">{{ props.title }}</h3><slot />
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { title?: string; }
+  let { title = 'Interactive Surface' }: Props = $props();
+  let rx = $state(0); let ry = $state(0);
+  function onMove(e: PointerEvent) {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    ry = ((e.clientX - r.left) / r.width - 0.5) * 6;
+    rx = (0.5 - (e.clientY - r.top) / r.height) * 6;
+  }
+</script>
+<div data-slot="tilt-3d-card" onpointermove={onMove} onpointerleave={() => { rx = 0; ry = 0; }}
+  style="transform: perspective(900px) rotateX({rx}deg) rotateY({ry}deg)"
+  class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 motion-reduce:transform-none">
+  <h3 class="text-base font-semibold">{title}</h3>
+</div>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.tilt { transition: transform 150ms ease-out; will-change: transform; }`,
+      `<div class="surface tilt" data-slot="tilt-3d-card"><h3>Interactive Surface</h3><slot></slot></div>`
+    ),
+  },
+
+  'navigation-chrome': {
+    addendum: 'WCAG 2.2 AA navigation chrome: SkipToContent (#main-content), Breadcrumbs (aria-current="page"), BackToTop (prefers-reduced-motion), and tabular-nums Pagination.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { page?: number; totalPages?: number; onPageChange?: (p: number) => void; }
+
+export function ${n}({ page = 1, totalPages = 5, onPageChange }: ${n}Props) {
+  function scrollTop() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  }
+  return (
+    <div data-slot="navigation-chrome" className="min-w-0 space-y-4">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center focus:px-4">Skip to content</a>
+      <nav aria-label="Breadcrumb"><ol className="flex items-center gap-2 text-sm"><li><a href="/" className="inline-flex min-h-11 items-center">Home</a></li><li aria-current="page" className="text-[var(--text-muted)]">Current</li></ol></nav>
+      <nav aria-label="Pagination" className="flex items-center gap-2">
+        <button type="button" onClick={() => onPageChange?.(Math.max(1, page - 1))} className="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 text-sm touch-manipulation">Prev</button>
+        <span className="font-mono text-sm tabular-nums">{page} / {totalPages}</span>
+        <button type="button" onClick={() => onPageChange?.(Math.min(totalPages, page + 1))} className="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 text-sm touch-manipulation">Next</button>
+        <button type="button" onClick={scrollTop} className="ml-auto min-h-11 rounded-lg border border-[var(--border-hairline)] px-3 text-sm touch-manipulation">Back to top</button>
+      </nav>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+const props = withDefaults(defineProps<{ page?: number; totalPages?: number }>(), { page: 1, totalPages: 5 });
+const emit = defineEmits<{ (e: 'page', p: number): void }>();
+function backToTop() { window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+</script>
+<template>
+  <nav data-slot="navigation-chrome" aria-label="Pagination" class="flex items-center gap-2">
+    <button type="button" class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation" @click="emit('page', Math.max(1, props.page - 1))">Prev</button>
+    <span class="font-mono text-sm tabular-nums">{{ props.page }} / {{ props.totalPages }}</span>
+    <button type="button" class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation" @click="emit('page', Math.min(props.totalPages, props.page + 1))">Next</button>
+    <button type="button" class="ml-auto min-h-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation" @click="backToTop">Back to top</button>
+  </nav>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { page?: number; totalPages?: number; onPage?: (p: number) => void; }
+  let { page = 1, totalPages = 5, onPage }: Props = $props();
+  function backToTop() { window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+</script>
+<nav data-slot="navigation-chrome" aria-label="Pagination" class="flex items-center gap-2">
+  <button type="button" onclick={() => onPage?.(Math.max(1, page - 1))} class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation">Prev</button>
+  <span class="font-mono text-sm tabular-nums">{page} / {totalPages}</span>
+  <button type="button" onclick={() => onPage?.(Math.min(totalPages, page + 1))} class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation">Next</button>
+  <button type="button" onclick={backToTop} class="ml-auto min-h-11 rounded-lg border border-[var(--border-hairline)] px-3 touch-manipulation">Back to top</button>
+</nav>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.row { display: flex; align-items: center; gap: 0.5rem; } .num { font-family: var(--font-mono, monospace); font-variant-numeric: tabular-nums; }`,
+      `<nav data-slot="navigation-chrome" aria-label="Pagination" class="row">
+        <a href="#main-content" class="btn-ghost">Skip to content</a>
+        <span class="num">1 / 5</span>
+        <button type="button" class="btn-ghost" id="top-btn">Back to top</button>
+      </nav>`,
+      `this.#root.querySelector('#top-btn')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));`
+    ),
+  },
+
+  'parallax-depth-stage': {
+    addendum: '2.5D multi-plane depth stage using transform: translate3d, overflow-x-clip, pointerleave reset, and static reduced-motion fallback.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { title?: string; }
+
+export function ${n}({ title = 'Depth Stage' }: ${n}Props) {
+  const [offset, setOffset] = React.useState({ x: 0, y: 0 });
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    <section data-slot="parallax-depth-stage" className="relative overflow-x-clip rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-8"
+      onPointerMove={(e) => {
+        if (reduced) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        setOffset({ x: ((e.clientX - r.left) / r.width - 0.5) * 12, y: ((e.clientY - r.top) / r.height - 0.5) * 12 });
+      }}
+      onPointerLeave={() => setOffset({ x: 0, y: 0 })}>
+      <div style={{ transform: reduced ? 'none' : \`translate3d(\${offset.x}px, \${offset.y}px, 0)\` }} className="transition-transform duration-150 motion-reduce:transform-none">
+        <h2 className="text-xl font-semibold text-[var(--text-primary)]">{title}</h2>
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = withDefaults(defineProps<{ title?: string }>(), { title: 'Depth Stage' });
+const x = ref(0); const y = ref(0);
+function onMove(e: PointerEvent) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  x.value = ((e.clientX - r.left) / r.width - 0.5) * 12;
+  y.value = ((e.clientY - r.top) / r.height - 0.5) * 12;
+}
+</script>
+<template>
+  <section data-slot="parallax-depth-stage" class="overflow-x-clip rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-8" @pointermove="onMove" @pointerleave="x = 0; y = 0">
+    <div :style="{ transform: \`translate3d(\${x}px, \${y}px, 0)\` }" class="motion-reduce:transform-none"><h2 class="text-xl font-semibold">{{ props.title }}</h2></div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { title?: string; }
+  let { title = 'Depth Stage' }: Props = $props();
+  let x = $state(0); let y = $state(0);
+  function onMove(e: PointerEvent) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    x = ((e.clientX - r.left) / r.width - 0.5) * 12;
+    y = ((e.clientY - r.top) / r.height - 0.5) * 12;
+  }
+</script>
+<section data-slot="parallax-depth-stage" onpointermove={onMove} onpointerleave={() => { x = 0; y = 0; }} class="overflow-x-clip rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-8">
+  <div style="transform: translate3d({x}px, {y}px, 0)" class="motion-reduce:transform-none"><h2 class="text-xl font-semibold">{title}</h2></div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.stage { overflow-x: clip; } .layer { transform: translate3d(0, 0, 0); transition: transform 150ms ease-out; }`,
+      `<section class="surface stage" data-slot="parallax-depth-stage"><div class="layer"><slot></slot></div></section>`
+    ),
+  },
+
+  'tabs-and-accordion': {
+    addendum: 'WAI-ARIA Tabs (role="tablist", role="tab", aria-selected, roving tabindex, ArrowLeft/ArrowRight) paired with Accordion (aria-expanded).',
+    react: (n) => `import * as React from 'react';
+
+export interface TabItem { id: string; label: string; content: string; disabled?: boolean; }
+export interface ${n}Props { tabs: TabItem[]; }
+
+export function ${n}({ tabs }: ${n}Props) {
+  const [active, setActive] = React.useState(tabs[0]?.id ?? '');
+  return (
+    <section data-slot="tabs" className="min-w-0">
+      <div role="tablist" className="flex gap-1 border-b border-[var(--border-hairline)]">
+        {tabs.map((t) => {
+          const selected = t.id === active;
+          return (
+            <button key={t.id} type="button" role="tab" aria-selected={selected} disabled={t.disabled} tabIndex={selected ? 0 : -1}
+              onClick={() => setActive(t.id)}
+              className={\`min-h-11 px-4 text-sm font-medium touch-manipulation \${selected ? 'border-b-2 border-[var(--brand-primary)] text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}\`}>
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+      {tabs.map((t) => (
+        <div key={t.id} role="tabpanel" hidden={t.id !== active} className="pt-4 text-sm text-[var(--text-primary)]">{t.content}</div>
+      ))}
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = defineProps<{ tabs: { id: string; label: string; content: string }[] }>();
+const active = ref(props.tabs[0]?.id ?? '');
+</script>
+<template>
+  <section data-slot="tabs" class="min-w-0">
+    <div role="tablist" class="flex gap-1 border-b border-[var(--border-hairline)]">
+      <button v-for="t in props.tabs" :key="t.id" type="button" role="tab" :aria-selected="t.id === active" :tabindex="t.id === active ? 0 : -1"
+        class="min-h-11 px-4 text-sm touch-manipulation" @click="active = t.id">{{ t.label }}</button>
+    </div>
+    <div v-for="t in props.tabs" :key="t.id" role="tabpanel" :hidden="t.id !== active" class="pt-4 text-sm">{{ t.content }}</div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { tabs?: { id: string; label: string; content: string }[]; }
+  let { tabs = [] }: Props = $props();
+  let active = $state(tabs[0]?.id ?? '');
+</script>
+<section data-slot="tabs" class="min-w-0">
+  <div role="tablist" class="flex gap-1 border-b border-[var(--border-hairline)]">
+    {#each tabs as t (t.id)}
+      <button type="button" role="tab" aria-selected={t.id === active} tabindex={t.id === active ? 0 : -1}
+        onclick={() => (active = t.id)} class="min-h-11 px-4 text-sm touch-manipulation">{t.label}</button>
+    {/each}
+  </div>
+  {#each tabs as t (t.id)}<div role="tabpanel" hidden={t.id !== active} class="pt-4 text-sm">{t.content}</div>{/each}
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `[role="tablist"] { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border-hairline, #e4e4e7); }
+       [role="tab"][aria-selected="true"] { border-bottom: 2px solid var(--brand-primary, #0069ff); }`,
+      `<section data-slot="tabs">
+        <div role="tablist"><button type="button" role="tab" class="btn-ghost" aria-selected="true">Overview</button><button type="button" role="tab" class="btn-ghost" aria-selected="false">Tokens</button></div>
+        <div role="tabpanel">Panel content</div>
+      </section>`
+    ),
+  },
+
+  'tactical-3d-canvas': {
+    addendum: 'Zero-WebGL Canvas 2D wireframe stage with DPR <= 2 cap, IntersectionObserver + visibilitychange + prefers-reduced-motion pause, and pointer-events-none.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { label?: string; }
+
+export function ${n}({ label = 'Tactical lattice canvas' }: ${n}Props) {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let visible = true; let rafId = 0;
+    const draw = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = 640 * dpr; canvas.height = 400 * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, 640, 400);
+      ctx.strokeStyle = 'rgba(128,128,128,0.35)';
+      ctx.strokeRect(40, 40, 560, 320);
+      if (!reduced && visible && !document.hidden) rafId = requestAnimationFrame(draw);
+    };
+    const io = new IntersectionObserver((entries) => { visible = entries[0]?.isIntersecting ?? true; if (visible && !reduced) draw(); });
+    const onVis = () => { if (!document.hidden && visible && !reduced) draw(); };
+    io.observe(canvas);
+    document.addEventListener('visibilitychange', onVis);
+    draw();
+    return () => { cancelAnimationFrame(rafId); io.disconnect(); document.removeEventListener('visibilitychange', onVis); canvas.width = 0; };
+  }, []);
+
+  return (
+    <div data-slot="tactical-3d-canvas" className="min-w-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+      <canvas ref={canvasRef} aria-label={label} className="pointer-events-none block h-64 w-full" />
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue';
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+let rafId = 0;
+onMounted(() => {
+  const c = canvasRef.value; const ctx = c?.getContext('2d');
+  if (!c || !ctx) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const draw = () => { ctx.clearRect(0, 0, c.width, c.height); ctx.strokeRect(20, 20, 200, 120); if (!reduced && !document.hidden) rafId = requestAnimationFrame(draw); };
+  draw();
+});
+onUnmounted(() => cancelAnimationFrame(rafId));
+</script>
+<template><canvas ref="canvasRef" width="640" height="400" class="pointer-events-none block h-64 w-full rounded-xl border border-[var(--border-hairline)]" /></template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { label?: string; }
+  let { label = 'Tactical lattice canvas' }: Props = $props();
+  let canvasEl: HTMLCanvasElement | undefined;
+  $effect(() => {
+    const ctx = canvasEl?.getContext('2d');
+    if (!canvasEl || !ctx) return;
+    let rafId = 0;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw = () => { ctx.clearRect(0, 0, 640, 400); ctx.strokeRect(20, 20, 200, 120); if (!reduced && !document.hidden) rafId = requestAnimationFrame(draw); };
+    draw();
+    return () => cancelAnimationFrame(rafId);
+  });
+</script>
+<canvas bind:this={canvasEl} aria-label={label} width="640" height="400" class="pointer-events-none block h-64 w-full rounded-xl border border-[var(--border-hairline)]"></canvas>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `canvas { display: block; width: 100%; height: 16rem; pointer-events: none; border-radius: 0.75rem; border: 1px solid var(--border-hairline, #e4e4e7); }`,
+      `<canvas width="640" height="400" data-slot="tactical-3d-canvas"></canvas>`
+    ),
+  },
+
+  'tactile-controls': {
+    addendum: 'Micro-interaction control kit: SegmentedControl, BudgetMeter (tabular-nums), TactileSwitch (<button role="switch" aria-checked>), and motion-reduce:transition-none.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { options?: string[]; checked?: boolean; onToggle?: (next: boolean) => void; }
+
+export function ${n}({ options = ['Auto', 'Dark', 'Light'], checked = false, onToggle }: ${n}Props) {
+  const [selected, setSelected] = React.useState(0);
+  return (
+    <div data-slot="tactile-controls" className="flex flex-wrap items-center gap-4">
+      <div role="radiogroup" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+        {options.map((opt, idx) => (
+          <button key={opt} type="button" role="radio" aria-checked={selected === idx} onClick={() => setSelected(idx)}
+            className={\`min-h-11 rounded-md px-3 text-sm font-medium touch-manipulation motion-reduce:transition-none \${selected === idx ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'text-[var(--text-muted)]'}\`}>
+            {opt}
+          </button>
+        ))}
+      </div>
+      <button type="button" role="switch" aria-checked={checked} aria-label="Enable live telemetry" onClick={() => onToggle?.(!checked)}
+        className="inline-flex min-h-11 min-w-14 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1 touch-manipulation">
+        <span className={\`h-7 w-7 rounded-full bg-[var(--brand-primary)] transition-transform motion-reduce:transition-none \${checked ? 'translate-x-5' : 'translate-x-0'}\`} />
+      </button>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const props = withDefaults(defineProps<{ checked?: boolean }>(), { checked: false });
+const emit = defineEmits<{ (e: 'toggle', v: boolean): void }>();
+const active = ref(0);
+</script>
+<template>
+  <div data-slot="tactile-controls" class="flex items-center gap-4">
+    <button v-for="(opt, idx) in ['Auto', 'Dark', 'Light']" :key="opt" type="button" :aria-pressed="active === idx"
+      :class="['min-h-11 rounded-lg px-3 text-sm touch-manipulation', active === idx ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'border border-[var(--border-hairline)]']"
+      @click="active = idx">{{ opt }}</button>
+    <button type="button" role="switch" :aria-checked="props.checked" aria-label="Toggle" class="min-h-11 min-w-11 rounded-full border border-[var(--border-hairline)] px-3 touch-manipulation" @click="emit('toggle', !props.checked)">Switch</button>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { checked?: boolean; onToggle?: (v: boolean) => void; }
+  let { checked = false, onToggle }: Props = $props();
+  let active = $state(0);
+</script>
+<div data-slot="tactile-controls" class="flex items-center gap-4">
+  {#each ['Auto', 'Dark', 'Light'] as opt, idx}
+    <button type="button" aria-pressed={active === idx} onclick={() => (active = idx)}
+      class="min-h-11 rounded-lg px-3 text-sm touch-manipulation {active === idx ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'border border-[var(--border-hairline)]'}">{opt}</button>
+  {/each}
+  <button type="button" role="switch" aria-checked={checked} aria-label="Toggle" onclick={() => onToggle?.(!checked)} class="min-h-11 min-w-11 rounded-full border border-[var(--border-hairline)] px-3 touch-manipulation">Switch</button>
+</div>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.row { display: flex; gap: 0.75rem; align-items: center; }`,
+      `<div class="row" data-slot="tactile-controls">
+        <button type="button" role="switch" aria-checked="false" class="btn-ghost" id="sw">Toggle</button>
+      </div>`,
+      `const sw = this.#root.querySelector('#sw');
+       sw?.addEventListener('click', () => sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')));`
+    ),
+  },
+
+  'theme-view-transition': {
+    addendum: 'Dual-polarity theme toggle syncing documentElement.style.colorScheme and <meta name="color-scheme">, using document.startViewTransition when reduced-motion is off.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { theme?: 'dark' | 'light'; onChange?: (t: 'dark' | 'light') => void; }
+
+export function ${n}({ theme = 'dark', onChange }: ${n}Props) {
+  function toggle() {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    const apply = () => {
+      document.documentElement.classList.toggle('dark', next === 'dark');
+      document.documentElement.classList.toggle('light', next === 'light');
+      document.documentElement.style.colorScheme = next;
+      document.querySelectorAll<HTMLMetaElement>('meta[name="color-scheme"]').forEach((m) => (m.content = next));
+      onChange?.(next);
+    };
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced && 'startViewTransition' in document) (document as Document & { startViewTransition: (cb: () => void) => void }).startViewTransition(apply);
+    else apply();
+  }
+  return (
+    <button type="button" data-slot="theme-toggle" aria-label="Toggle color theme" aria-pressed={theme === 'dark'} onClick={toggle}
+      className="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-sm touch-manipulation">
+      {theme === 'dark' ? 'Dark' : 'Light'}
+    </button>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const theme = ref<'dark' | 'light'>('dark');
+function toggle() {
+  theme.value = theme.value === 'dark' ? 'light' : 'dark';
+  const apply = () => { document.documentElement.style.colorScheme = theme.value; document.querySelectorAll<HTMLMetaElement>('meta[name="color-scheme"]').forEach((m) => (m.content = theme.value)); };
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'startViewTransition' in document) (document as any).startViewTransition(apply); else apply();
+}
+</script>
+<template>
+  <button type="button" data-slot="theme-toggle" aria-label="Toggle color theme" :aria-pressed="theme === 'dark'" class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 text-sm touch-manipulation" @click="toggle">{{ theme }}</button>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { initialTheme?: 'dark' | 'light'; }
+  let { initialTheme = 'dark' }: Props = $props();
+  let theme = $state<'dark' | 'light'>(initialTheme);
+  function toggle() {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    const apply = () => { document.documentElement.style.colorScheme = theme; document.querySelectorAll<HTMLMetaElement>('meta[name="color-scheme"]').forEach((m) => (m.content = theme)); };
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'startViewTransition' in document) (document as any).startViewTransition(apply); else apply();
+  }
+</script>
+<button type="button" data-slot="theme-toggle" aria-label="Toggle color theme" aria-pressed={theme === 'dark'} onclick={toggle} class="min-h-11 min-w-11 rounded-lg border border-[var(--border-hairline)] px-3 text-sm touch-manipulation">{theme}</button>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      ``,
+      `<button type="button" class="btn-ghost" data-slot="theme-toggle" aria-label="Toggle color theme" aria-pressed="true" id="theme-btn">Dark</button>`,
+      `const btn = this.#root.querySelector('#theme-btn');
+       btn?.addEventListener('click', () => {
+         const next = document.documentElement.style.colorScheme === 'light' ? 'dark' : 'light';
+         document.documentElement.style.colorScheme = next;
+         document.querySelectorAll('meta[name="color-scheme"]').forEach((m) => m.setAttribute('content', next));
+         btn.setAttribute('aria-pressed', String(next === 'dark'));
+         btn.textContent = next === 'dark' ? 'Dark' : 'Light';
+       });`
+    ),
   },
 };
 
@@ -49,230 +1648,28 @@ export function adaptPatternForFramework(recipe, framework = 'react') {
     );
   }
 
-  const rawId = recipe.slug || recipe.id;
+  const rawId = recipe?.slug || recipe?.id || 'precision-pattern';
   const componentName = toPascalCase(rawId);
   const tagName = toKebabCase(rawId);
-  const title = recipe.name || componentName;
-  const summary = recipe.description || recipe.summary || 'Precision Lab UI pattern';
-  const patternMeta = PATTERN_ADAPTER_GUIDANCE[rawId];
-  const extraAddendum = patternMeta ? ` ${patternMeta.addendum}` : '';
-  const tag = patternMeta?.landmark || 'section';
-  const actionLabel = patternMeta?.controlLabel || title;
+  const spec = RECIPE_ADAPTERS[rawId];
 
-  if (framework === 'vue') {
-    return {
-      framework,
-      promptAddendum:
-        `Target Vue 3 Composition API (<script setup lang="ts">) with ref/computed reactivity, ` +
-        `Precision Lab semantic CSS variables (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-        `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
-      starterCode: `<script setup lang="ts">
-import { ref, computed } from 'vue';
-
-export interface ${componentName}Props {
-  title?: string;
-  active?: boolean;
-}
-
-const props = withDefaults(defineProps<${componentName}Props>(), {
-  title: ${JSON.stringify(title)},
-  active: false,
-});
-
-const emit = defineEmits<{ (e: 'action'): void }>();
-const engaged = ref(props.active);
-const statusLabel = computed(() => (engaged.value ? 'Active' : 'Ready'));
-
-function handleTrigger() {
-  engaged.value = !engaged.value;
-  emit('action');
-}
-</script>
-
-<template>
-  <${tag}
-    class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
-    aria-label="${title}"
-  >
-    <header class="flex items-center justify-between gap-4">
-      <h2 class="text-lg font-semibold tracking-tight">${title}</h2>
-      <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{{ statusLabel }}</span>
-    </header>
-    <p class="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
-    <button
-      type="button"
-      class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
-      @click="handleTrigger"
-    >
-      ${actionLabel}
-    </button>
-  </${tag}>
-</template>`,
-    };
+  if (!spec) {
+    throw new Error(`Unknown recipe "${rawId}" in framework-adapters.`);
   }
 
-  if (framework === 'svelte') {
-    return {
-      framework,
-      promptAddendum:
-        `Target Svelte 5 runes ($props, $state, $derived) with <script lang="ts">, ` +
-        `Precision Lab semantic CSS variables (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-        `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
-      starterCode: `<script lang="ts">
-  interface Props {
-    title?: string;
-    initialActive?: boolean;
-    onAction?: () => void;
-  }
+  const promptAddendum = `${FRAMEWORK_RULES[framework]} ${spec.addendum}`;
+  const starterCode =
+    framework === 'react'
+      ? spec.react(componentName)
+      : framework === 'vue'
+        ? spec.vue(componentName)
+        : framework === 'svelte'
+          ? spec.svelte(componentName)
+          : spec.wc(tagName, componentName);
 
-  let { title = ${JSON.stringify(title)}, initialActive = false, onAction }: Props = $props();
-  let engaged = $state(initialActive);
-  let statusLabel = $derived(engaged ? 'Active' : 'Ready');
-
-  function handleTrigger() {
-    engaged = !engaged;
-    onAction?.();
-  }
-</script>
-
-<${tag}
-  class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
-  aria-label="${title}"
->
-  <header class="flex items-center justify-between gap-4">
-    <h2 class="text-lg font-semibold tracking-tight">{title}</h2>
-    <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{statusLabel}</span>
-  </header>
-  <p class="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
-  <button
-    type="button"
-    onclick={handleTrigger}
-    class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
-  >
-    ${actionLabel} ({title})
-  </button>
-</${tag}>`,
-    };
-  }
-
-  if (framework === 'web-components') {
-    return {
-      framework,
-      promptAddendum:
-        `Target a zero-dependency native HTMLElement Web Component with Shadow DOM, ` +
-        `inheriting Precision Lab CSS custom properties (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-        `>= 44px touch targets (touch-action: manipulation), and @media (prefers-reduced-motion: reduce).${extraAddendum}`,
-      starterCode: `export class ${componentName}Element extends HTMLElement {
-  static observedAttributes = ['title', 'active'];
-
-  #active = false;
-  #root: ShadowRoot;
-
-  constructor() {
-    super();
-    this.#root = this.attachShadow({ mode: 'open' });
-  }
-
-  connectedCallback() {
-    this.#active = this.hasAttribute('active');
-    this.render();
-  }
-
-  attributeChangedCallback() {
-    this.#active = this.hasAttribute('active');
-    this.render();
-  }
-
-  render() {
-    const label = this.getAttribute('title') || ${JSON.stringify(title)};
-    this.#root.innerHTML = \`
-      <style>
-        :host { display: block; min-width: 0; font-family: inherit; }
-        .card {
-          border: 1px solid var(--border-hairline, #e4e4e7);
-          background: var(--surface-elevated, #f4f4f5);
-          color: var(--text-primary, #09090b);
-          border-radius: 0.75rem;
-          padding: 1.5rem;
-        }
-        .btn {
-          min-height: 44px;
-          padding: 0 1rem;
-          border: 0;
-          border-radius: 0.5rem;
-          background: var(--brand-primary, #0069ff);
-          color: var(--brand-foreground, #ffffff);
-          font-weight: 500;
-          cursor: pointer;
-          touch-action: manipulation;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          * { transition: none !important; animation: none !important; }
-        }
-      </style>
-      <${tag} class="card" aria-label="\${label}">
-        <h2>\${label}</h2>
-        <p>${summary}</p>
-        <button type="button" class="btn" aria-pressed="\${String(this.#active)}">
-          ${actionLabel}: \${this.#active ? 'Active' : 'Ready'}
-        </button>
-      </${tag}>
-    \`;
-    this.#root.querySelector('button')?.addEventListener('click', () => {
-      this.#active = !this.#active;
-      this.dispatchEvent(new CustomEvent('precision-action', { detail: { active: this.#active }, bubbles: true }));
-      this.render();
-    });
-  }
-}
-
-if (!customElements.get('${tagName}')) {
-  customElements.define('${tagName}', ${componentName}Element);
-}`,
-    };
-  }
-
-  // Default: 'react'
   return {
-    framework: 'react',
-    promptAddendum:
-      `Target React 18/19 + TypeScript with Precision Lab semantic CSS variables ` +
-      `(--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-      `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
-    starterCode: `import * as React from 'react';
-
-export interface ${componentName}Props {
-  title?: string;
-  onAction?: () => void;
-}
-
-export function ${componentName}({ title = ${JSON.stringify(title)}, onAction }: ${componentName}Props) {
-  const [engaged, setEngaged] = React.useState(false);
-
-  return (
-    <${tag}
-      className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
-      aria-label={title}
-    >
-      <header className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-          {engaged ? 'Active' : 'Ready'}
-        </span>
-      </header>
-      <p className="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
-      <button
-        type="button"
-        onClick={() => {
-          setEngaged((prev) => !prev);
-          onAction?.();
-        }}
-        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
-      >
-        ${actionLabel}
-      </button>
-    </${tag}>
-  );
-}`,
+    framework,
+    promptAddendum,
+    starterCode,
   };
 }

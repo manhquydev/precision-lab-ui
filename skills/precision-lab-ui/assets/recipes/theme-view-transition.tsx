@@ -213,7 +213,9 @@ export function ThemeToggleMorph({
       onClick={handleClick}
       aria-label={label}
       title={label}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-200 dark:hover:border-white/20 ${className}`}
+      data-slot="theme-toggle"
+      data-state={theme}
+      className={`inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] motion-reduce:transition-none ${className}`}
     >
       <svg
         width="18"

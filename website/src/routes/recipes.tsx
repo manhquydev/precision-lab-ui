@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Search, X } from 'lucide-react';
 import { RECIPES, type ComponentRecipe } from '@/generated/content';
@@ -19,8 +19,14 @@ import { AdaptiveBentoGridDemo } from '@/components/recipes/AdaptiveBentoGridDem
 import { FooterArchitecturesDemo } from '@/components/recipes/FooterArchitecturesDemo';
 import { NavigationChromeDemo } from '@/components/recipes/NavigationChromeDemo';
 import { FeedbackPrimitivesDemo } from '@/components/recipes/FeedbackPrimitivesDemo';
+import { AccessibleComboboxDemo } from '@/components/recipes/AccessibleComboboxDemo';
+import { AdminDataTableDemo } from '@/components/recipes/AdminDataTableDemo';
+import { TabsAndAccordionDemo } from '@/components/recipes/TabsAndAccordionDemo';
+import { BottomSheetDemo } from '@/components/recipes/BottomSheetDemo';
+import { FormValidationKitDemo } from '@/components/recipes/FormValidationKitDemo';
 import {
   RECIPES_COPY,
+  type AestheticArchetypeId,
   type RecipeCategory,
   type RecipeSlug,
 } from '@/components/recipes/recipes-copy';
@@ -127,6 +133,45 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackTags: ['toast', 'popover', 'empty-state', 'copy-code'],
     renderDemo: () => <FeedbackPrimitivesDemo />,
   },
+  {
+    slug: 'accessible-combobox',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['combobox', 'select', 'autocomplete', 'ime', 'a11y'],
+    renderDemo: () => <AccessibleComboboxDemo />,
+  },
+  {
+    slug: 'admin-data-table',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['data-table', 'sorting', 'selection', 'responsive', 'admin'],
+    renderDemo: () => <AdminDataTableDemo />,
+  },
+  {
+    slug: 'tabs-and-accordion',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['tabs', 'accordion', 'roving-tabindex', 'disclosure', 'a11y'],
+    renderDemo: () => <TabsAndAccordionDemo />,
+  },
+  {
+    slug: 'bottom-sheet',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['bottom-sheet', 'dialog', 'mobile', 'visual-viewport', 'overscroll'],
+    renderDemo: () => <BottomSheetDemo />,
+  },
+  {
+    slug: 'form-validation-kit',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['form', 'validation', 'checkbox', 'radio-group', 'alert-dialog'],
+    renderDemo: () => <FormValidationKitDemo />,
+  },
+];
+
+const ARCHETYPES: AestheticArchetypeId[] = [
+  'swiss-editorial',
+  'neo-brutalist',
+  'warm-organic',
+  'spatial-bento',
+  'high-craft-monochrome',
+  'kinetic-typographic',
 ];
 
 const CATEGORIES: RecipeCategory[] = [
@@ -141,6 +186,7 @@ function RecipesWorkbenchPage() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale];
   const [activeSlug, setActiveSlug] = useState<RecipeSlug>('command-palette');
+  const [archetype, setArchetype] = useState<AestheticArchetypeId>('swiss-editorial');
   const [selectedCategory, setSelectedCategory] = useState<RecipeCategory>('All');
   const [searchInput, setSearchInput] = useState('');
   const [committedQuery, setCommittedQuery] = useState('');
@@ -253,7 +299,7 @@ function RecipesWorkbenchPage() {
                     setCommittedQuery(val);
                   }
                 }}
-                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pr-12 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none md:text-sm"
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pr-12 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40 md:text-sm"
               />
               {searchInput && (
                 <button
@@ -272,6 +318,33 @@ function RecipesWorkbenchPage() {
             <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
               {copy.page.showingLabel} {filteredCatalog.length}/{RECIPE_CATALOG.length}
             </span>
+          </div>
+        </div>
+
+        {/* Interactive 6-Archetype Live Switcher */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            {copy.page.archetypeLabel}:
+          </span>
+          <div role="group" aria-label={copy.page.archetypeLabel} className="flex flex-wrap gap-1.5">
+            {ARCHETYPES.map((id) => {
+              const isSelected = archetype === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setArchetype(id)}
+                  className={`inline-flex min-h-11 touch-manipulation items-center rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                    isSelected
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {copy.archetypes[id]}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -326,7 +399,11 @@ function RecipesWorkbenchPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div
+          data-archetype={archetype}
+          style={{ '--ui-archetype': archetype } as CSSProperties}
+          className="recipes-archetype-scope space-y-8"
+        >
           {filteredCatalog.map((entry) => (
             <RecipeSectionShell
               key={entry.slug}

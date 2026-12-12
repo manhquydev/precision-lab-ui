@@ -130,9 +130,9 @@ const MCP_TOOL_DESC_VI: Record<string, string> = {
   scaffold_design_system:
     'Xem trước (dryRun) hoặc sinh các tệp precision-tokens.css, precision-modern-ui.css và DESIGN.md.',
   audit_ui_code:
-    'Chạy bộ kiểm định UI tĩnh 15 quy tắc trên thư mục, tệp hoặc mã nguồn trực tiếp.',
+    `Chạy bộ kiểm định UI tĩnh ${SYSTEM_COUNTS.staticRules} quy tắc trên thư mục, tệp hoặc mã nguồn trực tiếp.`,
   get_component_recipe:
-    'Lấy 1 trong 12 mẫu thành phần React/Tailwind v4 hoặc 11 tài liệu đặc tả Markdown.',
+    `Lấy 1 trong ${SYSTEM_COUNTS.recipes} mẫu thành phần React/Tailwind v4 hoặc ${SYSTEM_COUNTS.references} tài liệu đặc tả Markdown.`,
   audit_live_ui:
     'Chạy kiểm tra Playwright DOM, tràn khung, vùng chạm, cực giao diện và độ tương phản trên URL đang chạy.',
   audit_ux_surface:
@@ -144,11 +144,11 @@ const MCP_TOOL_DESC_VI: Record<string, string> = {
   synthesize_design_direction:
     'Tổng hợp hướng thẩm mỹ riêng biệt, bảng màu OKLCH hai cực tự động cân bằng tương phản WCAG/APCA và token W3C DTCG.',
   search_pattern_registry:
-    'Tìm kiếm 12 mẫu thành phần trong registry.json theo từ khóa, danh mục hoặc phong cách thẩm mỹ kèm prompt cho AI Agent.',
+    `Tìm kiếm ${SYSTEM_COUNTS.recipes} mẫu thành phần trong registry.json theo từ khóa, danh mục hoặc phong cách thẩm mỹ kèm prompt cho AI Agent.`,
   compile_dtcg_tokens:
     'Biên dịch hai chiều giữa W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS và DESIGN.md kèm kiểm chứng tương phản WCAG AA & APCA Lc.',
   lookup_ui_terminology:
-    'Tra cứu ngược thuật ngữ UI chuẩn, bảng phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh.',
+    `Tra cứu ngược thuật ngữ UI chuẩn, bảng phân biệt và ${SYSTEM_COUNTS.disciplines} bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh.`,
 };
 
 const MCP_TOOL_DESC_ZH: Record<string, string> = {
@@ -157,9 +157,9 @@ const MCP_TOOL_DESC_ZH: Record<string, string> = {
   scaffold_design_system:
     '预览（dryRun）或生成 precision-tokens.css、precision-modern-ui.css 与 DESIGN.md。',
   audit_ui_code:
-    '对目录、文件或内联源码运行 15 条静态 UI 审计规则。',
+    `对目录、文件或内联源码运行 ${SYSTEM_COUNTS.staticRules} 条静态 UI 审计规则。`,
   get_component_recipe:
-    '获取 12 个 React/Tailwind v4 组件配方或 11 份 Markdown 规范参考之一。',
+    `获取 ${SYSTEM_COUNTS.recipes} 个 React/Tailwind v4 组件配方或 ${SYSTEM_COUNTS.references} 份 Markdown 规范参考之一。`,
   audit_live_ui:
     '针对运行中的 URL 执行 Playwright DOM、溢出、触控热区、极性与对比度检查。',
   audit_ux_surface:
@@ -171,11 +171,11 @@ const MCP_TOOL_DESC_ZH: Record<string, string> = {
   synthesize_design_direction:
     '合成独特的美学原型、自动平衡 WCAG/APCA 的双极 OKLCH 调色板与 W3C DTCG 令牌。',
   search_pattern_registry:
-    '按关键词、分类或美学原型检索 registry.json 中的 12 个组件配方及智能体提示词。',
+    `按关键词、分类或美学原型检索 registry.json 中的 ${SYSTEM_COUNTS.recipes} 个组件配方及智能体提示词。`,
   compile_dtcg_tokens:
     '在 W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS 与 DESIGN.md 之间双向编译，并校验 WCAG AA 与 APCA Lc 对比度。',
   lookup_ui_terminology:
-    '按日常描述反向检索规范 UI 术语、易混淆辨析矩阵与 13 门设计学科。',
+    `按日常描述反向检索规范 UI 术语、易混淆辨析矩阵与 ${SYSTEM_COUNTS.disciplines} 门设计学科。`,
 };
 
 const MCP_TOOL_DESC_JA: Record<string, string> = {
@@ -184,9 +184,9 @@ const MCP_TOOL_DESC_JA: Record<string, string> = {
   scaffold_design_system:
     'precision-tokens.css、precision-modern-ui.css、DESIGN.md をプレビュー（dryRun）または生成します。',
   audit_ui_code:
-    'ディレクトリ、ファイル、またはインラインコードに対して 15 ルールの静的 UI 監査を実行します。',
+    `ディレクトリ、ファイル、またはインラインコードに対して ${SYSTEM_COUNTS.staticRules} ルールの静的 UI 監査を実行します。`,
   get_component_recipe:
-    '12 個の React/Tailwind v4 レシピまたは 11 冊の Markdown 仕様リファレンスを取得します。',
+    `${SYSTEM_COUNTS.recipes} 個の React/Tailwind v4 レシピまたは ${SYSTEM_COUNTS.references} 冊の Markdown 仕様リファレンスを取得します。`,
   audit_live_ui:
     '稼働中の URL に対して Playwright DOM、オーバーフロー、タップ領域、極性、コントラストを検証します。',
   audit_ux_surface:
@@ -198,11 +198,11 @@ const MCP_TOOL_DESC_JA: Record<string, string> = {
   synthesize_design_direction:
     '独自の美学アーキタイプ、WCAG/APCA 自動均衡 OKLCH パレット、W3C DTCG トークンを合成します。',
   search_pattern_registry:
-    'キーワード、カテゴリ、美学アーキタイプで registry.json の 12 レシピとエージェント用プロンプトを検索します。',
+    `キーワード、カテゴリ、美学アーキタイプで registry.json の ${SYSTEM_COUNTS.recipes} レシピとエージェント用プロンプトを検索します。`,
   compile_dtcg_tokens:
     'W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS、DESIGN.md を双方向コンパイルし、WCAG AA と APCA Lc コントラストを検証します。',
   lookup_ui_terminology:
-    '日常的な説明から正規 UI 用語、類似コンポーネント比較、13 の専門領域を逆引き検索します。',
+    `日常的な説明から正規 UI 用語、類似コンポーネント比較、${SYSTEM_COUNTS.disciplines} の専門領域を逆引き検索します。`,
 };
 
 const MCP_TOOL_DESC_KO: Record<string, string> = {
@@ -211,9 +211,9 @@ const MCP_TOOL_DESC_KO: Record<string, string> = {
   scaffold_design_system:
     'precision-tokens.css, precision-modern-ui.css, DESIGN.md를 미리 보거나(dryRun) 생성합니다.',
   audit_ui_code:
-    '디렉터리, 파일 또는 인라인 소스 코드에 대해 정적 UI 감사 규칙을 실행합니다.',
+    `디렉터리, 파일 또는 인라인 소스 코드에 대해 ${SYSTEM_COUNTS.staticRules}개 정적 UI 감사 규칙을 실행합니다.`,
   get_component_recipe:
-    '12개의 React/Tailwind v4 레시피 또는 11개의 Markdown 명세 레퍼런스를 가져옵니다.',
+    `${SYSTEM_COUNTS.recipes}개의 React/Tailwind v4 레시피 또는 ${SYSTEM_COUNTS.references}개의 Markdown 명세 레퍼런스를 가져옵니다.`,
   audit_live_ui:
     '실행 중인 URL에 대해 Playwright DOM, 오버플로, 터치 영역, 극성 및 대비를 검사합니다.',
   audit_ux_surface:
@@ -225,11 +225,11 @@ const MCP_TOOL_DESC_KO: Record<string, string> = {
   synthesize_design_direction:
     '고유한 미학 아키타입, WCAG/APCA 자동 균형 OKLCH 팔레트, W3C DTCG 토큰을 합성합니다.',
   search_pattern_registry:
-    '키워드, 카테고리 또는 미학 아키타입으로 registry.json의 12개 레시피와 에이전트 프롬프트를 검색합니다.',
+    `키워드, 카테고리 또는 미학 아키타입으로 registry.json의 ${SYSTEM_COUNTS.recipes}개 레시피와 에이전트 프롬프트를 검색합니다.`,
   compile_dtcg_tokens:
     'W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, DESIGN.md 간 양방향 컴파일 및 WCAG AA / APCA Lc 대비 검증을 수행합니다.',
   lookup_ui_terminology:
-    '일상적 설명으로 표준 UI 용어, 유사 컴포넌트 비교 및 13개 전문 영역을 역방향 검색합니다.',
+    `일상적 설명으로 표준 UI 용어, 유사 컴포넌트 비교 및 ${SYSTEM_COUNTS.disciplines}개 전문 영역을 역방향 검색합니다.`,
 };
 
 const MCP_TOOL_DESC_ES: Record<string, string> = {
@@ -238,9 +238,9 @@ const MCP_TOOL_DESC_ES: Record<string, string> = {
   scaffold_design_system:
     'Previsualiza (dryRun) o genera precision-tokens.css, precision-modern-ui.css y DESIGN.md.',
   audit_ui_code:
-    'Ejecuta reglas estáticas de auditoría UI sobre un directorio, archivo o código fuente en línea.',
+    `Ejecuta ${SYSTEM_COUNTS.staticRules} reglas estáticas de auditoría UI sobre un directorio, archivo o código fuente en línea.`,
   get_component_recipe:
-    'Obtiene una de las 12 recetas React/Tailwind v4 o una de las 11 especificaciones Markdown.',
+    `Obtiene una de las ${SYSTEM_COUNTS.recipes} recetas React/Tailwind v4 o una de las ${SYSTEM_COUNTS.references} especificaciones Markdown.`,
   audit_live_ui:
     'Ejecuta comprobaciones de Playwright DOM, desbordamiento, objetivos táctiles, polaridad y contraste en una URL activa.',
   audit_ux_surface:
@@ -252,11 +252,11 @@ const MCP_TOOL_DESC_ES: Record<string, string> = {
   synthesize_design_direction:
     'Sintetiza direcciones estéticas, paletas OKLCH con balance automático WCAG/APCA y tokens W3C DTCG.',
   search_pattern_registry:
-    'Busca en las 12 recetas de registry.json por palabra clave, categoría o arquetipo estético con prompts para agentes.',
+    `Busca en las ${SYSTEM_COUNTS.recipes} recetas de registry.json por palabra clave, categoría o arquetipo estético con prompts para agentes.`,
   compile_dtcg_tokens:
     'Compila bidireccionalmente entre W3C DTCG 2025.10 JSON, @theme CSS de Tailwind v4 y DESIGN.md con verificación WCAG AA y APCA Lc.',
   lookup_ui_terminology:
-    'Búsqueda inversa de terminología UI canónica, matrices de desambiguación y 13 disciplinas de diseño.',
+    `Búsqueda inversa de terminología UI canónica, matrices de desambiguación y ${SYSTEM_COUNTS.disciplines} disciplinas de diseño.`,
 };
 
 export const MCP_TOOLS: McpToolDoc[] = MCP_TOOLS_META.map((tool) => ({
@@ -561,6 +561,23 @@ export const REFERENCE_LOCALIZED: Record<string, LocalizedReferenceEntry> = {
     titleEs: 'Terminología UI y 13 disciplinas de diseño',
     summaryEs:
       'Diccionario de búsqueda inversa, matriz de desambiguación de componentes y 13 disciplinas desde IA e IxD hasta AX.',
+  },
+  'core-interactive-primitives': {
+    titleVi: 'Thành phần Tương tác Cốt lõi (Primitives)',
+    summaryVi:
+      'Combobox, bảng dữ liệu AdminDataTable, Tabs, Accordion, BottomSheet và FormField thuần token đạt chuẩn WCAG 2.2 AA, an toàn IME và vùng chạm 44px.',
+    titleZh: '核心交互原语',
+    summaryZh:
+      '纯令牌驱动的 Combobox、AdminDataTable、Tabs、Accordion、BottomSheet 与 FormField 校验组件，符合 WCAG 2.2 AA、IME 安全与 44px 触控标准。',
+    titleJa: 'コアインタラクティブプリミティブ',
+    summaryJa:
+      '純粋なトークン駆動の Combobox、AdminDataTable、Tabs、Accordion、BottomSheet、FormField 検証キット。WCAG 2.2 AA・IME 安全性・44px タップ領域準拠。',
+    titleKo: '핵심 인터랙티브 프리미티브',
+    summaryKo:
+      '순수 토큰 기반 Combobox, AdminDataTable, Tabs, Accordion, BottomSheet, FormField 검증 키트. WCAG 2.2 AA, IME 안전성, 44px 터치 영역 준수.',
+    titleEs: 'Primitivas interactivas principales',
+    summaryEs:
+      'Combobox, AdminDataTable, Tabs, Accordion, BottomSheet y FormField con tokens puros, WCAG 2.2 AA, seguridad IME y objetivos táctiles de 44px.',
   },
 };
 
