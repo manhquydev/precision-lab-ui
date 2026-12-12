@@ -9,15 +9,17 @@
  */
 'use client';
 
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface CinematicWordmarkProps {
   wordmark?: string;
+  variant?: 'monolith' | 'inline';
   className?: string;
 }
 
 export function CinematicWordmark({
   wordmark = 'PRECISION LAB',
+  variant = 'monolith',
   className = '',
 }: CinematicWordmarkProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -28,11 +30,13 @@ export function CinematicWordmark({
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    if (reducedMotion.matches) {
-      el.style.setProperty('--spot-x', '50%');
-      el.style.setProperty('--spot-y', '50%');
-      return;
-    }
+
+    const isReducedMotion = () => {
+      const motion = document.documentElement.dataset.motion;
+      if (motion === 'full') return false;
+      if (motion === 'reduced') return true;
+      return reducedMotion.matches;
+    };
 
     let rafId = 0;
     let isVisible = false;
@@ -44,13 +48,18 @@ export function CinematicWordmark({
     let pointerX = 50;
     let pointerY = 50;
 
+    if (isReducedMotion()) {
+      el.style.setProperty('--spot-x', '50%');
+      el.style.setProperty('--spot-y', '50%');
+    }
+
     const tick = (now: number) => {
       rafId = 0;
-      if (!isVisible || !isPageVisible || reducedMotion.matches) return;
+      if (!isVisible || !isPageVisible || isReducedMotion()) return;
 
       const isFine = finePointer.matches;
-      const minInterval = isFine ? 16 : 50; // ~60fps desktop damped rAF, ~20fps iOS-safe coarse sweep
-      if (lastDraw !== 0 && now - lastDraw < minInterval) {
+      const minInterval = isFine ? 0 : 50; // uncapped desktop damped rAF, ~20fps iOS-safe coarse sweep
+      if (minInterval > 0 && lastDraw !== 0 && now - lastDraw < minInterval) {
         rafId = window.requestAnimationFrame(tick);
         return;
       }
@@ -77,7 +86,12 @@ export function CinematicWordmark({
     };
 
     const syncLoop = () => {
-      const shouldRun = isVisible && isPageVisible && !reducedMotion.matches;
+      const reduced = isReducedMotion();
+      if (reduced) {
+        el.style.setProperty('--spot-x', '50%');
+        el.style.setProperty('--spot-y', '50%');
+      }
+      const shouldRun = isVisible && isPageVisible && !reduced;
       if (shouldRun && !rafId) {
         lastDraw = 0;
         rafId = window.requestAnimationFrame(tick);
@@ -99,15 +113,20 @@ export function CinematicWordmark({
         : null;
     observer?.observe(el);
 
+    const motionObserver =
+      typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(syncLoop)
+        : null;
+    motionObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    });
+
     const onVisibilityChange = () => {
       isPageVisible = !document.hidden;
       syncLoop();
     };
     const onReducedChange = () => {
-      if (reducedMotion.matches) {
-        el.style.setProperty('--spot-x', '50%');
-        el.style.setProperty('--spot-y', '50%');
-      }
       syncLoop();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -133,6 +152,7 @@ export function CinematicWordmark({
 
     return () => {
       observer?.disconnect();
+      motionObserver?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       reducedMotion.removeEventListener?.('change', onReducedChange);
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -145,75 +165,94 @@ export function CinematicWordmark({
   const baseTextClass =
     'select-none font-site-display text-[clamp(3.25rem,13vw,11rem)] font-bold leading-[0.88] tracking-[-0.04em] uppercase';
 
-  const spotlightMask = (radius: string, midAlpha: number) =>
-    `radial-gradient(${radius} circle at var(--spot-x) var(--spot-y), #000 0%, rgba(0,0,0,${midAlpha}) 42%, transparent 72%)`;
+  const spotlightMask =
+    'radial-gradient(ellipse 30% 135% at var(--spot-x, 50%) var(--spot-y, 50%), #000 0%, rgba(0,0,0,0.45) 40%, transparent 68%)';
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
       className={`relative overflow-hidden py-6 ${className}`}
-      style={{ '--spot-x': '50%', '--spot-y': '50%' } as CSSProperties}
     >
-      {/* Top travelling 1.5px hairline laser beam */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
-        style={{
-          backgroundImage:
-            'linear-gradient(90deg, transparent calc(var(--spot-x) - 18%), var(--brand-primary, #0069FF) calc(var(--spot-x) - 4%), var(--brand-secondary, #10B981) calc(var(--spot-x) + 4%), transparent calc(var(--spot-x) + 18%))',
-        }}
-      />
+      {variant === 'monolith' && (
+        <>
+          {/* Top travelling 1.5px hairline laser beam */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+            style={{
+              backgroundImage:
+                'linear-gradient(90deg, transparent calc(var(--spot-x, 50%) - 18%), var(--brand-primary, #0069FF) calc(var(--spot-x, 50%) - 4%), var(--brand-secondary, #10B981) calc(var(--spot-x, 50%) + 4%), transparent calc(var(--spot-x, 50%) + 18%))',
+            }}
+          />
 
-      {/* Top ambient spotlight cone wash */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(36rem circle at var(--spot-x) 0%, rgb(var(--spot-rgb, 0 105 255) / 0.14), transparent 68%)',
-        }}
-      />
+          {/* Top ambient spotlight cone wash */}
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              backgroundImage:
+                'radial-gradient(36rem circle at var(--spot-x, 50%) 0%, rgb(var(--spot-rgb, 0 105 255) / 0.14), transparent 68%)',
+            }}
+          />
+        </>
+      )}
 
       <div className="relative">
         {/* Layer 1: Etched outline base */}
         <div
-          className={`${baseTextClass} text-transparent [-webkit-text-stroke:1px_rgba(15,23,42,0.14)] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.1)]`}
+          className={`${baseTextClass} text-transparent [-webkit-text-stroke:1px_rgba(15,23,42,0.16)] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.12)]`}
         >
           {wordmark}
         </div>
 
-        {/* Layer 2: Desktop-only soft bloom */}
+        {/* Layer 2: Desktop-only soft bloom (mask on outer wrapper, bg-clip-text on inner span) */}
         <div
-          className={`${baseTextClass} pointer-events-none absolute inset-0 hidden select-none bg-clip-text text-transparent opacity-55 blur-[18px] md:block`}
+          className="pointer-events-none absolute inset-0 hidden select-none opacity-55 blur-[18px] md:block"
           style={{
-            backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
-            WebkitMaskImage: spotlightMask('24rem', 0.45),
-            maskImage: spotlightMask('24rem', 0.45),
+            WebkitMaskImage: spotlightMask,
+            maskImage: spotlightMask,
           }}
         >
-          {wordmark}
+          <span
+            className={`block ${baseTextClass} bg-clip-text text-transparent`}
+            style={{
+              backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+            }}
+          >
+            {wordmark}
+          </span>
         </div>
 
-        {/* Layer 3: Crisp masked brand gradient fill */}
+        {/* Layer 3: Crisp masked brand gradient fill (mask on outer wrapper, bg-clip-text on inner span) */}
         <div
-          className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent`}
+          className="pointer-events-none absolute inset-0 select-none"
           style={{
-            backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
-            WebkitMaskImage: spotlightMask('26rem', 0.6),
-            maskImage: spotlightMask('26rem', 0.6),
+            WebkitMaskImage: spotlightMask,
+            maskImage: spotlightMask,
           }}
         >
-          {wordmark}
+          <span
+            className={`block ${baseTextClass} bg-clip-text text-transparent`}
+            style={{
+              backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+            }}
+          >
+            {wordmark}
+          </span>
         </div>
 
-        {/* Layer 4: Specular rim stroke */}
+        {/* Layer 4: Brand-tinted specular rim stroke */}
         <div
-          className={`${baseTextClass} pointer-events-none absolute inset-0 text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.65)]`}
+          className="pointer-events-none absolute inset-0 select-none"
           style={{
-            WebkitMaskImage: spotlightMask('18rem', 0.35),
-            maskImage: spotlightMask('18rem', 0.35),
+            WebkitMaskImage: spotlightMask,
+            maskImage: spotlightMask,
           }}
         >
-          {wordmark}
+          <span
+            className={`block ${baseTextClass} text-transparent [-webkit-text-stroke:1px_rgb(var(--spot-rgb,0_105_255)/0.55)] dark:[-webkit-text-stroke:1px_rgb(var(--spot-rgb,51_135_255)/0.7)]`}
+          >
+            {wordmark}
+          </span>
         </div>
       </div>
     </div>

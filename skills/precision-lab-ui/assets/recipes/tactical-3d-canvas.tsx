@@ -70,6 +70,18 @@ export interface UseCanvasLoopOptions {
   onFrame: (state: CanvasFrameState) => void;
 }
 
+function isDarkTheme(): boolean {
+  const root = document.documentElement;
+  return root.classList.contains('dark') || root.dataset.theme === 'dark';
+}
+
+function resolveReducedMotion(reducedMq?: MediaQueryList): boolean {
+  const motion = document.documentElement.dataset.motion;
+  if (motion === 'full') return false;
+  if (motion === 'reduced') return true;
+  return reducedMq?.matches ?? false;
+}
+
 export function useCanvasLoop(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   options: UseCanvasLoopOptions
@@ -108,9 +120,9 @@ export function useCanvasLoop(
     const reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const coarseMq = window.matchMedia?.('(pointer: coarse)');
 
-    let isReducedMotion = reducedMq?.matches ?? false;
+    let isReducedMotion = resolveReducedMotion(reducedMq);
     let isCoarsePointer = coarseMq?.matches ?? false;
-    let isDark = document.documentElement.classList.contains('dark');
+    let isDark = isDarkTheme();
     let isIntersecting = true;
     let isHidden = document.hidden;
     let width = 0;
@@ -243,22 +255,27 @@ export function useCanvasLoop(
     const mo =
       typeof MutationObserver !== 'undefined'
         ? new MutationObserver(() => {
-            isDark = document.documentElement.classList.contains('dark');
+            isDark = isDarkTheme();
+            const nextReduced = resolveReducedMotion(reducedMq);
+            if (nextReduced !== isReducedMotion) {
+              isReducedMotion = nextReduced;
+              syncPlayback();
+            }
             onThemeRef.current?.();
             if (isReducedMotion || !isIntersecting || isHidden) drawStaticFrame();
           })
         : null;
     mo?.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'data-preset', 'data-theme'],
+      attributeFilter: ['class', 'data-preset', 'data-theme', 'data-motion'],
     });
 
     const onVisibility = () => {
       isHidden = document.hidden;
       syncPlayback();
     };
-    const onReduced = (e: MediaQueryListEvent) => {
-      isReducedMotion = e.matches;
+    const onReduced = () => {
+      isReducedMotion = resolveReducedMotion(reducedMq);
       syncPlayback();
     };
     const onCoarse = (e: MediaQueryListEvent) => {
@@ -290,8 +307,17 @@ export function useCanvasLoop(
 
 function parseColorToRgbTuple(raw: string, fallback: string): string {
   const val = raw.trim();
+  if (!val) return fallback;
   const hex = val.startsWith('#') ? val.slice(1) : '';
-  if (hex.length === 6) {
+  if (hex.length === 3 || hex.length === 4) {
+    const r = Number.parseInt(hex[0] + hex[0], 16);
+    const g = Number.parseInt(hex[1] + hex[1], 16);
+    const b = Number.parseInt(hex[2] + hex[2], 16);
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+      return `${r}, ${g}, ${b}`;
+    }
+  }
+  if (hex.length === 6 || hex.length === 8) {
     const r = Number.parseInt(hex.slice(0, 2), 16);
     const g = Number.parseInt(hex.slice(2, 4), 16);
     const b = Number.parseInt(hex.slice(4, 6), 16);
@@ -299,8 +325,14 @@ function parseColorToRgbTuple(raw: string, fallback: string): string {
       return `${r}, ${g}, ${b}`;
     }
   }
-  const rgbMatch = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(val);
-  if (rgbMatch) return `${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}`;
+  const rgbMatch = /rgba?\(\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)\s*[,\s]\s*(\d+(?:\.\d+)?)/i.exec(val);
+  if (rgbMatch) {
+    return `${Math.round(Number(rgbMatch[1]))}, ${Math.round(Number(rgbMatch[2]))}, ${Math.round(Number(rgbMatch[3]))}`;
+  }
+  const tupleMatch = /^(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})$/.exec(val);
+  if (tupleMatch) {
+    return `${tupleMatch[1]}, ${tupleMatch[2]}, ${tupleMatch[3]}`;
+  }
   return fallback;
 }
 
@@ -325,7 +357,7 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
   const syncPalette = useCallback(() => {
     if (typeof window === 'undefined') return;
     const cs = getComputedStyle(document.documentElement);
-    const isDark = document.documentElement.classList.contains('dark');
+    const isDark = isDarkTheme();
     paletteRef.current = {
       primary: parseColorToRgbTuple(
         cs.getPropertyValue('--brand-primary'),
@@ -456,14 +488,13 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
         stateRef.current.pulseBoost = Math.min(1.5, detail.intensity ?? 1);
         const host = canvasRef.current?.parentElement ?? canvasRef.current;
         const rect = host?.getBoundingClientRect();
-        const nx =
-          typeof detail.x === 'number' && rect && rect.width > 0
-            ? (detail.x - rect.left) / rect.width
-            : 0.5;
-        const ny =
-          typeof detail.y === 'number' && rect && rect.height > 0
-            ? (detail.y - rect.top) / rect.height
-            : 0.5;
+        const resolveCoord = (val: number | undefined, start: number, size: number) => {
+          if (typeof val !== 'number' || !Number.isFinite(val)) return 0.5;
+          if (val >= 0 && val <= 1) return val;
+          return size > 0 ? (val - start) / size : 0.5;
+        };
+        const nx = resolveCoord(detail.x, rect?.left ?? 0, rect?.width ?? 0);
+        const ny = resolveCoord(detail.y, rect?.top ?? 0, rect?.height ?? 0);
         spawnSonar(nx, ny, detail.tone ?? 'primary');
       }
     });
@@ -478,7 +509,19 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       const s = stateRef.current;
       if (!s || e.pointerType === 'touch') return;
       const rect = host.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      if (rect.width <= 0 || rect.height <= 0) {
+        s.pointerActive = false;
+        return;
+      }
+      const inside =
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom;
+      if (!inside) {
+        s.pointerActive = false;
+        return;
+      }
       s.pointerActive = true;
       s.pointerNx = (e.clientX - rect.left) / rect.width;
       s.pointerNy = (e.clientY - rect.top) / rect.height;
@@ -493,25 +536,35 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       if (!s) return;
       const rect = host.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      ) {
+        return;
+      }
       const nx = (e.clientX - rect.left) / rect.width;
       const ny = (e.clientY - rect.top) / rect.height;
       s.pulseBoost = Math.min(1.5, s.pulseBoost + 0.85);
       spawnSonar(nx, ny, 'secondary');
     };
 
-    host.addEventListener('pointermove', onPointerMove, { passive: true });
-    host.addEventListener('pointerleave', onPointerLeave, { passive: true });
-    host.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('blur', onPointerLeave);
+    document.addEventListener('pointerleave', onPointerLeave);
     return () => {
-      host.removeEventListener('pointermove', onPointerMove);
-      host.removeEventListener('pointerleave', onPointerLeave);
-      host.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('blur', onPointerLeave);
+      document.removeEventListener('pointerleave', onPointerLeave);
     };
   }, [spawnSonar]);
 
   useCanvasLoop(canvasRef, {
     onThemeChange: syncPalette,
-    onFrame: ({ ctx, width, height, dt, isDark, isCoarsePointer, isReducedMotion }) => {
+    onFrame: ({ ctx, width, height, dt, elapsed, isDark, isCoarsePointer, isReducedMotion }) => {
       const s = stateRef.current;
       if (!s) return;
 
@@ -526,9 +579,10 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       ctx.clearRect(0, 0, width, height);
 
       if (!isReducedMotion) {
-        s.yaw += dt * (0.18 + s.pulseBoost * 0.38);
+        s.yaw += dt * (0.4 + s.pulseBoost * 0.48);
+        const basePitch = 0.24 + Math.sin(elapsed * 0.85) * 0.06;
         const targetPitch =
-          !isCoarsePointer && s.pointerActive ? 0.24 + (s.pointerNy - 0.5) * 0.35 : 0.24;
+          !isCoarsePointer && s.pointerActive ? basePitch + (s.pointerNy - 0.5) * 0.35 : basePitch;
         s.pitch += (targetPitch - s.pitch) * Math.min(1, dt * 4);
         s.pulseBoost = s.pulseBoost > 0.01 ? s.pulseBoost * Math.exp(-2.8 * dt) : 0;
 
@@ -604,11 +658,11 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
         ctx.stroke();
       };
 
-      drawOrbitalRing(1.18, 0.38, -0.22, primary, isDark ? 0.28 : 0.2);
-      drawOrbitalRing(0.86, -0.52, 0.34, secondary, isDark ? 0.24 : 0.18);
+      drawOrbitalRing(1.18, 0.38, -0.22, primary, isDark ? 0.38 : 0.3);
+      drawOrbitalRing(0.86, -0.52, 0.34, secondary, isDark ? 0.32 : 0.25);
 
       // Lattice edges
-      ctx.strokeStyle = `rgba(${primary}, ${isDark ? 0.26 : 0.18})`;
+      ctx.strokeStyle = `rgba(${primary}, ${isDark ? 0.34 : 0.26})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i < s.edgeA.length; i++) {
@@ -629,17 +683,17 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
           const px = s.projX[a] + (s.projX[b] - s.projX[a]) * t;
           const py = s.projY[a] + (s.projY[b] - s.projY[a]) * t;
           const pz = s.projZ[a] + (s.projZ[b] - s.projZ[a]) * t;
-          const pAlpha = Math.max(0.35, Math.min(0.95, 0.78 - pz * 0.3));
+          const pAlpha = Math.max(0.45, Math.min(1, 0.88 - pz * 0.28));
           const rgb = p % 2 === 0 ? secondary : primary;
 
-          ctx.fillStyle = `rgba(${rgb}, ${(pAlpha * 0.28).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${rgb}, ${(pAlpha * 0.36).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(px, py, 5, 0, Math.PI * 2);
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = `rgba(${rgb}, ${pAlpha.toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(px, py, 2, 0, Math.PI * 2);
+          ctx.arc(px, py, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }

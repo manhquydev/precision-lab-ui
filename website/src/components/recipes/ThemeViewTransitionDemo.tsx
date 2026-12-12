@@ -1,92 +1,30 @@
-import { useEffect, useState, type MouseEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { useState, type MouseEvent } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
+import { isMotionReduced, useTheme } from '@/lib/theme';
 import { RECIPES_COPY } from './recipes-copy';
-
-type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => {
-    ready: Promise<void>;
-    finished: Promise<void>;
-  };
-};
 
 export function ThemeViewTransitionDemo() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].themeTransition;
-  const [mounted, setMounted] = useState(false);
-  const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark');
+  const { mounted, theme, setThemeWithTransition } = useTheme();
   const [lastMethod, setLastMethod] = useState<'view-transition' | 'instant'>('view-transition');
 
-  useEffect(() => {
-    setMounted(true);
-    setPreviewTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-  }, []);
-
   const handleToggle = (event: MouseEvent<HTMLButtonElement>) => {
-    const nextTheme = previewTheme === 'dark' ? 'light' : 'dark';
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
     const rect = event.currentTarget.getBoundingClientRect();
     const x = event.clientX || rect.left + rect.width / 2;
     const y = event.clientY || rect.top + rect.height / 2;
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const doc = document as DocumentWithViewTransition;
-
-    if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
-      setLastMethod('instant');
-      setPreviewTheme(nextTheme);
-      return;
-    }
-
-    setLastMethod('view-transition');
-    const maxRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
-    const root = document.documentElement;
-    root.dataset.themeTransition = 'true';
-
-    try {
-      const transition = doc.startViewTransition(() => {
-        flushSync(() => {
-          setPreviewTheme(nextTheme);
-        });
-      });
-
-      transition.ready
-        .then(() => {
-          root.animate(
-            {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${maxRadius}px at ${x}px ${y}px)`,
-              ],
-            },
-            {
-              duration: 380,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              pseudoElement: '::view-transition-new(root)',
-            }
-          );
-        })
-        .catch(() => {});
-
-      transition.finished
-        .finally(() => {
-          delete root.dataset.themeTransition;
-        })
-        .catch(() => {});
-    } catch {
-      delete root.dataset.themeTransition;
-      setPreviewTheme(nextTheme);
-    }
+    const hasVt =
+      typeof document !== 'undefined' &&
+      typeof (document as { startViewTransition?: unknown }).startViewTransition === 'function';
+    setLastMethod(isMotionReduced() || !hasVt ? 'instant' : 'view-transition');
+    setThemeWithTransition(nextTheme, { x, y });
   };
 
-  const iconState = mounted ? (previewTheme === 'dark' ? 'moon' : 'sun') : 'moon';
-  const isDarkPreview = previewTheme === 'dark';
+  const iconState = mounted ? (theme === 'dark' ? 'moon' : 'sun') : 'moon';
+  const isDarkPreview = theme === 'dark';
 
   return (
     <div className="space-y-4">
@@ -135,7 +73,7 @@ export function ThemeViewTransitionDemo() {
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
           <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1">
-            color-scheme: {previewTheme}
+            color-scheme: {theme}
           </span>
           <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1">
             {lastMethod}
@@ -145,7 +83,7 @@ export function ThemeViewTransitionDemo() {
 
       {/* Scoped Polarity Preview */}
       <div
-        className={`rounded-xl border p-5 transition-colors ${
+        className={`rounded-xl border p-5 ${
           isDarkPreview
             ? 'border-white/10 bg-[#09090B] text-[#FAFAFA]'
             : 'border-[#E4E4E7] bg-white text-[#09090B]'

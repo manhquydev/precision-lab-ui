@@ -14,13 +14,16 @@ export function CinematicWordmarkDemo() {
     if (!el) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reducedMotion.matches) {
-      el.style.setProperty('--spot-x', '50%');
-      el.style.setProperty('--spot-y', '50%');
-      return;
-    }
-
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+    const computeReduced = () => {
+      const motionAttr = document.documentElement.dataset.motion;
+      if (motionAttr === 'full') return false;
+      if (motionAttr === 'reduced') return true;
+      return reducedMotion.matches;
+    };
+
+    let isReduced = computeReduced();
     let isCoarse = !finePointer.matches;
     let rafId = 0;
     let isVisible = false;
@@ -34,13 +37,18 @@ export function CinematicWordmarkDemo() {
     let targetX = 50;
     let targetY = 50;
 
+    if (isReduced) {
+      el.style.setProperty('--spot-x', '50%');
+      el.style.setProperty('--spot-y', '50%');
+    }
+
     const tick = (now: number) => {
-      if (!isVisible || !isPageVisible) {
+      if (!isVisible || !isPageVisible || isReduced) {
         rafId = 0;
         lastTick = 0;
         return;
       }
-      const minInterval = isCoarse ? 50 : 16;
+      const minInterval = isCoarse ? 50 : 0;
       if (now - lastDraw >= minInterval) {
         const dt = lastTick === 0 ? 0.016 : Math.min((now - lastTick) / 1000, 0.08);
         lastTick = now;
@@ -62,7 +70,17 @@ export function CinematicWordmarkDemo() {
     };
 
     const syncLoop = () => {
-      const shouldRun = isVisible && isPageVisible && !reducedMotion.matches;
+      isReduced = computeReduced();
+      if (isReduced) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        el.style.setProperty('--spot-x', '50%');
+        el.style.setProperty('--spot-y', '50%');
+        return;
+      }
+      const shouldRun = isVisible && isPageVisible;
       if (shouldRun && !rafId) {
         lastTick = 0;
         rafId = window.requestAnimationFrame(tick);
@@ -81,6 +99,14 @@ export function CinematicWordmarkDemo() {
     );
     observer.observe(el);
 
+    const mo = new MutationObserver(() => {
+      syncLoop();
+    });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    });
+
     const onVisibilityChange = () => {
       isPageVisible = !document.hidden;
       syncLoop();
@@ -88,14 +114,14 @@ export function CinematicWordmarkDemo() {
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!finePointer.matches) return;
+      if (!finePointer.matches || isReduced) return;
       const rect = el.getBoundingClientRect();
       targetX = Math.max(0, Math.min(100, ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 100));
       targetY = Math.max(0, Math.min(100, ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 100));
     };
 
     const onPointerEnter = () => {
-      if (finePointer.matches) isHovering = true;
+      if (finePointer.matches && !isReduced) isHovering = true;
     };
     const onPointerLeave = () => {
       isHovering = false;
@@ -115,6 +141,7 @@ export function CinematicWordmarkDemo() {
 
     return () => {
       observer.disconnect();
+      mo.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       el.removeEventListener('pointermove', onPointerMove);
@@ -129,7 +156,7 @@ export function CinematicWordmarkDemo() {
   const baseTextClass =
     'select-none font-site-display text-[clamp(2.4rem,9vw,6.5rem)] font-bold leading-[0.9] tracking-[-0.04em] uppercase break-all text-center';
   const spotMask =
-    'radial-gradient(22rem circle at var(--spot-x) var(--spot-y), #000 0%, rgba(0,0,0,0.45) 45%, transparent 75%)';
+    'radial-gradient(ellipse 30% 135% at var(--spot-x, 50%) var(--spot-y, 50%), #000 0%, rgba(0,0,0,0.55) 45%, transparent 78%)';
 
   return (
     <div className="space-y-4">
@@ -159,8 +186,7 @@ export function CinematicWordmarkDemo() {
       <div
         ref={containerRef}
         aria-hidden="true"
-        className="bg-precision-grid relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-10 sm:py-14"
-        style={{ '--spot-x': '50%', '--spot-y': '50%' } as React.CSSProperties}
+        className="bg-precision-grid relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-10 [--rim-ink:rgba(9,9,11,0.42)] sm:py-14 dark:[--rim-ink:rgba(255,255,255,0.78)]"
       >
         {/* Top travelling hairline laser beam */}
         <div
@@ -168,7 +194,7 @@ export function CinematicWordmarkDemo() {
           className="pointer-events-none absolute inset-x-0 top-0 h-px"
           style={{
             backgroundImage:
-              'radial-gradient(14rem circle at var(--spot-x) 0%, var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 48%, transparent 80%)',
+              'radial-gradient(14rem circle at var(--spot-x, 50%) 0%, var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 48%, transparent 80%)',
           }}
         />
         {/* Top ambient spotlight cone wash */}
@@ -177,7 +203,7 @@ export function CinematicWordmarkDemo() {
           className="pointer-events-none absolute inset-0 opacity-35"
           style={{
             backgroundImage:
-              'radial-gradient(24rem 8rem at var(--spot-x) 0%, rgb(var(--spot-rgb, 0 105 255) / 0.16), transparent 72%)',
+              'radial-gradient(24rem 8rem at var(--spot-x, 50%) 0%, rgb(var(--spot-rgb, 0 105 255) / 0.16), transparent 72%)',
           }}
         />
 
@@ -185,35 +211,47 @@ export function CinematicWordmarkDemo() {
           {/* Layer 1: Etched outline */}
           <div
             data-wordmark-layer="etched"
-            className={`${baseTextClass} text-neutral-300/60 dark:text-white/[0.06]`}
+            className={`${baseTextClass} text-neutral-300/60 [-webkit-text-stroke:1px_rgba(9,9,11,0.14)] dark:text-white/[0.05] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.14)]`}
           >
             {displayText}
           </div>
 
-          {/* Layer 2: Desktop-only soft bloom (no blur on mobile/WKWebView) */}
+          {/* Layer 2: Desktop-only soft bloom (outer mask wrapper decoupled from bg-clip-text) */}
           <div
-            data-wordmark-layer="bloom"
-            className={`${baseTextClass} pointer-events-none absolute inset-0 hidden bg-clip-text text-transparent opacity-45 blur-md md:block`}
+            className="pointer-events-none absolute inset-0 hidden md:block"
             style={{
-              backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
               WebkitMaskImage: spotMask,
               maskImage: spotMask,
             }}
           >
-            {displayText}
+            <div
+              data-wordmark-layer="bloom"
+              className={`${baseTextClass} hidden bg-clip-text text-transparent opacity-45 blur-md md:block`}
+              style={{
+                backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+              }}
+            >
+              {displayText}
+            </div>
           </div>
 
-          {/* Layer 3: Crisp brand-gradient spotlight fill */}
+          {/* Layer 3: Crisp brand-gradient spotlight fill (outer mask wrapper decoupled from bg-clip-text) */}
           <div
-            data-wordmark-layer="fill"
-            className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent`}
+            className="pointer-events-none absolute inset-0"
             style={{
-              backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
               WebkitMaskImage: spotMask,
               maskImage: spotMask,
             }}
           >
-            {displayText}
+            <div
+              data-wordmark-layer="fill"
+              className={`${baseTextClass} bg-clip-text text-transparent`}
+              style={{
+                backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+              }}
+            >
+              {displayText}
+            </div>
           </div>
 
           {/* Layer 4: Specular rim stroke */}
@@ -222,7 +260,7 @@ export function CinematicWordmarkDemo() {
             className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent opacity-80`}
             style={{
               backgroundImage:
-                'radial-gradient(9rem circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.78), transparent 70%)',
+                'radial-gradient(9rem circle at var(--spot-x, 50%) var(--spot-y, 50%), var(--rim-ink), transparent 70%)',
             }}
           >
             {displayText}

@@ -15,6 +15,9 @@ describe('ThemeContext setThemeWithTransition and CinematicWordmark 4-layer mono
       setThemeWithTransition,
       toggleTheme: () => {},
       setPreset: () => {},
+      motionPreference: 'system',
+      systemReducedMotion: false,
+      setMotionPreference: () => {},
     };
 
     let capturedFn: ThemeContextValue['setThemeWithTransition'] | null = null;
