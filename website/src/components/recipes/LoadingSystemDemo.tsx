@@ -140,7 +140,7 @@ export function LoadingSystemDemo() {
               aria-pressed={topProgressActive}
               className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors ${
                 topProgressActive
-                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
                   : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
               }`}
             >

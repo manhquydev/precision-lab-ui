@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 export type ThemePolarity = 'dark' | 'light';
@@ -45,7 +45,7 @@ export const PRESET_OPTIONS: PresetOption[] = [
     label: 'Indigo Cyan',
     lightPrimary: '#4F46E5',
     lightSecondary: '#06B6D4',
-    darkPrimary: '#6366F1',
+    darkPrimary: '#818CF8',
     darkSecondary: '#22D3EE',
   },
   {
@@ -207,7 +207,29 @@ export function applyPresetToDocument(preset: PresetId): void {
  */
 export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('pl-theme');var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');var r=document.documentElement;if(t==='dark'){r.classList.add('dark');r.classList.remove('light');r.setAttribute('data-theme','dark');}else{r.classList.remove('dark');r.classList.add('light');r.setAttribute('data-theme','light');}r.style.colorScheme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m){m.setAttribute('content',t);}var p=localStorage.getItem('pl-preset');if(p==='a4-duo'||p==='indigo-cyan'||p==='amber-rose'||p==='monochrome-ink'){r.setAttribute('data-preset',p);}else{r.setAttribute('data-preset','a4-duo');}}catch(e){}})();`;
 
-export function useThemeState() {
+export interface ThemeContextValue {
+  mounted: boolean;
+  theme: ThemePolarity;
+  setTheme: (theme: ThemePolarity) => void;
+  toggleTheme: (origin?: { x?: number; y?: number }) => void;
+  preset: PresetId;
+  setPreset: (preset: PresetId) => void;
+}
+
+export const ThemeContext = createContext<ThemeContextValue>({
+  mounted: false,
+  theme: 'dark',
+  setTheme: () => {},
+  toggleTheme: () => {},
+  preset: 'a4-duo',
+  setPreset: () => {},
+});
+
+export function useTheme(): ThemeContextValue {
+  return useContext(ThemeContext);
+}
+
+export function useThemeState(): ThemeContextValue {
   const [mounted, setMounted] = useState(false);
   const [theme, setThemeState] = useState<ThemePolarity>('dark');
   const [preset, setPresetState] = useState<PresetId>('a4-duo');

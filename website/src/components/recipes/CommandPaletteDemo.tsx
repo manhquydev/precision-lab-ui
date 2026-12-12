@@ -108,11 +108,11 @@ export function CommandPaletteDemo() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex min-h-11 min-w-11 items-center gap-2.5 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 min-w-11 items-center gap-2.5 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] transition-opacity hover:opacity-90"
           >
             <Command className="h-4 w-4" strokeWidth={1.75} />
             <span>{copy.triggerLabel}</span>
-            <kbd className="rounded bg-black/20 px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="rounded border border-current/25 bg-current/10 px-1.5 py-0.5 font-mono text-[11px] text-current">
               {mounted ? '⌘K' : 'Ctrl+K'}
             </kbd>
           </button>

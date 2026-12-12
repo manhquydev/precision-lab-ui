@@ -420,7 +420,7 @@ export function Tactical3DCanvasDemo() {
           <button
             type="button"
             onClick={() => triggerPulse('primary', 1.25)}
-            className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-white hover:opacity-95"
+            className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)] hover:opacity-95"
           >
             <Zap className="h-4 w-4" strokeWidth={1.75} />
             <span>{copy.pulsePrimary}</span>

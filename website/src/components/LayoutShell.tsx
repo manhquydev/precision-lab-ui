@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Globe, Menu, X } from 'lucide-react';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
+import { EditorialFooter } from '@/components/EditorialFooter';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -314,14 +315,7 @@ export function LayoutShell({
         {children}
       </main>
 
-      <footer className="border-t border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:px-6">
-          <p>{t.footer.tagline}</p>
-          <p className="font-mono tabular-nums">
-            {t.brand} v{SKILL_VERSION} - {t.footer.license}
-          </p>
-        </div>
-      </footer>
+      <EditorialFooter />
     </div>
   );
 }

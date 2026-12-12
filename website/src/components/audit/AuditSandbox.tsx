@@ -240,7 +240,7 @@ export function AuditSandbox() {
                 type="button"
                 disabled={running}
                 onClick={() => void executeWorkerAudit(code, ext, strict)}
-                className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-white disabled:opacity-60"
+                className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-[var(--on-brand-gradient)] disabled:opacity-60"
               >
                 <Play className="h-4 w-4" strokeWidth={1.75} />
                 <span>{running ? copy.running : copy.runAudit}</span>

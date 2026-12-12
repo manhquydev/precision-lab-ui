@@ -1,65 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
-import {
-  isValidPreset,
-  useThemeState,
-  type PresetId,
-  type ThemePolarity,
-} from '@/lib/theme';
+import { useTheme } from '@/lib/theme';
 
 /**
- * Syncs local home studio controls with documentElement attributes updated by LayoutShell.
+ * Exposes the shared RootComponent ThemeContext so Hero Studio, Header <select>,
+ * and Command Palette always reflect the exact same theme and preset.
  */
 export function useSyncedTheme() {
-  const state = useThemeState();
-  const [domTheme, setDomTheme] = useState<ThemePolarity>(state.theme);
-  const [domPreset, setDomPreset] = useState<PresetId>(state.preset);
-
-  useEffect(() => {
-    setDomTheme(state.theme);
-  }, [state.theme]);
-
-  useEffect(() => {
-    setDomPreset(state.preset);
-  }, [state.preset]);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const root = document.documentElement;
-
-    const syncFromDom = () => {
-      const attrTheme = root.getAttribute('data-theme');
-      if (attrTheme === 'dark' || attrTheme === 'light') {
-        setDomTheme(attrTheme);
-      }
-      const attrPreset = root.getAttribute('data-preset');
-      if (isValidPreset(attrPreset)) {
-        setDomPreset(attrPreset);
-      }
-    };
-
-    syncFromDom();
-    const observer = new MutationObserver(syncFromDom);
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: ['data-theme', 'data-preset'],
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  return {
-    mounted: state.mounted,
-    theme: domTheme,
-    preset: domPreset,
-    setTheme: (next: ThemePolarity) => {
-      setDomTheme(next);
-      state.setTheme(next);
-    },
-    setPreset: (next: PresetId) => {
-      setDomPreset(next);
-      state.setPreset(next);
-    },
-  };
+  return useTheme();
 }
 
 export function CinematicWordmark({
