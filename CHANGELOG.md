@@ -5,6 +5,22 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-12-12
+
+### Added
+- **UI Terminology Atlas & Reverse-Lookup (`terminology.json` + MCP Tool #12 `lookup_ui_terminology`):**
+  - Added 40 canonical UI/UX terms with bilingual English/Vietnamese casual aliases, 13 design disciplines (`UI`, `UX`, `IA`, `IxD`, `A11y`, `AX`, `Design Tokens`, `Visual Hierarchy`, `Laws of UX`, `Motion`, `Content Design`, `Performance UX`, `DX`), and 12 disambiguation matrices ("vs.").
+- **Interactive `/glossary` Route (`website/src/routes/glossary.tsx`):**
+  - Added reverse-lookup search with `normalizeVietnamese` and IME-safe Enter handling, category and discipline filtering, 7 dual-polarity interactive mini-specimens (`StatusPill`, `Toast vs Banner`, `Tooltip vs Popover`, `Breadcrumbs`, `BackToTop`, `Segmented Control vs Tabs`, `Skeleton`), side-by-side disambiguation cards, and 1-click AI prompt copy across all 6 locales (`en`, `vi`, `es`, `ja`, `ko`, `zh`).
+- **3 New Production Recipes (`12 -> 15`) & 2 New Canonical References (`11 -> 13`):**
+  - Added `navigation-chrome.tsx`, `feedback-overlays.tsx`, and `footer-system.tsx` alongside `navigation-and-feedback-chrome.md` and `ui-terminology-and-disciplines.md` (with localized titles/summaries in `docs-data.ts`).
+- **Website Chrome & 6-Locale Paraglide Parity:**
+  - Added `nav_glossary`, `commandSection_glossary`, `chrome_*`, and expanded `footer_*` keys across `website/messages/{en,vi,es,ja,ko,zh}.json` and `website/src/lib/i18n.ts`.
+
+### Changed
+- **Version 4.1.0 Release Alignment:**
+  - Synced exact system counts (`12` MCP tools, `15` recipes, `13` references, `15` static rules, `13` live checks) across `README.md`, `README.vi.md`, `CHANGELOG.md`, Paraglide catalogs, and website test suites.
+
 ## [4.0.0] - 2026-12-12
 
 ### Added

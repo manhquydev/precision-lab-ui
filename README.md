@@ -145,14 +145,15 @@ Start locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 suppo
 | `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
 | `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA Lc verification (`inputFormat`, `content`, `brand`, `outputFormats`) |
-| `search_pattern_registry` | Search all 12 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
+| `search_pattern_registry` | Search all 15 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
 | `audit_ui_code` | Run all 15 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
-| `get_component_recipe` | Fetch any of the 12 React recipes or 11 design references (`kind`: `"recipe" \| "reference"`, `name`) |
+| `get_component_recipe` | Fetch any of the 15 React recipes or 13 design references (`kind`: `"recipe" \| "reference"`, `name`) |
 | `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `playwrightFrom`, `screenshotDir`, `timeout`) |
 | `audit_ux_surface` | Run 15 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 8 surfaces including `sticky-docs-shell` (`surface`) |
+| `lookup_ui_terminology` | Reverse-lookup canonical UI terms, disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `includeSpecimens`) |
 
 Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 
@@ -169,9 +170,10 @@ Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://mo
 | `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |
 | `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |
 
-### Ready-to-Adapt React + Tailwind v4 Recipes (12 Total)
+### Ready-to-Adapt React + Tailwind v4 Recipes (15 Total)
 
 Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):
+- `navigation-chrome.tsx`, `feedback-overlays.tsx`, `footer-system.tsx` — `SkipToContent`, `Breadcrumbs`, `ScrollSpyToc`, `BackToTop`, `Toast`/`Banner`/`EmptyState`/`StatusPill`, and the 5-archetype `FooterSystem`.
 - `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.
 - `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.
 - `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.

@@ -52,6 +52,7 @@ export interface Dictionary {
   nav: {
     overview: string;
     recipes: string;
+    glossary: string;
     audit: string;
     docs: string;
   };
@@ -74,6 +75,17 @@ export interface Dictionary {
     language: string;
     docs: string;
     recipes: string;
+    glossary: string;
+  };
+  chrome: {
+    skipToContent: string;
+    backToTop: string;
+    breadcrumbLabel: string;
+    tocTitle: string;
+    tocToggle: string;
+    copiedToast: string;
+    dismissToast: string;
+    emptyReset: string;
   };
   footer: {
     tagline: string;
@@ -86,17 +98,28 @@ export interface Dictionary {
     colBrandTitle: string;
     colNavTitle: string;
     colStandardsTitle: string;
+    colEcosystemTitle: string;
     colHealthTitle: string;
     copyInstall: string;
     copiedInstall: string;
     llmsIndex: string;
     githubRepo: string;
+    mcpEndpoint: string;
+    registryIndex: string;
+    changelogLink: string;
+    issuesLink: string;
     mcpSpec: string;
     probeLabel: string;
     probeOk: string;
     probeChecking: string;
     probeError: string;
     probeRefresh: string;
+    statusOperational: string;
+    statusDegraded: string;
+    statusChecking: string;
+    statusDetailsLabel: string;
+    statusLatencyLabel: string;
+    statusRefresh: string;
     treeToggle: string;
     treeSearchPlaceholder: string;
     treeEmpty: string;
@@ -144,6 +167,7 @@ export function getDictionary(locale: Locale): Dictionary {
     nav: {
       overview: m.nav_overview({}, opts),
       recipes: m.nav_recipes({}, opts),
+      glossary: m.nav_glossary({}, opts),
       audit: m.nav_audit({}, opts),
       docs: m.nav_docs({}, opts),
     },
@@ -166,6 +190,17 @@ export function getDictionary(locale: Locale): Dictionary {
       language: m.commandSections_language({}, opts),
       docs: m.commandSections_docs({}, opts),
       recipes: m.commandSections_recipes({}, opts),
+      glossary: m.commandSection_glossary({}, opts),
+    },
+    chrome: {
+      skipToContent: m.chrome_skipToContent({}, opts),
+      backToTop: m.chrome_backToTop({}, opts),
+      breadcrumbLabel: m.chrome_breadcrumbLabel({}, opts),
+      tocTitle: m.chrome_tocTitle({}, opts),
+      tocToggle: m.chrome_tocToggle({}, opts),
+      copiedToast: m.chrome_copiedToast({}, opts),
+      dismissToast: m.chrome_dismissToast({}, opts),
+      emptyReset: m.chrome_emptyReset({}, opts),
     },
     footer: {
       tagline: m.footer_tagline({}, opts),
@@ -178,17 +213,28 @@ export function getDictionary(locale: Locale): Dictionary {
       colBrandTitle: m.footer_colBrandTitle({}, opts),
       colNavTitle: m.footer_colNavTitle({}, opts),
       colStandardsTitle: m.footer_colStandardsTitle({}, opts),
+      colEcosystemTitle: m.footer_colEcosystemTitle({}, opts),
       colHealthTitle: m.footer_colHealthTitle({}, opts),
       copyInstall: m.footer_copyInstall({}, opts),
       copiedInstall: m.footer_copiedInstall({}, opts),
       llmsIndex: m.footer_llmsIndex({}, opts),
       githubRepo: m.footer_githubRepo({}, opts),
+      mcpEndpoint: m.footer_mcpEndpoint({}, opts),
+      registryIndex: m.footer_registryIndex({}, opts),
+      changelogLink: m.footer_changelogLink({}, opts),
+      issuesLink: m.footer_issuesLink({}, opts),
       mcpSpec: m.footer_mcpSpec({}, opts),
       probeLabel: m.footer_probeLabel({}, opts),
       probeOk: m.footer_probeOk({}, opts),
       probeChecking: m.footer_probeChecking({}, opts),
       probeError: m.footer_probeError({}, opts),
       probeRefresh: m.footer_probeRefresh({}, opts),
+      statusOperational: m.footer_statusOperational({}, opts),
+      statusDegraded: m.footer_statusDegraded({}, opts),
+      statusChecking: m.footer_statusChecking({}, opts),
+      statusDetailsLabel: m.footer_statusDetailsLabel({}, opts),
+      statusLatencyLabel: m.footer_statusLatencyLabel({}, opts),
+      statusRefresh: m.footer_statusRefresh({}, opts),
       treeToggle: m.footer_treeToggle({}, opts),
       treeSearchPlaceholder: m.footer_treeSearchPlaceholder({}, opts),
       treeEmpty: m.footer_treeEmpty({}, opts),

@@ -16,6 +16,7 @@ import {
   type MotionArchetypeId,
 } from '../src/components/home/CreativeDirectionPlayground';
 import { HOME_COPY } from '../src/components/home/home-copy';
+import { GLOSSARY_COPY } from '../src/components/glossary/glossary-copy';
 import { RECIPES_COPY } from '../src/components/recipes/recipes-copy';
 import { DICTIONARIES } from '../src/lib/i18n';
 
@@ -50,6 +51,7 @@ describe('EN-mode Vietnamese leak prevention', () => {
       i18n: DICTIONARIES.en,
       home: HOME_COPY.en,
       recipes: RECIPES_COPY.en,
+      glossary: GLOSSARY_COPY.en,
       docs: getDocsCopy('en'),
       audit: getAuditCopy('en'),
     };
