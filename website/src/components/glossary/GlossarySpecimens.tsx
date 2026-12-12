@@ -126,15 +126,23 @@ export function GlossarySpecimens({ copy }: GlossarySpecimensProps) {
             <button
               type="button"
               aria-expanded={popoverOpen}
+              aria-controls="specimen-popover"
               onClick={() => setPopoverOpen((prev) => !prev)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setPopoverOpen(false);
+              }}
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-3 text-xs font-medium text-[var(--foreground)] hover:border-[var(--foreground)]/40 touch-manipulation"
             >
               {copy.popoverTrigger}
             </button>
             {popoverOpen && (
               <div
+                id="specimen-popover"
                 role="dialog"
                 aria-label={copy.popoverTitle}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setPopoverOpen(false);
+                }}
                 className="mt-1.5 rounded-lg border border-[var(--border)] bg-[var(--popover)] p-3 text-xs text-[var(--popover-foreground)]"
               >
                 <p className="font-semibold">{copy.popoverTitle}</p>

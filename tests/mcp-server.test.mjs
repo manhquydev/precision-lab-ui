@@ -151,6 +151,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(tokensInvalid.result.isError, true);
 
+    const tokensNonStringPreset = await client.request('tools/call', {
+      name: 'get_design_tokens',
+      arguments: { preset: 123 },
+    });
+    assert.equal(tokensNonStringPreset.result.isError, true);
+
     // 4b. scaffold_design_system (dryRun=true, dryRun=false in temp dir, path traversal)
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-test-'));
     try {
@@ -489,23 +495,59 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(compileRes.result.structuredContent.contrastReport.passed, true);
     assert.equal(compileRes.result.structuredContent.outputs.dtcg.$schema, 'https://tr.designtokens.org/format/');
     assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('# MCP Test — DESIGN.md'));
+    assert.equal(compileRes.result.structuredContent.sourceFormat, 'css');
+    assert.ok(compileRes.result.structuredContent.tokenCount > 0);
+    assert.ok(compileRes.result.structuredContent.cssTokens.includes('--brand-primary:'));
+    assert.ok(compileRes.result.structuredContent.dtcgTokens.color);
 
-    // 4l. lookup_ui_terminology (EN reverse lookup, VI diacritic-insensitive, comparePair, discipline)
+    const compileAliasRes = await client.request('tools/call', {
+      name: 'compile_dtcg_tokens',
+      arguments: {
+        brand: 'Alias Studio',
+        dtcgTokens: compileRes.result.structuredContent.dtcgTokens,
+        targetFormat: 'css',
+      },
+    });
+    assert.equal(compileAliasRes.result.isError, undefined);
+    assert.equal(compileAliasRes.result.structuredContent.inputFormat, 'dtcg');
+    assert.equal(compileAliasRes.result.structuredContent.targetFormat, 'css');
+    assert.deepEqual(compileAliasRes.result.structuredContent.outputFormats, ['css']);
+    assert.ok(compileAliasRes.result.structuredContent.outputs.css.includes('--brand-primary:'));
+
+    // 4l. lookup_ui_terminology (EN reverse lookup, VI diacritic-insensitive, comparePair, slug, discipline, validation)
     const termEnRes = await client.request('tools/call', {
       name: 'lookup_ui_terminology',
       arguments: { query: 'auto dismiss notification' },
     });
     assert.equal(termEnRes.result.isError, undefined);
+    assert.equal(termEnRes.result.structuredContent.version, '4.1.0');
+    assert.ok(termEnRes.result.structuredContent.totalTerms >= 38);
     assert.ok(termEnRes.result.structuredContent.totalMatches >= 1);
     assert.ok(termEnRes.result.structuredContent.matches.some((m) => m.slug === 'toast'));
+    assert.equal(typeof termEnRes.result.structuredContent.matches[0].matchScore, 'number');
 
     const termViRes = await client.request('tools/call', {
       name: 'lookup_ui_terminology',
-      arguments: { query: 'nut bam quay lai dau trang' },
+      arguments: { query: 'nút quay lên đầu trang' },
     });
     assert.equal(termViRes.result.isError, undefined);
     assert.ok(termViRes.result.structuredContent.totalMatches >= 1);
     assert.ok(termViRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top'));
+
+    const termGrayRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { query: 'gray text' },
+    });
+    assert.equal(termGrayRes.result.isError, undefined);
+    assert.ok(termGrayRes.result.structuredContent.totalMatches >= 1);
+
+    const termSlugRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { slug: 'toast' },
+    });
+    assert.equal(termSlugRes.result.isError, undefined);
+    assert.equal(termSlugRes.result.structuredContent.totalMatches, 1);
+    assert.equal(termSlugRes.result.structuredContent.matches[0].slug, 'toast');
 
     const termPairRes = await client.request('tools/call', {
       name: 'lookup_ui_terminology',
@@ -524,6 +566,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(termDiscRes.result.structuredContent.matches.every((m) => m.disciplines.includes('a11y')));
     assert.equal(termDiscRes.result.structuredContent.disciplines.length, 1);
     assert.equal(termDiscRes.result.structuredContent.disciplines[0].id, 'a11y');
+
+    const termInvalidLimit = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { limit: 100 },
+    });
+    assert.equal(termInvalidLimit.result.isError, true);
 
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');

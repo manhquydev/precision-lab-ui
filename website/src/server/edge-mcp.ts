@@ -442,7 +442,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
     description:
-      'List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.',
+      'List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -628,7 +628,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
     description:
-      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional framework-adapted code (react, vue, svelte, web-components).',
+      'Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional framework-adapted code (react, vue, svelte, web-components).',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -760,9 +760,9 @@ export const EDGE_TOOL_DEFINITIONS = [
   },
   {
     name: 'lookup_ui_terminology',
-    title: 'Lookup UI/UX/IA/IxD/A11y/AX Terminology',
+    title: 'Lookup UI Terminology & Discipline Atlas',
     description:
-      'Reverse-lookup canonical UI component names, design disciplines, and disambiguation tables from casual English or Vietnamese phrases (diacritic-normalized).',
+      'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX component names from casual English or Vietnamese descriptions (diacritic-insensitive), filter by category or discipline, and inspect disambiguation matrices.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -770,37 +770,88 @@ export const EDGE_TOOL_DEFINITIONS = [
       properties: {
         query: {
           type: 'string',
-          description: 'Casual English or Vietnamese phrase, canonical name, or keyword (e.g. "nut xoa", "toast vs snackbar", "skip link").',
+          description:
+            'Casual English or Vietnamese description, slug, or canonical name (diacritic-insensitive, e.g. "nut bam quay lai dau trang" or "small popup that fades away").',
+        },
+        category: {
+          type: 'string',
+          description:
+            'Optional term category filter (e.g. navigation, feedback, overlays, actions, inputs, layout, disclosure, data-display).',
+        },
+        discipline: {
+          type: 'string',
+          description:
+            'Optional discipline ID filter (e.g. ui, ux, ia, ixd, a11y, ax, design-tokens, visual-hierarchy, laws-of-ux, motion, content-design, performance-ux, dx).',
+        },
+        comparePair: {
+          type: 'string',
+          description:
+            'Optional disambiguation pair ID or slug (e.g. "toast-vs-snackbar-vs-banner" or "tooltip-vs-popover-vs-dialog").',
         },
         slug: {
           type: 'string',
           description: 'Exact term slug to retrieve (e.g. "toast", "scroll-spy-toc", "status-pill").',
         },
-        discipline: {
-          type: 'string',
-          description: 'Filter by discipline id (e.g. "ui", "ux", "ia", "ixd", "a11y", "ax", "motion").',
-        },
-        category: {
-          type: 'string',
-          description: 'Filter by category (e.g. "navigation", "feedback", "overlays", "actions", "inputs", "layout", "disclosure", "data-display").',
-        },
         limit: {
           type: 'integer',
           minimum: 1,
-          maximum: 40,
+          maximum: 50,
           default: 8,
-          description: 'Maximum number of matching terms to return.',
+          description: 'Maximum number of matched terms to return (default: 8).',
         },
       },
     },
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['version', 'totalTerms', 'matches', 'disambiguations', 'disciplines'],
+      required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
       properties: {
+        query: { type: 'string' },
         version: { type: 'string' },
         totalTerms: { type: 'integer' },
-        matches: { type: 'array' },
+        totalMatches: { type: 'integer' },
+        matches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: [
+              'canonicalName',
+              'slug',
+              'category',
+              'disciplines',
+              'casualPhrases',
+              'casualPhrasesVi',
+              'summary',
+              'summaryVi',
+              'confusedWith',
+              'whenToUse',
+              'avoidWhen',
+              'a11yNotes',
+              'aiPrompt',
+              'recipeSlug',
+              'blueprintSurface',
+              'matchScore',
+            ],
+            properties: {
+              canonicalName: { type: 'string' },
+              slug: { type: 'string' },
+              category: { type: 'string' },
+              disciplines: { type: 'array', items: { type: 'string' } },
+              casualPhrases: { type: 'array', items: { type: 'string' } },
+              casualPhrasesVi: { type: 'array', items: { type: 'string' } },
+              summary: { type: 'string' },
+              summaryVi: { type: 'string' },
+              confusedWith: { type: 'array', items: { type: 'string' } },
+              whenToUse: { type: 'string' },
+              avoidWhen: { type: 'string' },
+              a11yNotes: { type: 'string' },
+              aiPrompt: { type: 'string' },
+              recipeSlug: { type: 'string' },
+              blueprintSurface: { type: 'string' },
+              matchScore: { type: 'number' },
+            },
+          },
+        },
         disambiguations: { type: 'array' },
         disciplines: { type: 'array' },
       },
@@ -2904,90 +2955,224 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   });
 }
 
-function normalizeSearchText(input: string): string {
-  return input
-    .toLowerCase()
+function normalizeVietnamese(value: unknown): string {
+  return String(value ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9\s-]+/g, ' ')
+    .replace(/[đĐ]/g, (ch) => (ch === 'đ' ? 'd' : 'D'))
+    .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 function handleLookupUiTerminology(rawArgs: unknown) {
-  const args = assertObjectArgs(rawArgs);
-  const query = typeof args.query === 'string' ? args.query.trim() : '';
-  const slug = typeof args.slug === 'string' ? args.slug.trim() : '';
-  const discipline = typeof args.discipline === 'string' ? args.discipline.trim().toLowerCase() : '';
-  const category = typeof args.category === 'string' ? args.category.trim().toLowerCase() : '';
-  const limit = typeof args.limit === 'number' && Number.isFinite(args.limit)
-    ? Math.max(1, Math.min(40, Math.floor(args.limit)))
-    : 8;
-
-  let terms = TERMINOLOGY_DATA.terms;
-  if (slug) {
-    terms = terms.filter((t) => t.slug === slug);
-  }
-  if (discipline) {
-    terms = terms.filter((t) => t.disciplines.some((d) => d.toLowerCase() === discipline));
-  }
-  if (category) {
-    terms = terms.filter((t) => t.category.toLowerCase() === category);
+  let args: Record<string, unknown>;
+  try {
+    args = assertObjectArgs(rawArgs);
+  } catch (err) {
+    return toolError(err instanceof Error ? err.message : String(err));
   }
 
-  let scored = terms.map((term) => {
-    if (!query) return { term, score: 1 };
-    const nq = normalizeSearchText(query);
-    const tokens = nq.split(' ').filter(Boolean);
-    const haySlug = normalizeSearchText(term.slug);
-    const hayName = normalizeSearchText(term.canonicalName);
-    const hayCasual = [...term.casualPhrases, ...term.casualPhrasesVi].map(normalizeSearchText);
-    const hayBody = normalizeSearchText(`${term.summary} ${term.summaryVi} ${term.whenToUse} ${term.a11yNotes}`);
+  const query = args.query ?? '';
+  const category = args.category;
+  const discipline = args.discipline;
+  const comparePair = args.comparePair;
+  const slug = args.slug;
+  const limit = args.limit ?? 8;
 
-    let score = 0;
-    if (haySlug === nq || hayName === nq) score += 100;
-    else if (hayName.includes(nq) || haySlug.includes(nq)) score += 60;
-    for (const phrase of hayCasual) {
-      if (phrase === nq) score += 80;
-      else if (phrase.includes(nq) || nq.includes(phrase)) score += 45;
+  if (typeof query !== 'string') {
+    return toolError('Invalid parameter "query": expected string.');
+  }
+  if (category !== undefined && typeof category !== 'string') {
+    return toolError('Invalid parameter "category": expected string.');
+  }
+  if (discipline !== undefined && typeof discipline !== 'string') {
+    return toolError('Invalid parameter "discipline": expected string.');
+  }
+  if (comparePair !== undefined && typeof comparePair !== 'string') {
+    return toolError('Invalid parameter "comparePair": expected string.');
+  }
+  if (slug !== undefined && typeof slug !== 'string') {
+    return toolError('Invalid parameter "slug": expected string.');
+  }
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+    return toolError('Invalid parameter "limit": expected integer between 1 and 50.');
+  }
+
+  const allTerms = Array.isArray(TERMINOLOGY_DATA?.terms) ? TERMINOLOGY_DATA.terms : [];
+  const allDisambiguations = Array.isArray(TERMINOLOGY_DATA?.disambiguations) ? TERMINOLOGY_DATA.disambiguations : [];
+  const allDisciplines = Array.isArray(TERMINOLOGY_DATA?.disciplines) ? TERMINOLOGY_DATA.disciplines : [];
+
+  const normCategory = category ? normalizeVietnamese(category) : '';
+  const normDiscipline = discipline ? normalizeVietnamese(discipline) : '';
+  const normPair = comparePair ? normalizeVietnamese(comparePair) : '';
+  const normSlug = slug ? normalizeVietnamese(slug) : '';
+  const normQuery = normalizeVietnamese(query);
+  const queryTokens = normQuery ? normQuery.split(/\s+/).filter((t) => t.length >= 2) : [];
+
+  let matchedDisambiguations: typeof allDisambiguations = [];
+  if (normPair) {
+    matchedDisambiguations = allDisambiguations.filter((d) => {
+      const idNorm = normalizeVietnamese(d.id);
+      const titleNorm = normalizeVietnamese(d.title);
+      const termList = Array.isArray(d.terms) ? d.terms.map((t) => normalizeVietnamese(t)) : [];
+      return (
+        idNorm === normPair ||
+        idNorm.includes(normPair) ||
+        titleNorm.includes(normPair) ||
+        termList.includes(normPair)
+      );
+    });
+  }
+
+  const pairTermSlugs = new Set(
+    matchedDisambiguations.flatMap((d) => (Array.isArray(d.terms) ? d.terms : []))
+  );
+
+  const scored: Array<Record<string, unknown> & { matchScore: number; canonicalName: string; slug: string; confusedWith: string[]; disciplines: string[] }> = [];
+  for (const term of allTerms) {
+    if (normSlug && normalizeVietnamese(term.slug) !== normSlug) continue;
+    if (normCategory && normalizeVietnamese(term.category) !== normCategory) continue;
+    if (
+      normDiscipline &&
+      (!Array.isArray(term.disciplines) ||
+        !term.disciplines.some((d) => normalizeVietnamese(d) === normDiscipline))
+    ) {
+      continue;
     }
-    for (const tok of tokens) {
-      if (hayName.includes(tok) || haySlug.includes(tok)) score += 15;
-      if (hayCasual.some((p) => p.includes(tok))) score += 12;
-      if (hayBody.includes(tok)) score += 4;
+    if (normPair && !normQuery && !pairTermSlugs.has(term.slug)) {
+      continue;
     }
-    return { term, score };
-  });
 
-  if (query) {
-    scored = scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
+    let matchScore = 0;
+    if (!normQuery) {
+      matchScore = 1;
+    } else {
+      const slugNorm = normalizeVietnamese(term.slug);
+      const nameNorm = normalizeVietnamese(term.canonicalName);
+      const phrasesEn = (term.casualPhrases || []).map(normalizeVietnamese);
+      const phrasesVi = (term.casualPhrasesVi || []).map(normalizeVietnamese);
+      const allPhrases = [...phrasesEn, ...phrasesVi];
+      const summaryEn = normalizeVietnamese(term.summary);
+      const summaryVi = normalizeVietnamese(term.summaryVi);
+      const whenToUseNorm = normalizeVietnamese(term.whenToUse);
+
+      if (slugNorm === normQuery || nameNorm === normQuery) {
+        matchScore += 100;
+      } else if (slugNorm.includes(normQuery) || nameNorm.includes(normQuery)) {
+        matchScore += 60;
+      }
+
+      if (allPhrases.some((p) => p === normQuery)) {
+        matchScore += 80;
+      } else if (allPhrases.some((p) => p.includes(normQuery) || normQuery.includes(p))) {
+        matchScore += 50;
+      }
+
+      if (
+        summaryEn.includes(normQuery) ||
+        summaryVi.includes(normQuery) ||
+        whenToUseNorm.includes(normQuery)
+      ) {
+        matchScore += 30;
+      }
+
+      if (queryTokens.length > 0) {
+        let tokenHits = 0;
+        const fullHaystack = [
+          slugNorm,
+          nameNorm,
+          ...allPhrases,
+          summaryEn,
+          summaryVi,
+          whenToUseNorm,
+        ].join(' ');
+        for (const token of queryTokens) {
+          if (slugNorm.includes(token) || nameNorm.includes(token)) {
+            matchScore += 12;
+            tokenHits += 1;
+          } else if (allPhrases.some((p) => p.includes(token))) {
+            matchScore += 10;
+            tokenHits += 1;
+          } else if (fullHaystack.includes(token)) {
+            matchScore += 5;
+            tokenHits += 1;
+          }
+        }
+        if (tokenHits === queryTokens.length) {
+          matchScore += 25;
+        }
+      }
+
+      if (matchScore === 0) continue;
+    }
+
+    scored.push({
+      canonicalName: term.canonicalName,
+      slug: term.slug,
+      category: term.category,
+      disciplines: term.disciplines || [],
+      casualPhrases: term.casualPhrases || [],
+      casualPhrasesVi: term.casualPhrasesVi || [],
+      summary: term.summary,
+      summaryVi: term.summaryVi,
+      confusedWith: term.confusedWith || [],
+      whenToUse: term.whenToUse,
+      avoidWhen: term.avoidWhen,
+      a11yNotes: term.a11yNotes,
+      aiPrompt: term.aiPrompt,
+      recipeSlug: term.recipeSlug,
+      blueprintSurface: term.blueprintSurface,
+      matchScore,
+    });
   }
 
-  const matches = scored.slice(0, limit).map((item) => item.term);
-  const matchedSlugs = new Set(matches.map((m) => m.slug));
-  const nq = query ? normalizeSearchText(query) : '';
-  const disambiguations = TERMINOLOGY_DATA.disambiguations.filter((d) => {
-    if (d.terms.some((t) => matchedSlugs.has(t))) return true;
-    if (!nq) return false;
-    return normalizeSearchText(`${d.title} ${d.summary} ${d.summaryVi}`).includes(nq);
-  });
+  scored.sort((a, b) => b.matchScore - a.matchScore || a.canonicalName.localeCompare(b.canonicalName));
 
-  const disciplines = discipline
-    ? TERMINOLOGY_DATA.disciplines.filter((d) => d.id.toLowerCase() === discipline)
-    : TERMINOLOGY_DATA.disciplines;
+  const totalMatches = scored.length;
+  const matches = scored.slice(0, limit);
 
-  const summary = matches.length
-    ? `Found ${matches.length} terminology match(es) (${disambiguations.length} disambiguation table(s)): ${matches.map((m) => `${m.canonicalName} (${m.slug})`).join(', ')}`
-    : `No terminology terms matched${query ? ` for "${query}"` : ''}.`;
+  let disambiguations = matchedDisambiguations;
+  if (!normPair) {
+    if (matches.length > 0) {
+      const matchedSlugs = new Set(matches.map((m) => m.slug));
+      for (const m of matches) {
+        for (const c of m.confusedWith || []) matchedSlugs.add(c);
+      }
+      disambiguations = allDisambiguations.filter(
+        (d) => Array.isArray(d.terms) && d.terms.some((t) => matchedSlugs.has(t))
+      );
+    } else if (!normQuery && !normCategory && !normDiscipline && !normSlug) {
+      disambiguations = allDisambiguations;
+    }
+  }
 
-  return toolSuccess(summary, {
-    version: TERMINOLOGY_DATA.version,
-    totalTerms: TERMINOLOGY_DATA.terms.length,
+  let disciplines: typeof allDisciplines = [];
+  if (normDiscipline) {
+    disciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
+  } else if (matches.length > 0) {
+    const referencedIds = new Set(matches.flatMap((m) => m.disciplines || []));
+    disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
+  } else if (!normQuery && !normCategory && !normPair && !normSlug) {
+    disciplines = allDisciplines;
+  }
+
+  const result = {
+    query: query.trim(),
+    version: TERMINOLOGY_DATA?.version ?? '4.1.0',
+    totalTerms: allTerms.length,
+    totalMatches,
     matches,
     disambiguations,
     disciplines,
-  });
+  };
+
+  const summary =
+    result.totalMatches === 0
+      ? `No UI terminology matched (query="${result.query}").`
+      : `Found ${result.totalMatches} UI term(s) (showing ${result.matches.length}): ${result.matches.map((m) => m.canonicalName).join(', ')}`;
+
+  return toolSuccess(summary, result);
 }
 
 async function callEdgeTool(name: string, args: unknown) {
@@ -3028,10 +3213,10 @@ async function callEdgeTool(name: string, args: unknown) {
 
 const TERMINOLOGY_RESOURCE_META = {
   uri: 'precision-lab://terminology',
-  name: 'terminology-json',
-  title: 'UI/UX/IA/IxD/A11y/AX Terminology SSOT',
+  name: 'terminology.json',
+  title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Canonical Precision Lab terminology taxonomy, 13 design disciplines, EN/VI casual-phrase reverse-lookup index, and disambiguation tables.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.',
   mimeType: 'application/json',
 };
 

@@ -167,6 +167,7 @@ export function StatusPill({
               <button
                 type="button"
                 onClick={() => void probeHealth()}
+                disabled={health.status === 'checking'}
                 aria-label="Refresh health status"
                 className="inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100"
               >

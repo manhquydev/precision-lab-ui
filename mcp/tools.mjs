@@ -286,7 +286,7 @@ export const TOOL_DEFINITIONS = [
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
     description:
-      'List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.',
+      'List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -678,7 +678,7 @@ export const TOOL_DEFINITIONS = [
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
     description:
-      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
+      'Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -776,21 +776,15 @@ export const TOOL_DEFINITIONS = [
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
-      required: ['inputFormat', 'content'],
       properties: {
         inputFormat: {
           type: 'string',
           enum: DTCG_INPUT_FORMATS,
-          description: 'Source format: dtcg, css, or design-md.',
+          description: 'Canonical source format: dtcg, css, or design-md (used with content).',
         },
         content: {
           type: 'string',
           description: 'Source token document string (JSON for dtcg, CSS for css, Markdown for design-md).',
-        },
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand name for output headers and descriptions.',
         },
         outputFormats: {
           type: 'array',
@@ -798,24 +792,57 @@ export const TOOL_DEFINITIONS = [
           default: DTCG_OUTPUT_FORMATS,
           description: 'Target output formats to emit.',
         },
+        sourceFormat: {
+          type: 'string',
+          enum: ['auto', ...DTCG_INPUT_FORMATS],
+          default: 'auto',
+          description: 'Optional alias input format; defaults to auto-detecting from dtcgTokens/css/designMd.',
+        },
+        targetFormat: {
+          type: 'string',
+          enum: ['all', ...DTCG_OUTPUT_FORMATS],
+          default: 'all',
+          description: 'Optional alias output target format.',
+        },
+        dtcgTokens: {
+          type: 'object',
+          description: 'W3C DTCG JSON token object (with $value/$type leaves).',
+        },
+        css: {
+          type: 'string',
+          description: 'Tailwind v4 CSS (@theme / :root / .light custom properties).',
+        },
+        designMd: {
+          type: 'string',
+          description: 'DESIGN.md markdown specification containing color and token definitions.',
+        },
+        brand: {
+          type: 'string',
+          default: 'Precision Lab',
+          description: 'Brand name for output headers and descriptions.',
+        },
       },
     },
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['brand', 'inputFormat', 'outputFormats', 'contrastReport', 'outputs'],
+      required: [
+        'brand',
+        'inputFormat',
+        'outputFormats',
+        'outputs',
+        'contrastReport',
+        'sourceFormat',
+        'targetFormat',
+        'dtcgTokens',
+        'cssTokens',
+        'designMd',
+        'tokenCount',
+      ],
       properties: {
         brand: { type: 'string' },
-        inputFormat: { type: 'string' },
-        outputFormats: { type: 'array', items: { type: 'string' } },
-        contrastReport: {
-          type: 'object',
-          required: ['passed', 'checks'],
-          properties: {
-            passed: { type: 'boolean' },
-            checks: { type: 'array' },
-          },
-        },
+        inputFormat: { type: 'string', enum: DTCG_INPUT_FORMATS },
+        outputFormats: { type: 'array', items: { type: 'string', enum: DTCG_OUTPUT_FORMATS } },
         outputs: {
           type: 'object',
           properties: {
@@ -824,6 +851,20 @@ export const TOOL_DEFINITIONS = [
             designMd: { type: 'string' },
           },
         },
+        sourceFormat: { type: 'string', enum: DTCG_INPUT_FORMATS },
+        targetFormat: { type: 'string', enum: ['all', ...DTCG_OUTPUT_FORMATS] },
+        dtcgTokens: { type: 'object' },
+        cssTokens: { type: 'string' },
+        designMd: { type: 'string' },
+        contrastReport: {
+          type: 'object',
+          required: ['passed', 'checks'],
+          properties: {
+            passed: { type: 'boolean' },
+            checks: { type: 'array' },
+          },
+        },
+        tokenCount: { type: 'integer' },
       },
     },
     annotations: {
@@ -862,6 +903,10 @@ export const TOOL_DEFINITIONS = [
           description:
             'Optional disambiguation pair ID or slug (e.g. "toast-vs-snackbar-vs-banner" or "tooltip-vs-popover-vs-dialog").',
         },
+        slug: {
+          type: 'string',
+          description: 'Exact term slug to retrieve (e.g. "toast", "scroll-spy-toc", "status-pill").',
+        },
         limit: {
           type: 'integer',
           minimum: 1,
@@ -874,9 +919,11 @@ export const TOOL_DEFINITIONS = [
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['query', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
+      required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
       properties: {
         query: { type: 'string' },
+        version: { type: 'string' },
+        totalTerms: { type: 'integer' },
         totalMatches: { type: 'integer' },
         matches: {
           type: 'array',
@@ -939,6 +986,9 @@ function handleGetDesignTokens(rawArgs) {
 
   if (typeof brand !== 'string') {
     return toolError('Invalid parameter "brand": expected string.');
+  }
+  if (typeof preset !== 'string') {
+    return toolError('Invalid parameter "preset": expected string.');
   }
   if (args.primary !== undefined && typeof args.primary !== 'string') {
     return toolError('Invalid parameter "primary": expected hex string.');
@@ -2276,21 +2326,124 @@ function handleSearchPatternRegistry(rawArgs) {
   });
 }
 
+function countDtcgTokens(obj) {
+  if (!obj || typeof obj !== 'object') return 0;
+  if ('$value' in obj) return 1;
+  let count = 0;
+  for (const [k, v] of Object.entries(obj)) {
+    if (k.startsWith('$')) continue;
+    count += countDtcgTokens(v);
+  }
+  return count;
+}
+
 function handleCompileDtcgTokens(rawArgs) {
   const args = assertObjectArgs(rawArgs);
-  const { inputFormat, content, brand = 'Precision Lab', outputFormats = DTCG_OUTPUT_FORMATS } = args;
-  if (typeof inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(inputFormat)) {
-    return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
+  if (args.brand !== undefined && typeof args.brand !== 'string') {
+    return toolError('Invalid parameter "brand": expected string.');
   }
-  if (typeof content !== 'string' || !content.trim()) {
-    return toolError('Invalid parameter "content": expected non-empty string.');
+  const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
+  const brand = explicitBrand || 'Precision Lab';
+
+  const hasCanonicalInput = args.inputFormat !== undefined || args.content !== undefined;
+  let resolvedSource;
+  let resolvedContent;
+
+  if (hasCanonicalInput) {
+    if (typeof args.inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(args.inputFormat)) {
+      return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
+    }
+    if (typeof args.content !== 'string' || !args.content.trim()) {
+      return toolError('Invalid parameter "content": expected non-empty string.');
+    }
+    resolvedSource = args.inputFormat;
+    resolvedContent = args.content;
+  } else {
+    const sourceFormatArg = String(args.sourceFormat ?? 'auto');
+    if (!['auto', ...DTCG_INPUT_FORMATS].includes(sourceFormatArg)) {
+      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
+    }
+    if (sourceFormatArg === 'auto') {
+      if (args.dtcgTokens && typeof args.dtcgTokens === 'object' && !Array.isArray(args.dtcgTokens)) {
+        resolvedSource = 'dtcg';
+      } else if (typeof args.css === 'string' && args.css.trim()) {
+        resolvedSource = 'css';
+      } else if (typeof args.designMd === 'string' && args.designMd.trim()) {
+        resolvedSource = 'design-md';
+      } else {
+        return toolError('Provide "inputFormat" + "content", or one of "dtcgTokens", "css", or "designMd" to compile.');
+      }
+    } else {
+      resolvedSource = sourceFormatArg;
+    }
+
+    if (resolvedSource === 'dtcg') {
+      if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
+        return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+      }
+      resolvedContent = JSON.stringify(args.dtcgTokens);
+    } else if (resolvedSource === 'css') {
+      if (typeof args.css !== 'string' || !args.css.trim()) {
+        return toolError('Invalid parameter "css": expected non-empty CSS string.');
+      }
+      resolvedContent = args.css;
+    } else {
+      if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
+        return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+      }
+      resolvedContent = args.designMd;
+    }
   }
+
+  let outputFormats;
+  if (args.outputFormats !== undefined) {
+    if (
+      !Array.isArray(args.outputFormats) ||
+      args.outputFormats.length === 0 ||
+      args.outputFormats.some((f) => typeof f !== 'string' || !DTCG_OUTPUT_FORMATS.includes(f))
+    ) {
+      return toolError(`Invalid parameter "outputFormats": expected non-empty array of ${DTCG_OUTPUT_FORMATS.join(', ')}.`);
+    }
+    outputFormats = [...new Set(args.outputFormats)];
+  } else {
+    const targetFormatArg = String(args.targetFormat ?? 'all');
+    if (!['all', ...DTCG_OUTPUT_FORMATS].includes(targetFormatArg)) {
+      return toolError('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
+    }
+    outputFormats = targetFormatArg === 'all' ? [...DTCG_OUTPUT_FORMATS] : [targetFormatArg];
+  }
+  const targetFormat = outputFormats.length === DTCG_OUTPUT_FORMATS.length ? 'all' : outputFormats[0];
+
   try {
-    const result = compileDtcgTokens({ inputFormat, content, brand, outputFormats });
+    const fullResult = compileDtcgTokens({
+      inputFormat: resolvedSource,
+      content: resolvedContent,
+      brand,
+      outputFormats: DTCG_OUTPUT_FORMATS,
+    });
+    const outputs = {};
+    if (outputFormats.includes('css')) outputs.css = fullResult.outputs.css;
+    if (outputFormats.includes('dtcg')) outputs.dtcg = fullResult.outputs.dtcg;
+    if (outputFormats.includes('design-md')) outputs.designMd = fullResult.outputs.designMd;
+
+    const tokenCount = countDtcgTokens(fullResult.outputs.dtcg);
     const summary =
-      `Compiled ${inputFormat} -> [${result.outputFormats.join(', ')}] for "${result.brand}" ` +
-      `(contrast=${result.contrastReport.passed ? 'PASS' : 'WARN'}).`;
-    return toolSuccess(summary, result);
+      `Compiled ${resolvedSource} -> [${outputFormats.join(', ')}] (${tokenCount} tokens) for "${fullResult.brand}" ` +
+      `(contrast=${fullResult.contrastReport.passed ? 'PASS' : 'WARN'}).`;
+
+    return toolSuccess(summary, {
+      brand: fullResult.brand,
+      inputFormat: resolvedSource,
+      outputFormats,
+      outputs,
+      sourceFormat: resolvedSource,
+      targetFormat,
+      dtcgTokens: fullResult.outputs.dtcg,
+      cssTokens: fullResult.outputs.css,
+      designMd: fullResult.outputs.designMd,
+      contrastReport: fullResult.contrastReport,
+      tokenCount,
+    });
   } catch (err) {
     return toolError(err.message);
   }
@@ -2312,6 +2465,7 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
   const category = args.category;
   const discipline = args.discipline;
   const comparePair = args.comparePair;
+  const slug = args.slug;
   const limit = args.limit ?? 8;
 
   if (typeof query !== 'string') {
@@ -2326,6 +2480,9 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
   if (comparePair !== undefined && typeof comparePair !== 'string') {
     throw new Error('Invalid parameter "comparePair": expected string.');
   }
+  if (slug !== undefined && typeof slug !== 'string') {
+    throw new Error('Invalid parameter "slug": expected string.');
+  }
   if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
     throw new Error('Invalid parameter "limit": expected integer between 1 and 50.');
   }
@@ -2337,6 +2494,7 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
   const normCategory = category ? normalizeVietnamese(category) : '';
   const normDiscipline = discipline ? normalizeVietnamese(discipline) : '';
   const normPair = comparePair ? normalizeVietnamese(comparePair) : '';
+  const normSlug = slug ? normalizeVietnamese(slug) : '';
   const normQuery = normalizeVietnamese(query);
   const queryTokens = normQuery ? normQuery.split(/\s+/).filter((t) => t.length >= 2) : [];
 
@@ -2361,6 +2519,7 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
 
   const scored = [];
   for (const term of allTerms) {
+    if (normSlug && normalizeVietnamese(term.slug) !== normSlug) continue;
     if (normCategory && normalizeVietnamese(term.category) !== normCategory) continue;
     if (
       normDiscipline &&
@@ -2471,7 +2630,7 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
       disambiguations = allDisambiguations.filter(
         (d) => Array.isArray(d.terms) && d.terms.some((t) => matchedSlugs.has(t))
       );
-    } else if (!normQuery && !normCategory && !normDiscipline) {
+    } else if (!normQuery && !normCategory && !normDiscipline && !normSlug) {
       disambiguations = allDisambiguations;
     }
   }
@@ -2482,12 +2641,14 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
   } else if (matches.length > 0) {
     const referencedIds = new Set(matches.flatMap((m) => m.disciplines || []));
     disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
-  } else if (!normQuery && !normCategory && !normPair) {
+  } else if (!normQuery && !normCategory && !normPair && !normSlug) {
     disciplines = allDisciplines;
   }
 
   return {
     query: query.trim(),
+    version: terminologyData?.version ?? '4.1.0',
+    totalTerms: allTerms.length,
     totalMatches,
     matches,
     disambiguations,

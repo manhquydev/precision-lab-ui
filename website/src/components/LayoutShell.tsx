@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { BackToTop } from '@/components/chrome/BackToTop';
 import { SkipToContent } from '@/components/chrome/SkipToContent';
 import { ToastProvider, ToastRegion } from '@/components/chrome/ToastProvider';
@@ -144,23 +144,23 @@ export function LayoutShell({
         <SkipToContent />
         <div aria-hidden="true" className="reading-progress-bar" />
       <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <div className="flex min-w-0 items-center gap-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 lg:gap-4">
             <Link
               to="/"
-              className="inline-flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap font-site-display text-sm font-semibold tracking-tight text-[var(--text-primary)]"
+              className="inline-flex min-h-11 min-w-0 shrink items-center gap-2 whitespace-nowrap font-site-display text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-sm"
             >
               <span
                 aria-hidden="true"
                 className="brand-gradient-surface h-3 w-3 shrink-0 rounded-xs"
               />
-              <span>{t.brand}</span>
-              <span className="hidden rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] sm:inline">
+              <span className="truncate">{t.brand}</span>
+              <span className="hidden rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] xl:inline">
                 v{SKILL_VERSION}
               </span>
             </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
               {navLinks.map((item) => (
                 <Link
                   key={item.to}
@@ -169,7 +169,7 @@ export function LayoutShell({
                     className:
                       'text-[var(--text-primary)] bg-[var(--surface-muted)]',
                   }}
-                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] xl:px-3 xl:text-sm"
                 >
                   {item.label}
                 </Link>
@@ -177,29 +177,36 @@ export function LayoutShell({
             </nav>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <CommandPalette items={commandItems} />
 
             <label className="sr-only" htmlFor="preset-switcher">
               {t.actions.presetLabel}
             </label>
-            <select
-              id="preset-switcher"
-              value={preset}
-              onChange={(e) => {
-                if (isValidPreset(e.target.value)) {
-                  onChangePreset(e.target.value);
-                }
-              }}
-              aria-label={t.actions.presetLabel}
-              className="hidden min-h-11 min-w-[9.5rem] shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-base md:text-sm text-[var(--text-primary)] sm:inline-block"
-            >
-              {PRESET_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative hidden shrink-0 md:inline-flex md:items-center">
+              <select
+                id="preset-switcher"
+                value={preset}
+                onChange={(e) => {
+                  if (isValidPreset(e.target.value)) {
+                    onChangePreset(e.target.value);
+                  }
+                }}
+                aria-label={t.actions.presetLabel}
+                className="min-h-11 min-w-[10.25rem] appearance-none whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pl-3 pr-8 font-mono text-base md:text-sm text-[var(--text-primary)]"
+              >
+                {PRESET_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            </div>
 
             <label className="sr-only" htmlFor="locale-switcher">
               {t.actions.languageLabel}
@@ -272,6 +279,7 @@ export function LayoutShell({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
               aria-label={t.actions.openMenu}
               className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] lg:hidden"
             >

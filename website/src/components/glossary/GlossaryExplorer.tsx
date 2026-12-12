@@ -119,13 +119,16 @@ export function GlossaryExplorer() {
         term.slug,
         term.summary,
         term.summaryVi,
+        term.whenToUse,
         ...term.casualPhrases,
         ...term.casualPhrasesVi,
       ]
         .map((part) => normalizeVietnamese(part))
         .join(' ');
 
-      return haystack.includes(normalizedQuery);
+      if (haystack.includes(normalizedQuery)) return true;
+      const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+      return tokens.length > 1 && tokens.every((tok) => haystack.includes(tok));
     });
   }, [dataset.terms, normalizedQuery, selectedCategory, selectedDiscipline]);
 
@@ -173,7 +176,8 @@ export function GlossaryExplorer() {
             />
             <input
               ref={inputRef}
-              type="search"
+              type="text"
+              inputMode="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {

@@ -91,7 +91,7 @@ export const SYSTEM_COUNTS: SystemCounts = {
   "mcpPrompts": 6,
   "staticRules": 15,
   "liveChecks": 13,
-  "terminologyTerms": 40,
+  "terminologyTerms": 41,
   "disambiguations": 12,
   "disciplines": 13
 };

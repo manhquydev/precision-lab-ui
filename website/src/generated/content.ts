@@ -148,7 +148,7 @@ export const SYSTEM_COUNTS: SystemCounts = {
   "mcpPrompts": 6,
   "staticRules": 15,
   "liveChecks": 13,
-  "terminologyTerms": 40,
+  "terminologyTerms": 41,
   "disambiguations": 12,
   "disciplines": 13
 };
@@ -189,7 +189,7 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
   },
   {
     "name": "get_component_recipe",
-    "description": "List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.",
+    "description": "List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.",
     "inputSchemaKeys": [
       "kind",
       "name"
@@ -253,7 +253,7 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
   },
   {
     "name": "search_pattern_registry",
-    "description": "Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.",
+    "description": "Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.",
     "inputSchemaKeys": [
       "query",
       "category",
@@ -269,8 +269,13 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
     "inputSchemaKeys": [
       "inputFormat",
       "content",
-      "brand",
-      "outputFormats"
+      "outputFormats",
+      "sourceFormat",
+      "targetFormat",
+      "dtcgTokens",
+      "css",
+      "designMd",
+      "brand"
     ]
   },
   {
@@ -281,6 +286,7 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
       "category",
       "discipline",
       "comparePair",
+      "slug",
       "limit"
     ]
   }
@@ -630,7 +636,7 @@ export const REFERENCES: ReferenceDoc[] = [
     "title": "UI Terminology & Design Disciplines SSOT",
     "summary": "`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names,",
     "lineCount": 29,
-    "content": "# UI Terminology & Design Disciplines SSOT\n\n`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names, design disciplines, disambiguations, recipes, and MCP blueprints.\n\n## 1. Lookup Workflow\n\nWhen a user describes a UI element informally (for example, *\"the green dot pill in the footer\"* or *\"nut ba cham doc o cuoi bang\"*):\n\n1. Call the `lookup_ui_terminology` MCP tool (or inspect `assets/terminology.json`) with the phrase, discipline, or disambiguation ID.\n2. Resolve the canonical `slug`, `recipeSlug` (in `assets/registry.json`), and `blueprintSurface` (in `get_interaction_blueprint`).\n3. Check `confusedWith` and `disambiguations` before choosing between similar primitives (e.g., `toast` vs `snackbar` vs `banner`, or `tooltip` vs `popover` vs `modal-dialog`).\n\n## 2. Thirteen Disciplines\n\n`terminology.json` organizes Precision Lab UI decisions across 13 discipline profiles:\n\n- **Visual & Structure:** `ui` (User Interface), `ia` (Information Architecture), `visual-hierarchy`, `design-tokens`\n- **Interaction & Psychology:** `ux` (User Experience), `ixd` (Interaction Design), `laws-of-ux`, `motion`\n- **Quality, Language & Systems:** `a11y` (WCAG 2.2 AA), `ax` (Agent Experience), `content-design`, `performance-ux`, `dx` (Developer Experience)\n\n## 3. Twelve Classic Disambiguations\n\nUse the `disambiguations` matrix whenever two or three patterns overlap:\n\n- `toast-vs-snackbar-vs-banner` | `tooltip-vs-popover-vs-dialog` | `drawer-vs-sheet-vs-modal`\n- `skip-to-content-vs-back-to-top` | `checkbox-vs-switch-vs-radio` | `tabs-vs-segmented-control`\n- `select-vs-combobox-vs-dropdown` | `kebab-vs-meatball-vs-hamburger` | `badge-vs-tag-vs-pill`\n- `skeleton-vs-spinner-vs-progress` | `breadcrumbs-vs-stepper-vs-pagination` | `inline-error-vs-banner-vs-empty-state`\n"
+    "content": "# UI Terminology & Design Disciplines SSOT\n\n`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names, design disciplines, disambiguations, recipes, and MCP blueprints.\n\n## 1. Lookup Workflow\n\nWhen a user describes a UI element informally (for example, \"the green dot pill in the footer\" or \"nút ba chấm dọc ở cuối bảng\"):\n\n1. Call the `lookup_ui_terminology` MCP tool (or inspect `assets/terminology.json`) with the phrase, discipline, or disambiguation ID.\n2. Resolve the canonical `slug`, `recipeSlug` (in `assets/registry.json`), and `blueprintSurface` (in `get_interaction_blueprint`).\n3. Check `confusedWith` and `disambiguations` before choosing between similar primitives (e.g., `toast` vs `snackbar` vs `banner`, or `tooltip` vs `popover` vs `modal-dialog`).\n\n## 2. Thirteen Disciplines\n\n`terminology.json` organizes Precision Lab UI decisions across 13 discipline profiles:\n\n- **Visual & Structure:** `ui` (User Interface), `ia` (Information Architecture), `visual-hierarchy`, `design-tokens`\n- **Interaction & Psychology:** `ux` (User Experience), `ixd` (Interaction Design), `laws-of-ux`, `motion`\n- **Quality, Language & Systems:** `a11y` (WCAG 2.2 AA), `ax` (Agent Experience), `content-design`, `performance-ux`, `dx` (Developer Experience)\n\n## 3. Twelve Classic Disambiguations\n\nUse the `disambiguations` matrix whenever two or three patterns overlap:\n\n- `toast-vs-snackbar-vs-banner` | `tooltip-vs-popover-vs-dialog` | `drawer-vs-sheet-vs-modal`\n- `skip-to-content-vs-back-to-top` | `checkbox-vs-switch-vs-radio` | `tabs-vs-segmented-control`\n- `select-vs-combobox-vs-dropdown` | `kebab-vs-meatball-vs-hamburger` | `badge-vs-tag-vs-pill`\n- `skeleton-vs-spinner-vs-progress` | `breadcrumbs-vs-stepper-vs-pagination` | `inline-error-vs-banner-vs-empty-state`\n"
   },
   {
     "slug": "vietnamese-conventions",
@@ -841,7 +847,7 @@ export const RECIPES: ComponentRecipe[] = [
     "dependencies": [
       "lucide-react"
     ],
-    "code": "/**\n * Precision Lab Recipe: Footer Architectures & Health Status Pill\n * Includes: StatusPill, FooterSystem (5 archetypes: saas-multi-column,\n * dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust)\n *\n * Guidelines:\n * - StatusPill fetches healthEndpoint once on mount (`cache: 'no-store'`), never polls via setInterval.\n * - All links, buttons, and inputs enforce >= 44px touch targets and `touch-manipulation`.\n * - Inputs use `text-base md:text-sm` and IME-safe Enter guards.\n */\n'use client';\n\nimport { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';\nimport { ChevronDown, RefreshCw, ShieldCheck } from 'lucide-react';\n\nexport type FooterArchetype =\n  | 'saas-multi-column'\n  | 'dev-platform-docs'\n  | 'editorial-monolith'\n  | 'minimal-app-utility'\n  | 'commerce-trust';\n\nexport interface FooterLinkItem {\n  label: string;\n  href: string;\n}\n\nexport interface FooterColumnGroup {\n  title: string;\n  links: FooterLinkItem[];\n}\n\nexport interface FooterRouteNode {\n  label: string;\n  href: string;\n  description?: string;\n}\n\nexport interface FooterCtaConfig {\n  heading: string;\n  description?: string;\n  actionLabel: string;\n  actionHref: string;\n}\n\nexport interface HealthSnapshot {\n  status: 'idle' | 'checking' | 'ok' | 'degraded';\n  latencyMs: number | null;\n  runtime: string;\n  checkedAt: string | null;\n}\n\nexport function StatusPill({\n  healthEndpoint,\n  idleLabel = 'All systems nominal',\n  runtimeLabel = 'edge-node',\n}: {\n  healthEndpoint?: string;\n  idleLabel?: string;\n  runtimeLabel?: string;\n}) {\n  const [open, setOpen] = useState(false);\n  const [health, setHealth] = useState<HealthSnapshot>({\n    status: 'idle',\n    latencyMs: null,\n    runtime: runtimeLabel,\n    checkedAt: null,\n  });\n  const containerRef = useRef<HTMLDivElement>(null);\n  const popoverId = useId();\n\n  const probeHealth = useCallback(async () => {\n    if (!healthEndpoint) return;\n    setHealth((prev) => ({ ...prev, status: 'checking' }));\n    const started = performance.now();\n    try {\n      const res = await fetch(healthEndpoint, { method: 'GET', cache: 'no-store' });\n      const elapsed = Math.round(performance.now() - started);\n      let runtime = runtimeLabel;\n      try {\n        const data = (await res.json()) as { runtime?: string; region?: string };\n        if (data?.runtime) runtime = data.runtime;\n        else if (data?.region) runtime = data.region;\n      } catch {\n        // Non-JSON health endpoint is valid; keep default runtimeLabel.\n      }\n      setHealth({\n        status: res.ok ? 'ok' : 'degraded',\n        latencyMs: elapsed,\n        runtime,\n        checkedAt: new Date().toLocaleTimeString([], { hour12: false }),\n      });\n    } catch {\n      const elapsed = Math.round(performance.now() - started);\n      setHealth({\n        status: 'degraded',\n        latencyMs: elapsed,\n        runtime: runtimeLabel,\n        checkedAt: new Date().toLocaleTimeString([], { hour12: false }),\n      });\n    }\n  }, [healthEndpoint, runtimeLabel]);\n\n  useEffect(() => {\n    if (healthEndpoint) {\n      void probeHealth();\n    }\n  }, [healthEndpoint, probeHealth]);\n\n  useEffect(() => {\n    if (!open) return;\n    const onPointerDown = (e: PointerEvent) => {\n      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {\n        setOpen(false);\n      }\n    };\n    const onKeyDown = (e: KeyboardEvent) => {\n      if (e.key === 'Escape') setOpen(false);\n    };\n    document.addEventListener('pointerdown', onPointerDown);\n    document.addEventListener('keydown', onKeyDown);\n    return () => {\n      document.removeEventListener('pointerdown', onPointerDown);\n      document.removeEventListener('keydown', onKeyDown);\n    };\n  }, [open]);\n\n  const summaryText =\n    healthEndpoint && health.status !== 'idle'\n      ? health.status === 'checking'\n        ? 'Checking...'\n        : health.status === 'ok'\n          ? `Nominal (${health.latencyMs ?? 0}ms)`\n          : `Degraded (${health.latencyMs ?? 0}ms)`\n      : idleLabel;\n\n  return (\n    <div ref={containerRef} className=\"relative inline-block\">\n      <button\n        type=\"button\"\n        onClick={() => setOpen((prev) => !prev)}\n        aria-expanded={open}\n        aria-controls={popoverId}\n        className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-3.5 py-2 font-mono text-xs tabular-nums text-neutral-700 transition-colors hover:border-neutral-400 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/25 motion-reduce:transition-none\"\n      >\n        <span\n          className={`h-2 w-2 shrink-0 rounded-full ${\n            health.status === 'degraded' ? 'bg-amber-500' : 'bg-emerald-500'\n          }`}\n          aria-hidden=\"true\"\n        />\n        <span>{summaryText}</span>\n      </button>\n\n      {open && (\n        <div\n          id={popoverId}\n          role=\"dialog\"\n          aria-label=\"System health details\"\n          className=\"absolute right-0 bottom-full z-30 mb-2 w-72 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-900 shadow-lg dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100\"\n        >\n          <div className=\"flex items-center justify-between gap-2 border-b border-[#E4E4E7] pb-2.5 dark:border-white/10\">\n            <span className=\"font-mono text-xs font-semibold uppercase tracking-wider\">\n              Service Telemetry\n            </span>\n            {healthEndpoint && (\n              <button\n                type=\"button\"\n                onClick={() => void probeHealth()}\n                aria-label=\"Refresh health status\"\n                className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100\"\n              >\n                <RefreshCw\n                  className={`h-4 w-4 ${health.status === 'checking' ? 'animate-spin motion-reduce:animate-none' : ''}`}\n                  strokeWidth={1.75}\n                />\n              </button>\n            )}\n          </div>\n          <dl className=\"mt-3 space-y-2 font-mono text-xs\">\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Status</dt>\n              <dd className=\"font-medium capitalize\">{health.status === 'idle' ? 'nominal' : health.status}</dd>\n            </div>\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Latency</dt>\n              <dd className=\"tabular-nums\">{health.latencyMs !== null ? `${health.latencyMs} ms` : '--'}</dd>\n            </div>\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Runtime</dt>\n              <dd className=\"truncate max-w-[140px]\">{health.runtime}</dd>\n            </div>\n            {health.checkedAt && (\n              <div className=\"flex items-center justify-between\">\n                <dt className=\"text-neutral-500 dark:text-neutral-400\">Checked</dt>\n                <dd className=\"tabular-nums\">{health.checkedAt}</dd>\n              </div>\n            )}\n          </dl>\n        </div>\n      )}\n    </div>\n  );\n}\n\nexport interface FooterSystemProps {\n  archetype?: FooterArchetype;\n  brandName?: string;\n  tagline?: string;\n  healthEndpoint?: string;\n  statusLabel?: string;\n  cta?: FooterCtaConfig;\n  columns?: FooterColumnGroup[];\n  treeNodes?: FooterRouteNode[];\n  legalLinks?: FooterLinkItem[];\n  copyright?: string;\n  trustBadges?: string[];\n  newsletterPlaceholder?: string;\n  onNewsletterSubmit?: (email: string) => void;\n  localeSlot?: ReactNode;\n}\n\nexport function FooterSystem({\n  archetype = 'saas-multi-column',\n  brandName = 'Precision Lab',\n  tagline = 'Systems Engineering & Applied AI',\n  healthEndpoint,\n  statusLabel = 'All systems nominal',\n  cta,\n  columns = [],\n  treeNodes = [],\n  legalLinks = [],\n  copyright,\n  trustBadges = [],\n  newsletterPlaceholder = 'you@company.com',\n  onNewsletterSubmit,\n  localeSlot,\n}: FooterSystemProps) {\n  const [treeOpen, setTreeOpen] = useState(false);\n  const [treeQuery, setTreeQuery] = useState('');\n  const [email, setEmail] = useState('');\n\n  const filteredNodes = useMemo(() => {\n    const q = treeQuery.trim().toLowerCase();\n    if (!q) return treeNodes;\n    return treeNodes.filter(\n      (n) =>\n        n.label.toLowerCase().includes(q) ||\n        n.href.toLowerCase().includes(q) ||\n        (n.description && n.description.toLowerCase().includes(q))\n    );\n  }, [treeNodes, treeQuery]);\n\n  const handleNewsletter = () => {\n    const trimmed = email.trim();\n    if (!trimmed || !onNewsletterSubmit) return;\n    onNewsletterSubmit(trimmed);\n    setEmail('');\n  };\n\n  if (archetype === 'minimal-app-utility') {\n    return (\n      <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-6 dark:border-white/10 dark:bg-[#09090B] sm:px-6\">\n        <div className=\"mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          <div className=\"flex flex-wrap items-center gap-3\">\n            {legalLinks.map((link) => (\n              <a\n                key={link.href}\n                href={link.href}\n                className=\"inline-flex min-h-[44px] touch-manipulation items-center px-2 text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n              >\n                {link.label}\n              </a>\n            ))}\n            {localeSlot}\n            <StatusPill healthEndpoint={healthEndpoint} idleLabel={statusLabel} />\n          </div>\n        </div>\n      </footer>\n    );\n  }\n\n  return (\n    <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-12 dark:border-white/10 dark:bg-[#09090B] sm:px-6\">\n      <div className=\"mx-auto max-w-6xl space-y-10\">\n        {cta && (archetype === 'saas-multi-column' || archetype === 'editorial-monolith') && (\n          <div className=\"flex flex-col justify-between gap-6 rounded-xl border border-[#E4E4E7] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#111115]\">\n            <div className=\"min-w-0\">\n              <h2 className=\"font-site-display text-xl font-semibold text-neutral-950 [text-wrap:balance] dark:text-neutral-50\">\n                {cta.heading}\n              </h2>\n              {cta.description && (\n                <p className=\"mt-1 text-sm text-neutral-600 [text-wrap:pretty] dark:text-neutral-400\">\n                  {cta.description}\n                </p>\n              )}\n            </div>\n            <a\n              href={cta.actionHref}\n              className=\"inline-flex min-h-[44px] shrink-0 touch-manipulation items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n            >\n              {cta.actionLabel}\n            </a>\n          </div>\n        )}\n\n        <div className=\"flex flex-col justify-between gap-6 sm:flex-row sm:items-center\">\n          <div className=\"min-w-0\">\n            <p className=\"font-site-display text-lg font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </p>\n            <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">{tagline}</p>\n          </div>\n          <div className=\"flex flex-wrap items-center gap-3\">\n            {localeSlot}\n            <StatusPill healthEndpoint={healthEndpoint} idleLabel={statusLabel} />\n          </div>\n        </div>\n\n        {(columns.length > 0 || onNewsletterSubmit) && (\n          <div className=\"grid grid-cols-1 gap-8 border-t border-[#E4E4E7] pt-8 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10\">\n            {columns.slice(0, onNewsletterSubmit ? 3 : 4).map((col) => (\n              <div key={col.title} className=\"min-w-0\">\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  {col.title}\n                </h3>\n                <ul className=\"mt-3 space-y-1\">\n                  {col.links.map((link) => (\n                    <li key={link.href}>\n                      <a\n                        href={link.href}\n                        className=\"inline-flex min-h-[44px] touch-manipulation items-center text-sm text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {link.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              </div>\n            ))}\n\n            {onNewsletterSubmit && (\n              <div className=\"min-w-0\">\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  Updates\n                </h3>\n                <div className=\"mt-3 flex flex-col gap-2\">\n                  <input\n                    type=\"email\"\n                    value={email}\n                    onChange={(e) => setEmail(e.target.value)}\n                    onKeyDown={(e) => {\n                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                        e.preventDefault();\n                        handleNewsletter();\n                      }\n                    }}\n                    placeholder={newsletterPlaceholder}\n                    aria-label=\"Email address for updates\"\n                    className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm dark:border-white/10 dark:bg-[#111115]\"\n                  />\n                  <button\n                    type=\"button\"\n                    onClick={handleNewsletter}\n                    className=\"inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n                  >\n                    Subscribe\n                  </button>\n                </div>\n              </div>\n            )}\n          </div>\n        )}\n\n        {archetype === 'commerce-trust' && trustBadges.length > 0 && (\n          <div className=\"flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n            {trustBadges.map((badge) => (\n              <span\n                key={badge}\n                className=\"inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 font-mono text-xs text-neutral-700 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n              >\n                <ShieldCheck className=\"h-4 w-4 text-emerald-500\" strokeWidth={1.75} />\n                {badge}\n              </span>\n            ))}\n          </div>\n        )}\n\n        {(archetype === 'editorial-monolith' || archetype === 'dev-platform-docs') &&\n          treeNodes.length > 0 && (\n            <div className=\"border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n              <div className=\"flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between\">\n                <button\n                  type=\"button\"\n                  onClick={() => setTreeOpen((prev) => !prev)}\n                  aria-expanded={treeOpen}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 self-start font-mono text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  <span>$ tree ./routes</span>\n                  <ChevronDown\n                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${treeOpen ? 'rotate-180' : ''}`}\n                    strokeWidth={1.75}\n                  />\n                </button>\n\n                {treeOpen && (\n                  <input\n                    type=\"search\"\n                    value={treeQuery}\n                    onChange={(e) => setTreeQuery(e.target.value)}\n                    onKeyDown={(e) => {\n                      if (e.key === 'Escape') setTreeQuery('');\n                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                        e.currentTarget.blur();\n                      }\n                    }}\n                    placeholder=\"Filter routes...\"\n                    aria-label=\"Filter route sitemap\"\n                    className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm sm:max-w-xs dark:border-white/10 dark:bg-[#111115]\"\n                  />\n                )}\n              </div>\n\n              {treeOpen && (\n                <ul className=\"mt-3 grid grid-cols-2 gap-1 font-mono text-xs sm:grid-cols-4\">\n                  {filteredNodes.map((node) => (\n                    <li key={node.href} className=\"min-w-0\">\n                      <a\n                        href={node.href}\n                        className=\"inline-flex min-h-[44px] w-full touch-manipulation items-center truncate text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {node.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              )}\n            </div>\n          )}\n\n        <div className=\"flex flex-col justify-between gap-4 border-t border-[#E4E4E7] pt-6 sm:flex-row sm:items-center dark:border-white/10\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          {legalLinks.length > 0 && (\n            <div className=\"flex flex-wrap items-center gap-3\">\n              {legalLinks.map((link) => (\n                <a\n                  key={link.href}\n                  href={link.href}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center text-xs text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  {link.label}\n                </a>\n              ))}\n            </div>\n          )}\n        </div>\n      </div>\n    </footer>\n  );\n}\n"
+    "code": "/**\n * Precision Lab Recipe: Footer Architectures & Health Status Pill\n * Includes: StatusPill, FooterSystem (5 archetypes: saas-multi-column,\n * dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust)\n *\n * Guidelines:\n * - StatusPill fetches healthEndpoint once on mount (`cache: 'no-store'`), never polls via setInterval.\n * - All links, buttons, and inputs enforce >= 44px touch targets and `touch-manipulation`.\n * - Inputs use `text-base md:text-sm` and IME-safe Enter guards.\n */\n'use client';\n\nimport { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';\nimport { ChevronDown, RefreshCw, ShieldCheck } from 'lucide-react';\n\nexport type FooterArchetype =\n  | 'saas-multi-column'\n  | 'dev-platform-docs'\n  | 'editorial-monolith'\n  | 'minimal-app-utility'\n  | 'commerce-trust';\n\nexport interface FooterLinkItem {\n  label: string;\n  href: string;\n}\n\nexport interface FooterColumnGroup {\n  title: string;\n  links: FooterLinkItem[];\n}\n\nexport interface FooterRouteNode {\n  label: string;\n  href: string;\n  description?: string;\n}\n\nexport interface FooterCtaConfig {\n  heading: string;\n  description?: string;\n  actionLabel: string;\n  actionHref: string;\n}\n\nexport interface HealthSnapshot {\n  status: 'idle' | 'checking' | 'ok' | 'degraded';\n  latencyMs: number | null;\n  runtime: string;\n  checkedAt: string | null;\n}\n\nexport function StatusPill({\n  healthEndpoint,\n  idleLabel = 'All systems nominal',\n  runtimeLabel = 'edge-node',\n}: {\n  healthEndpoint?: string;\n  idleLabel?: string;\n  runtimeLabel?: string;\n}) {\n  const [open, setOpen] = useState(false);\n  const [health, setHealth] = useState<HealthSnapshot>({\n    status: 'idle',\n    latencyMs: null,\n    runtime: runtimeLabel,\n    checkedAt: null,\n  });\n  const containerRef = useRef<HTMLDivElement>(null);\n  const popoverId = useId();\n\n  const probeHealth = useCallback(async () => {\n    if (!healthEndpoint) return;\n    setHealth((prev) => ({ ...prev, status: 'checking' }));\n    const started = performance.now();\n    try {\n      const res = await fetch(healthEndpoint, { method: 'GET', cache: 'no-store' });\n      const elapsed = Math.round(performance.now() - started);\n      let runtime = runtimeLabel;\n      try {\n        const data = (await res.json()) as { runtime?: string; region?: string };\n        if (data?.runtime) runtime = data.runtime;\n        else if (data?.region) runtime = data.region;\n      } catch {\n        // Non-JSON health endpoint is valid; keep default runtimeLabel.\n      }\n      setHealth({\n        status: res.ok ? 'ok' : 'degraded',\n        latencyMs: elapsed,\n        runtime,\n        checkedAt: new Date().toLocaleTimeString([], { hour12: false }),\n      });\n    } catch {\n      const elapsed = Math.round(performance.now() - started);\n      setHealth({\n        status: 'degraded',\n        latencyMs: elapsed,\n        runtime: runtimeLabel,\n        checkedAt: new Date().toLocaleTimeString([], { hour12: false }),\n      });\n    }\n  }, [healthEndpoint, runtimeLabel]);\n\n  useEffect(() => {\n    if (healthEndpoint) {\n      void probeHealth();\n    }\n  }, [healthEndpoint, probeHealth]);\n\n  useEffect(() => {\n    if (!open) return;\n    const onPointerDown = (e: PointerEvent) => {\n      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {\n        setOpen(false);\n      }\n    };\n    const onKeyDown = (e: KeyboardEvent) => {\n      if (e.key === 'Escape') setOpen(false);\n    };\n    document.addEventListener('pointerdown', onPointerDown);\n    document.addEventListener('keydown', onKeyDown);\n    return () => {\n      document.removeEventListener('pointerdown', onPointerDown);\n      document.removeEventListener('keydown', onKeyDown);\n    };\n  }, [open]);\n\n  const summaryText =\n    healthEndpoint && health.status !== 'idle'\n      ? health.status === 'checking'\n        ? 'Checking...'\n        : health.status === 'ok'\n          ? `Nominal (${health.latencyMs ?? 0}ms)`\n          : `Degraded (${health.latencyMs ?? 0}ms)`\n      : idleLabel;\n\n  return (\n    <div ref={containerRef} className=\"relative inline-block\">\n      <button\n        type=\"button\"\n        onClick={() => setOpen((prev) => !prev)}\n        aria-expanded={open}\n        aria-controls={popoverId}\n        className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-3.5 py-2 font-mono text-xs tabular-nums text-neutral-700 transition-colors hover:border-neutral-400 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/25 motion-reduce:transition-none\"\n      >\n        <span\n          className={`h-2 w-2 shrink-0 rounded-full ${\n            health.status === 'degraded' ? 'bg-amber-500' : 'bg-emerald-500'\n          }`}\n          aria-hidden=\"true\"\n        />\n        <span>{summaryText}</span>\n      </button>\n\n      {open && (\n        <div\n          id={popoverId}\n          role=\"dialog\"\n          aria-label=\"System health details\"\n          className=\"absolute right-0 bottom-full z-30 mb-2 w-72 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-900 shadow-lg dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100\"\n        >\n          <div className=\"flex items-center justify-between gap-2 border-b border-[#E4E4E7] pb-2.5 dark:border-white/10\">\n            <span className=\"font-mono text-xs font-semibold uppercase tracking-wider\">\n              Service Telemetry\n            </span>\n            {healthEndpoint && (\n              <button\n                type=\"button\"\n                onClick={() => void probeHealth()}\n                disabled={health.status === 'checking'}\n                aria-label=\"Refresh health status\"\n                className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100\"\n              >\n                <RefreshCw\n                  className={`h-4 w-4 ${health.status === 'checking' ? 'animate-spin motion-reduce:animate-none' : ''}`}\n                  strokeWidth={1.75}\n                />\n              </button>\n            )}\n          </div>\n          <dl className=\"mt-3 space-y-2 font-mono text-xs\">\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Status</dt>\n              <dd className=\"font-medium capitalize\">{health.status === 'idle' ? 'nominal' : health.status}</dd>\n            </div>\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Latency</dt>\n              <dd className=\"tabular-nums\">{health.latencyMs !== null ? `${health.latencyMs} ms` : '--'}</dd>\n            </div>\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Runtime</dt>\n              <dd className=\"truncate max-w-[140px]\">{health.runtime}</dd>\n            </div>\n            {health.checkedAt && (\n              <div className=\"flex items-center justify-between\">\n                <dt className=\"text-neutral-500 dark:text-neutral-400\">Checked</dt>\n                <dd className=\"tabular-nums\">{health.checkedAt}</dd>\n              </div>\n            )}\n          </dl>\n        </div>\n      )}\n    </div>\n  );\n}\n\nexport interface FooterSystemProps {\n  archetype?: FooterArchetype;\n  brandName?: string;\n  tagline?: string;\n  healthEndpoint?: string;\n  statusLabel?: string;\n  cta?: FooterCtaConfig;\n  columns?: FooterColumnGroup[];\n  treeNodes?: FooterRouteNode[];\n  legalLinks?: FooterLinkItem[];\n  copyright?: string;\n  trustBadges?: string[];\n  newsletterPlaceholder?: string;\n  onNewsletterSubmit?: (email: string) => void;\n  localeSlot?: ReactNode;\n}\n\nexport function FooterSystem({\n  archetype = 'saas-multi-column',\n  brandName = 'Precision Lab',\n  tagline = 'Systems Engineering & Applied AI',\n  healthEndpoint,\n  statusLabel = 'All systems nominal',\n  cta,\n  columns = [],\n  treeNodes = [],\n  legalLinks = [],\n  copyright,\n  trustBadges = [],\n  newsletterPlaceholder = 'you@company.com',\n  onNewsletterSubmit,\n  localeSlot,\n}: FooterSystemProps) {\n  const [treeOpen, setTreeOpen] = useState(false);\n  const [treeQuery, setTreeQuery] = useState('');\n  const [email, setEmail] = useState('');\n\n  const filteredNodes = useMemo(() => {\n    const q = treeQuery.trim().toLowerCase();\n    if (!q) return treeNodes;\n    return treeNodes.filter(\n      (n) =>\n        n.label.toLowerCase().includes(q) ||\n        n.href.toLowerCase().includes(q) ||\n        (n.description && n.description.toLowerCase().includes(q))\n    );\n  }, [treeNodes, treeQuery]);\n\n  const handleNewsletter = () => {\n    const trimmed = email.trim();\n    if (!trimmed || !onNewsletterSubmit) return;\n    onNewsletterSubmit(trimmed);\n    setEmail('');\n  };\n\n  if (archetype === 'minimal-app-utility') {\n    return (\n      <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-6 dark:border-white/10 dark:bg-[#09090B] sm:px-6\">\n        <div className=\"mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          <div className=\"flex flex-wrap items-center gap-3\">\n            {legalLinks.map((link) => (\n              <a\n                key={link.href}\n                href={link.href}\n                className=\"inline-flex min-h-[44px] touch-manipulation items-center px-2 text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n              >\n                {link.label}\n              </a>\n            ))}\n            {localeSlot}\n            <StatusPill healthEndpoint={healthEndpoint} idleLabel={statusLabel} />\n          </div>\n        </div>\n      </footer>\n    );\n  }\n\n  return (\n    <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-12 dark:border-white/10 dark:bg-[#09090B] sm:px-6\">\n      <div className=\"mx-auto max-w-6xl space-y-10\">\n        {cta && (archetype === 'saas-multi-column' || archetype === 'editorial-monolith') && (\n          <div className=\"flex flex-col justify-between gap-6 rounded-xl border border-[#E4E4E7] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#111115]\">\n            <div className=\"min-w-0\">\n              <h2 className=\"font-site-display text-xl font-semibold text-neutral-950 [text-wrap:balance] dark:text-neutral-50\">\n                {cta.heading}\n              </h2>\n              {cta.description && (\n                <p className=\"mt-1 text-sm text-neutral-600 [text-wrap:pretty] dark:text-neutral-400\">\n                  {cta.description}\n                </p>\n              )}\n            </div>\n            <a\n              href={cta.actionHref}\n              className=\"inline-flex min-h-[44px] shrink-0 touch-manipulation items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n            >\n              {cta.actionLabel}\n            </a>\n          </div>\n        )}\n\n        <div className=\"flex flex-col justify-between gap-6 sm:flex-row sm:items-center\">\n          <div className=\"min-w-0\">\n            <p className=\"font-site-display text-lg font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </p>\n            <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">{tagline}</p>\n          </div>\n          <div className=\"flex flex-wrap items-center gap-3\">\n            {localeSlot}\n            <StatusPill healthEndpoint={healthEndpoint} idleLabel={statusLabel} />\n          </div>\n        </div>\n\n        {(columns.length > 0 || onNewsletterSubmit) && (\n          <div className=\"grid grid-cols-1 gap-8 border-t border-[#E4E4E7] pt-8 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10\">\n            {columns.slice(0, onNewsletterSubmit ? 3 : 4).map((col) => (\n              <div key={col.title} className=\"min-w-0\">\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  {col.title}\n                </h3>\n                <ul className=\"mt-3 space-y-1\">\n                  {col.links.map((link) => (\n                    <li key={link.href}>\n                      <a\n                        href={link.href}\n                        className=\"inline-flex min-h-[44px] touch-manipulation items-center text-sm text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {link.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              </div>\n            ))}\n\n            {onNewsletterSubmit && (\n              <div className=\"min-w-0\">\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  Updates\n                </h3>\n                <div className=\"mt-3 flex flex-col gap-2\">\n                  <input\n                    type=\"email\"\n                    value={email}\n                    onChange={(e) => setEmail(e.target.value)}\n                    onKeyDown={(e) => {\n                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                        e.preventDefault();\n                        handleNewsletter();\n                      }\n                    }}\n                    placeholder={newsletterPlaceholder}\n                    aria-label=\"Email address for updates\"\n                    className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm dark:border-white/10 dark:bg-[#111115]\"\n                  />\n                  <button\n                    type=\"button\"\n                    onClick={handleNewsletter}\n                    className=\"inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n                  >\n                    Subscribe\n                  </button>\n                </div>\n              </div>\n            )}\n          </div>\n        )}\n\n        {archetype === 'commerce-trust' && trustBadges.length > 0 && (\n          <div className=\"flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n            {trustBadges.map((badge) => (\n              <span\n                key={badge}\n                className=\"inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 font-mono text-xs text-neutral-700 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n              >\n                <ShieldCheck className=\"h-4 w-4 text-emerald-500\" strokeWidth={1.75} />\n                {badge}\n              </span>\n            ))}\n          </div>\n        )}\n\n        {(archetype === 'editorial-monolith' || archetype === 'dev-platform-docs') &&\n          treeNodes.length > 0 && (\n            <div className=\"border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n              <div className=\"flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between\">\n                <button\n                  type=\"button\"\n                  onClick={() => setTreeOpen((prev) => !prev)}\n                  aria-expanded={treeOpen}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 self-start font-mono text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  <span>$ tree ./routes</span>\n                  <ChevronDown\n                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${treeOpen ? 'rotate-180' : ''}`}\n                    strokeWidth={1.75}\n                  />\n                </button>\n\n                {treeOpen && (\n                  <input\n                    type=\"search\"\n                    value={treeQuery}\n                    onChange={(e) => setTreeQuery(e.target.value)}\n                    onKeyDown={(e) => {\n                      if (e.key === 'Escape') setTreeQuery('');\n                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                        e.currentTarget.blur();\n                      }\n                    }}\n                    placeholder=\"Filter routes...\"\n                    aria-label=\"Filter route sitemap\"\n                    className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm sm:max-w-xs dark:border-white/10 dark:bg-[#111115]\"\n                  />\n                )}\n              </div>\n\n              {treeOpen && (\n                <ul className=\"mt-3 grid grid-cols-2 gap-1 font-mono text-xs sm:grid-cols-4\">\n                  {filteredNodes.map((node) => (\n                    <li key={node.href} className=\"min-w-0\">\n                      <a\n                        href={node.href}\n                        className=\"inline-flex min-h-[44px] w-full touch-manipulation items-center truncate text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {node.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              )}\n            </div>\n          )}\n\n        <div className=\"flex flex-col justify-between gap-4 border-t border-[#E4E4E7] pt-6 sm:flex-row sm:items-center dark:border-white/10\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          {legalLinks.length > 0 && (\n            <div className=\"flex flex-wrap items-center gap-3\">\n              {legalLinks.map((link) => (\n                <a\n                  key={link.href}\n                  href={link.href}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center text-xs text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  {link.label}\n                </a>\n              ))}\n            </div>\n          )}\n        </div>\n      </div>\n    </footer>\n  );\n}\n"
   },
   {
     "slug": "loading-system",
@@ -914,7 +920,7 @@ export const RECIPES: ComponentRecipe[] = [
     "dependencies": [
       "lucide-react"
     ],
-    "code": "/**\n * Precision Lab Recipe: Navigation Chrome\n * Includes: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, Pagination\n *\n * Guidelines:\n * - Zero UI emojis; crisp 1.75px stroke icons only.\n * - All interactive targets >= 44px with `touch-manipulation`.\n * - Smooth scroll and transitions respect `prefers-reduced-motion`.\n */\n'use client';\n\nimport { useEffect, useState } from 'react';\nimport { ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';\n\nexport function SkipToContent({\n  targetId = 'main-content',\n  label = 'Skip to main content',\n}: {\n  targetId?: string;\n  label?: string;\n}) {\n  return (\n    <a\n      href={`#${targetId}`}\n      className=\"fixed -top-24 left-4 z-50 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-lg px-4 py-2 text-sm font-semibold opacity-0 focus:top-4 focus:opacity-100 brand-gradient-surface focus:text-[var(--on-brand-gradient)]\"\n    >\n      {label}\n    </a>\n  );\n}\n\nexport function BackToTop({\n  thresholdPx = 360,\n  label = 'Back to top',\n}: {\n  thresholdPx?: number;\n  label?: string;\n}) {\n  const [visible, setVisible] = useState(false);\n\n  useEffect(() => {\n    const onScroll = () => {\n      setVisible(window.scrollY > thresholdPx);\n    };\n    onScroll();\n    window.addEventListener('scroll', onScroll, { passive: true });\n    return () => window.removeEventListener('scroll', onScroll);\n  }, [thresholdPx]);\n\n  if (!visible) return null;\n\n  const scrollToTop = () => {\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={scrollToTop}\n      aria-label={label}\n      className=\"fixed right-5 bottom-5 z-40 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full border border-[#E4E4E7] bg-white/95 px-3 text-neutral-900 shadow-md transition-transform hover:-translate-y-0.5 dark:border-white/15 dark:bg-[#111115]/95 dark:text-neutral-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0\"\n      style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}\n    >\n      <ArrowUp className=\"h-4 w-4\" strokeWidth={1.75} />\n    </button>\n  );\n}\n\nexport interface BreadcrumbSegment {\n  label: string;\n  href?: string;\n}\n\nexport function Breadcrumbs({ items }: { items: BreadcrumbSegment[] }) {\n  return (\n    <nav aria-label=\"Breadcrumb\" className=\"min-w-0 overflow-x-auto\">\n      <ol className=\"flex flex-wrap items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400\">\n        {items.map((item, idx) => {\n          const isLast = idx === items.length - 1;\n          return (\n            <li key={`${item.label}-${idx}`} className=\"inline-flex min-w-0 items-center gap-1\">\n              {idx > 0 && (\n                <ChevronRight\n                  className=\"h-3.5 w-3.5 shrink-0 text-neutral-400 dark:text-neutral-500\"\n                  strokeWidth={1.75}\n                  aria-hidden=\"true\"\n                />\n              )}\n              {isLast || !item.href ? (\n                <span\n                  aria-current={isLast ? 'page' : undefined}\n                  className=\"inline-flex min-h-[44px] items-center truncate px-1.5 font-medium text-neutral-950 dark:text-neutral-50\"\n                >\n                  {item.label}\n                </span>\n              ) : (\n                <a\n                  href={item.href}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center truncate rounded-md px-1.5 hover:text-neutral-950 dark:hover:text-neutral-100\"\n                >\n                  {item.label}\n                </a>\n              )}\n            </li>\n          );\n        })}\n      </ol>\n    </nav>\n  );\n}\n\nexport interface TocHeading {\n  id: string;\n  title: string;\n  level?: 2 | 3;\n}\n\nexport function ScrollSpyToc({\n  headings,\n  title = 'On this page',\n}: {\n  headings: TocHeading[];\n  title?: string;\n}) {\n  const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? '');\n\n  useEffect(() => {\n    if (headings.length === 0 || typeof IntersectionObserver === 'undefined') return;\n    const observer = new IntersectionObserver(\n      (entries) => {\n        const visible = entries.find((entry) => entry.isIntersecting);\n        if (visible?.target?.id) {\n          setActiveId(visible.target.id);\n        }\n      },\n      { rootMargin: '-20% 0px -65% 0px', threshold: 0 }\n    );\n\n    for (const h of headings) {\n      const el = document.getElementById(h.id);\n      if (el) observer.observe(el);\n    }\n\n    return () => observer.disconnect();\n  }, [headings]);\n\n  return (\n    <nav aria-label=\"Table of contents\" className=\"min-w-0 space-y-2\">\n      <p className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n        {title}\n      </p>\n      <ul className=\"space-y-0.5 border-l border-[#E4E4E7] dark:border-white/10\">\n        {headings.map((h) => {\n          const isActive = activeId === h.id;\n          return (\n            <li key={h.id} className=\"min-w-0\">\n              <a\n                href={`#${h.id}`}\n                aria-current={isActive ? 'location' : undefined}\n                onClick={() => setActiveId(h.id)}\n                className={`-ml-px flex min-h-[44px] touch-manipulation items-center border-l-2 py-1.5 pr-2 text-sm transition-colors motion-reduce:transition-none ${\n                  h.level === 3 ? 'pl-6' : 'pl-3'\n                } ${\n                  isActive\n                    ? 'border-[var(--brand-primary,#0069FF)] font-medium text-neutral-950 dark:text-neutral-50'\n                    : 'border-transparent text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'\n                }`}\n              >\n                <span className=\"truncate\">{h.title}</span>\n              </a>\n            </li>\n          );\n        })}\n      </ul>\n    </nav>\n  );\n}\n\nexport function Pagination({\n  currentPage,\n  totalPages,\n  onPageChange,\n}: {\n  currentPage: number;\n  totalPages: number;\n  onPageChange: (page: number) => void;\n}) {\n  if (totalPages <= 1) return null;\n\n  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);\n\n  return (\n    <nav aria-label=\"Pagination\" className=\"flex flex-wrap items-center gap-1.5\">\n      <button\n        type=\"button\"\n        disabled={currentPage <= 1}\n        onClick={() => onPageChange(currentPage - 1)}\n        aria-label=\"Previous page\"\n        className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n      >\n        <ChevronLeft className=\"h-4 w-4\" strokeWidth={1.75} />\n      </button>\n\n      {pages.map((page) => {\n        const isActive = page === currentPage;\n        return (\n          <button\n            key={page}\n            type=\"button\"\n            onClick={() => onPageChange(page)}\n            aria-current={isActive ? 'page' : undefined}\n            className={`inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg px-3 font-mono text-sm tabular-nums transition-colors motion-reduce:transition-none ${\n              isActive\n                ? 'brand-gradient-surface font-semibold text-[var(--on-brand-gradient)]'\n                : 'border border-[#E4E4E7] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:bg-white/5'\n            }`}\n          >\n            {page}\n          </button>\n        );\n      })}\n\n      <button\n        type=\"button\"\n        disabled={currentPage >= totalPages}\n        onClick={() => onPageChange(currentPage + 1)}\n        aria-label=\"Next page\"\n        className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n      >\n        <ChevronRight className=\"h-4 w-4\" strokeWidth={1.75} />\n      </button>\n    </nav>\n  );\n}\n"
+    "code": "/**\n * Precision Lab Recipe: Navigation Chrome\n * Includes: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, Pagination\n *\n * Guidelines:\n * - Zero UI emojis; crisp 1.75px stroke icons only.\n * - All interactive targets >= 44px with `touch-manipulation`.\n * - Smooth scroll and transitions respect `prefers-reduced-motion`.\n */\n'use client';\n\nimport { useEffect, useState } from 'react';\nimport { ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';\n\nexport function SkipToContent({\n  targetId = 'main-content',\n  label = 'Skip to main content',\n}: {\n  targetId?: string;\n  label?: string;\n}) {\n  return (\n    <a\n      href={`#${targetId}`}\n      className=\"fixed -top-24 left-4 z-50 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-lg px-4 py-2 text-sm font-semibold opacity-0 focus:top-4 focus:opacity-100 brand-gradient-surface focus:text-[var(--on-brand-gradient)]\"\n    >\n      {label}\n    </a>\n  );\n}\n\nexport function BackToTop({\n  thresholdPx = 360,\n  label = 'Back to top',\n}: {\n  thresholdPx?: number;\n  label?: string;\n}) {\n  const [visible, setVisible] = useState(false);\n\n  useEffect(() => {\n    const onScroll = () => {\n      setVisible(window.scrollY > thresholdPx);\n    };\n    onScroll();\n    window.addEventListener('scroll', onScroll, { passive: true });\n    return () => window.removeEventListener('scroll', onScroll);\n  }, [thresholdPx]);\n\n  if (!visible) return null;\n\n  const scrollToTop = () => {\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={scrollToTop}\n      aria-label={label}\n      className=\"fixed right-5 bottom-5 z-40 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full border border-[#E4E4E7] bg-white/95 px-3 text-neutral-900 shadow-md transition-transform hover:-translate-y-0.5 dark:border-white/15 dark:bg-[#111115]/95 dark:text-neutral-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0\"\n      style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}\n    >\n      <ArrowUp className=\"h-4 w-4\" strokeWidth={1.75} />\n    </button>\n  );\n}\n\nexport interface BreadcrumbSegment {\n  label: string;\n  href?: string;\n}\n\nexport function Breadcrumbs({ items }: { items: BreadcrumbSegment[] }) {\n  return (\n    <nav aria-label=\"Breadcrumb\" className=\"min-w-0 overflow-x-auto\">\n      <ol className=\"flex flex-wrap items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400\">\n        {items.map((item, idx) => {\n          const isLast = idx === items.length - 1;\n          return (\n            <li key={`${item.label}-${idx}`} className=\"inline-flex min-w-0 items-center gap-1\">\n              {idx > 0 && (\n                <ChevronRight\n                  className=\"h-3.5 w-3.5 shrink-0 text-neutral-400 dark:text-neutral-500\"\n                  strokeWidth={1.75}\n                  aria-hidden=\"true\"\n                />\n              )}\n              {isLast || !item.href ? (\n                <span\n                  aria-current={isLast ? 'page' : undefined}\n                  className=\"inline-flex min-h-[44px] items-center truncate px-1.5 font-medium text-neutral-950 dark:text-neutral-50\"\n                >\n                  {item.label}\n                </span>\n              ) : (\n                <a\n                  href={item.href}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center truncate rounded-md px-1.5 hover:text-neutral-950 dark:hover:text-neutral-100\"\n                >\n                  {item.label}\n                </a>\n              )}\n            </li>\n          );\n        })}\n      </ol>\n    </nav>\n  );\n}\n\nexport interface TocHeading {\n  id: string;\n  title: string;\n  level?: 2 | 3;\n}\n\nexport function ScrollSpyToc({\n  headings,\n  title = 'On this page',\n}: {\n  headings: TocHeading[];\n  title?: string;\n}) {\n  const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? '');\n\n  useEffect(() => {\n    if (headings.length === 0 || typeof IntersectionObserver === 'undefined') return;\n    const observer = new IntersectionObserver(\n      (entries) => {\n        const visible = entries\n          .filter((entry) => entry.isIntersecting)\n          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);\n        if (visible[0]?.target?.id) {\n          setActiveId(visible[0].target.id);\n        }\n      },\n      { rootMargin: '-20% 0px -65% 0px', threshold: 0 }\n    );\n\n    for (const h of headings) {\n      const el = document.getElementById(h.id);\n      if (el) observer.observe(el);\n    }\n\n    return () => observer.disconnect();\n  }, [headings]);\n\n  return (\n    <nav aria-label=\"Table of contents\" className=\"min-w-0 space-y-2\">\n      <p className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n        {title}\n      </p>\n      <ul className=\"space-y-0.5 border-l border-[#E4E4E7] dark:border-white/10\">\n        {headings.map((h) => {\n          const isActive = activeId === h.id;\n          return (\n            <li key={h.id} className=\"min-w-0\">\n              <a\n                href={`#${h.id}`}\n                aria-current={isActive ? 'location' : undefined}\n                onClick={() => setActiveId(h.id)}\n                className={`-ml-px flex min-h-[44px] touch-manipulation items-center border-l-2 py-1.5 pr-2 text-sm transition-colors motion-reduce:transition-none ${\n                  h.level === 3 ? 'pl-6' : 'pl-3'\n                } ${\n                  isActive\n                    ? 'border-[var(--brand-primary,#0069FF)] font-medium text-neutral-950 dark:text-neutral-50'\n                    : 'border-transparent text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'\n                }`}\n              >\n                <span className=\"truncate\">{h.title}</span>\n              </a>\n            </li>\n          );\n        })}\n      </ul>\n    </nav>\n  );\n}\n\nexport function Pagination({\n  currentPage,\n  totalPages,\n  onPageChange,\n}: {\n  currentPage: number;\n  totalPages: number;\n  onPageChange: (page: number) => void;\n}) {\n  if (totalPages <= 1) return null;\n\n  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);\n\n  return (\n    <nav aria-label=\"Pagination\" className=\"flex flex-wrap items-center gap-1.5\">\n      <button\n        type=\"button\"\n        disabled={currentPage <= 1}\n        onClick={() => onPageChange(currentPage - 1)}\n        aria-label=\"Previous page\"\n        className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n      >\n        <ChevronLeft className=\"h-4 w-4\" strokeWidth={1.75} />\n      </button>\n\n      {pages.map((page) => {\n        const isActive = page === currentPage;\n        return (\n          <button\n            key={page}\n            type=\"button\"\n            onClick={() => onPageChange(page)}\n            aria-current={isActive ? 'page' : undefined}\n            className={`inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg px-3 font-mono text-sm tabular-nums transition-colors motion-reduce:transition-none ${\n              isActive\n                ? 'brand-gradient-surface font-semibold text-[var(--on-brand-gradient)]'\n                : 'border border-[#E4E4E7] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:bg-white/5'\n            }`}\n          >\n            {page}\n          </button>\n        );\n      })}\n\n      <button\n        type=\"button\"\n        disabled={currentPage >= totalPages}\n        onClick={() => onPageChange(currentPage + 1)}\n        aria-label=\"Next page\"\n        className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n      >\n        <ChevronRight className=\"h-4 w-4\" strokeWidth={1.75} />\n      </button>\n    </nav>\n  );\n}\n"
   },
   {
     "slug": "parallax-depth-stage",
@@ -1112,7 +1118,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "User Interface Design",
       "shortName": "UI",
       "summary": "Visual craft, component anatomy, typography, borders, spacing, and dual-polarity surface contrast.",
-      "summaryVi": "Thiet ke giao dien truc quan: cau truc component, chu viet, vien, khoang cach va tuong phan hai cuc sang/toi.",
+      "summaryVi": "Thiết kế giao diện trực quan: cấu trúc component, chữ viết, viền, khoảng cách và tương phản hai cực sáng/tối.",
       "keyPrinciples": [
         "1px structural hairlines instead of heavy drop shadows",
         "Consistent 4px/8px spacing rhythm and tabular numerals",
@@ -1128,7 +1134,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "User Experience Design",
       "shortName": "UX",
       "summary": "End-to-end task flow, cognitive load reduction, error prevention, and predictable recovery paths.",
-      "summaryVi": "Trai nghiem nguoi dung xuyen suot: giam tai nhan thuc, ngan ngua loi va cung cap duong khoi phuc ro rang.",
+      "summaryVi": "Trải nghiệm người dùng xuyên suốt: giảm tải nhận thức, ngăn ngừa lỗi và cung cấp đường khôi phục rõ ràng.",
       "keyPrinciples": [
         "Object-first clarity before exposing secondary settings",
         "Progressive disclosure over dense form walls",
@@ -1144,7 +1150,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Information Architecture",
       "shortName": "IA",
       "summary": "Structuring, labeling, and grouping routes, navigation hierarchies, and mental models so users always know where they are.",
-      "summaryVi": "Kien truc thong tin: to chuc, dat nhan va phan cap dieu huong de nguoi dung luon biet minh dang o dau.",
+      "summaryVi": "Kiến trúc thông tin: tổ chức, đặt nhãn và phân cấp điều hướng để người dùng luôn biết mình đang ở đâu.",
       "keyPrinciples": [
         "Clear parent-child hierarchy via breadcrumbs and TOC",
         "Predictable footer archetypes matched to site purpose",
@@ -1160,7 +1166,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Interaction Design",
       "shortName": "IxD",
       "summary": "Micro-interactions, state transitions, pointer/touch feedback, and keyboard/IME input ergonomics.",
-      "summaryVi": "Thiet ke tuong tac: phan hoi vi mo, chuyen trang thai, cam ung va xu ly ban phim/IME.",
+      "summaryVi": "Thiết kế tương tác: phản hồi vi mô, chuyển trạng thái, cảm ứng và xử lý bàn phím/IME.",
       "keyPrinciples": [
         "Immediate visual feedback on press, hover, and focus",
         "IME-safe Enter guards for Vietnamese/Japanese/Chinese input",
@@ -1176,7 +1182,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Accessibility",
       "shortName": "A11y",
       "summary": "WCAG 2.2 AA compliance across keyboard navigation, screen-reader semantics, focus management, contrast, and touch targets.",
-      "summaryVi": "Kha nang tiep can WCAG 2.2 AA: dieu huong ban phim, ngu nghia screen reader, quan ly focus, tuong phan va vung cham.",
+      "summaryVi": "Khả năng tiếp cận WCAG 2.2 AA: điều hướng bàn phím, ngữ nghĩa screen reader, quản lý focus, tương phản và vùng chạm.",
       "keyPrinciples": [
         "Minimum 44x44px coarse-pointer tap targets",
         "WCAG AA contrast (>= 4.5:1 body, >= 3:1 large/UI)",
@@ -1192,7 +1198,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Agent Experience",
       "shortName": "AX",
       "summary": "Designing machine-readable registries, deterministic schemas, structured traces, and copyable outputs for AI agents and developers.",
-      "summaryVi": "Trai nghiem cho AI Agent: schema nhat quan, dau vet goi cong cu minh bach va du lieu de trich xuat.",
+      "summaryVi": "Trải nghiệm cho AI Agent: schema nhất quán, dấu vết gọi công cụ minh bạch và dữ liệu dễ trích xuất.",
       "keyPrinciples": [
         "Deterministic JSON SSOTs for patterns and terminology",
         "Transparent tool-call traces and citation chips",
@@ -1208,7 +1214,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Design Tokens",
       "shortName": "Tokens",
       "summary": "Platform-agnostic semantic variables for color, typography, spacing, and motion compiled into Tailwind v4 and W3C DTCG.",
-      "summaryVi": "Bien thiet ke ngu nghia cho mau sac, chu, khoang cach va chuyen dong bien dich sang Tailwind v4 va W3C DTCG.",
+      "summaryVi": "Biến thiết kế ngữ nghĩa cho màu sắc, chữ, khoảng cách và chuyển động biên dịch sang Tailwind v4 và W3C DTCG.",
       "keyPrinciples": [
         "Parameterize brand accents instead of hardcoding hex values",
         "Bind gradient foregrounds to --on-brand-gradient",
@@ -1224,7 +1230,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Visual Hierarchy",
       "shortName": "Hierarchy",
       "summary": "Guiding attention through scale, weight, contrast, whitespace, and asymmetric grid proportions.",
-      "summaryVi": "Dan dat su chu y qua ty le, do dam, tuong phan, khoang trang va bo cuc luoi bat doi xung.",
+      "summaryVi": "Dẫn dắt sự chú ý qua tỷ lệ, độ đậm, tương phản, khoảng trắng và bố cục lưới bất đối xứng.",
       "keyPrinciples": [
         "Text-wrap balance on headings, pretty on prose",
         "Monospace tabular-nums reserved for metrics and identifiers",
@@ -1240,7 +1246,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Laws of UX",
       "shortName": "Laws",
       "summary": "Applied cognitive psychology principles including Fitts's Law, Hick's Law, Jakob's Law, and Miller's Law.",
-      "summaryVi": "Cac quy luat tam ly hoc UX: Fitts, Hick, Jakob va Miller ap dung vao kich thuoc nut va mat do lua chon.",
+      "summaryVi": "Các quy luật tâm lý học UX: Fitts, Hick, Jakob và Miller áp dụng vào kích thước nút và mật độ lựa chọn.",
       "keyPrinciples": [
         "Fitts's Law: >= 44px hit targets with touch-manipulation",
         "Hick's Law: <= 6 visible form fields before progressive disclosure",
@@ -1256,7 +1262,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Motion & Choreography",
       "shortName": "Motion",
       "summary": "Compositor-only transform/opacity animations, View Transitions, and strict prefers-reduced-motion fallbacks.",
-      "summaryVi": "Chuyen dong chi dung transform/opacity tren GPU compositor, View Transitions va ho tro giam chuyen dong.",
+      "summaryVi": "Chuyển động chỉ dùng transform/opacity trên GPU compositor, View Transitions và hỗ trợ giảm chuyển động.",
       "keyPrinciples": [
         "Animate only transform, opacity, and clip-path",
         "Gate pointer tilt and rAF loops behind hover:hover & no-preference",
@@ -1272,7 +1278,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Content Design & UX Writing",
       "shortName": "Content",
       "summary": "Clear, concise, jargon-free microcopy, bilingual Vietnamese/English parity, and action-oriented empty/error states.",
-      "summaryVi": "Viet microcopy ngan gon, khong thuat ngu noi bo, song ngu Viet-Anh chuan xac va thong bao loi huu ich.",
+      "summaryVi": "Viết microcopy ngắn gọn, không thuật ngữ nội bộ, song ngữ Việt-Anh chuẩn xác và thông báo lỗi hữu ích.",
       "keyPrinciples": [
         "Never leak internal engine terms (cron, webhook, prompt) to end users",
         "State what happened and the next recovery action in errors",
@@ -1288,7 +1294,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Performance UX",
       "shortName": "Perf UX",
       "summary": "Perceived speed and layout stability: zero CLS skeletons, capped canvas DPR, and avoiding mobile GPU traps.",
-      "summaryVi": "Toc do cam nhan va on dinh bo cuc: skeleton khong nhay layout (CLS=0), gioi han DPR va tranh nghen GPU di dong.",
+      "summaryVi": "Tốc độ cảm nhận và ổn định bố cục: skeleton không nhảy layout (CLS=0), giới hạn DPR và tránh nghẽn GPU di động.",
       "keyPrinciples": [
         "Reserve exact skeleton dimensions to maintain CLS = 0",
         "Avoid backdrop-blur on full-screen mobile sheets",
@@ -1304,7 +1310,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "name": "Developer Experience",
       "shortName": "DX",
       "summary": "Ergonomic copy-ready recipes, strict static/live linters, and clear MCP tool routing for engineering teams.",
-      "summaryVi": "Trai nghiem lap trinh vien: recipe san sang sao chep, cong cu kiem tra tu dong va huong dan ro rang.",
+      "summaryVi": "Trải nghiệm lập trình viên: recipe sẵn sàng sao chép, công cụ kiểm tra tự động và hướng dẫn rõ ràng.",
       "keyPrinciples": [
         "Self-contained, typed TSX recipes with zero hidden globals",
         "Automated static audit (--strict) and Playwright multi-device QA",
@@ -1326,7 +1332,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "banner"
       ],
       "summary": "Toasts and snackbars are transient floating feedback; banners are persistent inline or top-of-surface notices.",
-      "summaryVi": "Toast va snackbar la thong bao noi tam thoi; banner la thong bao co dinh tren giao dien cho den khi duoc xu ly.",
+      "summaryVi": "Toast và snackbar là thông báo nổi tạm thời; banner là thông báo cố định trên giao diện cho đến khi được xử lý.",
       "differences": [
         {
           "term": "toast",
@@ -1357,7 +1363,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "modal-dialog"
       ],
       "summary": "Tooltips label on hover/focus; popovers hold lightweight interactive controls; dialogs isolate a focused task.",
-      "summaryVi": "Tooltip giai thich ngan khi hover/focus; popover chua dieu khien tuong tac nhe; dialog co lap tac vu quan trong.",
+      "summaryVi": "Tooltip giải thích ngắn khi hover/focus; popover chứa điều khiển tương tác nhẹ; dialog cô lập tác vụ quan trọng.",
       "differences": [
         {
           "term": "tooltip",
@@ -1388,7 +1394,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "modal-dialog"
       ],
       "summary": "Drawers slide from side edges for navigation; bottom sheets anchor to the thumb zone; modals center for focused decisions.",
-      "summaryVi": "Drawer truot tu canh ben cho dieu huong; bottom sheet neo o day man hinh cho ngon tay cai; modal nam giua cho quyet dinh tap trung.",
+      "summaryVi": "Drawer trượt từ cạnh bên cho điều hướng; bottom sheet neo ở đáy màn hình cho ngón tay cái; modal nằm giữa cho quyết định tập trung.",
       "differences": [
         {
           "term": "drawer",
@@ -1418,7 +1424,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "back-to-top"
       ],
       "summary": "Skip to Content is a keyboard-first entry bypass at page start; Back to Top is a scroll-recovery button at page end.",
-      "summaryVi": "Skip to Content giup ban phim bo qua header o dau trang; Back to Top giup cuon nhanh ve dau trang khi o cuoi trang.",
+      "summaryVi": "Skip to Content giúp bàn phím bỏ qua header ở đầu trang; Back to Top giúp cuộn nhanh về đầu trang khi ở cuối trang.",
       "differences": [
         {
           "term": "skip-to-content",
@@ -1443,7 +1449,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "radio-group"
       ],
       "summary": "Checkboxes select multiple options in a form; switches toggle immediate system state; radios pick one mutually exclusive option.",
-      "summaryVi": "Checkbox chon nhieu muc trong form; switch bat/tat trang thai ngay lap tuc; radio chon duy nhat mot phuong an.",
+      "summaryVi": "Checkbox chọn nhiều mục trong form; switch bật/tắt trạng thái ngay lập tức; radio chọn duy nhất một phương án.",
       "differences": [
         {
           "term": "checkbox",
@@ -1473,7 +1479,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "segmented-control"
       ],
       "summary": "Tabs switch between distinct content panels; segmented controls toggle compact view modes or filters in place.",
-      "summaryVi": "Tabs chuyen doi cac vung noi dung rieng biet; segmented control doi che do hien thi hoac bo loc gon trong mot nhom.",
+      "summaryVi": "Tabs chuyển đổi các vùng nội dung riêng biệt; segmented control đổi chế độ hiển thị hoặc bộ lọc gọn trong một nhóm.",
       "differences": [
         {
           "term": "tabs",
@@ -1498,7 +1504,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "dropdown-menu"
       ],
       "summary": "Select picks a form value; combobox adds type-ahead filtering; dropdown menu triggers commands or navigation.",
-      "summaryVi": "Select chon gia tri cho form; combobox cho phep go tim kiem; dropdown menu kich hoat lenh hoac dieu huong.",
+      "summaryVi": "Select chọn giá trị cho form; combobox cho phép gõ tìm kiếm; dropdown menu kích hoạt lệnh hoặc điều hướng.",
       "differences": [
         {
           "term": "select-menu",
@@ -1528,7 +1534,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "hamburger-menu"
       ],
       "summary": "Kebab (vertical 3-dots) and meatball (horizontal 3-dots) open local contextual actions; hamburger (3-lines) opens global navigation.",
-      "summaryVi": "Kebab (3 cham doc) va meatball (3 cham ngang) mo hanh dong cuc bo; hamburger (3 gach ngang) mo dieu huong toan trang.",
+      "summaryVi": "Kebab (3 chấm dọc) và meatball (3 chấm ngang) mở hành động cục bộ; hamburger (3 gạch ngang) mở điều hướng toàn trang.",
       "differences": [
         {
           "term": "kebab-menu",
@@ -1552,7 +1558,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "status-pill"
       ],
       "summary": "Badges show counts or status labels; tags categorize items (often removable); status pills surface live telemetry with an interactive popover.",
-      "summaryVi": "Badge hien thi so luong hoac nhan trang thai; tag phan loai muc; status pill hien thi chi so he thong kem popover chi tiet.",
+      "summaryVi": "Badge hiển thị số lượng hoặc nhãn trạng thái; tag phân loại mục; status pill hiển thị chỉ số hệ thống kèm popover chi tiết.",
       "differences": [
         {
           "term": "badge-and-tag",
@@ -1576,7 +1582,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "progress-indicator"
       ],
       "summary": "Skeletons preserve layout dimensions before data arrives; spinners indicate brief indeterminate waits; progress bars show measurable completion.",
-      "summaryVi": "Skeleton giu nguyen khung bo cuc khi cho du lieu; spinner bao cho ngan khong ro thoi gian; progress bar hien thi phan tram tien do.",
+      "summaryVi": "Skeleton giữ nguyên khung bố cục khi chờ dữ liệu; spinner báo chờ ngắn không rõ thời gian; progress bar hiển thị phần trăm tiến độ.",
       "differences": [
         {
           "term": "skeleton",
@@ -1601,7 +1607,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "pagination"
       ],
       "summary": "Breadcrumbs show hierarchy depth; steppers track sequential workflow stages; pagination splits long collections into pages.",
-      "summaryVi": "Breadcrumbs chi do sau phan cap; stepper theo doi cac buoc tuan tu; pagination chia danh sach dai thanh tung trang.",
+      "summaryVi": "Breadcrumbs chỉ độ sâu phân cấp; stepper theo dõi các bước tuần tự; pagination chia danh sách dài thành từng trang.",
       "differences": [
         {
           "term": "breadcrumbs",
@@ -1632,7 +1638,7 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "empty-state"
       ],
       "summary": "Inline errors pinpoint a specific field; banners alert at page/section scope; empty states explain why a container has no items yet.",
-      "summaryVi": "Inline error chi dich danh truong nhap sai; banner canh bao o cap trang/vung; empty state giai thich vi sao danh sach dang trong.",
+      "summaryVi": "Inline error chỉ đích danh trường nhập sai; banner cảnh báo ở cấp trang/vùng; empty state giải thích vì sao danh sách đang trống.",
       "differences": [
         {
           "term": "inline-error",
@@ -1671,12 +1677,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "tab focus link that jumps to main content"
       ],
       "casualPhrasesVi": [
-        "nut an danh cho nguoi dung ban phim bo qua menu",
-        "lien ket nhay thang toi noi dung chinh khi bam Tab",
-        "nut bo qua thanh dieu huong dau trang"
+        "nút ẩn dành cho người dùng bàn phím bỏ qua menu",
+        "liên kết nhảy thẳng tới nội dung chính khi bấm Tab",
+        "nút bỏ qua thanh điều hướng đầu trang"
       ],
       "summary": "A visually hidden anchor at the start of the DOM that becomes visible on focus to bypass repeated header navigation.",
-      "summaryVi": "Lien ket an o dau trang chi hien khi duoc focus bang ban phim de bo qua thanh dieu huong lap lai.",
+      "summaryVi": "Liên kết ẩn ở đầu trang chỉ hiện khi được focus bằng bàn phím để bỏ qua thanh điều hướng lặp lại.",
       "confusedWith": [
         "back-to-top"
       ],
@@ -1703,12 +1709,13 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "button that takes you back to the top of the page"
       ],
       "casualPhrasesVi": [
-        "nut mui ten tro len o goc duoi man hinh",
-        "nut cuon ve dau trang",
-        "nut tro ve dau bai viet khi cuon xuong"
+        "nút quay lên đầu trang",
+        "nút mũi tên trỏ lên ở góc dưới màn hình",
+        "nút cuộn về đầu trang",
+        "nút trở về đầu bài viết khi cuộn xuống"
       ],
       "summary": "A floating recovery button that appears after scrolling down and returns the viewport to the top.",
-      "summaryVi": "Nut noi xuat hien sau khi nguoi dung cuon xuong sau va dua trang ve lai vi tri dau.",
+      "summaryVi": "Nút nổi xuất hiện sau khi người dùng cuộn xuống sâu và đưa trang về lại vị trí đầu.",
       "confusedWith": [
         "skip-to-content"
       ],
@@ -1734,12 +1741,13 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "clickable folder path showing where I am"
       ],
       "casualPhrasesVi": [
-        "duong dan phan cap dang Trang chu / Tai lieu",
-        "thanh chi vi tri trang hien tai",
-        "chuoi lien ket quay lai trang cha"
+        "thanh điều hướng phân cấp",
+        "đường dẫn phân cấp dạng Trang chủ / Tài liệu",
+        "thanh chỉ vị trí trang hiện tại",
+        "chuỗi liên kết quay lại trang cha"
       ],
       "summary": "A horizontal trail of ancestor links showing the current page's location in the site hierarchy.",
-      "summaryVi": "Chuoi lien ket ngang the hien vi tri trang hien tai trong cay phan cap thong tin.",
+      "summaryVi": "Chuỗi liên kết ngang thể hiện vị trí trang hiện tại trong cây phân cấp thông tin.",
       "confusedWith": [
         "stepper",
         "pagination"
@@ -1766,12 +1774,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "auto-highlighting section list"
       ],
       "casualPhrasesVi": [
-        "muc luc ben phai tu dong danh dau khi cuon",
-        "danh sach dau muc bai viet dinh kem ben canh",
-        "muc luc theo doi vi tri doc"
+        "mục lục bên phải tự động đánh dấu khi cuộn",
+        "danh sách đầu mục bài viết đính kèm bên cạnh",
+        "mục lục theo dõi vị trí đọc"
       ],
       "summary": "A sticky table of contents that tracks viewport scroll via IntersectionObserver and highlights the active heading.",
-      "summaryVi": "Muc luc dinh kem ben canh theo doi vi tri cuon bang IntersectionObserver va lam noi bat muc dang doc.",
+      "summaryVi": "Mục lục đính kèm bên cạnh theo dõi vị trí cuộn bằng IntersectionObserver và làm nổi bật mục đang đọc.",
       "confusedWith": [
         "breadcrumbs",
         "tabs"
@@ -1799,12 +1807,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "prev next page buttons"
       ],
       "casualPhrasesVi": [
-        "phan trang 1 2 3 truoc sau o cuoi bang",
-        "nut chuyen trang danh sach",
-        "thanh chon so trang du lieu"
+        "phân trang 1 2 3 trước sau ở cuối bảng",
+        "nút chuyển trang danh sách",
+        "thanh chọn số trang dữ liệu"
       ],
       "summary": "Navigation controls for stepping through discrete pages of a large dataset or collection.",
-      "summaryVi": "Bo dieu khien chuyen doi giua cac trang roi rac cua mot tap du lieu hoac danh sach lon.",
+      "summaryVi": "Bộ điều khiển chuyển đổi giữa các trang rời rạc của một tập dữ liệu hoặc danh sách lớn.",
       "confusedWith": [
         "stepper",
         "breadcrumbs"
@@ -1831,12 +1839,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "multi-step form progress tracker"
       ],
       "casualPhrasesVi": [
-        "thanh tien trinh buoc 1 buoc 2 buoc 3",
-        "chi bao cac buoc dang ky hoac thanh toan",
-        "tien trinh form nhieu buoc"
+        "thanh tiến trình bước 1 bước 2 bước 3",
+        "chỉ báo các bước đăng ký hoặc thanh toán",
+        "tiến trình form nhiều bước"
       ],
       "summary": "A sequential progress indicator showing completed, active, and remaining steps in a linear workflow.",
-      "summaryVi": "Chi bao tien trinh tuan tu hien thi buoc da xong, buoc hien tai va buoc tiep theo.",
+      "summaryVi": "Chỉ báo tiến trình tuần tự hiển thị bước đã xong, bước hiện tại và bước tiếp theo.",
       "confusedWith": [
         "breadcrumbs",
         "pagination",
@@ -1864,12 +1872,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "underline tabs on a detail page"
       ],
       "casualPhrasesVi": [
-        "thanh tab chuyen doi cac vung noi dung",
-        "cac the Tong quan Nhat ky Cai dat",
-        "tab gach chan trong trang chi tiet"
+        "thanh tab chuyển đổi các vùng nội dung",
+        "các thẻ Tổng quan Nhật ký Cài đặt",
+        "tab gạch chân trong trang chi tiết"
       ],
       "summary": "A set of layered sections where only one panel is visible at a time, switched via a tablist.",
-      "summaryVi": "Tap hop cac vung noi dung xep chong, moi luc chi hien thi mot vung khi chon tren thanh tab.",
+      "summaryVi": "Tập hợp các vùng nội dung xếp chồng, mỗi lúc chỉ hiển thị một vùng khi chọn trên thanh tab.",
       "confusedWith": [
         "segmented-control",
         "scroll-spy-toc"
@@ -1897,12 +1905,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "compact toggle group with sliding background"
       ],
       "casualPhrasesVi": [
-        "cum nut chuyen che do dang vien thuoc truot",
-        "nut chon nhanh Ngay Tuan Thang",
-        "bo chuyen che do hien thi nho gon"
+        "cụm nút chuyển chế độ dạng viên thuốc trượt",
+        "nút chọn nhanh Ngày Tuần Tháng",
+        "bộ chuyển chế độ hiển thị nhỏ gọn"
       ],
       "summary": "A compact linear pill group for switching between 2-4 mutually exclusive views or filter modes.",
-      "summaryVi": "Nhom nut vien thuoc nho gon cho phep chuyen nhanh giua 2-4 che do hien thi loai tru nhau.",
+      "summaryVi": "Nhóm nút viên thuốc nhỏ gọn cho phép chuyển nhanh giữa 2-4 chế độ hiển thị loại trừ nhau.",
       "confusedWith": [
         "tabs",
         "radio-group"
@@ -1929,12 +1937,13 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "brief corner alert after an action"
       ],
       "casualPhrasesVi": [
-        "thong bao nho noi o goc man hinh roi tu tat",
-        "thong bao Da luu hien len tam thoi",
-        "hop thong bao ngan sau khi thuc hien thao tac"
+        "ô hiện tạm báo đã lưu",
+        "thông báo nhỏ nổi ở góc màn hình rồi tự tắt",
+        "thông báo Đã lưu hiện lên tạm thời",
+        "hộp thông báo ngắn sau khi thực hiện thao tác"
       ],
       "summary": "A transient, non-blocking notification surfaced in a corner live region to confirm background or user actions.",
-      "summaryVi": "Thong bao tam thoi khong chan thao tac, hien o goc man hinh de xac nhan hanh dong vua thuc hien.",
+      "summaryVi": "Thông báo tạm thời không chặn thao tác, hiện ở góc màn hình để xác nhận hành động vừa thực hiện.",
       "confusedWith": [
         "snackbar",
         "banner",
@@ -1962,12 +1971,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "toast with quick undo action"
       ],
       "casualPhrasesVi": [
-        "thanh thong bao o day man hinh co nut Hoan tac",
-        "thong bao tam thoi sau khi xoa muc",
-        "thong bao kem hanh dong khoi phuc nhanh"
+        "thanh thông báo ở đáy màn hình có nút Hoàn tác",
+        "thông báo tạm thời sau khi xóa mục",
+        "thông báo kèm hành động khôi phục nhanh"
       ],
       "summary": "A brief bottom-anchored feedback bar paired with a single recovery action such as Undo or Retry.",
-      "summaryVi": "Thanh thong bao ngan neo o day man hinh di kem mot hanh dong khoi phuc duy nhat nhu Hoan tac.",
+      "summaryVi": "Thanh thông báo ngắn neo ở đáy màn hình đi kèm một hành động khôi phục duy nhất như Hoàn tác.",
       "confusedWith": [
         "toast",
         "banner"
@@ -1994,12 +2003,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "announcement bar above content"
       ],
       "casualPhrasesVi": [
-        "thanh canh bao keo dai o dau trang",
-        "dai thong bao bao tri hoac het han goi cuoc",
-        "thanh thong bao co dinh phia tren noi dung"
+        "thanh cảnh báo kéo dài ở đầu trang",
+        "dải thông báo bảo trì hoặc hết hạn gói cước",
+        "thanh thông báo cố định phía trên nội dung"
       ],
       "summary": "A persistent inline or top-of-page notice communicating system status, warnings, or required actions.",
-      "summaryVi": "Dai thong bao co dinh o dau trang hoac vung noi dung de bao trang thai he thong hoac canh bao.",
+      "summaryVi": "Dải thông báo cố định ở đầu trang hoặc vùng nội dung để báo trạng thái hệ thống hoặc cảnh báo.",
       "confusedWith": [
         "toast",
         "snackbar",
@@ -2027,12 +2036,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "input error hint below field"
       ],
       "casualPhrasesVi": [
-        "dong bao loi mau do ngay duoi o nhap",
-        "thong bao kiem tra hop le cua truong du lieu",
-        "goi y sua loi ngay ben duoi o nhap"
+        "dòng báo lỗi màu đỏ ngay dưới ô nhập",
+        "thông báo kiểm tra hợp lệ của trường dữ liệu",
+        "gợi ý sửa lỗi ngay bên dưới ô nhập"
       ],
       "summary": "Contextual validation feedback anchored directly beneath an invalid form control.",
-      "summaryVi": "Thong bao kiem tra hop le dat ngay ben duoi o nhap lieu bi sai.",
+      "summaryVi": "Thông báo kiểm tra hợp lệ đặt ngay bên dưới ô nhập liệu bị sai.",
       "confusedWith": [
         "banner",
         "toast"
@@ -2059,12 +2068,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "first time user zero data view"
       ],
       "casualPhrasesVi": [
-        "man hinh khong co ket qua kem nut tao moi",
-        "khung cho khi danh sach chua co du lieu",
-        "giao dien huong dan khi danh sach trong"
+        "màn hình không có kết quả kèm nút tạo mới",
+        "khung chờ khi danh sách chưa có dữ liệu",
+        "giao diện hướng dẫn khi danh sách trống"
       ],
       "summary": "A structured placeholder explaining why a view has no items and offering the clearest next action.",
-      "summaryVi": "Khung hien thi giai thich vi sao danh sach chua co du lieu va goi y hanh dong tiep theo ro rang.",
+      "summaryVi": "Khung hiển thị giải thích vì sao danh sách chưa có dữ liệu và gợi ý hành động tiếp theo rõ ràng.",
       "confusedWith": [
         "skeleton",
         "banner"
@@ -2091,12 +2100,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "content placeholder shapes before data arrives"
       ],
       "casualPhrasesVi": [
-        "cac khoi xam nhap nhay khi dang tai trang",
-        "khung xuong cho du lieu tai ve",
-        "hinh dang gia lap noi dung luc dang tai"
+        "các khối xám nhấp nháy khi đang tải trang",
+        "khung xương chờ dữ liệu tải về",
+        "hình dạng giả lập nội dung lúc đang tải"
       ],
       "summary": "Dimension-matched loading placeholders that prevent Cumulative Layout Shift (CLS) while content fetches.",
-      "summaryVi": "Khung cho khop kich thuoc that giup ngan nhay bo cuc (CLS = 0) trong luc cho tai noi dung.",
+      "summaryVi": "Khung chờ khớp kích thước thật giúp ngăn nhảy bố cục (CLS = 0) trong lúc chờ tải nội dung.",
       "confusedWith": [
         "progress-indicator",
         "empty-state"
@@ -2123,12 +2132,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "determinate completion meter"
       ],
       "casualPhrasesVi": [
-        "thanh tien do hien thi phan tram",
-        "thanh tai len du lieu theo phan tram",
-        "thuoc do muc do hoan thanh tac vu"
+        "thanh tiến độ hiển thị phần trăm",
+        "thanh tải lên dữ liệu theo phần trăm",
+        "thước đo mức độ hoàn thành tác vụ"
       ],
       "summary": "A determinate bar or meter communicating measurable completion progress using compositor scaleX.",
-      "summaryVi": "Thanh hoac thuoc do xac dinh muc do hoan thanh tac vu bang chuyen dong scaleX.",
+      "summaryVi": "Thanh hoặc thước đo xác định mức độ hoàn thành tác vụ bằng chuyển động scaleX.",
       "confusedWith": [
         "skeleton",
         "stepper"
@@ -2155,12 +2164,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "centered overlay window"
       ],
       "casualPhrasesVi": [
-        "hop thoai bat len giua man hinh lam toi nen",
-        "hop xac nhan truoc khi xoa du lieu",
-        "cua so phu nam giua man hinh"
+        "hộp thoại bật lên giữa màn hình làm tối nền",
+        "hộp xác nhận trước khi xóa dữ liệu",
+        "cửa sổ phụ nằm giữa màn hình"
       ],
       "summary": "A top-layer native <dialog> that focuses user attention on a critical decision or preview.",
-      "summaryVi": "Hop thoai native <dialog> o tang tren cung tap trung su chu y vao quyet dinh hoac xem nhanh.",
+      "summaryVi": "Hộp thoại native <dialog> ở tầng trên cùng tập trung sự chú ý vào quyết định hoặc xem nhanh.",
       "confusedWith": [
         "drawer",
         "popover",
@@ -2189,12 +2198,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "off-canvas sidebar drawer"
       ],
       "casualPhrasesVi": [
-        "menu truot ra tu canh ben tren dien thoai",
-        "bang truot ben phai hoac ben trai",
-        "ngan keo dieu huong truot ngang"
+        "menu trượt ra từ cạnh bên trên điện thoại",
+        "bảng trượt bên phải hoặc bên trái",
+        "ngăn kéo điều hướng trượt ngang"
       ],
       "summary": "A full-height edge-anchored panel using 100dvh for mobile navigation or object inspection.",
-      "summaryVi": "Bang truot cao toan man hinh (100dvh) neo o canh ben dung cho dieu huong di dong hoac xem chi tiet.",
+      "summaryVi": "Bảng trượt cao toàn màn hình (100dvh) neo ở cạnh bên dùng cho điều hướng di động hoặc xem chi tiết.",
       "confusedWith": [
         "bottom-sheet",
         "modal-dialog"
@@ -2221,12 +2230,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "mobile action sheet"
       ],
       "casualPhrasesVi": [
-        "bang truot tu day man hinh tren dien thoai",
-        "menu tac vu nam trong tam voi ngon tay cai",
-        "hop chon truot tu duoi len"
+        "bảng trượt từ đáy màn hình trên điện thoại",
+        "menu tác vụ nằm trong tầm với ngón tay cái",
+        "hộp chọn trượt từ dưới lên"
       ],
       "summary": "A mobile-first overlay anchored to the bottom viewport edge within natural thumb reach.",
-      "summaryVi": "Lop phu uu tien di dong neo o canh duoi man hinh trong tam voi tu nhien cua ngon tay cai.",
+      "summaryVi": "Lớp phủ ưu tiên di động neo ở cạnh dưới màn hình trong tầm với tự nhiên của ngón tay cái.",
       "confusedWith": [
         "drawer",
         "modal-dialog",
@@ -2254,12 +2263,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "click popup showing details or filters"
       ],
       "casualPhrasesVi": [
-        "hop noi nho mo ra khi bam vao nut",
-        "bang thong tin nho gan lien voi nut bam",
-        "hop tuong tac nho mo bang cu click"
+        "hộp nổi nhỏ mở ra khi bấm vào nút",
+        "bảng thông tin nhỏ gắn liền với nút bấm",
+        "hộp tương tác nhỏ mở bằng cú click"
       ],
       "summary": "A click-triggered floating panel anchored to its trigger that can hold interactive controls or telemetry.",
-      "summaryVi": "Hop noi mo bang cu click, neo vao nut kich hoat va co the chua lien ket hoac chi so tuong tac.",
+      "summaryVi": "Hộp nổi mở bằng cú click, neo vào nút kích hoạt và có thể chứa liên kết hoặc chỉ số tương tác.",
       "confusedWith": [
         "tooltip",
         "modal-dialog",
@@ -2287,12 +2296,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "small dark bubble above a button"
       ],
       "casualPhrasesVi": [
-        "nhan chu nho hien ra khi re chuot",
-        "goi y ngan giai thich nut chi co bieu tuong",
-        "bong bong chu nho phia tren nut bam"
+        "nhãn chữ nhỏ hiện ra khi rê chuột",
+        "gợi ý ngắn giải thích nút chỉ có biểu tượng",
+        "bong bóng chữ nhỏ phía trên nút bấm"
       ],
       "summary": "A non-interactive floating label revealed on hover or keyboard focus to clarify an icon or term.",
-      "summaryVi": "Nhan noi khong tuong tac hien ra khi re chuot hoac focus ban phim de giai thich bieu tuong.",
+      "summaryVi": "Nhãn nổi không tương tác hiện ra khi rê chuột hoặc focus bàn phím để giải thích biểu tượng.",
       "confusedWith": [
         "popover",
         "toast"
@@ -2319,12 +2328,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "keyboard jump menu"
       ],
       "casualPhrasesVi": [
-        "hop tim kiem nhanh mo bang Cmd+K",
-        "bang go lenh nhanh giong Spotlight",
-        "menu tim kiem va dieu huong bang ban phim"
+        "hộp tìm kiếm nhanh mở bằng Cmd+K",
+        "bảng gõ lệnh nhanh giống Spotlight",
+        "menu tìm kiếm và điều hướng bằng bàn phím"
       ],
       "summary": "A keyboard-first Cmd+K search and action launcher built on native <dialog> with IME-safe Enter handling.",
-      "summaryVi": "Hop tim kiem va goi lenh nhanh Cmd+K xay tren native <dialog> co chan loi go tieng Viet IME.",
+      "summaryVi": "Hộp tìm kiếm và gọi lệnh nhanh Cmd+K xây trên native <dialog> có chặn lỗi gõ tiếng Việt IME.",
       "confusedWith": [
         "combobox",
         "modal-dialog"
@@ -2351,12 +2360,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "popup list of clickable commands"
       ],
       "casualPhrasesVi": [
-        "danh sach lenh xo xuong tu mot nut bam",
-        "menu hanh dong duoi nut Them hoac Tai khoan",
-        "hop danh sach cac lenh chon nhanh"
+        "danh sách lệnh xổ xuống từ một nút bấm",
+        "menu hành động dưới nút Thêm hoặc Tài khoản",
+        "hộp danh sách các lệnh chọn nhanh"
       ],
       "summary": "A floating list of commands or navigation links revealed by clicking a menu trigger.",
-      "summaryVi": "Danh sach lenh hoac lien ket xo xuong khi bam vao nut mo menu.",
+      "summaryVi": "Danh sách lệnh hoặc liên kết xổ xuống khi bấm vào nút mở menu.",
       "confusedWith": [
         "select-menu",
         "popover",
@@ -2384,12 +2393,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "dirty state action bar"
       ],
       "casualPhrasesVi": [
-        "thanh luu thay doi noi o day khi sua form",
-        "thanh nut Luu / Huy bo xuat hien khi co thay doi",
-        "thanh xac nhan luu cau hinh"
+        "thanh lưu thay đổi nổi ở đáy khi sửa form",
+        "thanh nút Lưu / Hủy bỏ xuất hiện khi có thay đổi",
+        "thanh xác nhận lưu cấu hình"
       ],
       "summary": "A conditional action bar anchored cleanly at the bottom when a form enters a dirty state.",
-      "summaryVi": "Thanh hanh dong xuat hien co dieu kien o canh duoi khi bieu mau co thay doi chua luu.",
+      "summaryVi": "Thanh hành động xuất hiện có điều kiện ở cạnh dưới khi biểu mẫu có thay đổi chưa lưu.",
       "confusedWith": [
         "banner",
         "snackbar"
@@ -2416,12 +2425,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "one-click copy pill"
       ],
       "casualPhrasesVi": [
-        "nut sao chep ma nguon co dau tich xac nhan",
-        "nut copy nhanh tren khung code",
-        "nut sao chep vao clipboard mot cham"
+        "nút sao chép mã nguồn có dấu tích xác nhận",
+        "nút copy nhanh trên khung code",
+        "nút sao chép vào clipboard một chạm"
       ],
       "summary": "A clipboard action button that copies text or code and announces confirmation via aria-live.",
-      "summaryVi": "Nut sao chep noi dung vao clipboard va phan hoi trang thai da chep qua aria-live.",
+      "summaryVi": "Nút sao chép nội dung vào clipboard và phản hồi trạng thái đã chép qua aria-live.",
       "confusedWith": [
         "toast"
       ],
@@ -2447,12 +2456,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "overflow action button"
       ],
       "casualPhrasesVi": [
-        "nut ba cham doc o cuoi dong bang",
-        "nut tuy chon mo rong hanh dong",
-        "bieu tuong ba cham cho cac lenh phu"
+        "nút ba chấm dọc ở cuối dòng bảng",
+        "nút tùy chọn mở rộng hành động",
+        "biểu tượng ba chấm cho các lệnh phụ"
       ],
       "summary": "A compact 3-dot trigger grouping secondary per-item actions into a single overflow menu.",
-      "summaryVi": "Nut ba cham nho gon gom cac hanh dong phu cua tung dong du lieu vao mot menu mo rong.",
+      "summaryVi": "Nút ba chấm nhỏ gọn gom các hành động phụ của từng dòng dữ liệu vào một menu mở rộng.",
       "confusedWith": [
         "hamburger-menu",
         "dropdown-menu"
@@ -2479,12 +2488,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "top corner menu button on phone"
       ],
       "casualPhrasesVi": [
-        "nut ba gach ngang mo menu tren dien thoai",
-        "nut dong mo thanh dieu huong di dong",
-        "bieu tuong menu o goc tren man hinh nho"
+        "nút ba gạch ngang mở menu trên điện thoại",
+        "nút đóng mở thanh điều hướng di động",
+        "biểu tượng menu ở góc trên màn hình nhỏ"
       ],
       "summary": "A 3-line header button on narrow viewports that opens the global mobile navigation drawer.",
-      "summaryVi": "Nut ba gach ngang o dau trang tren man hinh nho dung de mo ngan keo dieu huong toan trang.",
+      "summaryVi": "Nút ba gạch ngang ở đầu trang trên màn hình nhỏ dùng để mở ngăn kéo điều hướng toàn trang.",
       "confusedWith": [
         "kebab-menu",
         "drawer"
@@ -2511,12 +2520,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "color polarity switch"
       ],
       "casualPhrasesVi": [
-        "nut chuyen doi che do toi va sang",
-        "nut mat troi mat trang doi giao dien",
-        "nut chuyen cuc mau sang toi"
+        "nút chuyển đổi chế độ tối và sáng",
+        "nút mặt trời mặt trăng đổi giao diện",
+        "nút chuyển cực màu sáng tối"
       ],
       "summary": "A polarity switcher toggling Obsidian Dark and Crisp Light while syncing color-scheme metadata.",
-      "summaryVi": "Nut chuyen doi giua Obsidian Dark va Crisp Light dong thoi dong bo the meta color-scheme.",
+      "summaryVi": "Nút chuyển đổi giữa Obsidian Dark và Crisp Light đồng thời đồng bộ thẻ meta color-scheme.",
       "confusedWith": [
         "toggle-switch"
       ],
@@ -2542,12 +2551,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "consent agreement checkbox"
       ],
       "casualPhrasesVi": [
-        "o vuong danh dau chon nhieu muc",
-        "o chon tat ca o dau bang du lieu",
-        "o dong y dieu khoan su dung"
+        "ô vuông đánh dấu chọn nhiều mục",
+        "ô chọn tất cả ở đầu bảng dữ liệu",
+        "ô đồng ý điều khoản sử dụng"
       ],
       "summary": "A binary or indeterminate selection control allowing zero, one, or multiple independent choices.",
-      "summaryVi": "O chon nhi phan hoac ban chon cho phep chon khong, mot hoac nhieu muc doc lap.",
+      "summaryVi": "Ô chọn nhị phân hoặc bán chọn cho phép chọn không, một hoặc nhiều mục độc lập.",
       "confusedWith": [
         "toggle-switch",
         "radio-group"
@@ -2574,12 +2583,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "instant enable disable switch"
       ],
       "casualPhrasesVi": [
-        "cong tac gat bat tat dang vien thuoc",
-        "nut gat kieu iOS",
-        "cong tac bat tat tinh nang ngay lap tuc"
+        "công tắc gạt bật tắt dạng viên thuốc",
+        "nút gạt kiểu iOS",
+        "công tắc bật tắt tính năng ngay lập tức"
       ],
       "summary": "A binary switch (role='switch') that immediately activates or deactivates a setting.",
-      "summaryVi": "Cong tac nhi phan (role='switch') kich hoat hoac tat mot thiet lap ngay lap tuc.",
+      "summaryVi": "Công tắc nhị phân (role='switch') kích hoạt hoặc tắt một thiết lập ngay lập tức.",
       "confusedWith": [
         "checkbox",
         "segmented-control"
@@ -2606,12 +2615,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "single-select option cards"
       ],
       "casualPhrasesVi": [
-        "nhom nut tron chi duoc chon mot muc",
-        "danh sach lua chon loai tru nhau",
-        "the chon mot phuong an duy nhat"
+        "nhóm nút tròn chỉ được chọn một mục",
+        "danh sách lựa chọn loại trừ nhau",
+        "thẻ chọn một phương án duy nhất"
       ],
       "summary": "A mutually exclusive group of 2-5 visible options where selecting one deselects the others.",
-      "summaryVi": "Nhom 2-5 lua chon hien thi ro rang, chon mot muc se tu dong bo chon cac muc con lai.",
+      "summaryVi": "Nhóm 2-5 lựa chọn hiển thị rõ ràng, chọn một mục sẽ tự động bỏ chọn các mục còn lại.",
       "confusedWith": [
         "checkbox",
         "segmented-control",
@@ -2639,12 +2648,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "form picker for country or role"
       ],
       "casualPhrasesVi": [
-        "o chon xo xuong trong bieu mau",
-        "truong chon mot gia tri co dinh",
-        "o chon quoc gia hoac vai tro"
+        "ô chọn xổ xuống trong biểu mẫu",
+        "trường chọn một giá trị cố định",
+        "ô chọn quốc gia hoặc vai trò"
       ],
       "summary": "A form control for choosing one value from a fixed list of 5-15 options.",
-      "summaryVi": "Dieu khien nhap lieu cho phep chon mot gia tri tu danh sach co dinh 5-15 muc.",
+      "summaryVi": "Điều khiển nhập liệu cho phép chọn một giá trị từ danh sách cố định 5-15 mục.",
       "confusedWith": [
         "combobox",
         "dropdown-menu",
@@ -2672,12 +2681,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "type to filter picker"
       ],
       "casualPhrasesVi": [
-        "o chon co go tim kiem loc ket qua",
-        "o nhap tu dong goi y danh sach",
-        "bo chon loc theo tu khoa"
+        "ô chọn có gõ tìm kiếm lọc kết quả",
+        "ô nhập tự động gợi ý danh sách",
+        "bộ chọn lọc theo từ khóa"
       ],
       "summary": "An editable text input paired with a filterable popup listbox for large or async option sets.",
-      "summaryVi": "O nhap lieu ket hop danh sach loc dong cho tap lua chon lon hoac tai bat dong bo.",
+      "summaryVi": "Ô nhập liệu kết hợp danh sách lọc động cho tập lựa chọn lớn hoặc tải bất đồng bộ.",
       "confusedWith": [
         "select-menu",
         "command-palette",
@@ -2688,6 +2697,41 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "a11yNotes": "Use text-base md:text-sm, IME isComposing Enter guard, and 44px listbox rows.",
       "aiPrompt": "Implement a searchable combobox with text-base md:text-sm, IME-safe Enter, and 44px option rows.",
       "recipeSlug": "command-palette",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "placeholder-text",
+      "canonicalName": "Placeholder Text",
+      "category": "inputs",
+      "disciplines": [
+        "ui",
+        "ux",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "gray text",
+        "gray text inside box",
+        "faint hint text inside input",
+        "text that disappears when typing"
+      ],
+      "casualPhrasesVi": [
+        "chữ mờ trong ô nhập",
+        "văn bản gợi ý màu xám",
+        "chữ biến mất khi gõ"
+      ],
+      "summary": "Faint example text inside an empty input field that disappears as soon as the user starts typing; never a replacement for a visible label.",
+      "summaryVi": "Chữ gợi ý mờ bên trong ô nhập liệu trống sẽ biến mất ngay khi người dùng bắt đầu gõ; không bao giờ dùng thay cho nhãn hiển thị.",
+      "confusedWith": [
+        "helper-text",
+        "label",
+        "tooltip"
+      ],
+      "whenToUse": "Showing a brief format example (e.g., 'name@company.com') alongside a visible <label>.",
+      "avoidWhen": "Replacing a visible <label>, holding essential validation rules, or explaining complex field requirements.",
+      "a11yNotes": "Never rely on placeholder alone for field identification; ensure placeholder contrast meets >= 4.5:1 or pair with a persistent <label> and helper text via aria-describedby.",
+      "aiPrompt": "Render inputs with an explicit visible <label>, a concise format-example placeholder, and persistent helper text linked via aria-describedby.",
+      "recipeSlug": "admin-surface-patterns",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -2705,12 +2749,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "modular dashboard tile layout"
       ],
       "casualPhrasesVi": [
-        "luoi the bat doi xung kieu Bento",
-        "bo cuc o tinh nang 2x2 va 2x1",
-        "luoi the mo-dun trang gioi thieu"
+        "lưới thẻ bất đối xứng kiểu Bento",
+        "bố cục ô tính năng 2x2 và 2x1",
+        "lưới thẻ mô-đun trang giới thiệu"
       ],
       "summary": "An asymmetric responsive feature matrix (2x2, 2x1, 1x1) that collapses cleanly to 1 column on mobile.",
-      "summaryVi": "Luoi tinh nang bat doi xung (2x2, 2x1, 1x1) tu dong thu gon thanh 1 cot khong tran ngang tren di dong.",
+      "summaryVi": "Lưới tính năng bất đối xứng (2x2, 2x1, 1x1) tự động thu gọn thành 1 cột không tràn ngang trên di động.",
       "confusedWith": [
         "tactical-canvas"
       ],
@@ -2736,12 +2780,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "docs or SaaS footer layout"
       ],
       "casualPhrasesVi": [
-        "chan trang gom cac cot lien ket va ban quyen",
-        "footer cho trang SaaS hoac tai lieu",
-        "chan trang co thanh trang thai he thong"
+        "chân trang gồm các cột liên kết và bản quyền",
+        "footer cho trang SaaS hoặc tài liệu",
+        "chân trang có thanh trạng thái hệ thống"
       ],
       "summary": "A structured footer chosen from 5 archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).",
-      "summaryVi": "Chan trang co cau truc chon tu 5 kieu chuan theo muc dich trang web kem StatusPill va cay route.",
+      "summaryVi": "Chân trang có cấu trúc chọn từ 5 kiểu chuẩn theo mục đích trang web kèm StatusPill và cây route.",
       "confusedWith": [
         "status-pill"
       ],
@@ -2767,12 +2811,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "2.5D scroll storytelling section"
       ],
       "casualPhrasesVi": [
-        "hieu ung chieu sau nhieu lop khi cuon trang",
-        "lop nen va lop truoc di chuyen toc do khac nhau",
-        "san khau ke chuyen chieu sau 2.5D"
+        "hiệu ứng chiều sâu nhiều lớp khi cuộn trang",
+        "lớp nền và lớp trước di chuyển tốc độ khác nhau",
+        "sân khấu kể chuyện chiều sâu 2.5D"
       ],
       "summary": "A multi-plane scroll stage translating layers via translate3d with a static reduced-motion fallback.",
-      "summaryVi": "San khau cuon da lop dich chuyen bang translate3d va tu dong tat chuyen dong khi reduced-motion bat.",
+      "summaryVi": "Sân khấu cuộn đa lớp dịch chuyển bằng translate3d và tự động tắt chuyển động khi reduced-motion bật.",
       "confusedWith": [
         "tactical-canvas"
       ],
@@ -2798,12 +2842,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "perspective dot lattice hero"
       ],
       "casualPhrasesVi": [
-        "nen luoi 3D nhe khong dung Three.js",
-        "hinh hoc 3D ve tren Canvas 2D",
-        "nen luoi diem phoi canh cho hero"
+        "nền lưới 3D nhẹ không dùng Three.js",
+        "hình học 3D vẽ trên Canvas 2D",
+        "nền lưới điểm phối cảnh cho hero"
       ],
       "summary": "A Canvas 2D projected 3D wireframe/lattice with capped DPR, IntersectionObserver pause, and static fallback.",
-      "summaryVi": "Luoi 3D phoi canh ve tren Canvas 2D co gioi han DPR, tu dung khi khuat man hinh va ho tro reduced-motion.",
+      "summaryVi": "Lưới 3D phối cảnh vẽ trên Canvas 2D có giới hạn DPR, tự dừng khi khuất màn hình và hỗ trợ reduced-motion.",
       "confusedWith": [
         "parallax-stage",
         "bento-grid"
@@ -2830,12 +2874,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "collapsible tree or section"
       ],
       "casualPhrasesVi": [
-        "muc mo rong thu gon cho cau hoi thuong gap",
-        "bam tieu de de xem hoac an noi dung",
-        "danh sach co the dong mo"
+        "mục mở rộng thu gọn cho câu hỏi thường gặp",
+        "bấm tiêu đề để xem hoặc ẩn nội dung",
+        "danh sách có thể đóng mở"
       ],
       "summary": "A vertically stacked disclosure trigger that toggles visibility of a secondary content section.",
-      "summaryVi": "Nut mo rong theo chieu doc dung de an hoac hien thi vung noi dung chi tiet phu.",
+      "summaryVi": "Nút mở rộng theo chiều dọc dùng để ẩn hoặc hiển thị vùng nội dung chi tiết phụ.",
       "confusedWith": [
         "tabs",
         "tool-call-trace"
@@ -2862,12 +2906,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "AI thinking and tool trace chip"
       ],
       "casualPhrasesVi": [
-        "the mo rong xem cac buoc AI goi cong cu",
-        "nhat ky thao tac cua AI co the thu gon",
-        "the hien thi trang thai suy luan va goi ham"
+        "thẻ mở rộng xem các bước AI gọi công cụ",
+        "nhật ký thao tác của AI có thể thu gọn",
+        "thẻ hiển thị trạng thái suy luận và gọi hàm"
       ],
       "summary": "An expandable disclosure pill displaying AI tool execution status and tabular-nums latency.",
-      "summaryVi": "The mo rong hien thi trang thai AI thuc thi cong cu va thoi gian xu ly dang tabular-nums.",
+      "summaryVi": "Thẻ mở rộng hiển thị trạng thái AI thực thi công cụ và thời gian xử lý dạng tabular-nums.",
       "confusedWith": [
         "accordion",
         "status-pill"
@@ -2895,12 +2939,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "service uptime status pill"
       ],
       "casualPhrasesVi": [
-        "vien thuoc cham xanh bao he thong hoat dong binh thuong",
-        "nhan trang thai API bam vao xem do tre",
-        "chi bao suc khoe dich vu o chan trang"
+        "viên thuốc chấm xanh báo hệ thống hoạt động bình thường",
+        "nhãn trạng thái API bấm vào xem độ trễ",
+        "chỉ báo sức khỏe dịch vụ ở chân trang"
       ],
       "summary": "A compact capsule showing service health via a single on-mount /api/health probe and an interactive telemetry popover.",
-      "summaryVi": "Vien thuoc hien thi trang thai dich vu qua mot lan goi /api/health khi mount kem popover xem do tre.",
+      "summaryVi": "Viên thuốc hiển thị trạng thái dịch vụ qua một lần gọi /api/health khi mount kèm popover xem độ trễ.",
       "confusedWith": [
         "badge-and-tag",
         "popover"
@@ -2927,12 +2971,12 @@ export const TERMINOLOGY_DATA: TerminologyData = {
         "status label chip"
       ],
       "casualPhrasesVi": [
-        "nhan nho bo tron gan tren the du lieu",
-        "the phan loai danh muc bai viet",
-        "nhan dem so luong hoac trang thai"
+        "nhãn nhỏ bo tròn gắn trên thẻ dữ liệu",
+        "thẻ phân loại danh mục bài viết",
+        "nhãn đếm số lượng hoặc trạng thái"
       ],
       "summary": "Compact non-interactive or removable chips used for counts, metadata labels, and category taxonomy.",
-      "summaryVi": "Nhan nho gon dung de hien thi so dem, nhan metadata hoac phan loai danh muc.",
+      "summaryVi": "Nhãn nhỏ gọn dùng để hiển thị số đếm, nhãn metadata hoặc phân loại danh mục.",
       "confusedWith": [
         "status-pill",
         "segmented-control"

@@ -4,7 +4,7 @@
 
 ## 1. Lookup Workflow
 
-When a user describes a UI element informally (for example, *"the green dot pill in the footer"* or *"nut ba cham doc o cuoi bang"*):
+When a user describes a UI element informally (for example, "the green dot pill in the footer" or "nút ba chấm dọc ở cuối bảng"):
 
 1. Call the `lookup_ui_terminology` MCP tool (or inspect `assets/terminology.json`) with the phrase, discipline, or disambiguation ID.
 2. Resolve the canonical `slug`, `recipeSlug` (in `assets/registry.json`), and `blueprintSurface` (in `get_interaction_blueprint`).

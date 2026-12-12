@@ -178,7 +178,8 @@ function RecipesWorkbenchPage() {
     setActiveSlug(slug);
     const el = document.getElementById(slug);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     }
   };
 

@@ -82,9 +82,32 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       jsonrpc: '2.0',
       id: 20,
       method: 'tools/list',
-    })) as { result: { tools: Array<{ name: string }> } };
+    })) as {
+      result: {
+        tools: Array<{
+          name: string;
+          description: string;
+          inputSchema: { properties: Record<string, unknown>; additionalProperties?: boolean };
+        }>;
+      };
+    };
     expect(listRes.result.tools).toHaveLength(12);
-    expect(listRes.result.tools.some((t) => t.name === 'lookup_ui_terminology')).toBe(true);
+    const lookupTool = listRes.result.tools.find((t) => t.name === 'lookup_ui_terminology');
+    expect(lookupTool).toBeDefined();
+    expect(lookupTool?.inputSchema.additionalProperties).toBe(false);
+    expect(Object.keys(lookupTool?.inputSchema.properties ?? {}).sort()).toEqual([
+      'category',
+      'comparePair',
+      'discipline',
+      'limit',
+      'query',
+      'slug',
+    ]);
+    const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
+    expect(recipeTool?.description).toContain('15 Precision Lab UI');
+    expect(recipeTool?.description).toContain('13 Markdown design references');
+    const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
+    expect(searchTool?.description).toContain('15 Precision Lab UI');
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -588,5 +611,76 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       expect(res.warnings).toBe(0);
       expect(res.errors).toBe(0);
     }
+  });
+
+  it('maintains lookup_ui_terminology and precision-lab://terminology parity with local MCP', async () => {
+    const viRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 90,
+      method: 'tools/call',
+      params: { name: 'lookup_ui_terminology', arguments: { query: 'nút quay lên đầu trang' } },
+    })) as {
+      result: {
+        isError?: boolean;
+        structuredContent: {
+          query: string;
+          version: string;
+          totalTerms: number;
+          totalMatches: number;
+          matches: Array<{ slug: string; matchScore: number }>;
+          disambiguations: unknown[];
+          disciplines: unknown[];
+        };
+      };
+    };
+    expect(viRes.result.isError).toBeUndefined();
+    expect(viRes.result.structuredContent.query).toBe('nút quay lên đầu trang');
+    expect(viRes.result.structuredContent.version).toBe('4.1.0');
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(38);
+    expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
+    expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
+    expect(typeof viRes.result.structuredContent.matches[0].matchScore).toBe('number');
+
+    const grayRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 91,
+      method: 'tools/call',
+      params: { name: 'lookup_ui_terminology', arguments: { query: 'gray text' } },
+    })) as {
+      result: { structuredContent: { totalMatches: number } };
+    };
+    expect(grayRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
+
+    const pairRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 92,
+      method: 'tools/call',
+      params: { name: 'lookup_ui_terminology', arguments: { comparePair: 'toast-vs-snackbar-vs-banner' } },
+    })) as {
+      result: { structuredContent: { disambiguations: Array<{ id: string }> } };
+    };
+    expect(pairRes.result.structuredContent.disambiguations).toHaveLength(1);
+    expect(pairRes.result.structuredContent.disambiguations[0].id).toBe('toast-vs-snackbar-vs-banner');
+
+    const invalidRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 93,
+      method: 'tools/call',
+      params: { name: 'lookup_ui_terminology', arguments: { limit: 99 } },
+    })) as { result: { isError?: boolean } };
+    expect(invalidRes.result.isError).toBe(true);
+
+    const resList = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 94,
+      method: 'resources/list',
+    })) as {
+      result: { resources: Array<{ uri: string; name: string; title: string; mimeType: string }> };
+    };
+    const termResource = resList.result.resources.find((r) => r.uri === 'precision-lab://terminology');
+    expect(termResource).toBeDefined();
+    expect(termResource?.name).toBe('terminology.json');
+    expect(termResource?.title).toBe('Precision Lab UI Terminology & Discipline Atlas');
+    expect(termResource?.mimeType).toBe('application/json');
   });
 });

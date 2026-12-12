@@ -117,7 +117,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
         aria-label={t.actions.search}
       >
         <Command className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-        <span className="hidden sm:inline">{t.actions.search}</span>
+        <span className="hidden xl:inline">{t.actions.search}</span>
         <kbd className="hidden rounded border border-[#E4E4E7] px-1.5 py-0.5 text-[10px] sm:inline dark:border-white/10">
           {mounted ? 'Cmd+K' : 'Ctrl+K'}
         </kbd>
@@ -152,7 +152,11 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
                 setActiveIndex((prev) =>
                   filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
                 );
-              } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              } else if (
+                e.key === 'Enter' &&
+                !e.nativeEvent.isComposing &&
+                e.keyCode !== 229
+              ) {
                 const selected = filtered[activeIndex];
                 if (selected) {
                   e.preventDefault();
