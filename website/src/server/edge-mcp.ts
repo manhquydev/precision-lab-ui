@@ -41,8 +41,8 @@ export const SERVER_INFO = {
 };
 
 export const SERVER_INSTRUCTIONS =
-  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (11 tools): recommended workflow: ` +
-  'synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
+  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (12 tools): recommended workflow: ` +
+  'lookup_ui_terminology -> synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
   'get_interaction_blueprint -> get_component_recipe -> audit_ui_code(content) / audit_ux_surface(content).';
 
 const PRESETS = {

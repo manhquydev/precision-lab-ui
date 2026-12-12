@@ -81,13 +81,13 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "4.0.0";
+export const SKILL_VERSION = "4.1.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
   "recipes": 15,
   "references": 13,
-  "mcpTools": 11,
-  "mcpResources": 17,
+  "mcpTools": 12,
+  "mcpResources": 18,
   "mcpPrompts": 6,
   "staticRules": 15,
   "liveChecks": 13,

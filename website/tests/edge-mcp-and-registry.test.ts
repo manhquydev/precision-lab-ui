@@ -54,7 +54,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
     expect(discover.result.tools).toHaveLength(12);
-    expect(discover.result.resources).toHaveLength(15);
+    expect(discover.result.resources).toHaveLength(18);
     expect(discover.result.prompts).toHaveLength(6);
   });
 

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditRouteImport } from './routes/audit'
 import { Route as DocsRouteImport } from './routes/docs'
+import { Route as GlossaryRouteImport } from './routes/glossary'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as RecipesRouteImport } from './routes/recipes'
@@ -33,6 +34,11 @@ const AuditRoute = AuditRouteImport.update({
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GlossaryRoute = GlossaryRouteImport.update({
+  id: '/glossary',
+  path: '/glossary',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/docs': typeof DocsRouteWithChildren
+  '/glossary': typeof GlossaryRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/docs': typeof DocsRouteWithChildren
+  '/glossary': typeof GlossaryRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/audit': typeof AuditRoute
   '/docs': typeof DocsRouteWithChildren
+  '/glossary': typeof GlossaryRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit'
     | '/docs'
+    | '/glossary'
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit'
     | '/docs'
+    | '/glossary'
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit'
     | '/docs'
+    | '/glossary'
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuditRoute: typeof AuditRoute
   DocsRoute: typeof DocsRouteWithChildren
+  GlossaryRoute: typeof GlossaryRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
   RecipesRoute: typeof RecipesRoute
@@ -180,6 +193,13 @@ declare module '@tanstack/react-router' {
       path: '/docs'
       fullPath: '/docs'
       preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/glossary': {
+      id: '/glossary'
+      path: '/glossary'
+      fullPath: '/glossary'
+      preLoaderRoute: typeof GlossaryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -248,6 +268,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuditRoute: AuditRoute,
   DocsRoute: DocsRouteWithChildren,
+  GlossaryRoute: GlossaryRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
   RecipesRoute: RecipesRoute,
