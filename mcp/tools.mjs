@@ -1298,7 +1298,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [['list'], ['json', { outputFile: 'test-results/mobile-qa/results.json' }]],
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || '${baseUrl}',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || ${JSON.stringify(baseUrl)},
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

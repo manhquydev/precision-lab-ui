@@ -313,6 +313,24 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       assert.equal(qaWrite.result.structuredContent.dryRun, false);
       assert.equal(fs.existsSync(path.join(qaTmpDir, 'playwright.mobile.config.ts')), true);
       assert.equal(fs.existsSync(path.join(qaTmpDir, 'e2e', 'mobile-ux-audit.spec.ts')), true);
+
+      const specialBaseUrl = "http://127.0.0.1:4000/'; process.exit(1); //";
+      const qaEscaped = await client.request('tools/call', {
+        name: 'scaffold_mobile_qa',
+        arguments: {
+          baseUrl: specialBaseUrl,
+          routes: ['/'],
+          outDir: qaTmpDir,
+          dryRun: true,
+        },
+      });
+      assert.equal(qaEscaped.result.isError, undefined);
+      assert.ok(
+        qaEscaped.result.structuredContent.previews.config.includes(
+          `baseURL: process.env.PLAYWRIGHT_BASE_URL || ${JSON.stringify(specialBaseUrl)},`
+        ),
+        'Expected scaffold_mobile_qa to safely JSON-stringify baseUrl'
+      );
     } finally {
       fs.rmSync(qaTmpDir, { recursive: true, force: true });
     }
