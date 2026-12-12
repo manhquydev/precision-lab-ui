@@ -275,6 +275,71 @@ function validateManifests(repoRoot, errors) {
   return manifestPaths.length;
 }
 
+function validateTerminology(assetsDir, errors) {
+  const termPath = path.join(assetsDir, 'terminology.json');
+  if (!fs.existsSync(termPath)) {
+    return 0;
+  }
+
+  const raw = fs.readFileSync(termPath, 'utf8');
+  if (EMOJI_RE.test(raw)) {
+    errors.push('terminology.json must contain zero UI emojis.');
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    errors.push(`Invalid JSON in terminology.json: ${err.message}`);
+    return 0;
+  }
+
+  if (!Array.isArray(parsed.disciplines) || parsed.disciplines.length === 0) {
+    errors.push('terminology.json must contain a non-empty "disciplines" array.');
+  }
+  if (!Array.isArray(parsed.disambiguations) || parsed.disambiguations.length === 0) {
+    errors.push('terminology.json must contain a non-empty "disambiguations" array.');
+  }
+  if (!Array.isArray(parsed.terms) || parsed.terms.length === 0) {
+    errors.push('terminology.json must contain a non-empty "terms" array.');
+    return 0;
+  }
+
+  const registryPath = path.join(assetsDir, 'registry.json');
+  let validRecipeSlugs = null;
+  if (fs.existsSync(registryPath)) {
+    try {
+      const reg = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+      if (Array.isArray(reg.items)) {
+        validRecipeSlugs = new Set(reg.items.map((item) => item.slug).filter(Boolean));
+      }
+    } catch {
+      // registry.json parse errors are handled elsewhere if needed
+    }
+  }
+
+  for (let i = 0; i < parsed.terms.length; i += 1) {
+    const term = parsed.terms[i];
+    if (!term || typeof term !== 'object') {
+      errors.push(`terminology.json term #${i + 1} is not an object.`);
+      continue;
+    }
+    if (!term.slug || typeof term.slug !== 'string') {
+      errors.push(`terminology.json term #${i + 1} missing string "slug".`);
+    }
+    if (!term.canonicalName || typeof term.canonicalName !== 'string') {
+      errors.push(`terminology.json term "${term.slug || i + 1}" missing string "canonicalName".`);
+    }
+    if (validRecipeSlugs && (!term.recipeSlug || !validRecipeSlugs.has(term.recipeSlug))) {
+      errors.push(
+        `terminology.json term "${term.slug || i + 1}" references unknown recipeSlug "${term.recipeSlug}".`
+      );
+    }
+  }
+
+  return parsed.terms.length;
+}
+
 function validateRoutingCases(evalPath, errors) {
   if (!fs.existsSync(evalPath)) {
     errors.push(`Missing eval file: ${evalPath}`);
@@ -416,6 +481,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
 
   const manifestCount = validateManifests(absRoot, errors);
   const evalCount = validateRoutingCases(path.join(skillDir, 'evals', 'routing-cases.json'), errors);
+  const terminologyCount = validateTerminology(assetsDir, errors);
 
   return {
     valid: errors.length === 0,
@@ -426,6 +492,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
       assetCount: assetFiles.length,
       manifestCount,
       evalCount,
+      terminologyCount,
     },
   };
 }

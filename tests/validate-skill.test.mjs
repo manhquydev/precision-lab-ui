@@ -224,6 +224,52 @@ test('validateSkillRepo catches missing MCP/live scripts, broken MCP manifests, 
   }
 });
 
+test('validateSkillRepo validates terminology.json and catches invalid recipeSlug or emojis', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-val-term-'));
+  try {
+    createSyntheticRepo(tmpDir);
+    const assetsDir = path.join(tmpDir, 'skills', 'precision-lab-ui', 'assets');
+    fs.writeFileSync(
+      path.join(assetsDir, 'registry.json'),
+      JSON.stringify({ items: [{ slug: 'card' }] }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(assetsDir, 'terminology.json'),
+      JSON.stringify({
+        version: '4.1.0',
+        disciplines: [{ id: 'ui', name: 'UI' }],
+        disambiguations: [{ id: 'a-vs-b', title: 'A vs B', terms: ['a', 'b'] }],
+        terms: [{ slug: 'a', canonicalName: 'A', recipeSlug: 'card' }],
+      }),
+      'utf8'
+    );
+    const okRes = validateSkillRepo(tmpDir);
+    assert.equal(okRes.valid, true, `Expected valid repo, got: ${okRes.errors.join('; ')}`);
+    assert.equal(okRes.stats.terminologyCount, 1);
+
+    fs.writeFileSync(
+      path.join(assetsDir, 'terminology.json'),
+      JSON.stringify({
+        version: '4.1.0',
+        disciplines: [],
+        disambiguations: [],
+        terms: [{ slug: 'a', canonicalName: 'A 🚀', recipeSlug: 'missing-recipe' }],
+      }),
+      'utf8'
+    );
+    const badRes = validateSkillRepo(tmpDir);
+    assert.equal(badRes.valid, false);
+    const joined = badRes.errors.join('\n');
+    assert.ok(joined.includes('terminology.json must contain zero UI emojis'));
+    assert.ok(joined.includes('non-empty "disciplines"'));
+    assert.ok(joined.includes('non-empty "disambiguations"'));
+    assert.ok(joined.includes('unknown recipeSlug "missing-recipe"'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 test('CLI --help prints usage', () => {
   const out = execFileSync(process.execPath, [SCRIPT_PATH, '--help'], { encoding: 'utf8' });
   assert.ok(out.includes('--root'));

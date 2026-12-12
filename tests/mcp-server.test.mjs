@@ -92,7 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
-    assert.equal(initRes.result.serverInfo.version, '4.0.0');
+    assert.equal(initRes.result.serverInfo.version, '4.1.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -102,9 +102,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.serverInfo.version, '4.0.0');
-    assert.equal(discoverRes.result.tools.length, 11);
-    assert.ok(discoverRes.result.resources.length >= 15);
+    assert.equal(discoverRes.result.serverInfo.version, '4.1.0');
+    assert.equal(discoverRes.result.tools.length, 12);
+    assert.ok(discoverRes.result.resources.length >= 18);
     assert.equal(discoverRes.result.prompts.length, 6);
 
     // 3. tools/list
@@ -122,6 +122,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'synthesize_design_direction',
       'search_pattern_registry',
       'compile_dtcg_tokens',
+      'lookup_ui_terminology',
     ]);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -211,7 +212,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 12);
+    assert.equal(listRecipes.result.structuredContent.items.length, 15);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -367,6 +368,22 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(bpFooter.result.isError, undefined);
     assert.equal(bpFooter.result.structuredContent.surface, 'editorial-footer');
+    assert.match(bpFooter.result.structuredContent.summary, /saas-multi-column/);
+    assert.match(bpFooter.result.structuredContent.summary, /StatusPill/);
+
+    const bpNavChrome = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'navigation-chrome' },
+    });
+    assert.equal(bpNavChrome.result.isError, undefined);
+    assert.equal(bpNavChrome.result.structuredContent.surface, 'navigation-chrome');
+
+    const bpFeedback = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'feedback-primitives' },
+    });
+    assert.equal(bpFeedback.result.isError, undefined);
+    assert.equal(bpFeedback.result.structuredContent.surface, 'feedback-primitives');
 
     const bpStickyDocs = await client.request('tools/call', {
       name: 'get_interaction_blueprint',
@@ -435,7 +452,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       },
     });
     assert.equal(searchRes.result.isError, undefined);
-    assert.equal(searchRes.result.structuredContent.version, '4.0.0');
+    assert.equal(searchRes.result.structuredContent.version, '4.1.0');
     assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
     assert.equal(searchRes.result.structuredContent.framework, 'react');
     assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
@@ -473,6 +490,41 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(compileRes.result.structuredContent.outputs.dtcg.$schema, 'https://tr.designtokens.org/format/');
     assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('# MCP Test — DESIGN.md'));
 
+    // 4l. lookup_ui_terminology (EN reverse lookup, VI diacritic-insensitive, comparePair, discipline)
+    const termEnRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { query: 'auto dismiss notification' },
+    });
+    assert.equal(termEnRes.result.isError, undefined);
+    assert.ok(termEnRes.result.structuredContent.totalMatches >= 1);
+    assert.ok(termEnRes.result.structuredContent.matches.some((m) => m.slug === 'toast'));
+
+    const termViRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { query: 'nut bam quay lai dau trang' },
+    });
+    assert.equal(termViRes.result.isError, undefined);
+    assert.ok(termViRes.result.structuredContent.totalMatches >= 1);
+    assert.ok(termViRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top'));
+
+    const termPairRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { comparePair: 'toast-vs-snackbar-vs-banner' },
+    });
+    assert.equal(termPairRes.result.isError, undefined);
+    assert.equal(termPairRes.result.structuredContent.disambiguations.length, 1);
+    assert.equal(termPairRes.result.structuredContent.disambiguations[0].id, 'toast-vs-snackbar-vs-banner');
+
+    const termDiscRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: { discipline: 'a11y', limit: 5 },
+    });
+    assert.equal(termDiscRes.result.isError, undefined);
+    assert.ok(termDiscRes.result.structuredContent.matches.length <= 5);
+    assert.ok(termDiscRes.result.structuredContent.matches.every((m) => m.disciplines.includes('a11y')));
+    assert.equal(termDiscRes.result.structuredContent.disciplines.length, 1);
+    assert.equal(termDiscRes.result.structuredContent.disciplines[0].id, 'a11y');
+
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');
     const uris = resList.result.resources.map((r) => r.uri);
@@ -480,14 +532,21 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(uris.includes('precision-lab://modern-ui/css'));
     assert.ok(uris.includes('precision-lab://design-template/md'));
     assert.ok(uris.includes('precision-lab://registry/json'));
+    assert.ok(uris.includes('precision-lab://terminology'));
     assert.ok(uris.includes('precision-lab://references/admin-ux-law'));
-    assert.ok(uris.length >= 15);
+    assert.ok(uris.length >= 18);
 
     const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
-    assert.equal(parsedRegistry.version, '4.0.0');
-    assert.equal(parsedRegistry.items.length, 12);
+    assert.equal(parsedRegistry.version, '4.1.0');
+    assert.equal(parsedRegistry.items.length, 15);
+
+    const termRead = await client.request('resources/read', { uri: 'precision-lab://terminology' });
+    assert.equal(termRead.result.contents[0].mimeType, 'application/json');
+    const parsedTerm = JSON.parse(termRead.result.contents[0].text);
+    assert.equal(parsedTerm.version, '4.1.0');
+    assert.ok(parsedTerm.terms.length >= 38);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
     assert.equal(resRead.result.contents[0].mimeType, 'text/css');
@@ -503,7 +562,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'design-tokens-and-polarity',
       'editorial-footer-architecture',
       'mobile-a11y-and-modern-css',
+      'modern-web-baseline',
+      'navigation-and-feedback-chrome',
       'public-editorial-and-motion',
+      'tactical-3d-and-canvas',
+      'touch-tap-and-interactions',
+      'ui-terminology-and-disciplines',
       'vietnamese-conventions',
     ];
     for (const slug of refSlugs) {
@@ -559,7 +623,8 @@ test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', asy
       clientInfo: { name: 'test-client-2026', version: '1.0.0' },
     });
     assert.equal(initRes.result.protocolVersion, '2026-07-28');
-    assert.equal(initRes.result.serverInfo.version, '4.0.0');
+    assert.equal(initRes.result.serverInfo.version, '4.1.0');
+    assert.match(initRes.result.instructions, /lookup_ui_terminology/);
     assert.match(initRes.result.instructions, /synthesize_design_direction/);
     assert.match(initRes.result.instructions, /search_pattern_registry/);
     assert.match(initRes.result.instructions, /get_interaction_blueprint/);
