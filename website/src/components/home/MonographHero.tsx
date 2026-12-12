@@ -51,6 +51,22 @@ const HERO_EXTRA_COPY: Record<
     reducedHint: 'ブラウザ/OS のモーション低減が有効です — 「フル FX」で 3D と View Transitions を有効化できます。',
     copiedCss: 'CSS をコピー済み',
   },
+  ko: {
+    motionLabel: '모션',
+    motionSystem: '시스템',
+    motionFull: '전체 효과',
+    motionReduced: '축소',
+    reducedHint: '브라우저/OS 모션 축소가 활성화됨 — 3D 및 View Transitions를 켜려면 전체 효과를 클릭하세요.',
+    copiedCss: 'CSS 복사됨',
+  },
+  es: {
+    motionLabel: 'Movimiento',
+    motionSystem: 'Sistema',
+    motionFull: 'FX completo',
+    motionReduced: 'Reducido',
+    reducedHint: 'El movimiento reducido del navegador/SO está activo — pulsa FX completo para activar 3D y View Transitions.',
+    copiedCss: 'CSS copiado',
+  },
 };
 
 export function MonographHero() {

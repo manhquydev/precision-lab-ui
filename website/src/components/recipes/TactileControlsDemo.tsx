@@ -5,17 +5,17 @@ import { useI18n, type Locale } from '@/lib/i18n';
 const MODES = [
   {
     id: 'editorial',
-    label: { en: 'Editorial', vi: 'Biên tập', zh: '编辑风', ja: 'エディトリアル' } satisfies Record<Locale, string>,
+    label: { en: 'Editorial', vi: 'Biên tập', zh: '编辑风', ja: 'エディトリアル', ko: '에디토리얼', es: 'Editorial' } satisfies Record<Locale, string>,
     confidence: 96.4,
   },
   {
     id: 'tactical',
-    label: { en: 'Tactical', vi: 'Chiến thuật', zh: '战术风', ja: 'タクティカル' } satisfies Record<Locale, string>,
+    label: { en: 'Tactical', vi: 'Chiến thuật', zh: '战术风', ja: 'タクティカル', ko: '택티컬', es: 'Táctico' } satisfies Record<Locale, string>,
     confidence: 92.8,
   },
   {
     id: 'spatial',
-    label: { en: 'Spatial', vi: 'Không gian', zh: '空间风', ja: '空間 3D' } satisfies Record<Locale, string>,
+    label: { en: 'Spatial', vi: 'Không gian', zh: '空间风', ja: '空間 3D', ko: '공간 3D', es: 'Espacial' } satisfies Record<Locale, string>,
     confidence: 88.5,
   },
 ] as const;
@@ -67,6 +67,24 @@ const TACTILE_COPY: Record<
     strictAria: '厳格ガードレールモードを切り替え',
     copied: 'コピー済み',
     copyToken: 'トークンをコピー',
+  },
+  ko: {
+    controlMode: '제어 모드',
+    confidence: '방향성 신뢰도',
+    strictTitle: '엄격 가드레일 모드',
+    strictDesc: '>= 44px 터치 영역과 WCAG AA 대비를 강제합니다.',
+    strictAria: '엄격 가드레일 모드 전환',
+    copied: '복사됨',
+    copyToken: '토큰 복사',
+  },
+  es: {
+    controlMode: 'Modo de control',
+    confidence: 'Confianza de dirección',
+    strictTitle: 'Modo de barreras estricto',
+    strictDesc: 'Exige objetivos táctiles >= 44px y contraste WCAG AA.',
+    strictAria: 'Alternar modo de barreras estricto',
+    copied: 'Copiado',
+    copyToken: 'Copiar token',
   },
 };
 
