@@ -426,7 +426,7 @@ export function EditorialFooter() {
 
         {/* Viewport-gated Cinematic Wordmark + Legal Bar */}
         <div className="pt-6">
-          <CinematicWordmark wordmark="PRECISION LAB UI" />
+          <CinematicWordmark variant="monolith" wordmark="PRECISION LAB" />
           <div className="mt-4 flex flex-col items-start justify-between gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
             <p>{t.footer.tagline}</p>
             <p className="font-mono tabular-nums">

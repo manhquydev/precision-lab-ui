@@ -75,6 +75,20 @@ export function ParallaxDepthStageDemo() {
 
   const handlePointerLeave = () => {
     pointerRef.current = { x: 0, y: 0 };
+    if (reducedOverride) return;
+    const c = progress - 0.5;
+    if (sceneRef.current) {
+      sceneRef.current.style.transform = `translate3d(0px, ${(c * 24).toFixed(2)}px, 0) scale(1.08)`;
+    }
+    if (titleRef.current) {
+      titleRef.current.style.transform = `translate3d(0px, ${(c * 36).toFixed(2)}px, 0)`;
+    }
+    if (midRef.current) {
+      midRef.current.style.transform = `translate3d(0px, ${(c * -42).toFixed(2)}px, 0) scale(1.10)`;
+    }
+    if (nearRef.current) {
+      nearRef.current.style.transform = `translate3d(0px, ${(c * -68).toFixed(2)}px, 0) scale(1.12)`;
+    }
   };
 
   return (

@@ -11,7 +11,7 @@ const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
 export function MonographHero() {
   const { locale } = useI18n();
   const copy = HOME_COPY[locale].hero;
-  const { mounted, theme, preset, setTheme, setPreset } = useSyncedTheme();
+  const { mounted, theme, preset, setThemeWithTransition, setPreset } = useSyncedTheme();
 
   const activePreset =
     PRESET_OPTIONS.find((item) => item.id === preset) ?? PRESET_OPTIONS[0];
@@ -38,13 +38,13 @@ export function MonographHero() {
       <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 h-[340px] w-full opacity-55 sm:h-[420px] lg:h-full lg:w-3/4 dark:opacity-70"
+        className="pointer-events-none absolute top-0 right-0 h-[340px] w-full opacity-75 sm:h-[420px] lg:h-full lg:w-3/4 dark:opacity-90"
       >
         <Tactical3DCanvas />
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)] via-[var(--surface-elevated)]/70 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/95 via-[var(--surface-elevated)]/45 to-transparent"
       />
 
       <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start">
@@ -136,8 +136,11 @@ export function MonographHero() {
               <div className="grid grid-cols-2 gap-2" role="group" aria-label={copy.polarityLabel}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setTheme('dark');
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = e.clientX || rect.left + rect.width / 2;
+                    const y = e.clientY || rect.top + rect.height / 2;
+                    setThemeWithTransition('dark', { x, y });
                     emitTelemetryPulse({ source: 'polarity-studio', tone: 'primary', intensity: 1.1 });
                   }}
                   aria-pressed={isDark}
@@ -152,8 +155,11 @@ export function MonographHero() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setTheme('light');
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = e.clientX || rect.left + rect.width / 2;
+                    const y = e.clientY || rect.top + rect.height / 2;
+                    setThemeWithTransition('light', { x, y });
                     emitTelemetryPulse({ source: 'polarity-studio', tone: 'secondary', intensity: 1.1 });
                   }}
                   aria-pressed={!isDark}

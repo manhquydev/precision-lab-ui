@@ -116,6 +116,7 @@ export function LayoutShell({
 
   return (
     <div className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <div aria-hidden="true" className="reading-progress-bar" />
       <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-4">
@@ -202,31 +203,32 @@ export function LayoutShell({
                 viewBox="0 0 24 24"
                 fill="none"
                 aria-hidden="true"
-                className="overflow-visible"
+                data-theme-icon={themeMounted && theme === 'light' ? 'sun' : 'moon'}
+                className="theme-morph-svg overflow-visible"
               >
-                {themeMounted && theme === 'light' ? (
-                  <g
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="4" fill="currentColor" />
-                    <line x1="12" y1="2" x2="12" y2="4" />
-                    <line x1="12" y1="20" x2="12" y2="22" />
-                    <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
-                    <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
-                    <line x1="2" y1="12" x2="4" y2="12" />
-                    <line x1="20" y1="12" x2="22" y2="12" />
-                    <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
-                    <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
-                  </g>
-                ) : (
+                <g
+                  className="theme-morph-sun"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4" fill="currentColor" />
+                  <line x1="12" y1="2" x2="12" y2="4" />
+                  <line x1="12" y1="20" x2="12" y2="22" />
+                  <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+                  <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+                  <line x1="2" y1="12" x2="4" y2="12" />
+                  <line x1="20" y1="12" x2="22" y2="12" />
+                  <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+                  <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+                </g>
+                <g className="theme-morph-moon">
                   <path
                     d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"
                     fill="currentColor"
                   />
-                )}
+                </g>
               </svg>
             </button>
 
