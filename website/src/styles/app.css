@@ -135,7 +135,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-progress-indeterminate {
+  :root:not([data-motion='full']) .pl-progress-indeterminate {
     animation: none !important;
   }
+}
+
+:root[data-motion='reduced'] .pl-progress-indeterminate {
+  animation: none !important;
 }

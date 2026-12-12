@@ -93,6 +93,7 @@ export interface HomeCopy {
     title: string;
     subtitle: string;
     proseTitle: string;
+    proseSpecimenBadge: string;
     proseMeta: string;
     proseParagraph1: string;
     proseParagraph2: string;
@@ -637,6 +638,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       subtitle:
         'Live .prose (line-height: 1.85) diacritics specimen, tabular-nums ₫ currency strip, and WCAG 2.2 AA input/target verification.',
       proseTitle: 'Live .prose Diacritics Specimen',
+      proseSpecimenBadge: 'LIVE SPECIMEN (VI)',
       proseMeta: 'line-height: 1.85 · Be Vietnam Pro + Space Grotesk',
       proseParagraph1:
         'Hệ thống chữ tiếng Việt đòi hỏi khoảng thở dọc đủ rộng để các dấu thanh ghép như ệ, ở, ữ, ậ, ồ không chạm vào dòng trên hoặc dưới.',
@@ -1201,6 +1203,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       subtitle:
         'Mẫu văn bản .prose (line-height: 1.85) đầy đủ dấu thanh, dải tiền tệ ₫ tabular-nums và danh sách kiểm tra 44x44px / 16px.',
       proseTitle: 'Mẫu Dấu Thanh Tiếng Việt (.prose)',
+      proseSpecimenBadge: 'MẪU THỰC TẾ (VI)',
       proseMeta: 'line-height: 1.85 · Be Vietnam Pro + Space Grotesk',
       proseParagraph1:
         'Hệ thống chữ tiếng Việt đòi hỏi khoảng thở dọc đủ rộng để các dấu thanh ghép như ệ, ở, ữ, ậ, ồ không chạm vào dòng trên hoặc dưới.',

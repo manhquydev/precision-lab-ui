@@ -3,6 +3,29 @@ import { Check, Copy, Magnet, MousePointerClick, Sparkles } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { RECIPES_COPY } from './recipes-copy';
 
+function isMotionReduced(): boolean {
+  if (typeof window === 'undefined') return true;
+  const motion = document.documentElement.dataset.motion;
+  if (motion === 'full') return false;
+  if (motion === 'reduced') return true;
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function observeMotionPreference(onChange: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-motion'],
+  });
+  reduced?.addEventListener?.('change', onChange);
+  return () => {
+    mo.disconnect();
+    reduced?.removeEventListener?.('change', onChange);
+  };
+}
+
 export function SpotlightGrid({
   children,
   className = '',
@@ -17,8 +40,7 @@ export function SpotlightGrid({
     if (!el) return;
 
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!canHover.matches || reduced.matches) return;
+    if (!canHover.matches) return;
 
     let rect = el.getBoundingClientRect();
     let rafId = 0;
@@ -54,7 +76,7 @@ export function SpotlightGrid({
     window.addEventListener('resize', updateRect, { passive: true });
 
     const onPointerMove = (event: PointerEvent) => {
-      if (!isVisible || !isPageVisible) return;
+      if (!isVisible || !isPageVisible || isMotionReduced()) return;
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -70,10 +92,21 @@ export function SpotlightGrid({
       el.dataset.spotlightActive = 'false';
     };
 
+    const unobserveMotion = observeMotionPreference(() => {
+      if (isMotionReduced()) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        el.dataset.spotlightActive = 'false';
+      }
+    });
+
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerleave', onPointerLeave);
 
     return () => {
+      unobserveMotion();
       ro.disconnect();
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -141,10 +174,10 @@ export function Tilt3DCard({
     const el = cardRef.current;
     if (!el) return;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!canHover.matches || reduced.matches) return;
+    if (!canHover.matches) return;
 
     const onMove = (event: PointerEvent) => {
+      if (isMotionReduced()) return;
       const rect = el.getBoundingClientRect();
       const relX = (event.clientX - rect.left) / Math.max(rect.width, 1);
       const relY = (event.clientY - rect.top) / Math.max(rect.height, 1);
@@ -168,9 +201,14 @@ export function Tilt3DCard({
       }
     };
 
+    const unobserveMotion = observeMotionPreference(() => {
+      if (isMotionReduced()) onLeave();
+    });
+
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
     return () => {
+      unobserveMotion();
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
@@ -204,10 +242,10 @@ export function MagneticButton({
     const el = btnRef.current;
     if (!el) return;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!canHover.matches || reduced.matches) return;
+    if (!canHover.matches) return;
 
     const onMove = (event: PointerEvent) => {
+      if (isMotionReduced()) return;
       const rect = el.getBoundingClientRect();
       const dx = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * maxOffset * 2;
       const dy = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * maxOffset * 2;
@@ -217,9 +255,14 @@ export function MagneticButton({
       el.style.translate = '0px 0px';
     };
 
+    const unobserveMotion = observeMotionPreference(() => {
+      if (isMotionReduced()) onLeave();
+    });
+
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
     return () => {
+      unobserveMotion();
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
@@ -341,12 +384,12 @@ export function MotionPrimitivesDemo() {
               </span>
             </Tilt3DLayer>
             <p className="mt-2 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 py-2 font-mono text-xs text-[var(--text-primary)]">
-              npx precision-lab-ui init
+              npx skills add manhquydev/precision-lab-ui
             </p>
           </div>
           <Tilt3DLayer depth="md" className="mt-4">
             <CopyMorphButton
-              value="npx precision-lab-ui init"
+              value="npx skills add manhquydev/precision-lab-ui"
               label={copy.copySnippetButton}
               copiedLabel={copiedText}
             />

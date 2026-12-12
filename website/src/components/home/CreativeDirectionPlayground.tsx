@@ -15,6 +15,22 @@ export type MotionArchetypeId = 'subtle' | 'editorial' | 'kinetic' | 'spatial-3d
 
 export type OutputTabId = 'css' | 'dtcg' | 'mcp' | 'design-md';
 
+const AESTHETIC_SCHEMA_MAP: Record<ArchetypeId, string> = {
+  'swiss-editorial': 'swiss-editorial',
+  'neo-brutalist': 'neo-brutalist',
+  'warm-organic': 'warm-organic',
+  'spatial-bento': 'spatial-bento',
+  'high-craft-mono': 'high-craft-monochrome',
+  'kinetic-type': 'kinetic-typographic',
+};
+
+const MOTION_SCHEMA_MAP: Record<MotionArchetypeId, string> = {
+  subtle: 'calm-zero-motion',
+  editorial: 'tactical-canvas-2d',
+  kinetic: 'kinetic-type-choreography',
+  'spatial-3d': 'css-3d-micro-tilt',
+};
+
 export interface ArchetypeSpec {
   id: ArchetypeId;
   label: string;
@@ -297,6 +313,41 @@ export function synthesizeDirection(
   };
 }
 
+export function buildDtcgPayload(direction: SynthesizedDirection) {
+  return {
+    $schema: 'https://tr.designtokens.org/format/',
+    archetype: direction.archetype.id,
+    polarity: direction.polarity,
+    color: {
+      surface: { $type: 'color', $value: direction.surfaceCanvas },
+      elevated: { $type: 'color', $value: direction.surfaceElevated },
+      brandPrimary: { $type: 'color', $value: direction.accentOklch },
+      brandForeground: { $type: 'color', $value: direction.accentForeground },
+    },
+    dimension: {
+      radiusCard: { $type: 'dimension', $value: direction.archetype.radius },
+      borderWeight: { $type: 'dimension', $value: direction.archetype.borderWidth },
+    },
+  };
+}
+
+export function buildMcpToolPayload(
+  direction: SynthesizedDirection,
+  motionId: MotionArchetypeId
+) {
+  return {
+    tool: 'synthesize_design_direction' as const,
+    arguments: {
+      brand: 'Precision Lab',
+      domain: 'developer-platform',
+      aesthetic: AESTHETIC_SCHEMA_MAP[direction.archetype.id],
+      hue: direction.hue,
+      polarity: direction.polarity === 'light' ? ('light-first' as const) : ('dark-first' as const),
+      motionArchetype: MOTION_SCHEMA_MAP[motionId],
+    },
+  };
+}
+
 export function CreativeDirectionPlayground() {
   const { t } = useI18n();
   const [archetypeId, setArchetypeId] = useState<ArchetypeId>('swiss-editorial');
@@ -334,25 +385,7 @@ export function CreativeDirectionPlayground() {
     }
 
     if (outputTab === 'dtcg') {
-      return JSON.stringify(
-        {
-          $schema: 'https://tr.designtools.org/format/1.0',
-          archetype: direction.archetype.id,
-          polarity: direction.polarity,
-          color: {
-            surface: { $type: 'color', $value: direction.surfaceCanvas },
-            elevated: { $type: 'color', $value: direction.surfaceElevated },
-            brandPrimary: { $type: 'color', $value: direction.accentOklch },
-            brandForeground: { $type: 'color', $value: direction.accentForeground },
-          },
-          dimension: {
-            radiusCard: { $type: 'dimension', $value: direction.archetype.radius },
-            borderWeight: { $type: 'dimension', $value: direction.archetype.borderWidth },
-          },
-        },
-        null,
-        2
-      );
+      return JSON.stringify(buildDtcgPayload(direction), null, 2);
     }
 
     if (outputTab === 'design-md') {
@@ -383,20 +416,7 @@ export function CreativeDirectionPlayground() {
 - Zero UI emojis (\`no-ui-emoji\`), iOS \`16px\` input floor (\`ios-input-zoom\`), and IME-safe inputs.`;
     }
 
-    return JSON.stringify(
-      {
-        tool: 'synthesize_design_direction',
-        arguments: {
-          archetype: direction.archetype.id,
-          hue: direction.hue,
-          polarity: direction.polarity,
-          motion: motionId,
-          contrastFloor: 'WCAG_AA_4.5',
-        },
-      },
-      null,
-      2
-    );
+    return JSON.stringify(buildMcpToolPayload(direction, motionId), null, 2);
   }, [direction, motionId, outputTab]);
 
   const handleSelectArchetype = (spec: ArchetypeSpec) => {
