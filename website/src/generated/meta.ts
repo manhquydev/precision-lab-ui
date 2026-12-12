@@ -28,9 +28,19 @@ export const REFERENCE_META: ReferenceMeta[] = [
     "summary": "Every rule below traces directly to a real production regression or cleanup commit. Avoid these failure modes by construction."
   },
   {
+    "slug": "creative-aesthetic-grammar",
+    "title": "Creative Aesthetic Grammar & Anti-Cookie-Cutter Engine",
+    "summary": "Precision Lab UI separates **Layer 1 Invariant Laws** (contrast, 44px touch targets, IME safety, reduced-motion, zero UI emojis) from **Layer 2 Creative Design Axes** so products l"
+  },
+  {
     "slug": "design-tokens-and-polarity",
     "title": "Design Tokens & Theme Polarity",
     "summary": "Canonical token contract for Obsidian Dark (default) and Crisp Light modes, brand gradient parameterization, and typography stacks."
+  },
+  {
+    "slug": "editorial-footer-architecture",
+    "title": "Editorial Monolith Footer Architecture",
+    "summary": "`EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-footer` MCP blueprint) provides a structured, accessible, dual-polarity footer without pers"
   },
   {
     "slug": "mobile-a11y-and-modern-css",
