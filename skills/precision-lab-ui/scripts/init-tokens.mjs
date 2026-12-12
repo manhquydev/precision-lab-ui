@@ -10,18 +10,18 @@ const ASSETS_DIR = path.resolve(__dirname, '..', 'assets');
 export const PRESETS = {
   'a4-duo': {
     primary: '#0069FF',
-    secondary: '#10B981',
+    secondary: '#047857',
     primaryDark: '#3387FF',
     secondaryDark: '#34D399',
   },
   'indigo-cyan': {
     primary: '#4F46E5',
-    secondary: '#06B6D4',
-    primaryDark: '#6366F1',
+    secondary: '#0E7490',
+    primaryDark: '#818CF8',
     secondaryDark: '#22D3EE',
   },
   'amber-rose': {
-    primary: '#D97706',
+    primary: '#B45309',
     secondary: '#E11D48',
     primaryDark: '#F59E0B',
     secondaryDark: '#FB7185',
