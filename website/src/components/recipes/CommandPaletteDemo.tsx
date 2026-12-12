@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Command, CornerDownLeft, Search, Sparkles, X } from 'lucide-react';
-import { normalizeVietnamese, useI18n } from '@/lib/i18n';
+import { normalizeVietnamese, useI18n, type Locale } from '@/lib/i18n';
 import { RECIPES_COPY } from './recipes-copy';
 
 interface DemoCommandItem {
   id: string;
-  sectionEn: string;
-  sectionVi: string;
-  labelEn: string;
-  labelVi: string;
+  section: Record<Locale, string>;
+  label: Record<Locale, string>;
   keywords: string;
   shortcut?: string;
 }
@@ -16,46 +14,61 @@ interface DemoCommandItem {
 const DEMO_COMMANDS: DemoCommandItem[] = [
   {
     id: 'audit-strict',
-    sectionEn: 'Audit',
-    sectionVi: 'Kiểm định',
-    labelEn: 'Run Strict UI Audit (WCAG 2.2 AA)',
-    labelVi: 'Chạy kiểm định giao diện nghiêm ngặt',
+    section: { en: 'Audit', vi: 'Kiểm định', zh: '审计', ja: '監査' },
+    label: {
+      en: 'Run Strict UI Audit (WCAG 2.2 AA)',
+      vi: 'Chạy kiểm định giao diện nghiêm ngặt',
+      zh: '运行严格 UI 审计 (WCAG 2.2 AA)',
+      ja: '厳格 UI 監査を実行 (WCAG 2.2 AA)',
+    },
     keywords: 'audit kiem dinh wcag strict 44px',
     shortcut: 'A',
   },
   {
     id: 'preset-a4',
-    sectionEn: 'Preset',
-    sectionVi: 'Bảng màu',
-    labelEn: 'Switch Brand Preset: A4 Duo',
-    labelVi: 'Đổi bảng màu thương hiệu: A4 Duo',
+    section: { en: 'Preset', vi: 'Bảng màu', zh: '预设', ja: 'プリセット' },
+    label: {
+      en: 'Switch Brand Preset: A4 Duo',
+      vi: 'Đổi bảng màu thương hiệu: A4 Duo',
+      zh: '切换品牌预设：A4 Duo',
+      ja: 'ブランドプリセット切替: A4 Duo',
+    },
     keywords: 'preset bang mau a4 duo blue emerald',
     shortcut: 'P',
   },
   {
     id: 'polarity-dark',
-    sectionEn: 'Theme',
-    sectionVi: 'Chế độ',
-    labelEn: 'Toggle Obsidian Dark / Crisp Light',
-    labelVi: 'Chuyển chế độ tối Obsidian / sáng Crisp',
+    section: { en: 'Theme', vi: 'Chế độ', zh: '主题', ja: 'テーマ' },
+    label: {
+      en: 'Toggle Obsidian Dark / Crisp Light',
+      vi: 'Chuyển chế độ tối Obsidian / sáng Crisp',
+      zh: '切换 Obsidian Dark / Crisp Light',
+      ja: 'Obsidian Dark / Crisp Light を切替',
+    },
     keywords: 'dark light theme polarity toi sang che do',
     shortcut: 'T',
   },
   {
     id: 'tokens-export',
-    sectionEn: 'Tokens',
-    sectionVi: 'Token',
-    labelEn: 'Inspect Design Tokens & Typography',
-    labelVi: 'Xem token thiết kế và kiểu chữ',
+    section: { en: 'Tokens', vi: 'Token', zh: '令牌', ja: 'トークン' },
+    label: {
+      en: 'Inspect Design Tokens & Typography',
+      vi: 'Xem token thiết kế và kiểu chữ',
+      zh: '检查设计令牌与排版规范',
+      ja: 'デザイントークンとタイポグラフィを確認',
+    },
     keywords: 'tokens design typography font vietnamese',
     shortcut: 'D',
   },
   {
     id: 'admin-ops',
-    sectionEn: 'Recipe',
-    sectionVi: 'Mẫu UI',
-    labelEn: 'Jump to Admin Surface Workspace',
-    labelVi: 'Đến không gian vận hành Admin',
+    section: { en: 'Recipe', vi: 'Mẫu UI', zh: '配方', ja: 'レシピ' },
+    label: {
+      en: 'Jump to Admin Surface Workspace',
+      vi: 'Đến không gian vận hành Admin',
+      zh: '跳转至 Admin 运维工作台',
+      ja: 'Admin 運用ワークスペースへ移動',
+    },
     keywords: 'admin ops order table sticky save bar',
     shortcut: 'G',
   },
@@ -89,15 +102,14 @@ export function CommandPaletteDemo() {
     if (!q) return DEMO_COMMANDS;
     return DEMO_COMMANDS.filter((item) => {
       const haystack = normalizeVietnamese(
-        `${item.labelEn} ${item.labelVi} ${item.sectionEn} ${item.sectionVi} ${item.keywords}`
+        `${item.label.en} ${item.label.vi} ${item.label.zh} ${item.label.ja} ${item.section.en} ${item.section.vi} ${item.section.zh} ${item.section.ja} ${item.keywords}`
       );
       return haystack.includes(q);
     });
   }, [query]);
 
   const handleSelect = (item: DemoCommandItem) => {
-    const label = locale === 'vi' ? item.labelVi : item.labelEn;
-    setLastTriggered(label);
+    setLastTriggered(item.label[locale]);
     setOpen(false);
   };
 
@@ -196,10 +208,10 @@ export function CommandPaletteDemo() {
                 >
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="rounded border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                      {locale === 'vi' ? item.sectionVi : item.sectionEn}
+                      {item.section[locale]}
                     </span>
                     <span className="font-medium text-[var(--text-primary)]">
-                      {locale === 'vi' ? item.labelVi : item.labelEn}
+                      {item.label[locale]}
                     </span>
                   </div>
                   <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)]">
@@ -258,9 +270,9 @@ export function CommandPaletteDemo() {
                   >
                     <span className="flex items-center gap-2">
                       <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                        {locale === 'vi' ? item.sectionVi : item.sectionEn}
+                        {item.section[locale]}
                       </span>
-                      <span>{locale === 'vi' ? item.labelVi : item.labelEn}</span>
+                      <span>{item.label[locale]}</span>
                     </span>
                     {item.shortcut && (
                       <kbd className="font-mono text-[11px] text-[var(--text-muted)]">

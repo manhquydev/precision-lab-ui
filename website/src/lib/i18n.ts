@@ -1,8 +1,29 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { m } from '@/paraglide/messages';
+import { setLocale as setParaglideLocale } from '@/paraglide/runtime';
 
-export type Locale = 'en' | 'vi';
+export type Locale = 'en' | 'vi' | 'zh' | 'ja';
+
+export const SUPPORTED_LOCALES: readonly Locale[] = ['en', 'vi', 'zh', 'ja'] as const;
+
+export interface LocaleOption {
+  id: Locale;
+  shortLabel: string;
+  nativeLabel: string;
+}
+
+export const LOCALE_OPTIONS: readonly LocaleOption[] = [
+  { id: 'en', shortLabel: 'EN', nativeLabel: 'English' },
+  { id: 'vi', shortLabel: 'VI', nativeLabel: 'Tiếng Việt' },
+  { id: 'zh', shortLabel: 'ZH', nativeLabel: '中文' },
+  { id: 'ja', shortLabel: 'JA', nativeLabel: '日本語' },
+] as const;
 
 export const LOCALE_STORAGE_KEY = 'pl-locale';
+
+export function isValidLocale(value: string | null | undefined): value is Locale {
+  return value === 'en' || value === 'vi' || value === 'zh' || value === 'ja';
+}
 
 /**
  * Diacritic-insensitive Vietnamese normalization for CommandPalette and doc search.
@@ -41,6 +62,7 @@ export interface Dictionary {
     navigation: string;
     theme: string;
     presets: string;
+    language: string;
     docs: string;
     recipes: string;
   };
@@ -103,177 +125,108 @@ export interface Dictionary {
   };
 }
 
+/**
+ * Build a typed Dictionary backed by Paraglide JS v2 compiled message functions.
+ */
+export function getDictionary(locale: Locale): Dictionary {
+  const opts = { locale };
+  return {
+    brand: m.brand({}, opts),
+    nav: {
+      overview: m.nav_overview({}, opts),
+      recipes: m.nav_recipes({}, opts),
+      audit: m.nav_audit({}, opts),
+      docs: m.nav_docs({}, opts),
+    },
+    actions: {
+      search: m.actions_search({}, opts),
+      searchPlaceholder: m.actions_searchPlaceholder({}, opts),
+      noResults: m.actions_noResults({}, opts),
+      close: m.actions_close({}, opts),
+      openMenu: m.actions_openMenu({}, opts),
+      closeMenu: m.actions_closeMenu({}, opts),
+      switchThemeToLight: m.actions_switchThemeToLight({}, opts),
+      switchThemeToDark: m.actions_switchThemeToDark({}, opts),
+      presetLabel: m.actions_presetLabel({}, opts),
+      languageLabel: m.actions_languageLabel({}, opts),
+    },
+    commandSections: {
+      navigation: m.commandSections_navigation({}, opts),
+      theme: m.commandSections_theme({}, opts),
+      presets: m.commandSections_presets({}, opts),
+      language: m.commandSections_language({}, opts),
+      docs: m.commandSections_docs({}, opts),
+      recipes: m.commandSections_recipes({}, opts),
+    },
+    footer: {
+      tagline: m.footer_tagline({}, opts),
+      license: m.footer_license({}, opts),
+      ctaEyebrow: m.footer_ctaEyebrow({}, opts),
+      ctaTitle: m.footer_ctaTitle({}, opts),
+      ctaSubtitle: m.footer_ctaSubtitle({}, opts),
+      ctaAudit: m.footer_ctaAudit({}, opts),
+      ctaDocs: m.footer_ctaDocs({}, opts),
+      colBrandTitle: m.footer_colBrandTitle({}, opts),
+      colNavTitle: m.footer_colNavTitle({}, opts),
+      colStandardsTitle: m.footer_colStandardsTitle({}, opts),
+      colHealthTitle: m.footer_colHealthTitle({}, opts),
+      copyInstall: m.footer_copyInstall({}, opts),
+      copiedInstall: m.footer_copiedInstall({}, opts),
+      llmsIndex: m.footer_llmsIndex({}, opts),
+      githubRepo: m.footer_githubRepo({}, opts),
+      mcpSpec: m.footer_mcpSpec({}, opts),
+      probeLabel: m.footer_probeLabel({}, opts),
+      probeOk: m.footer_probeOk({}, opts),
+      probeChecking: m.footer_probeChecking({}, opts),
+      probeError: m.footer_probeError({}, opts),
+      probeRefresh: m.footer_probeRefresh({}, opts),
+      treeToggle: m.footer_treeToggle({}, opts),
+      treeSearchPlaceholder: m.footer_treeSearchPlaceholder({}, opts),
+      treeEmpty: m.footer_treeEmpty({}, opts),
+      treeRoutesLabel: m.footer_treeRoutesLabel({}, opts),
+      treeDocsLabel: m.footer_treeDocsLabel({}, opts),
+      treeRecipesLabel: m.footer_treeRecipesLabel({}, opts),
+    },
+    playground: {
+      eyebrow: m.playground_eyebrow({}, opts),
+      title: m.playground_title({}, opts),
+      subtitle: m.playground_subtitle({}, opts),
+      archetypeLabel: m.playground_archetypeLabel({}, opts),
+      hueLabel: m.playground_hueLabel({}, opts),
+      polarityLabel: m.playground_polarityLabel({}, opts),
+      darkLabel: m.playground_darkLabel({}, opts),
+      lightLabel: m.playground_lightLabel({}, opts),
+      motionLabel: m.playground_motionLabel({}, opts),
+      motionSubtle: m.playground_motionSubtle({}, opts),
+      motionEditorial: m.playground_motionEditorial({}, opts),
+      motionKinetic: m.playground_motionKinetic({}, opts),
+      motionSpatial: m.playground_motionSpatial({}, opts),
+      previewBadge: m.playground_previewBadge({}, opts),
+      previewTitle: m.playground_previewTitle({}, opts),
+      previewBody: m.playground_previewBody({}, opts),
+      previewPrimaryCta: m.playground_previewPrimaryCta({}, opts),
+      previewSecondaryCta: m.playground_previewSecondaryCta({}, opts),
+      previewMetricLabel: m.playground_previewMetricLabel({}, opts),
+      wcagLabel: m.playground_wcagLabel({}, opts),
+      apcaLabel: m.playground_apcaLabel({}, opts),
+      tabCss: m.playground_tabCss({}, opts),
+      tabDtcg: m.playground_tabDtcg({}, opts),
+      tabMcp: m.playground_tabMcp({}, opts),
+      copyOutput: m.playground_copyOutput({}, opts),
+      copiedOutput: m.playground_copiedOutput({}, opts),
+    },
+  };
+}
+
+export function formatSwitchLocale(locale: Locale, targetLocale: string): string {
+  return m.actions_switchLocale({ locale: targetLocale }, { locale });
+}
+
 export const DICTIONARIES: Record<Locale, Dictionary> = {
-  en: {
-    brand: 'Precision Lab UI',
-    nav: {
-      overview: 'Overview',
-      recipes: 'Recipes',
-      audit: 'Audit',
-      docs: 'Docs',
-    },
-    actions: {
-      search: 'Search',
-      searchPlaceholder: 'Search docs, recipes, presets, or commands...',
-      noResults: 'No matching commands or pages.',
-      close: 'Close',
-      openMenu: 'Open navigation menu',
-      closeMenu: 'Close navigation menu',
-      switchThemeToLight: 'Switch to Crisp Light',
-      switchThemeToDark: 'Switch to Obsidian Dark',
-      presetLabel: 'Preset',
-      languageLabel: 'Language',
-    },
-    commandSections: {
-      navigation: 'Navigate',
-      theme: 'Polarity',
-      presets: 'Preset',
-      docs: 'Reference',
-      recipes: 'Recipe',
-    },
-    footer: {
-      tagline: 'Obsidian Dark & Crisp Light Swiss editorial design system.',
-      license: 'MIT License',
-      ctaEyebrow: 'READY TO AUDIT',
-      ctaTitle: 'Ship deterministic interfaces without contrast regressions.',
-      ctaSubtitle: 'Run the 14-rule static UI auditor in your browser or connect the MCP server to your coding agent.',
-      ctaAudit: 'Open Audit Sandbox',
-      ctaDocs: 'Read Specification',
-      colBrandTitle: 'Skill & CLI',
-      colNavTitle: 'Navigation',
-      colStandardsTitle: 'MCP & Standards',
-      colHealthTitle: 'Edge Health Probe',
-      copyInstall: 'Copy',
-      copiedInstall: 'Copied',
-      llmsIndex: 'llms.txt Machine Index',
-      githubRepo: 'GitHub Repository',
-      mcpSpec: 'MCP 2026-07-28 (10 tools)',
-      probeLabel: '/api/health',
-      probeOk: 'Operational',
-      probeChecking: 'Probing...',
-      probeError: 'Unavailable',
-      probeRefresh: 'Re-probe',
-      treeToggle: '$ tree ./precision-lab-ui',
-      treeSearchPlaceholder: 'Filter routes, docs, or recipes...',
-      treeEmpty: 'No matching entries in tree.',
-      treeRoutesLabel: 'Routes',
-      treeDocsLabel: 'References (11)',
-      treeRecipesLabel: 'Recipes (12)',
-    },
-    playground: {
-      eyebrow: 'CREATIVE DESIGN ENGINE',
-      title: 'Synthesize distinct creative directions, not cookie-cutter templates.',
-      subtitle: 'Switch between 6 aesthetic archetypes, shift the OKLCH hue, and inspect real-time WCAG AA + APCA contrast math before exporting tokens or calling MCP.',
-      archetypeLabel: 'Aesthetic Archetype',
-      hueLabel: 'OKLCH Hue',
-      polarityLabel: 'Preview Polarity',
-      darkLabel: 'Dark',
-      lightLabel: 'Light',
-      motionLabel: 'Motion / 3D Archetype',
-      motionSubtle: 'Subtle Hairline',
-      motionEditorial: 'Editorial Ease',
-      motionKinetic: 'Kinetic Snap',
-      motionSpatial: 'Spatial Tilt 3D',
-      previewBadge: 'SCOPED LIVE PREVIEW',
-      previewTitle: 'Object-First Surface Contract',
-      previewBody: 'Every token—background, border weight, radius, display type, and auto-contrast CTA ink—adapts deterministically to the chosen archetype.',
-      previewPrimaryCta: 'Deploy Tokens',
-      previewSecondaryCta: 'Inspect Diff',
-      previewMetricLabel: 'Contrast Gate',
-      wcagLabel: 'WCAG AA',
-      apcaLabel: 'APCA Lc',
-      tabCss: 'CSS OKLCH Tokens',
-      tabDtcg: 'W3C DTCG JSON',
-      tabMcp: 'MCP Call',
-      copyOutput: 'Copy Output',
-      copiedOutput: 'Copied',
-    },
-  },
-  vi: {
-    brand: 'Precision Lab UI',
-    nav: {
-      overview: 'Tổng quan',
-      recipes: 'Mẫu thành phần',
-      audit: 'Kiểm định',
-      docs: 'Tài liệu',
-    },
-    actions: {
-      search: 'Tìm kiếm',
-      searchPlaceholder: 'Tìm tài liệu, mẫu thành phần, bảng màu hoặc lệnh...',
-      noResults: 'Không tìm thấy lệnh hoặc trang phù hợp.',
-      close: 'Đóng',
-      openMenu: 'Mở menu điều hướng',
-      closeMenu: 'Đóng menu điều hướng',
-      switchThemeToLight: 'Chuyển sang Crisp Light',
-      switchThemeToDark: 'Chuyển sang Obsidian Dark',
-      presetLabel: 'Bảng màu',
-      languageLabel: 'Ngôn ngữ',
-    },
-    commandSections: {
-      navigation: 'Điều hướng',
-      theme: 'Chế độ',
-      presets: 'Bảng màu',
-      docs: 'Tài liệu',
-      recipes: 'Mẫu UI',
-    },
-    footer: {
-      tagline: 'Hệ thống thiết kế Swiss editorial với hai cực Obsidian Dark & Crisp Light.',
-      license: 'Giấy phép MIT',
-      ctaEyebrow: 'SẴN SÀNG KIỂM ĐỊNH',
-      ctaTitle: 'Xuất bản giao diện chuẩn xác, không lỗi tương phản.',
-      ctaSubtitle: 'Chạy bộ kiểm định tĩnh 14 quy tắc ngay trên trình duyệt hoặc kết nối máy chủ MCP vào tác tử lập trình.',
-      ctaAudit: 'Mở Kiểm định UI',
-      ctaDocs: 'Đọc Đặc tả',
-      colBrandTitle: 'Kỹ năng & CLI',
-      colNavTitle: 'Điều hướng',
-      colStandardsTitle: 'MCP & Tiêu chuẩn',
-      colHealthTitle: 'Kiểm tra Edge Health',
-      copyInstall: 'Sao chép',
-      copiedInstall: 'Đã chép',
-      llmsIndex: 'Chỉ mục llms.txt',
-      githubRepo: 'Kho mã GitHub',
-      mcpSpec: 'MCP 2026-07-28 (10 công cụ)',
-      probeLabel: '/api/health',
-      probeOk: 'Hoạt động tốt',
-      probeChecking: 'Đang kiểm tra...',
-      probeError: 'Không phản hồi',
-      probeRefresh: 'Đo lại',
-      treeToggle: '$ tree ./precision-lab-ui',
-      treeSearchPlaceholder: 'Lọc tuyến trang, tài liệu hoặc mẫu UI...',
-      treeEmpty: 'Không có mục phù hợp trong cây.',
-      treeRoutesLabel: 'Tuyến trang',
-      treeDocsLabel: 'Tài liệu chuẩn (11)',
-      treeRecipesLabel: 'Mẫu thành phần (12)',
-    },
-    playground: {
-      eyebrow: 'BỘ MÁY THIẾT KẾ SÁNG TẠO',
-      title: 'Tổng hợp hướng thẩm mỹ riêng biệt, thoát khỏi khuôn mẫu rập khuôn.',
-      subtitle: 'Chuyển đổi 6 phong cách thẩm mỹ, điều chỉnh góc sắc độ OKLCH và kiểm chứng độ tương phản WCAG AA + APCA theo thời gian thực trước khi xuất token hoặc gọi MCP.',
-      archetypeLabel: 'Phong cách thẩm mỹ',
-      hueLabel: 'Sắc độ OKLCH',
-      polarityLabel: 'Cực giao diện xem trước',
-      darkLabel: 'Tối',
-      lightLabel: 'Sáng',
-      motionLabel: 'Chuyển động / 3D',
-      motionSubtle: 'Viền tinh tế',
-      motionEditorial: 'Nhịp biên tập',
-      motionKinetic: 'Bật nảy động lực',
-      motionSpatial: 'Nghiêng không gian 3D',
-      previewBadge: 'XEM TRƯỚC ĐỘC LẬP',
-      previewTitle: 'Hợp đồng bề mặt hướng đối tượng',
-      previewBody: 'Mọi token—nền, độ dày viền, bo góc, kiểu chữ hiển thị và màu chữ nút tự động tương phản—đều biến đổi nhất quán theo phong cách đã chọn.',
-      previewPrimaryCta: 'Triển khai Token',
-      previewSecondaryCta: 'Xem thay đổi',
-      previewMetricLabel: 'Cổng tương phản',
-      wcagLabel: 'WCAG AA',
-      apcaLabel: 'APCA Lc',
-      tabCss: 'Token CSS OKLCH',
-      tabDtcg: 'JSON W3C DTCG',
-      tabMcp: 'Lệnh gọi MCP',
-      copyOutput: 'Sao chép mã',
-      copiedOutput: 'Đã chép',
-    },
-  },
+  en: getDictionary('en'),
+  vi: getDictionary('vi'),
+  zh: getDictionary('zh'),
+  ja: getDictionary('ja'),
 };
 
 export interface I18nContextValue {
@@ -299,8 +252,9 @@ export function useI18nState(): I18nContextValue {
   useEffect(() => {
     try {
       const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-      if (stored === 'en' || stored === 'vi') {
+      if (isValidLocale(stored)) {
         setLocaleState(stored);
+        setParaglideLocale(stored, { reload: false });
       }
     } catch {
       // Ignore storage errors
@@ -316,6 +270,7 @@ export function useI18nState(): I18nContextValue {
 
   const setLocale = (next: Locale) => {
     setLocaleState(next);
+    setParaglideLocale(next, { reload: false });
     if (typeof document !== 'undefined') {
       document.documentElement.lang = next;
     }
@@ -327,7 +282,9 @@ export function useI18nState(): I18nContextValue {
   };
 
   const toggleLocale = () => {
-    setLocale(locale === 'en' ? 'vi' : 'en');
+    const idx = SUPPORTED_LOCALES.indexOf(locale);
+    const next = SUPPORTED_LOCALES[(idx + 1) % SUPPORTED_LOCALES.length];
+    setLocale(next);
   };
 
   return {

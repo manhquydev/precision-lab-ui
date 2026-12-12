@@ -101,6 +101,72 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityError: 'LỖI',
     ruleSeverityWarn: 'CẢNH BÁO',
   },
+  zh: {
+    eyebrow: '14 条静态 UI 审计引擎',
+    title: '实时静态审计沙盒',
+    subtitle:
+      '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 保持 1:1 规则一致。',
+    fixturesLabel: '加载仓库示例',
+    cleanGroup: '合规示例',
+    flawedGroup: '缺陷示例',
+    editorLabel: '界面源代码',
+    filenameLabel: '目标扩展名',
+    strictLabel: '严格模式',
+    strictOn: '严格模式：开启（警告亦判定失败）',
+    strictOff: '严格模式：关闭（仅错误判定失败）',
+    runAudit: '运行 Worker 审计',
+    running: '审计中...',
+    resetClean: '加载合规 TSX',
+    verdictPass: '通过',
+    verdictFail: '未通过',
+    errorsLabel: '错误',
+    warningsLabel: '警告',
+    totalFindingsLabel: '发现项',
+    modeLabel: '门禁',
+    modeStrict: '严格',
+    modeStandard: '标准',
+    findingsHeading: '逐行检查结果',
+    noFindingsTitle: '零违规项',
+    noFindingsDesc: '该源码已通过全部 14 条 Precision Lab UI 静态守卫规则。',
+    linePrefix: '第',
+    remediationLabel: '修复建议',
+    errorBannerPrefix: '审计请求失败：',
+    ruleSeverityError: '错误',
+    ruleSeverityWarn: '警告',
+  },
+  ja: {
+    eyebrow: '14 ルール静的 UI 監査',
+    title: 'ライブ静的監査サンドボックス',
+    subtitle:
+      'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs と 1:1 の一貫性を保ちます。',
+    fixturesLabel: 'リポジトリサンプルを読み込む',
+    cleanGroup: '準拠サンプル',
+    flawedGroup: '違反サンプル',
+    editorLabel: 'ソースコード',
+    filenameLabel: '対象拡張子',
+    strictLabel: '厳格モード',
+    strictOn: '厳格モード: ON（警告も失敗扱い）',
+    strictOff: '厳格モード: OFF（エラーのみ失敗）',
+    runAudit: 'Worker 監査を実行',
+    running: '監査中...',
+    resetClean: '準拠 TSX を読み込む',
+    verdictPass: '合格',
+    verdictFail: '不合格',
+    errorsLabel: 'エラー',
+    warningsLabel: '警告',
+    totalFindingsLabel: '検出数',
+    modeLabel: 'ゲート',
+    modeStrict: '厳格',
+    modeStandard: '標準',
+    findingsHeading: '行単位の検出結果',
+    noFindingsTitle: '違反なし',
+    noFindingsDesc: 'Precision Lab UI の 14 個の静的ガードレールすべてに合格しました。',
+    linePrefix: '行',
+    remediationLabel: '修正方法',
+    errorBannerPrefix: '監査リクエスト失敗:',
+    ruleSeverityError: 'エラー',
+    ruleSeverityWarn: '警告',
+  },
 };
 
 const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
@@ -163,6 +229,66 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Thêm `touch-action: manipulation` cho `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` trong tệp CSS gốc.',
     'hardcoded-accent-foreground':
       'Thay thế `text-white`, `text-black`, `text-[#fff]` hoặc `text-[#000]` cố định trên nền nhấn/gradient bằng `text-[var(--on-brand-gradient)]` hoặc `text-[var(--brand-foreground)]`.',
+  },
+  zh: {
+    'no-ui-emoji':
+      '移除象形 Emoji，改用清晰的 Lucide 描边图标（strokeWidth={1.75}）或等宽状态标签。',
+    'ios-input-zoom':
+      '为 `<input>`、`<textarea>` 和 `<select>` 添加 `text-base md:text-sm`（或 CSS font-size >= 16px），防止 iOS Safari 自动放大。',
+    'touch-target-44':
+      '确保交互控件（`button`、`a`、`[role="button"]`、`[role="tab"]`）包含 `min-h-11 min-w-11`（>= 44x44px）。',
+    'dvh-viewport':
+      '将静态 vh / `h-screen` 替换为动态视口单位（`min-h-[100dvh]` 或 `max-h-[90dvh]`）。',
+    'reduced-motion-guard':
+      '用 `@media (prefers-reduced-motion: reduce)` 包裹 CSS 动画/过渡，并在执行 `requestAnimationFrame` 前检查 `prefers-reduced-motion`。',
+    'forbidden-surface-gradient':
+      '移除表格、表单输入框与侧边栏上的渐变背景，仅在 Hero 或主操作表面使用品牌渐变。',
+    'shadow-stacking':
+      '将多层 `shadow-*` 工具类或多重 `box-shadow` 替换为 1px 细线边框（`border-[var(--border-hairline)]`）。',
+    'no-raw-template-leak':
+      '将未渲染的模板占位符替换为真实绑定值，或从界面文案中移除泄露的占位符语法。',
+    'ime-safe-enter-submit':
+      '使用 `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` 保护 Enter 键处理，避免中日韩/越南语输入法确认选词时误提交。',
+    'color-scheme-meta-sync':
+      '切换 `.dark` 或 `data-theme` 时，同步更新 `document.documentElement.style.colorScheme` 与 `meta[name="color-scheme"].content`。',
+    'overflow-risk-layout':
+      '为含长文本或表格的 flex/grid 子项添加 `min-w-0`，并用 `overflow-x-auto max-w-full` 包裹宽表格。',
+    'content-visibility-trap':
+      '将 `<footer>` 上方容器的 `content-visibility: auto` 替换为 `contain: layout style`，防止屏外子树或锚点目标被隐藏。',
+    'missing-touch-action':
+      '在全局 CSS 入口为 `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` 添加 `touch-action: manipulation`。',
+    'hardcoded-accent-foreground':
+      '将强调色/渐变表面上硬编码的 `text-white`、`text-black`、`text-[#fff]` 或 `text-[#000]` 替换为 `text-[var(--on-brand-gradient)]` 或 `text-[var(--brand-foreground)]`。',
+  },
+  ja: {
+    'no-ui-emoji':
+      '絵文字を削除し、シャープな Lucide ストロークアイコン（strokeWidth={1.75}）または等幅ステータスピルに置き換えてください。',
+    'ios-input-zoom':
+      'iOS Safari の自動ズームを防ぐため、`<input>`、`<textarea>`、`<select>` に `text-base md:text-sm`（または font-size >= 16px）を追加してください。',
+    'touch-target-44':
+      'インタラクティブ要素（`button`、`a`、`[role="button"]`、`[role="tab"]`）に `min-h-11 min-w-11`（>= 44x44px）を含めてください。',
+    'dvh-viewport':
+      '静的な vh / `h-screen` を動的ビューポート単位（`min-h-[100dvh]` または `max-h-[90dvh]`）に置き換えてください。',
+    'reduced-motion-guard':
+      'CSS アニメーション/トランジションを `@media (prefers-reduced-motion: reduce)` で囲み、`requestAnimationFrame` 実行前に低減設定を確認してください。',
+    'forbidden-surface-gradient':
+      'テーブル、フォーム入力、サイドバーからグラデーションを削除し、ブランドグラデーションは Hero や主要 CTA 表面に限定してください。',
+    'shadow-stacking':
+      '多重の `shadow-*` ユーティリティや多層 `box-shadow` を 1px ヘアラインボーダー（`border-[var(--border-hairline)]`）に置き換えてください。',
+    'no-raw-template-leak':
+      '未展開のテンプレートプレースホルダーを実際のバインド値に置き換えるか、UI コピーから削除してください。',
+    'ime-safe-enter-submit':
+      '日本語/CJK/ベトナム語 IME 変換確定時の誤送信を防ぐため、Enter キー処理に `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` を追加してください。',
+    'color-scheme-meta-sync':
+      '`.dark` または `data-theme` の切り替え時に `document.documentElement.style.colorScheme` と `meta[name="color-scheme"].content` の両方を同期してください。',
+    'overflow-risk-layout':
+      '長いテキストやテーブルを含む flex/grid 子要素に `min-w-0` を付与し、幅広テーブルを `overflow-x-auto max-w-full` で囲んでください。',
+    'content-visibility-trap':
+      '`<footer>` より上のラッパーにある `content-visibility: auto` を `contain: layout style` に置き換え、画面外サブツリーやアンカーの描画欠落を防いでください。',
+    'missing-touch-action':
+      'グローバル CSS エントリで `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` に `touch-action: manipulation` を設定してください。',
+    'hardcoded-accent-foreground':
+      'アクセント/グラデーション面上の固定 `text-white`、`text-black`、`text-[#fff]`、`text-[#000]` を `text-[var(--on-brand-gradient)]` または `text-[var(--brand-foreground)]` に置き換えてください。',
   },
 };
 

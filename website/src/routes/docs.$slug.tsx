@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { MarkdownReader } from '@/components/docs/MarkdownReader';
-import { getDocsCopy, REFERENCE_LOCALIZED } from '@/components/docs/docs-data';
+import { getDocsCopy, getLocalizedReference } from '@/components/docs/docs-data';
 import { REFERENCES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 
@@ -34,7 +34,7 @@ function DocSlugPage() {
 
   const prevDoc = index > 0 ? REFERENCES[index - 1] : null;
   const nextDoc = index < REFERENCES.length - 1 ? REFERENCES[index + 1] : null;
-  const vi = REFERENCE_LOCALIZED[doc.slug];
+  const localized = getLocalizedReference(doc.slug, locale, doc.title, doc.summary);
 
   return (
     <article className="space-y-8">
@@ -55,15 +55,17 @@ function DocSlugPage() {
         </div>
       </div>
 
-      {locale === 'vi' && vi && (
+      {locale !== 'en' && (
         <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--brand-primary)]">
             {copy.viSummaryBadge}
           </p>
           <p className="mt-1 font-site-display text-base font-semibold text-[var(--text-primary)]">
-            {vi.titleVi}
+            {localized.title}
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{vi.summaryVi}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+            {localized.summary}
+          </p>
         </div>
       )}
 
@@ -81,7 +83,8 @@ function DocSlugPage() {
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>
-              {copy.prevSpec}: {locale === 'vi' && REFERENCE_LOCALIZED[prevDoc.slug] ? REFERENCE_LOCALIZED[prevDoc.slug].titleVi : prevDoc.title}
+              {copy.prevSpec}:{' '}
+              {getLocalizedReference(prevDoc.slug, locale, prevDoc.title, prevDoc.summary).title}
             </span>
           </Link>
         ) : (
@@ -95,7 +98,8 @@ function DocSlugPage() {
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
           >
             <span>
-              {copy.nextSpec}: {locale === 'vi' && REFERENCE_LOCALIZED[nextDoc.slug] ? REFERENCE_LOCALIZED[nextDoc.slug].titleVi : nextDoc.title}
+              {copy.nextSpec}:{' '}
+              {getLocalizedReference(nextDoc.slug, locale, nextDoc.title, nextDoc.summary).title}
             </span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Link>

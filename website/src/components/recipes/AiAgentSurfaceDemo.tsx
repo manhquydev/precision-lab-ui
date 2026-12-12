@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, FileText, Loader2, Play, Pause, Sparkles, Wrench } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  FileText,
+  Loader2,
+  Pause,
+  Play,
+  Sparkles,
+  Wrench,
+} from 'lucide-react';
+import { useI18n, type Locale } from '@/lib/i18n';
 
-const STREAM_CHUNKS = {
+const STREAM_CHUNKS: Record<Locale, string[]> = {
   en: [
     'Synthesizing Obsidian Dark & Crisp Light tokens in OKLCH.',
     'Verified WCAG AA >= 4.5:1 contrast across primary and secondary surfaces.',
@@ -13,6 +23,76 @@ const STREAM_CHUNKS = {
     'Đã xác minh độ tương phản WCAG AA >= 4.5:1 trên các bề mặt chính và phụ.',
     'Đã áp dụng motion tối ưu compositor và vùng chạm tối thiểu 44px.',
   ],
+  zh: [
+    '正在以 OKLCH 色彩空间合成 Obsidian Dark 与 Crisp Light 令牌。',
+    '已验证主表面与次表面的 WCAG AA >= 4.5:1 对比度。',
+    '已应用纯合成器动效原语与 44px 最小触控热区。',
+  ],
+  ja: [
+    'OKLCH 色空間で Obsidian Dark と Crisp Light のトークンを合成しています。',
+    '主要サーフェスと補助サーフェスで WCAG AA >= 4.5:1 のコントラストを検証しました。',
+    'コンポジタ専用のモーション原語と 44px 最小タップ領域を適用しました。',
+  ],
+};
+
+const AGENT_SURFACE_COPY: Record<
+  Locale,
+  {
+    streaming: string;
+    complete: string;
+    pause: string;
+    stream: string;
+    replay: string;
+    thinkingTrace: string;
+    traceStep1: string;
+    traceStep2: string;
+    citations: string;
+  }
+> = {
+  en: {
+    streaming: 'Streaming response...',
+    complete: 'Synthesis complete',
+    pause: 'Pause',
+    stream: 'Stream',
+    replay: 'Replay',
+    thinkingTrace: 'Thinking Trace',
+    traceStep1: '1. Checked polarity & OKLCH preset table -> WCAG AA verified.',
+    traceStep2: '2. Wired MCP tool-call telemetry and source citation chips.',
+    citations: 'Citations:',
+  },
+  vi: {
+    streaming: 'Đang truyền phản hồi...',
+    complete: 'Hoàn tất tổng hợp',
+    pause: 'Tạm dừng',
+    stream: 'Phát lại',
+    replay: 'Chạy lại',
+    thinkingTrace: 'Nhật ký suy luận (Thinking Trace)',
+    traceStep1: '1. Kiểm tra cực màu & bảng preset OKLCH -> Đạt chuẩn WCAG AA.',
+    traceStep2: '2. Áp dụng danh sách tool MCP và liên kết trích dẫn nguồn.',
+    citations: 'Trích dẫn:',
+  },
+  zh: {
+    streaming: '正在流式输出...',
+    complete: '合成完成',
+    pause: '暂停',
+    stream: '继续',
+    replay: '重播',
+    thinkingTrace: '思考轨迹 (Thinking Trace)',
+    traceStep1: '1. 已校验明暗极性与 OKLCH 预设表 -> 通过 WCAG AA 验证。',
+    traceStep2: '2. 已连接 MCP 工具调用遥测与来源引用标签。',
+    citations: '引用来源：',
+  },
+  ja: {
+    streaming: 'ストリーミング応答中...',
+    complete: '合成完了',
+    pause: '一時停止',
+    stream: '再生',
+    replay: 'リプレイ',
+    thinkingTrace: '思考トレース (Thinking Trace)',
+    traceStep1: '1. 明暗極性と OKLCH プリセット表を検証 -> WCAG AA 準拠を確認。',
+    traceStep2: '2. MCP ツール呼び出しテレメトリと引用チップを接続。',
+    citations: '引用:',
+  },
 };
 
 const TOOL_CALLS = [
@@ -29,7 +109,7 @@ const CITATIONS = [
 
 export function AiAgentSurfaceDemo() {
   const { locale } = useI18n();
-  const isVi = locale === 'vi';
+  const copy = AGENT_SURFACE_COPY[locale];
   const [streaming, setStreaming] = useState(true);
   const [stepIndex, setStepIndex] = useState(3);
   const [traceOpen, setTraceOpen] = useState(true);
@@ -73,13 +153,7 @@ export function AiAgentSurfaceDemo() {
             }`}
           />
           <span className="font-mono text-xs font-medium text-[var(--text-primary)]">
-            {streaming && !isDone
-              ? isVi
-                ? 'Đang truyền phản hồi...'
-                : 'Streaming response...'
-              : isVi
-                ? 'Hoàn tất tổng hợp'
-                : 'Synthesis complete'}
+            {streaming && !isDone ? copy.streaming : copy.complete}
           </span>
         </div>
 
@@ -94,15 +168,7 @@ export function AiAgentSurfaceDemo() {
             ) : (
               <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}
-            <span>
-              {streaming && !isDone
-                ? isVi
-                  ? 'Tạm dừng'
-                  : 'Pause'
-                : isVi
-                  ? 'Phát lại'
-                  : 'Stream'}
-            </span>
+            <span>{streaming && !isDone ? copy.pause : copy.stream}</span>
           </button>
 
           <button
@@ -111,7 +177,7 @@ export function AiAgentSurfaceDemo() {
             className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 font-mono text-xs text-[var(--text-muted)] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--brand-primary)]" strokeWidth={1.75} />
-            <span>{isVi ? 'Chạy lại' : 'Replay'}</span>
+            <span>{copy.replay}</span>
           </button>
         </div>
       </div>
@@ -130,7 +196,7 @@ export function AiAgentSurfaceDemo() {
             ) : (
               <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
             )}
-            <span>{isVi ? 'Nhật ký suy luận (Thinking Trace)' : 'Thinking Trace'}</span>
+            <span>{copy.thinkingTrace}</span>
           </span>
           <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
             124ms
@@ -139,16 +205,8 @@ export function AiAgentSurfaceDemo() {
 
         {traceOpen && (
           <div className="space-y-2 border-t border-[var(--border-hairline)] px-4 py-3 text-xs text-[var(--text-muted)]">
-            <p className="font-mono leading-relaxed">
-              {isVi
-                ? '1. Kiểm tra cực màu & bảng preset OKLCH -> Đạt chuẩn WCAG AA.'
-                : '1. Checked polarity & OKLCH preset table -> WCAG AA verified.'}
-            </p>
-            <p className="font-mono leading-relaxed">
-              {isVi
-                ? '2. Áp dụng danh sách tool MCP và liên kết trích dẫn nguồn.'
-                : '2. Wired MCP tool-call telemetry and source citation chips.'}
-            </p>
+            <p className="font-mono leading-relaxed">{copy.traceStep1}</p>
+            <p className="font-mono leading-relaxed">{copy.traceStep2}</p>
           </div>
         )}
       </div>
@@ -187,7 +245,7 @@ export function AiAgentSurfaceDemo() {
 
         <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3">
           <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            {isVi ? 'Trích dẫn:' : 'Citations:'}
+            {copy.citations}
           </span>
           {CITATIONS.map((cit) => {
             const selected = activeCitation === cit.id;

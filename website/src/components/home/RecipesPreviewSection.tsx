@@ -3,12 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { ArrowRight, Check, Code2, Layers } from 'lucide-react';
 import { RECIPES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
+import { RECIPES_COPY } from '@/components/recipes/recipes-copy';
 import { CopyMorphButton, SectionHeader } from './HomePrimitives';
 import { HOME_COPY } from './home-copy';
 
 export function RecipesPreviewSection() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const copy = HOME_COPY[locale].recipes;
+  const recipesPageCopy = RECIPES_COPY[locale].page;
   const [activeId, setActiveId] = useState(copy.items[0].id);
 
   const activeItem =
@@ -128,14 +130,14 @@ export function RecipesPreviewSection() {
               <div className="flex flex-wrap items-center gap-2">
                 <CopyMorphButton
                   value={agentPrompt}
-                  label={locale === 'vi' ? 'Chép cho Claude / Codex' : 'Copy for Claude / Codex'}
-                  copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+                  label={recipesPageCopy.copyPrompt}
+                  copiedLabel={t.footer.copiedInstall}
                   className="min-h-[44px]"
                 />
                 <CopyMorphButton
                   value={activeItem.snippet}
-                  label={locale === 'vi' ? 'Chép mã' : 'Copy'}
-                  copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+                  label={t.footer.copyInstall}
+                  copiedLabel={t.footer.copiedInstall}
                 />
               </div>
             </div>

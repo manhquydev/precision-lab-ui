@@ -5,7 +5,7 @@ import { CopyMorphButton, SectionHeader } from './HomePrimitives';
 import { HOME_COPY } from './home-copy';
 
 export function QuickStartSection() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const copy = HOME_COPY[locale].quickStart;
   const [activeId, setActiveId] = useState(copy.platforms[0].id);
 
@@ -71,7 +71,7 @@ export function QuickStartSection() {
             <CopyMorphButton
               value={activePlatform.command}
               label={copy.copyCmd}
-              copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+              copiedLabel={t.footer.copiedInstall}
             />
           </div>
 

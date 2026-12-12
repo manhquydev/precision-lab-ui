@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Moon, ShieldCheck, Sun, Terminal } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type Locale } from '@/lib/i18n';
 import { PRESET_OPTIONS } from '@/lib/theme';
 import { CinematicWordmark, CopyMorphButton, useSyncedTheme } from './HomePrimitives';
 import { Tactical3DCanvas, emitTelemetryPulse } from './Tactical3DCanvas';
@@ -8,9 +8,55 @@ import { HOME_COPY } from './home-copy';
 
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
 
+const HERO_EXTRA_COPY: Record<
+  Locale,
+  {
+    motionLabel: string;
+    motionSystem: string;
+    motionFull: string;
+    motionReduced: string;
+    reducedHint: string;
+    copiedCss: string;
+  }
+> = {
+  en: {
+    motionLabel: 'Motion',
+    motionSystem: 'System',
+    motionFull: 'Full FX',
+    motionReduced: 'Reduced',
+    reducedHint: 'Browser/OS reduced-motion is active — click Full FX to enable 3D & View Transitions.',
+    copiedCss: 'Copied CSS',
+  },
+  vi: {
+    motionLabel: 'Chuyển động',
+    motionSystem: 'Hệ thống',
+    motionFull: 'Đầy đủ',
+    motionReduced: 'Giảm',
+    reducedHint: 'Trình duyệt đang bật giảm chuyển động — nhấn Đầy đủ để bật 3D & View Transitions.',
+    copiedCss: 'Đã chép CSS',
+  },
+  zh: {
+    motionLabel: '动效',
+    motionSystem: '跟随系统',
+    motionFull: '完整特效',
+    motionReduced: '减弱',
+    reducedHint: '浏览器/系统已开启减弱动效 — 点击“完整特效”以启用 3D 与视图过渡。',
+    copiedCss: '已复制 CSS',
+  },
+  ja: {
+    motionLabel: 'モーション',
+    motionSystem: 'システム',
+    motionFull: 'フル FX',
+    motionReduced: '低減',
+    reducedHint: 'ブラウザ/OS のモーション低減が有効です — 「フル FX」で 3D と View Transitions を有効化できます。',
+    copiedCss: 'CSS をコピー済み',
+  },
+};
+
 export function MonographHero() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const copy = HOME_COPY[locale].hero;
+  const extra = HERO_EXTRA_COPY[locale];
   const {
     mounted,
     theme,
@@ -113,7 +159,7 @@ export function MonographHero() {
               <CopyMorphButton
                 value={SKILL_INSTALL_CMD}
                 label={copy.copyCommand}
-                copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+                copiedLabel={t.footer.copiedInstall}
               />
             </div>
           </div>
@@ -224,18 +270,18 @@ export function MonographHero() {
 
             <div className="space-y-2">
               <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                {locale === 'vi' ? 'Chuyển động' : 'Motion'}
+                {extra.motionLabel}
               </span>
               <div
                 className="grid grid-cols-3 gap-1.5"
                 role="group"
-                aria-label={locale === 'vi' ? 'Chuyển động' : 'Motion'}
+                aria-label={extra.motionLabel}
               >
                 {(
                   [
-                    { id: 'system', en: 'System', vi: 'Hệ thống' },
-                    { id: 'full', en: 'Full FX', vi: 'Đầy đủ' },
-                    { id: 'reduced', en: 'Reduced', vi: 'Giảm' },
+                    { id: 'system', label: extra.motionSystem },
+                    { id: 'full', label: extra.motionFull },
+                    { id: 'reduced', label: extra.motionReduced },
                   ] as const
                 ).map((item) => {
                   const selected = motionPreference === item.id;
@@ -258,16 +304,14 @@ export function MonographHero() {
                           : 'border-[var(--border-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      {locale === 'vi' ? item.vi : item.en}
+                      {item.label}
                     </button>
                   );
                 })}
               </div>
               {systemReducedMotion && motionPreference === 'system' && (
                 <p className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
-                  {locale === 'vi'
-                    ? 'Trình duyệt đang bật giảm chuyển động — nhấn Đầy đủ để bật 3D & View Transitions.'
-                    : 'Browser/OS reduced-motion is active — click Full FX to enable 3D & View Transitions.'}
+                  {extra.reducedHint}
                 </p>
               )}
             </div>
@@ -344,7 +388,7 @@ export function MonographHero() {
             <CopyMorphButton
               value={generatedTokensCss}
               label={copy.copyTokens}
-              copiedLabel={locale === 'vi' ? 'Đã chép CSS' : 'Copied CSS'}
+              copiedLabel={extra.copiedCss}
               className="w-full"
             />
           </div>
