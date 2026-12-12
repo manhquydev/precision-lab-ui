@@ -12,6 +12,8 @@ import {
   decodePng,
   evaluatePageSnapshot,
   parseArgs,
+  parseCssColorLuminance,
+  parseGradientStops,
   resolvePlaywright,
   runLiveAudit,
 } from '../skills/precision-lab-ui/scripts/audit-live.mjs';
@@ -32,6 +34,7 @@ test('parseArgs parses defaults, all flags, and rejects invalid values', () => {
     baselineDir: null,
     updateBaselines: false,
     diffThreshold: 0.02,
+    maskSelectors: null,
     timeout: 15000,
     format: 'text',
     strict: false,
@@ -623,5 +626,371 @@ test('runLiveAudit writes baselines with --update-baselines and flags visual-reg
     assert.equal(vr[0].severity, 'warn');
   } finally {
     fs.rmSync(tmpBaseline, { recursive: true, force: true });
+  }
+});
+
+test('parseArgs validates --mask-selectors and runLiveAudit passes mask locators to screenshot', async () => {
+  const parsed = parseArgs([
+    'https://example.com',
+    '--mask-selectors',
+    '.clock,[data-dynamic]',
+    '--mask-selectors',
+    '.live-badge',
+  ]);
+  assert.deepEqual(parsed.maskSelectors, ['.clock', '[data-dynamic]', '.live-badge']);
+  assert.throws(() => parseArgs(['https://example.com', '--mask-selectors', '--strict']), /Missing value for --mask-selectors/);
+
+  const tmpShots = fs.mkdtempSync(path.join(os.tmpdir(), 'pl-live-mask-'));
+  try {
+    const requestedLocators = [];
+    const screenshotCalls = [];
+    const mockPlaywright = {
+      chromium: {
+        launch: async () => ({
+          newContext: async () => ({
+            newPage: async () => ({
+              setDefaultTimeout: () => {},
+              goto: async () => {},
+              emulateMedia: async () => {},
+              locator: (sel) => {
+                requestedLocators.push(sel);
+                return { __selector: sel };
+              },
+              screenshot: async (opts) => {
+                screenshotCalls.push(opts);
+                return makeSyntheticRgbaPng(2, 2, () => [9, 9, 11, 255]);
+              },
+              evaluate: async (fn) => {
+                const src = fn.toString();
+                if (src.includes('getAnimations') && !src.includes('scrollWidth')) return 0;
+                return {
+                  innerWidth: 1440,
+                  scrollWidth: 1440,
+                  formControls: [],
+                  interactiveControls: [],
+                  accentContrastTargets: [],
+                  brokenImages: [],
+                  fixedOverlaps: [],
+                  polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+                  runningBefore: 0,
+                  cls: 0,
+                };
+              },
+              close: async () => {},
+            }),
+            close: async () => {},
+          }),
+          close: async () => {},
+        }),
+      },
+    };
+
+    const res = await runLiveAudit({
+      url: 'http://127.0.0.1:3000',
+      theme: 'dark',
+      viewports: 'desktop',
+      screenshotDir: tmpShots,
+      maskSelectors: ['.clock', '[data-dynamic]'],
+      playwrightLoader: async () => mockPlaywright,
+    });
+
+    assert.equal(res.status, 'pass');
+    assert.deepEqual(requestedLocators, ['.clock', '[data-dynamic]']);
+    assert.equal(screenshotCalls.length, 1);
+    assert.deepEqual(screenshotCalls[0].mask, [{ __selector: '.clock' }, { __selector: '[data-dynamic]' }]);
+  } finally {
+    fs.rmSync(tmpShots, { recursive: true, force: true });
+  }
+});
+
+test('parseCssColorLuminance and parseGradientStops support oklch(), color(srgb), and accent-contrast-aa', () => {
+  const srgbWhite = parseCssColorLuminance('color(srgb 1 1 1)');
+  const srgbBlack = parseCssColorLuminance('color(srgb 0 0 0)');
+  assert.ok(Math.abs(srgbWhite - 1) < 1e-4);
+  assert.ok(Math.abs(srgbBlack) < 1e-4);
+  assert.equal(parseCssColorLuminance('color(srgb 1 1 1 / 0)'), null);
+
+  const oklchWhite = parseCssColorLuminance('oklch(1 0 0)');
+  const oklchDark = parseCssColorLuminance('oklch(0.15 0.02 260)');
+  const oklchTransparent = parseCssColorLuminance('oklch(0.8 0.1 200 / 0)');
+  assert.ok(oklchWhite > 0.99);
+  assert.ok(oklchDark < 0.05);
+  assert.equal(oklchTransparent, null);
+
+  const stops = parseGradientStops(
+    'linear-gradient(135deg, oklch(0.82 0.12 200), color(srgb 0.95 0.95 0.98))'
+  );
+  assert.equal(stops.length, 2);
+
+  const contrastFail = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'desktop',
+    accentContrastTargets: [
+      {
+        tag: 'button',
+        label: 'OKLCH Low Contrast',
+        selector: 'button.oklch-bad',
+        color: 'oklch(0.98 0.01 240)',
+        backgroundColor: 'color(srgb 0.92 0.94 0.96)',
+        backgroundImage: 'none',
+        fontSize: 14,
+        fontWeight: 600,
+      },
+      {
+        tag: 'a',
+        label: 'Modern Gradient Bad',
+        selector: 'a.grad-oklch',
+        color: 'color(srgb 1 1 1)',
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        backgroundImage: 'linear-gradient(135deg, oklch(0.85 0.1 190), color(srgb 0.9 0.92 0.95))',
+        fontSize: 14,
+        fontWeight: 600,
+      },
+    ],
+  });
+  assert.equal(contrastFail.length, 2);
+  assert.ok(contrastFail.every((f) => f.rule === 'accent-contrast-aa'));
+
+  const contrastPass = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'desktop',
+    accentContrastTargets: [
+      {
+        tag: 'button',
+        label: 'OKLCH High Contrast',
+        selector: 'button.oklch-ok',
+        color: 'oklch(0.99 0 0)',
+        backgroundColor: 'color(srgb 0.05 0.2 0.6)',
+        backgroundImage: 'none',
+        fontSize: 14,
+        fontWeight: 600,
+      },
+    ],
+  });
+  assert.deepEqual(contrastPass, []);
+});
+
+test('runLiveAudit resets reducedMotion before each preset pass and awaits document.fonts.ready', async () => {
+  const events = [];
+  const tmpShots = fs.mkdtempSync(path.join(os.tmpdir(), 'pl-live-reset-'));
+  try {
+    const mockPlaywright = {
+      chromium: {
+        launch: async () => ({
+          newContext: async () => ({
+            newPage: async () => ({
+              setDefaultTimeout: () => {},
+              goto: async () => {
+                events.push('goto');
+              },
+              emulateMedia: async (opts) => {
+                events.push(`emulate:${opts.reducedMotion}`);
+              },
+              screenshot: async () => {
+                events.push('screenshot');
+                return makeSyntheticRgbaPng(2, 2, () => [9, 9, 11, 255]);
+              },
+              evaluate: async (fn, arg) => {
+                const src = fn.toString();
+                if (arg && typeof arg === 'object' && '--brand-primary' in arg) {
+                  events.push('preset-vars');
+                  return;
+                }
+                if (src.includes('document.fonts')) {
+                  events.push('fonts-ready');
+                  return;
+                }
+                if (src.includes('getAnimations') && !src.includes('scrollWidth')) {
+                  events.push('animations-after-reduce');
+                  return 0;
+                }
+                events.push('dom-snapshot');
+                return {
+                  innerWidth: 1440,
+                  scrollWidth: 1440,
+                  formControls: [],
+                  interactiveControls: [],
+                  accentContrastTargets: [],
+                  brokenImages: [],
+                  fixedOverlaps: [],
+                  polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+                  runningBefore: 1,
+                  cls: 0,
+                };
+              },
+              close: async () => {},
+            }),
+            close: async () => {},
+          }),
+          close: async () => {},
+        }),
+      },
+    };
+
+    const res = await runLiveAudit({
+      url: 'http://127.0.0.1:3000',
+      theme: 'dark',
+      viewports: 'desktop',
+      presets: ['a4-duo', 'indigo-cyan'],
+      screenshotDir: tmpShots,
+      playwrightLoader: async () => mockPlaywright,
+    });
+
+    assert.equal(res.status, 'pass');
+    assert.deepEqual(events, [
+      'goto',
+      'emulate:no-preference',
+      'preset-vars',
+      'fonts-ready',
+      'screenshot',
+      'dom-snapshot',
+      'emulate:reduce',
+      'animations-after-reduce',
+      'emulate:no-preference',
+      'preset-vars',
+      'fonts-ready',
+      'screenshot',
+      'dom-snapshot',
+      'emulate:reduce',
+      'animations-after-reduce',
+    ]);
+  } finally {
+    fs.rmSync(tmpShots, { recursive: true, force: true });
+  }
+});
+
+test('collectDomSnapshot fixed-overlap includes button[type=button], a, position:sticky and ignores offscreen elements', async () => {
+  let capturedDomEval = null;
+  const mockPlaywright = {
+    chromium: {
+      launch: async () => ({
+        newContext: async () => ({
+          newPage: async () => ({
+            setDefaultTimeout: () => {},
+            goto: async () => {},
+            emulateMedia: async () => {},
+            evaluate: async (fn) => {
+              const src = fn.toString();
+              if (src.includes('fixedOverlaps')) {
+                capturedDomEval = fn;
+                return {
+                  innerWidth: 390,
+                  scrollWidth: 390,
+                  formControls: [],
+                  interactiveControls: [],
+                  accentContrastTargets: [],
+                  brokenImages: [],
+                  fixedOverlaps: [],
+                  polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+                  runningBefore: 0,
+                  cls: 0,
+                };
+              }
+              if (src.includes('getAnimations')) return 0;
+            },
+            close: async () => {},
+          }),
+          close: async () => {},
+        }),
+        close: async () => {},
+      }),
+    },
+  };
+
+  await runLiveAudit({
+    url: 'http://127.0.0.1:3000',
+    theme: 'dark',
+    viewports: 'mobile',
+    playwrightLoader: async () => mockPlaywright,
+  });
+
+  assert.equal(typeof capturedDomEval, 'function');
+
+  // Execute the extracted browser evaluate function against a minimal DOM mock
+  const makeEl = ({ id, tagName, position = 'static', pointerEvents = 'auto', rect, children = [] }) => {
+    const el = {
+      id,
+      tagName: tagName.toUpperCase(),
+      className: '',
+      textContent: id,
+      getAttribute: () => null,
+      closest: () => null,
+      contains: (other) => children.includes(other),
+      getBoundingClientRect: () => rect,
+      __style: {
+        display: 'block',
+        visibility: 'visible',
+        opacity: '1',
+        position,
+        pointerEvents,
+        backgroundColor: 'rgb(9, 9, 11)',
+        backgroundImage: 'none',
+        color: 'rgb(250, 250, 250)',
+        colorScheme: 'dark',
+        fontSize: '16px',
+        fontWeight: '400',
+      },
+    };
+    return el;
+  };
+
+  const stickyBar = makeEl({
+    id: 'sticky-bar',
+    tagName: 'div',
+    position: 'sticky',
+    rect: { left: 0, top: 600, right: 390, bottom: 660, width: 390, height: 60 },
+  });
+  const offscreenSkip = makeEl({
+    id: 'skip-link',
+    tagName: 'a',
+    position: 'fixed',
+    rect: { left: 16, top: -96, right: 180, bottom: -52, width: 164, height: 44 },
+  });
+  const btnTypeButton = makeEl({
+    id: 'action-btn',
+    tagName: 'button',
+    rect: { left: 20, top: 610, right: 140, bottom: 654, width: 120, height: 44 },
+  });
+  const linkControl = makeEl({
+    id: 'docs-link',
+    tagName: 'a',
+    rect: { left: 160, top: 610, right: 260, bottom: 654, width: 100, height: 44 },
+  });
+
+  const allEls = [stickyBar, offscreenSkip, btnTypeButton, linkControl];
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  try {
+    globalThis.window = {
+      innerWidth: 390,
+      innerHeight: 844,
+      getComputedStyle: (el) => el.__style,
+    };
+    globalThis.document = {
+      documentElement: {
+        scrollWidth: 390,
+        __style: stickyBar.__style,
+      },
+      body: { __style: stickyBar.__style },
+      getAnimations: () => [],
+      querySelectorAll: (sel) => {
+        if (sel === '*') return allEls;
+        if (sel.includes('button, a')) return [offscreenSkip, btnTypeButton, linkControl];
+        if (sel === 'img') return [];
+        return [];
+      },
+    };
+
+    const result = capturedDomEval();
+    assert.deepEqual(
+      result.fixedOverlaps.map((o) => ({ fixed: o.fixedSelector, target: o.targetSelector })),
+      [
+        { fixed: '#sticky-bar', target: '#action-btn' },
+        { fixed: '#sticky-bar', target: '#docs-link' },
+      ]
+    );
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
   }
 });
