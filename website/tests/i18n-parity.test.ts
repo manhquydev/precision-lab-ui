@@ -130,4 +130,15 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
       }
     }
   });
+
+  it('keeps v4.0.0 15-rule and 11-tool counts synced across all 6 Paraglide message catalogs', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const catalog = loadMessages(locale);
+      expect(catalog.footer_mcpSpec, `Stale MCP tool count in ${locale}.footer_mcpSpec`).toContain('11');
+      expect(catalog.footer_mcpSpec, `Stale 10 tool count in ${locale}.footer_mcpSpec`).not.toContain('10');
+      expect(catalog.footer_ctaSubtitle, `Stale rule count in ${locale}.footer_ctaSubtitle`).toContain('15');
+      expect(catalog.audit_eyebrow, `Stale rule count in ${locale}.audit_eyebrow`).toContain('15');
+      expect(catalog.audit_noFindings, `Stale rule count in ${locale}.audit_noFindings`).toContain('15');
+    }
+  });
 });

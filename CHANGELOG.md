@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added optional `framework: 'react' | 'vue' | 'svelte' | 'web-components'` parameter emitting tailored prompts and idiomatic starter code.
 - **Closed-Loop Auto-Remediation (`audit_ux_surface`):**
   - Added `suggestedPatches` (`file`, `line`, `rule`, `severity`, `replacementHint`, `patchExample`) to `audit_ux_surface` output and `outputSchema`.
+- **6-Locale Paraglide JS i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`):**
+  - Added Korean (`ko`) and Spanish (`es`) message catalogs and component copy with 100% key and placeholder parity.
+- **Multi-Framework Public Registry & Edge MCP Parity:**
+  - Added `?framework=react|vue|svelte|web-components` support to `/r/{slug}.json` and unified `compile_dtcg_tokens` contract parity between stdio MCP (`mcp/tools.mjs`) and Edge MCP (`website/src/server/edge-mcp.ts`).
 
 ### Changed
 - **Version 4.0.0 Release Alignment:**

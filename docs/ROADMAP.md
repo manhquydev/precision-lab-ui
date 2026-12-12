@@ -1,11 +1,18 @@
 # Precision Lab UI — Roadmap
 
+## Next (`v4.1.0`)
+
+- **Interactive Registry Preview:** Connect `website/` live previews directly to `registry.json` so every recipe can be inspected across all 6 aesthetic archetypes and both polarities.
+
+---
+
 ## `v4.0.0` — Autonomous Design-to-Verified-UI Pipeline (Current)
 
 - **W3C DTCG 2025.10 Bidirectional Compiler (`compile_dtcg_tokens`):** Zero-dependency bidirectional compiler between W3C DTCG 2025.10 JSON (`$schema: "https://tr.designtokens.org/format/"`), Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA Lc verification.
-- **Multi-Framework Pattern Adapters (`search_pattern_registry`):** Framework-tailored prompts and idiomatic starter code for `react`, `vue` (`<script setup lang="ts">`), `svelte` (Svelte 5 `$state`/`$derived`), and `web-components` (native `HTMLElement`).
+- **Multi-Framework Pattern Adapters (`search_pattern_registry` & `/r/{slug}.json?framework=`):** Framework-tailored prompts and idiomatic starter code for `react`, `vue` (`<script setup lang="ts">`), `svelte` (Svelte 5 `$props()`), and `web-components` (native `HTMLElement`), synced 1-to-1 between stdio MCP and Edge MCP (`11` tools).
 - **OKLCH/APCA Palette Contrast & Live Visual Regression:** Static Rule #15 (`oklch-apca-palette-contrast`) in `audit-ui.mjs`, plus Live Checks #12 (`cls-threshold`) & #13 (`visual-regression` with pure-Node `zlib` PNG decoding) in `audit-live.mjs`.
 - **Closed-Loop Auto-Remediation (`audit_ux_surface`):** Structured `suggestedPatches` (`file`, `line`, `rule`, `severity`, `replacementHint`, `patchExample`) returned alongside `remediation`.
+- **6-Locale Paraglide JS i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`):** Extended compile-time i18n with Korean and Spanish catalogs at 100% key and placeholder parity.
 
 ---
 
@@ -30,12 +37,3 @@
   - Add MCP Tool #10 `search_pattern_registry` with agent-targeted prompt formatting (`generic`, `claude`, `codex`, `cursor`, `antigravity`).
   - Expose `precision-lab://registry/json` as an MCP resource.
 - **Anti-Drift Test Suite:** Enforce 1-to-1 parity between `registry.json`, `.tsx` recipe files, `package.json`, `SKILL.md`, and live MCP/audit counts.
-
----
-
-## `v3.4.0` — Interactive Workbench, Visual Diffing & Multi-Framework Adapters
-
-- **Framework Prompt Adapters:** Expand `search_pattern_registry` and `registry.json` metadata with targeted adaptation hints for Vue 3, Svelte 5, and vanilla Web Components alongside React 19 + Tailwind v4.
-- **APCA + OKLCH Palette Auditor:** Extend `audit-ui.mjs` to cross-check custom CSS variable definitions against WCAG 2.2 AA and APCA Lc thresholds directly in CSS/TSX files.
-- **Playwright Visual Regression Baselines:** Add optional deterministic screenshot diffing and layout-shift (CLS) reporting to `audit-live.mjs` across mobile (`375px`) and desktop (`1440px`) viewports.
-- **Interactive Registry Preview:** Connect `website/` live previews directly to `registry.json` so every recipe can be inspected across all 6 aesthetic archetypes and both polarities.

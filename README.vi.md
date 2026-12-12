@@ -38,7 +38,7 @@ Xây dựng trên đường viền mảnh `1px`, số liệu `tabular-nums`, tuy
 - **`CinematicWordmark`:** Hiệu ứng ánh sáng 4 lớp được điều tiết bởi `IntersectionObserver` (`0%` CPU khi ngoài khung nhìn) và tự động tắt khi bật `prefers-reduced-motion`.
 - **Chuyển Động Vật Lý:** Đường cong lò xo `linear()` (`--ease-spring-smooth`, `--ease-spring-bounce`) và hệ thống tải 3 tầng chỉ dùng compositor (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).
 - **Admin Ops Hướng Đối Tượng:** Không gian quản trị theo đối tượng nghiệp vụ với thang chỉnh sửa 4 bậc (sửa chữ trực tiếp -> điều khiển nguyên bản -> popover tổng hợp -> modal), tối đa `6` trường hiển thị mỗi biểu mẫu và `StickySaveBar` khi có thay đổi chưa lưu.
-- **Đa Ngôn Ngữ & Paraglide i18n:** Kiến trúc i18n biên dịch tĩnh 4 ngôn ngữ (`en`, `vi`, `zh`, `ja`) qua Paraglide JS, kết hợp `.prose` `line-height: 1.85` cho dấu tiếng Việt và CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, bảo vệ Enter khi gõ IME), tiền tệ `₫` `tabular-nums`, VietQR và Zalo.
+- **Đa Ngôn Ngữ & Paraglide i18n:** Kiến trúc i18n biên dịch tĩnh 6 ngôn ngữ (`en`, `vi`, `zh`, `ja`, `ko`, `es`) qua Paraglide JS, kết hợp `.prose` `line-height: 1.85` cho dấu tiếng Việt và CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, bảo vệ Enter khi gõ IME), tiền tệ `₫` `tabular-nums`, VietQR và Zalo.
 
 ---
 
@@ -171,7 +171,7 @@ Máy chủ cũng cung cấp 15 tài nguyên (`precision-lab://tokens/css`, `prec
 
 ### 12 Recipe React + Tailwind v4 Sẵn Sàng Tùy Biến
 
-Nằm trong [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), lập chỉ mục trong [`registry.json`](skills/precision-lab-ui/assets/registry.json), và phân phối qua **Public shadcn-compatible Registry** (`/r/registry.json` và `/r/{slug}.json`):
+Nằm trong [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), lập chỉ mục trong [`registry.json`](skills/precision-lab-ui/assets/registry.json), và phân phối qua **Public shadcn-compatible Registry** (`/r/registry.json` và `/r/{slug}.json?framework=react|vue|svelte|web-components`):
 - `ai-agent-surface.tsx` — Thẻ tin nhắn AI streaming, chỉ báo suy nghĩ giảm chuyển động, nhãn theo dõi tool-call và trích dẫn nội tuyến.
 - `tactile-controls.tsx` — `SegmentedControl` trượt trên compositor, `BudgetMeter` `tabular-nums`, `TactileSwitch` và `FeedbackActionPill`.
 - `adaptive-bento-grid.tsx` — Ma trận tính năng Bento bất đối xứng `2x2` / `2x1` / `1x1` điều khiển thuần bằng biến CSS ngữ nghĩa.

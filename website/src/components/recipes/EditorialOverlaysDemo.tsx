@@ -20,7 +20,7 @@ export function EditorialOverlaysDemo() {
   const treeNodes = [
     { label: '/ (Overview)', href: '/' },
     { label: '/recipes (12)', href: '/recipes' },
-    { label: '/audit (14)', href: '/audit' },
+    { label: '/audit (15)', href: '/audit' },
     { label: '/docs (11)', href: '/docs' },
   ];
 

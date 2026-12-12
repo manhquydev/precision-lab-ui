@@ -19,9 +19,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       id: 1,
       method: 'initialize',
       params: { protocolVersion: '2026-07-28' },
-    })) as { result: { protocolVersion: string; serverInfo: { name: string } } };
+    })) as { result: { protocolVersion: string; serverInfo: { name: string }; instructions: string } };
     expect(init2026.result.protocolVersion).toBe('2026-07-28');
     expect(init2026.result.serverInfo.name).toBe('precision-lab-ui');
+    expect(init2026.result.instructions).toContain('11 tools');
 
     const init2025 = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -424,6 +425,70 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(fromMd.result.structuredContent.sourceFormat).toBe('design-md');
     expect(fromMd.result.structuredContent.designMd).toContain('Quantum UI');
     expect(fromMd.result.structuredContent.cssTokens).toContain('--surface-canvas:');
+
+    // Canonical stdio contract parity: inputFormat + content + outputFormats
+    const canonicalRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 63,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          inputFormat: 'dtcg',
+          content: JSON.stringify(sc.dtcgTokens),
+          brand: 'Acme Studio',
+          outputFormats: ['css', 'design-md'],
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          brand: string;
+          inputFormat: string;
+          outputFormats: string[];
+          outputs: { css?: string; dtcg?: unknown; designMd?: string };
+          contrastReport: { passed: boolean; checks: Array<{ wcagRatio: number }> };
+        };
+      };
+    };
+    const canon = canonicalRes.result.structuredContent;
+    expect(canon.brand).toBe('Acme Studio');
+    expect(canon.inputFormat).toBe('dtcg');
+    expect(canon.outputFormats).toEqual(['css', 'design-md']);
+    expect(canon.outputs.css).toContain('--brand-primary:');
+    expect(canon.outputs.designMd).toContain('# Acme Studio — DESIGN.md');
+    expect(canon.outputs.dtcg).toBeUndefined();
+    expect(canon.contrastReport.passed).toBe(true);
+    expect(canon.contrastReport.checks.length).toBeGreaterThanOrEqual(4);
+
+    // Markdown table DESIGN.md round-trip via canonical inputFormat
+    const tableMdRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 64,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          inputFormat: 'design-md',
+          brand: 'Table Brand',
+          content: [
+            '# Table Brand — DESIGN.md',
+            '| `--brand-primary` | `#0055D4` | `#3387FF` |',
+            '| `--surface-canvas` | `#FFFFFF` | `#09090B` |',
+          ].join('\n'),
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          inputFormat: string;
+          dtcgTokens: { color: { light: { brandPrimary: { $value: string } }; dark: { brandPrimary: { $value: string } } } };
+        };
+      };
+    };
+    expect(tableMdRes.result.structuredContent.inputFormat).toBe('design-md');
+    expect(tableMdRes.result.structuredContent.dtcgTokens.color.light.brandPrimary.$value).toBe('#0055D4');
+    expect(tableMdRes.result.structuredContent.dtcgTokens.color.dark.brandPrimary.$value).toBe('#3387FF');
   });
 
   it('supports vue, svelte, and web-components in search_pattern_registry and buildShadcnRegistryItem', async () => {

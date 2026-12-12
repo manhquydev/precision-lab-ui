@@ -38,7 +38,7 @@ Built on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `lin
 - **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.
 - **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).
 - **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.
-- **Multilingual Typography & Paraglide i18n:** 4-locale compile-time i18n (`en`, `vi`, `zh`, `ja`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.
+- **Multilingual Typography & Paraglide i18n:** 6-locale compile-time i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.
 
 ---
 
@@ -171,7 +171,7 @@ Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://mo
 
 ### Ready-to-Adapt React + Tailwind v4 Recipes (12 Total)
 
-Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json`):
+Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):
 - `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.
 - `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.
 - `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.

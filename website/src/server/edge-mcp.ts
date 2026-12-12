@@ -39,8 +39,8 @@ export const SERVER_INFO = {
 };
 
 export const SERVER_INSTRUCTIONS =
-  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (10 tools): recommended workflow: ` +
-  'synthesize_design_direction -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
+  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (11 tools): recommended workflow: ` +
+  'synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
   'get_interaction_blueprint -> get_component_recipe -> audit_ui_code(content) / audit_ux_surface(content).';
 
 const PRESETS = {
@@ -654,25 +654,40 @@ export const EDGE_TOOL_DEFINITIONS = [
   },
   {
     name: 'compile_dtcg_tokens',
-    title: 'Compile W3C DTCG Design Tokens',
+    title: 'Compile W3C DTCG 2025.10 Design Tokens',
     description:
-      'Pure TypeScript bidirectional compiler between W3C Design Tokens (DTCG JSON), Tailwind v4 CSS (@theme / custom properties), and DESIGN.md, with WCAG 2.1 & APCA contrast verification.',
+      'Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, and DESIGN.md token matrices with WCAG AA & APCA Lc contrast verification.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
+        inputFormat: {
+          type: 'string',
+          enum: ['dtcg', 'css', 'design-md'],
+          description: 'Canonical source format: dtcg, css, or design-md (used with content).',
+        },
+        content: {
+          type: 'string',
+          description: 'Source token document string (JSON for dtcg, CSS for css, Markdown for design-md).',
+        },
+        outputFormats: {
+          type: 'array',
+          items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
+          default: ['css', 'dtcg', 'design-md'],
+          description: 'Target output formats to emit.',
+        },
         sourceFormat: {
           type: 'string',
           enum: ['auto', 'dtcg', 'css', 'design-md'],
           default: 'auto',
-          description: 'Input format; defaults to auto-detecting from provided fields.',
+          description: 'Optional alias input format; defaults to auto-detecting from dtcgTokens/css/designMd.',
         },
         targetFormat: {
           type: 'string',
           enum: ['all', 'dtcg', 'css', 'design-md'],
           default: 'all',
-          description: 'Output target format.',
+          description: 'Optional alias output target format.',
         },
         dtcgTokens: {
           type: 'object',
@@ -696,14 +711,44 @@ export const EDGE_TOOL_DEFINITIONS = [
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'contrastReport', 'tokenCount'],
+      required: [
+        'brand',
+        'inputFormat',
+        'outputFormats',
+        'outputs',
+        'contrastReport',
+        'sourceFormat',
+        'targetFormat',
+        'dtcgTokens',
+        'cssTokens',
+        'designMd',
+        'tokenCount',
+      ],
       properties: {
+        brand: { type: 'string' },
+        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
+        outputFormats: { type: 'array', items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] } },
+        outputs: {
+          type: 'object',
+          properties: {
+            css: { type: 'string' },
+            dtcg: { type: 'object' },
+            designMd: { type: 'string' },
+          },
+        },
         sourceFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
         targetFormat: { type: 'string', enum: ['all', 'dtcg', 'css', 'design-md'] },
         dtcgTokens: { type: 'object' },
         cssTokens: { type: 'string' },
         designMd: { type: 'string' },
-        contrastReport: { type: 'object' },
+        contrastReport: {
+          type: 'object',
+          required: ['passed', 'checks'],
+          properties: {
+            passed: { type: 'boolean' },
+            checks: { type: 'array' },
+          },
+        },
         tokenCount: { type: 'integer' },
       },
     },
@@ -2152,43 +2197,83 @@ function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
   const dark = defaultPolaritySurface('dark');
   let lightExplicitFg = false;
   let darkExplicitFg = false;
+  let lightExplicitGrad = false;
+  let darkExplicitGrad = false;
 
   const headingMatch = designMd.match(/^#\s+([^\n—]+)/m);
   const brand = headingMatch ? headingMatch[1].trim() || brandFallback : brandFallback;
 
+  const assignTokenValue = (tokenName: string, target: ReturnType<typeof defaultPolaritySurface>, polarity: 'light' | 'dark', val: string) => {
+    const t = tokenName.toLowerCase();
+    if (t.includes('--brand-foreground') || t.includes('primaryforeground') || t.includes('brandforeground')) {
+      target.primaryForeground = val;
+      if (polarity === 'light') lightExplicitFg = true;
+      else darkExplicitFg = true;
+    } else if (t.includes('--on-brand-gradient') || t.includes('onbrandgradient')) {
+      target.onBrandGradient = val;
+      if (polarity === 'light') lightExplicitGrad = true;
+      else darkExplicitGrad = true;
+    } else if (t.includes('--brand-primary') || t.includes('primary')) {
+      target.primary = val;
+    } else if (t.includes('--brand-secondary') || t.includes('secondary')) {
+      target.secondary = val;
+    } else if (t.includes('--surface-canvas') || t.includes('canvas')) {
+      target.canvas = val;
+    } else if (t.includes('--surface-elevated') || t.includes('elevated')) {
+      target.elevated = val;
+    } else if (t.includes('--surface-muted') || t.includes('muted')) {
+      target.muted = val;
+    } else if (t.includes('--text-primary') || t.includes('text')) {
+      target.text = val;
+    } else if (t.includes('--border-hairline') || t.includes('border')) {
+      target.border = val;
+    }
+  };
+
   const lines = designMd.split(/\r?\n/);
   for (const line of lines) {
+    // Support markdown table rows: | `--token` | `#light` | `#dark` |
+    if (line.trim().startsWith('|')) {
+      const cells = line
+        .split('|')
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (cells.length >= 3) {
+        const tokenCell = cells[0].replace(/`/g, '').trim();
+        const lightColor = normalizeColorValue(cells[1].replace(/`/g, '').trim());
+        const darkColor = normalizeColorValue(cells[2].replace(/`/g, '').trim());
+        if (lightColor) assignTokenValue(tokenCell, light, 'light', lightColor);
+        if (darkColor) assignTokenValue(tokenCell, dark, 'dark', darkColor);
+        continue;
+      }
+    }
+
     const colorMatches = line.match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b|oklch\([^)]+\)/gi);
     if (!colorMatches || colorMatches.length === 0) continue;
     const lower = line.toLowerCase();
     const isLightLine = lower.includes('light') && !lower.includes('dark');
     const isDarkLine = lower.includes('dark') && !lower.includes('light');
-    const targets = isLightLine ? [light] : isDarkLine ? [dark] : [dark, light];
+    const targets: Array<{ surface: ReturnType<typeof defaultPolaritySurface>; polarity: 'light' | 'dark' }> = isLightLine
+      ? [{ surface: light, polarity: 'light' }]
+      : isDarkLine
+        ? [{ surface: dark, polarity: 'dark' }]
+        : [
+            { surface: dark, polarity: 'dark' },
+            { surface: light, polarity: 'light' },
+          ];
 
     const firstHex = normalizeColorValue(colorMatches[0]);
     if (!firstHex) continue;
 
-    if (lower.includes('--brand-foreground') || lower.includes('primaryforeground')) {
-      for (const t of targets) t.primaryForeground = firstHex;
-      if (isLightLine) lightExplicitFg = true;
-      else darkExplicitFg = true;
-    } else if (lower.includes('--brand-primary') || lower.includes('primary')) {
-      for (const t of targets) t.primary = firstHex;
-    } else if (lower.includes('--brand-secondary') || lower.includes('secondary')) {
-      for (const t of targets) t.secondary = firstHex;
-    } else if (lower.includes('--surface-canvas') || lower.includes('canvas')) {
-      for (const t of targets) t.canvas = firstHex;
-    } else if (lower.includes('--text-primary') || lower.includes('text')) {
-      for (const t of targets) t.text = firstHex;
-    } else if (lower.includes('--border-hairline') || lower.includes('border')) {
-      for (const t of targets) t.border = firstHex;
+    for (const { surface, polarity } of targets) {
+      assignTokenValue(lower, surface, polarity, firstHex);
     }
   }
 
   return {
     brand,
-    light: finalizePolaritySurface(light, lightExplicitFg, false),
-    dark: finalizePolaritySurface(dark, darkExplicitFg, false),
+    light: finalizePolaritySurface(light, lightExplicitFg, lightExplicitGrad),
+    dark: finalizePolaritySurface(dark, darkExplicitFg, darkExplicitGrad),
     radii: { sm: '0.25rem', md: '0.375rem', lg: '0.5rem' },
     typography: {
       display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
@@ -2200,43 +2285,91 @@ function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
 
 function handleCompileDtcgTokens(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
-  const sourceFormatArg = String(args.sourceFormat ?? 'auto');
-  const targetFormat = String(args.targetFormat ?? 'all');
-  const brand = (typeof args.brand === 'string' ? args.brand : 'Precision Lab').trim() || 'Precision Lab';
+  const DTCG_OUT_FORMATS = ['css', 'dtcg', 'design-md'] as const;
+  const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
+  const brand = explicitBrand || 'Precision Lab';
 
-  if (!['auto', 'dtcg', 'css', 'design-md'].includes(sourceFormatArg)) {
-    return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
-  }
-  if (!['all', 'dtcg', 'css', 'design-md'].includes(targetFormat)) {
-    return toolError('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
-  }
-
+  const hasCanonicalInput = args.inputFormat !== undefined || args.content !== undefined;
   let resolvedSource: 'dtcg' | 'css' | 'design-md';
-  if (sourceFormatArg === 'auto') {
-    if (args.dtcgTokens && typeof args.dtcgTokens === 'object') resolvedSource = 'dtcg';
-    else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
-    else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
-    else return toolError('Provide one of "dtcgTokens", "css", or "designMd" to compile.');
+  let model: ReturnType<typeof parseDtcgIntoModel>;
+
+  if (hasCanonicalInput) {
+    if (typeof args.inputFormat !== 'string' || !['dtcg', 'css', 'design-md'].includes(args.inputFormat)) {
+      return toolError('Invalid parameter "inputFormat": expected one of dtcg, css, design-md.');
+    }
+    if (typeof args.content !== 'string' || !args.content.trim()) {
+      return toolError('Invalid parameter "content": expected non-empty string.');
+    }
+    resolvedSource = args.inputFormat as 'dtcg' | 'css' | 'design-md';
+    if (resolvedSource === 'dtcg') {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(args.content);
+      } catch (err) {
+        return toolError(`Invalid JSON in "content": ${(err as Error).message}`);
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return toolError('Invalid parameter "content": expected JSON object for inputFormat "dtcg".');
+      }
+      model = parseDtcgIntoModel(parsed as Record<string, unknown>, brand);
+    } else if (resolvedSource === 'css') {
+      model = parseCssIntoModel(args.content, brand);
+    } else {
+      model = parseDesignMdIntoModel(args.content, brand);
+    }
   } else {
-    resolvedSource = sourceFormatArg as 'dtcg' | 'css' | 'design-md';
+    const sourceFormatArg = String(args.sourceFormat ?? 'auto');
+    if (!['auto', 'dtcg', 'css', 'design-md'].includes(sourceFormatArg)) {
+      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
+    }
+    if (sourceFormatArg === 'auto') {
+      if (args.dtcgTokens && typeof args.dtcgTokens === 'object') resolvedSource = 'dtcg';
+      else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
+      else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
+      else return toolError('Provide "inputFormat" + "content", or one of "dtcgTokens", "css", or "designMd" to compile.');
+    } else {
+      resolvedSource = sourceFormatArg as 'dtcg' | 'css' | 'design-md';
+    }
+
+    if (resolvedSource === 'dtcg') {
+      if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
+        return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+      }
+      model = parseDtcgIntoModel(args.dtcgTokens as Record<string, unknown>, brand);
+    } else if (resolvedSource === 'css') {
+      if (typeof args.css !== 'string' || !args.css.trim()) {
+        return toolError('Invalid parameter "css": expected non-empty CSS string.');
+      }
+      model = parseCssIntoModel(args.css, brand);
+    } else {
+      if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
+        return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+      }
+      model = parseDesignMdIntoModel(args.designMd, brand);
+    }
   }
 
-  let model: ReturnType<typeof parseDtcgIntoModel>;
-  if (resolvedSource === 'dtcg') {
-    if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
-      return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+  let outputFormats: Array<'css' | 'dtcg' | 'design-md'>;
+  if (args.outputFormats !== undefined) {
+    if (
+      !Array.isArray(args.outputFormats) ||
+      args.outputFormats.length === 0 ||
+      args.outputFormats.some((f) => typeof f !== 'string' || !DTCG_OUT_FORMATS.includes(f as (typeof DTCG_OUT_FORMATS)[number]))
+    ) {
+      return toolError('Invalid parameter "outputFormats": expected non-empty array of css, dtcg, design-md.');
     }
-    model = parseDtcgIntoModel(args.dtcgTokens as Record<string, unknown>, brand);
-  } else if (resolvedSource === 'css') {
-    if (typeof args.css !== 'string' || !args.css.trim()) {
-      return toolError('Invalid parameter "css": expected non-empty CSS string.');
-    }
-    model = parseCssIntoModel(args.css, brand);
+    outputFormats = [...new Set(args.outputFormats as Array<'css' | 'dtcg' | 'design-md'>)];
   } else {
-    if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
-      return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+    const targetFormatArg = String(args.targetFormat ?? 'all');
+    if (!['all', 'dtcg', 'css', 'design-md'].includes(targetFormatArg)) {
+      return toolError('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
     }
-    model = parseDesignMdIntoModel(args.designMd, brand);
+    outputFormats = targetFormatArg === 'all' ? [...DTCG_OUT_FORMATS] : [targetFormatArg as 'css' | 'dtcg' | 'design-md'];
+  }
+  const targetFormat: 'all' | 'dtcg' | 'css' | 'design-md' =
+    outputFormats.length === DTCG_OUT_FORMATS.length ? 'all' : outputFormats[0];
+  if (explicitBrand) {
+    model.brand = explicitBrand;
   }
 
   const dtcgTokens = {
@@ -2339,10 +2472,24 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
     contrastRatio(model.dark.onBrandGradient, model.dark.secondary)
   );
 
+  const lightBody = measureContrast(model.light.text, model.light.canvas);
+  const lightPrimary = measureContrast(model.light.primaryForeground, model.light.primary);
+  const darkBody = measureContrast(model.dark.text, model.dark.canvas);
+  const darkPrimary = measureContrast(model.dark.primaryForeground, model.dark.primary);
+
+  const checks = [
+    { polarity: 'light', pair: 'text/canvas', fg: model.light.text, bg: model.light.canvas, wcagRatio: lightBody.wcagRatio, wcagAA: lightBody.aaPass, apcaLc: lightBody.apcaLc },
+    { polarity: 'light', pair: 'brandForeground/brandPrimary', fg: model.light.primaryForeground, bg: model.light.primary, wcagRatio: lightPrimary.wcagRatio, wcagAA: lightPrimary.aaPass, apcaLc: lightPrimary.apcaLc },
+    { polarity: 'dark', pair: 'text/canvas', fg: model.dark.text, bg: model.dark.canvas, wcagRatio: darkBody.wcagRatio, wcagAA: darkBody.aaPass, apcaLc: darkBody.apcaLc },
+    { polarity: 'dark', pair: 'brandForeground/brandPrimary', fg: model.dark.primaryForeground, bg: model.dark.primary, wcagRatio: darkPrimary.wcagRatio, wcagAA: darkPrimary.aaPass, apcaLc: darkPrimary.apcaLc },
+  ];
+
   const contrastReport = {
+    passed: checks.every((c) => c.wcagAA),
+    checks,
     light: {
-      bodyOnCanvas: measureContrast(model.light.text, model.light.canvas),
-      foregroundOnPrimary: measureContrast(model.light.primaryForeground, model.light.primary),
+      bodyOnCanvas: lightBody,
+      foregroundOnPrimary: lightPrimary,
       gradientWorstCase: {
         foreground: model.light.onBrandGradient,
         minWcagRatio: Number(lightGradMin.toFixed(2)),
@@ -2350,8 +2497,8 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
       },
     },
     dark: {
-      bodyOnCanvas: measureContrast(model.dark.text, model.dark.canvas),
-      foregroundOnPrimary: measureContrast(model.dark.primaryForeground, model.dark.primary),
+      bodyOnCanvas: darkBody,
+      foregroundOnPrimary: darkPrimary,
       gradientWorstCase: {
         foreground: model.dark.onBrandGradient,
         minWcagRatio: Number(darkGradMin.toFixed(2)),
@@ -2360,13 +2507,21 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
     },
   };
 
+  const outputs: { css?: string; dtcg?: Record<string, unknown>; designMd?: string } = {};
+  if (outputFormats.includes('css')) outputs.css = cssTokens;
+  if (outputFormats.includes('dtcg')) outputs.dtcg = dtcgTokens;
+  if (outputFormats.includes('design-md')) outputs.designMd = designMd;
+
   const tokenCount = countDtcgTokens(dtcgTokens);
   const summary =
-    `Compiled ${tokenCount} W3C DTCG tokens for "${model.brand}" from ${resolvedSource} -> ${targetFormat}. ` +
-    `Light primary WCAG=${contrastReport.light.foregroundOnPrimary.wcagRatio}:1, ` +
-    `Dark primary WCAG=${contrastReport.dark.foregroundOnPrimary.wcagRatio}:1.`;
+    `Compiled ${resolvedSource} -> [${outputFormats.join(', ')}] (${tokenCount} tokens) for "${model.brand}" ` +
+    `(contrast=${contrastReport.passed ? 'PASS' : 'WARN'}).`;
 
   return toolSuccess(summary, {
+    brand: model.brand,
+    inputFormat: resolvedSource,
+    outputFormats,
+    outputs,
     sourceFormat: resolvedSource,
     targetFormat,
     dtcgTokens,

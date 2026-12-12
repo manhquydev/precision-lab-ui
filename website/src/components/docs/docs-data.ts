@@ -130,7 +130,7 @@ const MCP_TOOL_DESC_VI: Record<string, string> = {
   scaffold_design_system:
     'Xem trước (dryRun) hoặc sinh các tệp precision-tokens.css, precision-modern-ui.css và DESIGN.md.',
   audit_ui_code:
-    'Chạy bộ kiểm định UI tĩnh 14 quy tắc trên thư mục, tệp hoặc mã nguồn trực tiếp.',
+    'Chạy bộ kiểm định UI tĩnh 15 quy tắc trên thư mục, tệp hoặc mã nguồn trực tiếp.',
   get_component_recipe:
     'Lấy 1 trong 12 mẫu thành phần React/Tailwind v4 hoặc 11 tài liệu đặc tả Markdown.',
   audit_live_ui:
@@ -146,7 +146,7 @@ const MCP_TOOL_DESC_VI: Record<string, string> = {
   search_pattern_registry:
     'Tìm kiếm 12 mẫu thành phần trong registry.json theo từ khóa, danh mục hoặc phong cách thẩm mỹ kèm prompt cho AI Agent.',
   compile_dtcg_tokens:
-    'Biên dịch tệp W3C DTCG JSON sang CSS custom properties, Tailwind v4 @theme hoặc TypeScript theme.',
+    'Biên dịch hai chiều giữa W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS và DESIGN.md kèm kiểm chứng tương phản WCAG AA & APCA Lc.',
 };
 
 const MCP_TOOL_DESC_ZH: Record<string, string> = {
@@ -155,7 +155,7 @@ const MCP_TOOL_DESC_ZH: Record<string, string> = {
   scaffold_design_system:
     '预览（dryRun）或生成 precision-tokens.css、precision-modern-ui.css 与 DESIGN.md。',
   audit_ui_code:
-    '对目录、文件或内联源码运行 14 条静态 UI 审计规则。',
+    '对目录、文件或内联源码运行 15 条静态 UI 审计规则。',
   get_component_recipe:
     '获取 12 个 React/Tailwind v4 组件配方或 11 份 Markdown 规范参考之一。',
   audit_live_ui:
@@ -171,7 +171,7 @@ const MCP_TOOL_DESC_ZH: Record<string, string> = {
   search_pattern_registry:
     '按关键词、分类或美学原型检索 registry.json 中的 12 个组件配方及智能体提示词。',
   compile_dtcg_tokens:
-    '将 W3C DTCG JSON 令牌编译为 CSS 自定义属性、Tailwind v4 @theme 或 TypeScript 主题模块。',
+    '在 W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS 与 DESIGN.md 之间双向编译，并校验 WCAG AA 与 APCA Lc 对比度。',
 };
 
 const MCP_TOOL_DESC_JA: Record<string, string> = {
@@ -180,7 +180,7 @@ const MCP_TOOL_DESC_JA: Record<string, string> = {
   scaffold_design_system:
     'precision-tokens.css、precision-modern-ui.css、DESIGN.md をプレビュー（dryRun）または生成します。',
   audit_ui_code:
-    'ディレクトリ、ファイル、またはインラインコードに対して 14 ルールの静的 UI 監査を実行します。',
+    'ディレクトリ、ファイル、またはインラインコードに対して 15 ルールの静的 UI 監査を実行します。',
   get_component_recipe:
     '12 個の React/Tailwind v4 レシピまたは 11 冊の Markdown 仕様リファレンスを取得します。',
   audit_live_ui:
@@ -196,7 +196,7 @@ const MCP_TOOL_DESC_JA: Record<string, string> = {
   search_pattern_registry:
     'キーワード、カテゴリ、美学アーキタイプで registry.json の 12 レシピとエージェント用プロンプトを検索します。',
   compile_dtcg_tokens:
-    'W3C DTCG JSON トークンを CSS カスタムプロパティ、Tailwind v4 @theme、または TypeScript テーマにコンパイルします。',
+    'W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS、DESIGN.md を双方向コンパイルし、WCAG AA と APCA Lc コントラストを検証します。',
 };
 
 const MCP_TOOL_DESC_KO: Record<string, string> = {
@@ -221,7 +221,7 @@ const MCP_TOOL_DESC_KO: Record<string, string> = {
   search_pattern_registry:
     '키워드, 카테고리 또는 미학 아키타입으로 registry.json의 12개 레시피와 에이전트 프롬프트를 검색합니다.',
   compile_dtcg_tokens:
-    'W3C DTCG JSON 토큰을 CSS 사용자 지정 속성, Tailwind v4 @theme 또는 TypeScript 테마로 컴파일합니다.',
+    'W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, DESIGN.md 간 양방향 컴파일 및 WCAG AA / APCA Lc 대비 검증을 수행합니다.',
 };
 
 const MCP_TOOL_DESC_ES: Record<string, string> = {
@@ -246,7 +246,7 @@ const MCP_TOOL_DESC_ES: Record<string, string> = {
   search_pattern_registry:
     'Busca en las 12 recetas de registry.json por palabra clave, categoría o arquetipo estético con prompts para agentes.',
   compile_dtcg_tokens:
-    'Compila tokens W3C DTCG JSON a propiedades personalizadas CSS, @theme de Tailwind v4 o módulos TypeScript.',
+    'Compila bidireccionalmente entre W3C DTCG 2025.10 JSON, @theme CSS de Tailwind v4 y DESIGN.md con verificación WCAG AA y APCA Lc.',
 };
 
 export const MCP_TOOLS: McpToolDoc[] = MCP_TOOLS_META.map((tool) => ({

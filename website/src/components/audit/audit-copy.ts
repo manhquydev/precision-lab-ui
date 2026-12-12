@@ -36,7 +36,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '14-Rule Static UI Auditor',
+    eyebrow: '15-Rule Static UI Auditor',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs.',
@@ -61,7 +61,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 14 Precision Lab UI static guardrails passed for this source.',
+    noFindingsDesc: 'All 15 Precision Lab UI static guardrails passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     errorBannerPrefix: 'Audit request failed:',
@@ -69,7 +69,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: 'WARN',
   },
   vi: {
-    eyebrow: 'Trình kiểm định UI tĩnh 14 quy tắc',
+    eyebrow: 'Trình kiểm định UI tĩnh 15 quy tắc',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs.',
@@ -94,7 +94,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 14 quy tắc bảo vệ UI tĩnh của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 15 quy tắc bảo vệ UI tĩnh của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
@@ -102,7 +102,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: 'CẢNH BÁO',
   },
   zh: {
-    eyebrow: '14 条静态 UI 审计引擎',
+    eyebrow: '15 条静态 UI 审计引擎',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 保持 1:1 规则一致。',
@@ -127,7 +127,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 14 条 Precision Lab UI 静态守卫规则。',
+    noFindingsDesc: '该源码已通过全部 15 条 Precision Lab UI 静态守卫规则。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     errorBannerPrefix: '审计请求失败：',
@@ -135,7 +135,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: '警告',
   },
   ja: {
-    eyebrow: '14 ルール静的 UI 監査',
+    eyebrow: '15 ルール静的 UI 監査',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs と 1:1 の一貫性を保ちます。',
@@ -160,7 +160,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 14 個の静的ガードレールすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 15 個の静的ガードレールすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     errorBannerPrefix: '監査リクエスト失敗:',
@@ -168,7 +168,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: '警告',
   },
   ko: {
-    eyebrow: '14개 규칙 정적 UI 감사 도구',
+    eyebrow: '15개 규칙 정적 UI 감사 도구',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs와 1:1 일관성을 유지합니다.',
@@ -201,7 +201,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: '경고',
   },
   es: {
-    eyebrow: 'Auditor estático de UI de 14 reglas',
+    eyebrow: 'Auditor estático de UI de 15 reglas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs.',
