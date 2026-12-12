@@ -1,3 +1,8 @@
+import {
+  MCP_PROMPTS_META,
+  MCP_RESOURCES_META,
+  MCP_TOOLS_META,
+} from '@/generated/content';
 import { SKILL_VERSION, SYSTEM_COUNTS } from '@/generated/meta';
 import type { Locale } from '@/lib/i18n';
 
@@ -68,104 +73,59 @@ export const PLATFORM_INSTALLS: PlatformInstallItem[] = [
   },
 ];
 
-export const MCP_TOOLS: McpToolDoc[] = [
-  {
-    name: 'get_design_tokens',
-    args: 'preset, primary, secondary, brand',
-    descEn: 'Return CSS design tokens, polarity variables, and Tailwind v4 mappings.',
-    descVi: 'Trả về CSS design tokens, biến chế độ sáng/tối và ánh xạ Tailwind v4.',
-  },
-  {
-    name: 'scaffold_design_system',
-    args: 'brand, preset, primary, secondary, outDir, designDocPath, dryRun',
-    descEn: 'Generate precision-tokens.css, precision-modern-ui.css, and DESIGN.md.',
-    descVi: 'Sinh precision-tokens.css, precision-modern-ui.css và DESIGN.md.',
-  },
-  {
-    name: 'audit_ui_code',
-    args: 'targetPath | (content + filename), strict',
-    descEn: 'Run the 13-rule static UI auditor on a directory or inline source.',
-    descVi: 'Chạy bộ kiểm định UI tĩnh 13 quy tắc trên thư mục hoặc mã nguồn trực tiếp.',
-  },
-  {
-    name: 'get_component_recipe',
-    args: 'kind ("recipe" | "reference"), name',
-    descEn: 'Fetch one of 9 React/Tailwind v4 recipes or 9 design reference specs.',
-    descVi: 'Lấy 1 trong 9 mẫu thành phần React/Tailwind v4 hoặc 9 tài liệu đặc tả.',
-  },
-  {
-    name: 'audit_live_ui',
-    args: 'url, theme, viewports, screenshotDir, timeout',
-    descEn: 'Run opt-in Playwright DOM, overflow, touch-target, and contrast checks.',
-    descVi: 'Chạy kiểm tra Playwright DOM, tràn khung, vùng chạm và độ tương phản.',
-  },
-  {
-    name: 'audit_ux_surface',
-    args: 'targetPath | (content + filename), strict',
-    descEn: 'Run focused UX surface diagnostics (IME Enter, color-scheme sync, overflow, touch-action).',
-    descVi: 'Chạy chẩn đoán bề mặt UX (IME Enter, đồng bộ color-scheme, tràn khung, touch-action).',
-  },
-  {
-    name: 'scaffold_mobile_qa',
-    args: 'baseUrl, routes, devices, outDir, dryRun',
-    descEn: 'Generate a multi-device Playwright mobile QA script across iPhone/Pixel viewports.',
-    descVi: 'Sinh kịch bản kiểm thử mobile Playwright đa thiết bị (iPhone/Pixel).',
-  },
-  {
-    name: 'get_interaction_blueprint',
-    args: 'surface',
-    descEn: 'Return tactile interaction blueprints (hero-3d, parallax-story, admin-object-ops, mobile-drawer-nav, theme-transition, bilingual-form).',
-    descVi: 'Trả về bản thiết kế tương tác (hero-3d, parallax-story, admin-object-ops, mobile-drawer-nav, theme-transition, bilingual-form).',
-  },
-];
+const MCP_TOOL_DESC_VI: Record<string, string> = {
+  get_design_tokens:
+    'Trả về CSS design tokens Obsidian Dark & Crisp Light, ánh xạ Tailwind v4 và nội dung DESIGN.md.',
+  scaffold_design_system:
+    'Xem trước (dryRun) hoặc sinh các tệp precision-tokens.css, precision-modern-ui.css và DESIGN.md.',
+  audit_ui_code:
+    'Chạy bộ kiểm định UI tĩnh 14 quy tắc trên thư mục, tệp hoặc mã nguồn trực tiếp.',
+  get_component_recipe:
+    'Lấy 1 trong 12 mẫu thành phần React/Tailwind v4 hoặc 11 tài liệu đặc tả Markdown.',
+  audit_live_ui:
+    'Chạy kiểm tra Playwright DOM, tràn khung, vùng chạm, cực giao diện và độ tương phản trên URL đang chạy.',
+  audit_ux_surface:
+    'Chạy các quy tắc tĩnh và phân tích sâu UX/3D/tương tác (rAF, reduced-motion, dialog, IME, tràn khung).',
+  scaffold_mobile_qa:
+    'Sinh cấu hình playwright.mobile.config.ts và kịch bản kiểm thử mobile đa thiết bị (iPhone/Pixel).',
+  get_interaction_blueprint:
+    'Trả về bản thiết kế kiến trúc tương tác UX, 3D hoặc Modern Web Baseline cho bề mặt mục tiêu.',
+  synthesize_design_direction:
+    'Tổng hợp hướng thẩm mỹ riêng biệt, bảng màu OKLCH hai cực tự động cân bằng tương phản WCAG/APCA và token W3C DTCG.',
+  search_pattern_registry:
+    'Tìm kiếm 12 mẫu thành phần trong registry.json theo từ khóa, danh mục hoặc phong cách thẩm mỹ kèm prompt cho AI Agent.',
+};
 
-export const MCP_RESOURCES: string[] = [
-  'precision-lab://tokens/css',
-  'precision-lab://modern-ui/css',
-  'precision-lab://design-template/md',
-  'precision-lab://references/admin-ux-law',
-  'precision-lab://references/anti-patterns-and-scar-tissue',
-  'precision-lab://references/design-tokens-and-polarity',
-  'precision-lab://references/mobile-a11y-and-modern-css',
-  'precision-lab://references/modern-web-baseline',
-  'precision-lab://references/public-editorial-and-motion',
-  'precision-lab://references/tactical-3d-and-canvas',
-  'precision-lab://references/touch-tap-and-interactions',
-  'precision-lab://references/vietnamese-conventions',
-];
+export const MCP_TOOLS: McpToolDoc[] = MCP_TOOLS_META.map((tool) => ({
+  name: tool.name,
+  args: tool.inputSchemaKeys.join(', '),
+  descEn: tool.description,
+  descVi: MCP_TOOL_DESC_VI[tool.name] ?? tool.description,
+}));
 
-export const MCP_PROMPTS: McpPromptDoc[] = [
-  {
-    name: 'init-precision-ui',
-    args: 'brand, preset, outDir',
-    descEn: 'Guided setup to scaffold Precision Lab UI tokens and DESIGN.md.',
-    descVi: 'Hướng dẫn khởi tạo tokens Precision Lab UI và tệp DESIGN.md.',
-  },
-  {
-    name: 'audit-ui-surface',
-    args: 'targetPath, strict, url',
-    descEn: 'Run 13-rule static and optional live browser QA and summarize remediations.',
-    descVi: 'Chạy kiểm định tĩnh 13 quy tắc và trình duyệt (tùy chọn), tổng hợp cách sửa.',
-  },
-  {
-    name: 'build-admin-ops-view',
-    args: 'entityName, locale',
-    descEn: 'Scaffold an object-first Admin Ops view following the 5 UX laws.',
-    descVi: 'Tạo giao diện Admin Ops hướng đối tượng theo 5 quy tắc UX.',
-  },
-  {
-    name: 'build-tactical-3d-hero',
-    args: 'brand, surface',
-    descEn: 'Build a zero-WebGL 3D Fibonacci canvas or 2.5D parallax hero with Tilt3DCard.',
-    descVi: 'Xây dựng hero Canvas 3D Fibonacci không WebGL hoặc parallax 2.5D với Tilt3DCard.',
-  },
-  {
-    name: 'run-mobile-ux-audit',
-    args: 'baseUrl, routes',
-    descEn: 'Execute mobile viewport, touch-target, and IME safety checks across routes.',
-    descVi: 'Kiểm tra mobile viewport, vùng chạm 44px và an toàn gõ IME trên các tuyến đường.',
-  },
-];
+export const MCP_RESOURCES: string[] = MCP_RESOURCES_META.map((res) => res.uri);
+
+const MCP_PROMPT_DESC_VI: Record<string, string> = {
+  'init-precision-ui':
+    'Hướng dẫn khởi tạo token Obsidian Dark / Crisp Light, CSS hiện đại và tệp DESIGN.md.',
+  'audit-ui-surface':
+    'Chạy kiểm định UI tĩnh và kiểm tra Playwright trên trình duyệt (tùy chọn), tổng hợp cách khắc phục.',
+  'build-admin-ops-view':
+    'Thiết kế và triển khai giao diện Admin Ops hướng đối tượng với bảng, lens chi tiết và StickySaveBar.',
+  'build-tactical-3d-hero':
+    'Xây dựng hero 3D hoặc Canvas tương tác an toàn reduced-motion và tối ưu ngân sách GPU.',
+  'run-mobile-ux-audit':
+    'Khởi tạo hoặc chạy kiểm thử mobile UX đa thiết bị trên iPhone SE, iPhone 15, iPhone 15 Pro Max và Pixel 7.',
+  'synthesize-creative-direction':
+    'Sinh phong cách thẩm mỹ, bố cục, chuyển động và hệ thống token OKLCH tự động cân bằng tương phản.',
+};
+
+export const MCP_PROMPTS: McpPromptDoc[] = MCP_PROMPTS_META.map((prompt) => ({
+  name: prompt.name,
+  args: prompt.arguments.map((arg) => arg.name).join(', '),
+  descEn: prompt.description,
+  descVi: MCP_PROMPT_DESC_VI[prompt.name] ?? prompt.description,
+}));
 
 export const REFERENCE_LOCALIZED: Record<string, { titleVi: string; summaryVi: string }> = {
   'admin-ux-law': {

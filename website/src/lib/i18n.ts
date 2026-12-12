@@ -308,6 +308,12 @@ export function useI18nState(): I18nContextValue {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
   const setLocale = (next: Locale) => {
     setLocaleState(next);
     if (typeof document !== 'undefined') {

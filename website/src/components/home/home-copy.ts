@@ -513,7 +513,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         {
           name: 'audit_ui_code',
           args: 'targetPath | content + filename, strict',
-          summary: 'Run all 13 static Precision Lab UI rules against files or inline source.',
+          summary: 'Run all 14 static Precision Lab UI rules against files or inline source.',
         },
         {
           name: 'get_component_recipe',
@@ -1077,7 +1077,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         {
           name: 'audit_ui_code',
           args: 'targetPath | content + filename, strict',
-          summary: 'Chạy toàn bộ 13 quy tắc kiểm định tĩnh trên thư mục hoặc mã nguồn trực tiếp.',
+          summary: 'Chạy toàn bộ 14 quy tắc kiểm định tĩnh trên thư mục hoặc mã nguồn trực tiếp.',
         },
         {
           name: 'get_component_recipe',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -47,6 +47,7 @@ export function AuditSandbox() {
   const [strict, setStrict] = useState<boolean>(true);
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const requestIdRef = useRef<number>(0);
 
   const [result, setResult] = useState<AuditServerResponse>(() => {
     const initial = auditContent(defaultFixture?.code ?? '', defaultFixture?.filename ?? 'component.tsx');
@@ -58,6 +59,7 @@ export function AuditSandbox() {
   });
 
   async function executeWorkerAudit(nextCode: string, nextExt: string, nextStrict: boolean) {
+    const requestId = ++requestIdRef.current;
     setRunning(true);
     setErrorMsg(null);
     try {
@@ -68,12 +70,16 @@ export function AuditSandbox() {
           strict: nextStrict,
         },
       });
+      if (requestId !== requestIdRef.current) return;
       setResult(response);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       const message = err instanceof Error ? err.message : 'Unknown error';
       setErrorMsg(`${copy.errorBannerPrefix} ${message}`);
     } finally {
-      setRunning(false);
+      if (requestId === requestIdRef.current) {
+        setRunning(false);
+      }
     }
   }
 
