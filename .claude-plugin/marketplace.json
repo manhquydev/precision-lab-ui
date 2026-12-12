@@ -7,14 +7,14 @@
   },
   "metadata": {
     "description": "Precision AI Systems Lab agent skills and UI engineering tools.",
-    "version": "4.1.0"
+    "version": "5.0.0"
   },
   "plugins": [
     {
       "name": "precision-lab-ui",
       "source": "./",
       "description": "Precision AI Systems Lab UI skill for Obsidian Dark and Crisp Light Swiss Editorial and Admin Ops interfaces.",
-      "version": "4.1.0",
+      "version": "5.0.0",
       "license": "MIT",
       "keywords": [
         "ui",

@@ -89,893 +89,249 @@ function assertObjectArgs(args) {
   return args;
 }
 
+const SCHEMA_2020 = 'https://json-schema.org/draft/2020-12/schema';
+
 export const TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
-    title: 'Get Precision Lab Design Tokens',
-    description:
-      'Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md content from a preset or custom primary/secondary hex colors without writing files.',
+    title: 'Get Design Tokens',
+    description: 'Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md from a preset or hex pair without writing files.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        preset: {
-          type: 'string',
-          enum: PRESET_NAMES,
-          default: 'a4-duo',
-          description: 'Color preset name.',
-        },
-        primary: {
-          type: 'string',
-          description: 'Optional light-mode primary hex color (#RGB or #RRGGBB).',
-        },
-        secondary: {
-          type: 'string',
-          description: 'Optional light-mode secondary hex color (#RGB or #RRGGBB).',
-        },
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand or product name for DESIGN.md.',
-        },
+        preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
+        primary: { type: 'string' },
+        secondary: { type: 'string' },
+        brand: { type: 'string', default: 'Precision Lab' },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['tokens', 'tokensCss', 'designDoc'],
-      properties: {
-        tokens: {
-          type: 'object',
-          required: ['brand', 'preset', 'primary', 'secondary', 'primaryDark', 'secondaryDark'],
-          properties: {
-            brand: { type: 'string' },
-            preset: { type: 'string' },
-            primary: { type: 'string' },
-            secondary: { type: 'string' },
-            primaryDark: { type: 'string' },
-            secondaryDark: { type: 'string' },
-          },
-        },
-        tokensCss: { type: 'string' },
-        designDoc: { type: 'string' },
-      },
-    },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['tokens', 'tokensCss', 'designDoc'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scaffold_design_system',
-    title: 'Scaffold Precision Lab Design System',
-    description:
-      'Preview (dryRun=true) or write precision-tokens.css, precision-modern-ui.css, and DESIGN.md into a target directory with path-traversal protection.',
+    title: 'Scaffold Design System',
+    description: 'Preview (dryRun=true) or write precision-tokens.css, precision-modern-ui.css, and DESIGN.md.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand or product name for DESIGN.md.',
-        },
-        preset: {
-          type: 'string',
-          enum: PRESET_NAMES,
-          default: 'a4-duo',
-          description: 'Color preset name.',
-        },
-        primary: {
-          type: 'string',
-          description: 'Optional light-mode primary hex color (#RGB or #RRGGBB).',
-        },
-        secondary: {
-          type: 'string',
-          description: 'Optional light-mode secondary hex color (#RGB or #RRGGBB).',
-        },
-        outDir: {
-          type: 'string',
-          default: '.',
-          description: 'Output directory for CSS files (no ".." traversal allowed).',
-        },
-        designDocPath: {
-          type: 'string',
-          description: 'Optional output path for DESIGN.md (defaults to <outDir>/DESIGN.md).',
-        },
-        dryRun: {
-          type: 'boolean',
-          default: true,
-          description: 'When true (default), return planned outputs without writing files.',
-        },
+        brand: { type: 'string', default: 'Precision Lab' },
+        preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
+        primary: { type: 'string' },
+        secondary: { type: 'string' },
+        outDir: { type: 'string', default: '.' },
+        designDocPath: { type: 'string' },
+        dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['dryRun', 'tokens', 'files'],
-      properties: {
-        dryRun: { type: 'boolean' },
-        tokens: { type: 'object' },
-        files: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['path', 'bytes'],
-            properties: {
-              path: { type: 'string' },
-              bytes: { type: 'integer' },
-            },
-          },
-        },
-      },
-    },
-    annotations: {
-      readOnlyHint: false,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['dryRun', 'tokens', 'files'] },
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_ui_code',
-    title: 'Audit UI Code (Static)',
-    description:
-      'Run all 14 Precision Lab UI static rules (no-ui-emoji, ios-input-zoom, touch-target-44, dvh-viewport, reduced-motion-guard, forbidden-surface-gradient, shadow-stacking, no-raw-template-leak, ime-safe-enter-submit, color-scheme-meta-sync, overflow-risk-layout, content-visibility-trap, missing-touch-action, hardcoded-accent-foreground) on a directory/file or inline content.',
+    title: 'Audit UI Code',
+    description: 'Run 18 static rules (WCAG 2.2 AA, iOS zoom, touch-44, IME, reduced-motion, contrast, tokens) on targetPath or content.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        targetPath: {
-          type: 'string',
-          description: 'File or directory path to audit (mutually exclusive with content).',
-        },
-        content: {
-          type: 'string',
-          description: 'Inline UI source code to audit (mutually exclusive with targetPath).',
-        },
-        filename: {
-          type: 'string',
-          default: 'component.tsx',
-          description: 'Virtual filename with extension (.tsx, .jsx, .css, .html, .vue, .svelte) when auditing inline content.',
-        },
-        strict: {
-          type: 'boolean',
-          default: false,
-          description: 'When true, warnings also cause passed=false.',
-        },
+        targetPath: { type: 'string' },
+        content: { type: 'string' },
+        filename: { type: 'string', default: 'component.tsx' },
+        strict: { type: 'boolean', default: false },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'],
-      properties: {
-        mode: { type: 'string', enum: ['path', 'content'] },
-        scannedFiles: { type: 'integer' },
-        errors: { type: 'integer' },
-        warnings: { type: 'integer' },
-        passed: { type: 'boolean' },
-        strict: { type: 'boolean' },
-        findings: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['file', 'line', 'rule', 'severity', 'message'],
-            properties: {
-              file: { type: 'string' },
-              line: { type: 'integer' },
-              rule: { type: 'string' },
-              severity: { type: 'string' },
-              message: { type: 'string' },
-            },
-          },
-        },
-      },
-    },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_component_recipe',
-    title: 'Get Component Recipe or Reference',
-    description:
-      'List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.',
+    title: 'Get Recipe or Reference',
+    description: 'List or fetch any of the 20 recipes (.tsx) or 14 references (.md).',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
-      required: ['kind'],
-      properties: {
-        kind: {
-          type: 'string',
-          enum: ['recipe', 'reference'],
-          description: 'Whether to read from component recipes (.tsx) or design references (.md).',
-        },
-        name: {
-          type: 'string',
-          description: 'Optional recipe or reference slug (omit to list all available items).',
-        },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
       required: ['kind'],
       properties: {
         kind: { type: 'string', enum: ['recipe', 'reference'] },
         name: { type: 'string' },
-        filename: { type: 'string' },
-        content: { type: 'string' },
-        items: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['name', 'filename'],
-            properties: {
-              name: { type: 'string' },
-              filename: { type: 'string' },
-            },
-          },
-        },
       },
     },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['kind'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_live_ui',
-    title: 'Audit Live UI (Playwright)',
-    description:
-      'Run live multi-device and multi-route DOM/computed-style checks (horizontal overflow, <16px mobile inputs, <40/<44px touch targets, dark/light polarity, reduced-motion collapse, pageerror, hydration mismatch, broken images, fixed overlap) against a running URL via opt-in Playwright.',
+    title: 'Audit Live UI',
+    description: 'Run 13 Playwright layout, CLS, visual regression, touch-target, polarity, and contrast checks against a URL.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       required: ['url'],
       properties: {
-        url: {
-          type: 'string',
-          description: 'HTTP or HTTPS URL of the running UI to audit.',
-        },
-        theme: {
-          type: 'string',
-          enum: ['dark', 'light', 'both'],
-          default: 'both',
-          description: 'Color theme polarity to check.',
-        },
-        viewports: {
-          type: 'string',
-          enum: ['mobile', 'desktop', 'both'],
-          default: 'both',
-          description: 'Viewport sizes to check (mobile=375px, desktop=1440px).',
-        },
-        devices: {
-          type: 'array',
-          items: {
-            type: 'string',
-            enum: DEVICE_NAMES,
-          },
-          description: 'Optional list of device presets (e.g. ["iphone-se", "iphone-15", "pixel-7"]).',
-        },
-        routes: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Optional list of relative routes to audit (e.g. ["/", "/about", "/contact"]).',
-        },
-        presets: {
-          type: 'array',
-          items: {
-            type: 'string',
-            enum: PRESET_NAMES,
-          },
-          description: 'Optional list of token presets to sweep (e.g. ["a4-duo", "monochrome-ink"]).',
-        },
-        playwrightFrom: {
-          type: 'string',
-          description: 'Optional directory containing package.json/node_modules with playwright installed.',
-        },
-        screenshotDir: {
-          type: 'string',
-          description: 'Optional directory to save verification screenshots.',
-        },
-        timeout: {
-          type: 'integer',
-          minimum: 1000,
-          maximum: 120000,
-          default: 15000,
-          description: 'Navigation timeout in milliseconds.',
-        },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['status'],
-      properties: {
-        status: { type: 'string' },
-        exitCode: { type: 'integer' },
         url: { type: 'string' },
-        checksRun: { type: 'integer' },
-        errors: { type: 'integer' },
-        warnings: { type: 'integer' },
-        passed: { type: 'boolean' },
-        findings: { type: 'array' },
-        screenshots: { type: 'array', items: { type: 'string' } },
-        message: { type: 'string' },
-        installHint: { type: 'string' },
+        theme: { type: 'string', enum: ['dark', 'light', 'both'], default: 'both' },
+        viewports: { type: 'string', enum: ['mobile', 'desktop', 'both'], default: 'both' },
+        devices: { type: 'array', items: { type: 'string', enum: DEVICE_NAMES } },
+        routes: { type: 'array', items: { type: 'string' } },
+        presets: { type: 'array', items: { type: 'string', enum: PRESET_NAMES } },
+        playwrightFrom: { type: 'string' },
+        screenshotDir: { type: 'string' },
+        timeout: { type: 'integer', minimum: 1000, maximum: 120000, default: 15000 },
       },
     },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['status'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_ux_surface',
-    title: 'Audit UX & 3D Interaction Surface',
-    description:
-      'Run all 15 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation and suggestedPatches.',
+    title: 'Audit UX Surface',
+    description: 'Run 18 static rules plus deep UX/3D/rAF/<dialog>/sticky heuristics and return uxScore with suggestedPatches.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        targetPath: {
-          type: 'string',
-          description: 'File or directory path to audit (mutually exclusive with content).',
-        },
-        content: {
-          type: 'string',
-          description: 'Inline UI source code to audit (mutually exclusive with targetPath).',
-        },
-        filename: {
-          type: 'string',
-          default: 'component.tsx',
-          description: 'Virtual filename with extension when auditing inline content.',
-        },
-        strict: {
-          type: 'boolean',
-          default: false,
-          description: 'When true, warnings also cause passed=false.',
-        },
+        targetPath: { type: 'string' },
+        content: { type: 'string' },
+        filename: { type: 'string', default: 'component.tsx' },
+        strict: { type: 'boolean', default: false },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'],
-      properties: {
-        mode: { type: 'string', enum: ['path', 'content'] },
-        scannedFiles: { type: 'integer' },
-        uxScore: { type: 'integer' },
-        errors: { type: 'integer' },
-        warnings: { type: 'integer' },
-        passed: { type: 'boolean' },
-        strict: { type: 'boolean' },
-        findings: { type: 'array' },
-        remediation: { type: 'array', items: { type: 'string' } },
-        suggestedPatches: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['file', 'line', 'rule', 'severity', 'replacementHint', 'patchExample'],
-            properties: {
-              file: { type: 'string' },
-              line: { type: 'integer' },
-              rule: { type: 'string' },
-              severity: { type: 'string' },
-              replacementHint: { type: 'string' },
-              patchExample: { type: 'string' },
-            },
-          },
-        },
-      },
-    },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scaffold_mobile_qa',
-    title: 'Scaffold Multi-Device Mobile QA Suite',
-    description:
-      'Generate parameterized playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts covering 4 mobile devices, horizontal overflow, tap targets, fixedOverlaps, hydrationErrors, brokenImages, and interactive drawer/tab checks.',
+    title: 'Scaffold Mobile QA',
+    description: 'Generate playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts for 4 mobile devices.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        baseUrl: {
-          type: 'string',
-          default: 'http://127.0.0.1:3000',
-          description: 'Default HTTP/HTTPS base URL for Playwright mobile QA.',
-        },
-        routes: {
-          type: 'array',
-          items: { type: 'string' },
-          default: ['/', '/about', '/contact'],
-          description: 'Routes to audit on each mobile device.',
-        },
-        outDir: {
-          type: 'string',
-          default: '.',
-          description: 'Output directory for playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts.',
-        },
-        dryRun: {
-          type: 'boolean',
-          default: true,
-          description: 'When true (default), return planned file paths and previews without writing files.',
-        },
+        baseUrl: { type: 'string', default: 'http://127.0.0.1:3000' },
+        routes: { type: 'array', items: { type: 'string' }, default: ['/', '/about', '/contact'] },
+        outDir: { type: 'string', default: '.' },
+        dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['dryRun', 'baseUrl', 'routes', 'files'],
-      properties: {
-        dryRun: { type: 'boolean' },
-        baseUrl: { type: 'string' },
-        routes: { type: 'array', items: { type: 'string' } },
-        files: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: ['path', 'bytes'],
-            properties: {
-              path: { type: 'string' },
-              bytes: { type: 'integer' },
-            },
-          },
-        },
-        previews: { type: 'object' },
-      },
-    },
-    annotations: {
-      readOnlyHint: false,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['dryRun', 'baseUrl', 'routes', 'files'] },
+    annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_interaction_blueprint',
-    title: 'Get Interaction & UX Blueprint',
-    description:
-      'Return a structured UX, 3D, or Modern Web Baseline architectural blueprint for a target surface.',
+    title: 'Get Interaction Blueprint',
+    description: 'Return structured UX, 3D, or Modern Web Baseline architectural blueprint for a surface.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       required: ['surface'],
       properties: {
-        surface: {
-          type: 'string',
-          enum: BLUEPRINT_SURFACES,
-          description: 'Target interaction surface blueprint.',
-        },
+        surface: { type: 'string', enum: BLUEPRINT_SURFACES },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'],
-      properties: {
-        surface: { type: 'string' },
-        title: { type: 'string' },
-        summary: { type: 'string' },
-        architecture: { type: 'array', items: { type: 'string' } },
-        cssPrimitives: { type: 'array', items: { type: 'string' } },
-        a11yAndMotion: { type: 'array', items: { type: 'string' } },
-        antiPatterns: { type: 'array', items: { type: 'string' } },
-        verificationChecklist: { type: 'array', items: { type: 'string' } },
-      },
-    },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'synthesize_design_direction',
-    title: 'Synthesize Creative Design Direction',
-    description:
-      'Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, W3C DTCG JSON, and bespoke DESIGN.md).',
+    title: 'Synthesize Design Direction',
+    description: 'Generate aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA contrast report, CSS, DTCG JSON, and DESIGN.md.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand or product name.',
-        },
-        domain: {
-          type: 'string',
-          default: 'developer-platform',
-          description: 'Product domain (e.g. developer-platform, fintech, editorial-media, ai-workspace).',
-        },
-        aesthetic: {
-          type: 'string',
-          enum: AESTHETIC_NAMES,
-          default: 'swiss-editorial',
-          description: 'Aesthetic archetype.',
-        },
-        hue: {
-          type: 'number',
-          minimum: 0,
-          maximum: 360,
-          description: 'Optional primary OKLCH hue (0-360).',
-        },
-        secondaryHue: {
-          type: 'number',
-          minimum: 0,
-          maximum: 360,
-          description: 'Optional secondary OKLCH hue (0-360).',
-        },
-        polarity: {
-          type: 'string',
-          enum: ['dark-first', 'light-first', 'dual-polarity'],
-          default: 'dark-first',
-          description: 'Theme polarity strategy.',
-        },
-        layoutGrammar: {
-          type: 'string',
-          enum: LAYOUT_NAMES,
-          description: 'Optional layout grammar override.',
-        },
-        motionArchetype: {
-          type: 'string',
-          enum: MOTION_NAMES,
-          description: 'Optional motion archetype override.',
-        },
+        brand: { type: 'string', default: 'Precision Lab' },
+        domain: { type: 'string', default: 'developer-platform' },
+        aesthetic: { type: 'string', enum: AESTHETIC_NAMES, default: 'swiss-editorial' },
+        hue: { type: 'number', minimum: 0, maximum: 360 },
+        secondaryHue: { type: 'number', minimum: 0, maximum: 360 },
+        polarity: { type: 'string', enum: ['dark-first', 'light-first', 'dual-polarity'], default: 'dark-first' },
+        layoutGrammar: { type: 'string', enum: LAYOUT_NAMES },
+        motionArchetype: { type: 'string', enum: MOTION_NAMES },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: [
-        'direction',
-        'palette',
-        'contrastReport',
-        'cssTokens',
-        'dtcgTokens',
-        'designMd',
-        'invariantLaws',
-        'antiCookieCutterNotes',
-      ],
-      properties: {
-        direction: { type: 'object' },
-        palette: { type: 'object' },
-        contrastReport: { type: 'object' },
-        cssTokens: { type: 'string' },
-        dtcgTokens: { type: 'object' },
-        designMd: { type: 'string' },
-        invariantLaws: { type: 'array', items: { type: 'string' } },
-        antiCookieCutterNotes: { type: 'array', items: { type: 'string' } },
-      },
-    },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['direction', 'palette', 'contrastReport', 'cssTokens', 'dtcgTokens', 'designMd', 'invariantLaws', 'antiCookieCutterNotes'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description:
-      'Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
+    description: 'Search 20 recipes across 14 references by query/category/aesthetic; compact=true (<5KB) by default, compact=false or includeCode=true for code.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        query: {
-          type: 'string',
-          description: 'Optional keyword to match against slug, name, description, or tags.',
-        },
-        category: {
-          type: 'string',
-          enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'],
-          description: 'Optional pattern category filter.',
-        },
-        aesthetic: {
-          type: 'string',
-          enum: AESTHETIC_NAMES,
-          description: 'Optional aesthetic archetype compatibility filter.',
-        },
-        targetAgent: {
-          type: 'string',
-          enum: ['generic', 'claude', 'codex', 'cursor', 'antigravity'],
-          default: 'generic',
-          description: 'Target coding agent format for the returned behavior prompt.',
-        },
-        framework: {
-          type: 'string',
-          enum: SUPPORTED_FRAMEWORKS,
-          default: 'react',
-          description: 'Target UI framework for starter code and prompt guidance.',
-        },
-        includeCode: {
-          type: 'boolean',
-          default: false,
-          description: 'When true, include the full TSX reference code for each matched pattern.',
-        },
+        query: { type: 'string' },
+        category: { type: 'string', enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'] },
+        aesthetic: { type: 'string', enum: AESTHETIC_NAMES },
+        targetAgent: { type: 'string', enum: ['generic', 'claude', 'codex', 'cursor', 'antigravity'], default: 'generic' },
+        framework: { type: 'string', enum: SUPPORTED_FRAMEWORKS, default: 'react' },
+        compact: { type: 'boolean', default: true },
+        includeCode: { type: 'boolean', default: false },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'],
-      properties: {
-        version: { type: 'string' },
-        targetAgent: { type: 'string' },
-        framework: { type: 'string' },
-        totalMatches: { type: 'integer' },
-        items: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: [
-              'slug',
-              'name',
-              'filename',
-              'category',
-              'tags',
-              'aesthetics',
-              'motionLevel',
-              'description',
-              'dependencies',
-              'agentPrompt',
-              'starterCode',
-            ],
-            properties: {
-              slug: { type: 'string' },
-              name: { type: 'string' },
-              filename: { type: 'string' },
-              category: { type: 'string' },
-              tags: { type: 'array', items: { type: 'string' } },
-              aesthetics: { type: 'array', items: { type: 'string' } },
-              motionLevel: { type: 'string' },
-              description: { type: 'string' },
-              dependencies: { type: 'array', items: { type: 'string' } },
-              agentPrompt: { type: 'string' },
-              starterCode: { type: 'string' },
-              code: { type: 'string' },
-            },
-          },
-        },
-      },
-    },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'compile_dtcg_tokens',
-    title: 'Compile W3C DTCG 2025.10 Design Tokens',
-    description:
-      'Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, and DESIGN.md token matrices with WCAG AA & APCA Lc contrast verification.',
+    title: 'Compile DTCG Tokens',
+    description: 'Compile W3C DTCG 2025.10 JSON, resolver modules, Tailwind v4 CSS (@theme inline + light-dark() or legacyThemeSyntax), and DESIGN.md.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        inputFormat: {
-          type: 'string',
-          enum: DTCG_INPUT_FORMATS,
-          description: 'Canonical source format: dtcg, css, or design-md (used with content).',
-        },
-        content: {
-          type: 'string',
-          description: 'Source token document string (JSON for dtcg, CSS for css, Markdown for design-md).',
-        },
-        outputFormats: {
-          type: 'array',
-          items: { type: 'string', enum: DTCG_OUTPUT_FORMATS },
-          default: DTCG_OUTPUT_FORMATS,
-          description: 'Target output formats to emit.',
-        },
-        sourceFormat: {
-          type: 'string',
-          enum: ['auto', ...DTCG_INPUT_FORMATS],
-          default: 'auto',
-          description: 'Optional alias input format; defaults to auto-detecting from dtcgTokens/css/designMd.',
-        },
-        targetFormat: {
-          type: 'string',
-          enum: ['all', ...DTCG_OUTPUT_FORMATS],
-          default: 'all',
-          description: 'Optional alias output target format.',
-        },
-        dtcgTokens: {
-          type: 'object',
-          description: 'W3C DTCG JSON token object (with $value/$type leaves).',
-        },
-        css: {
-          type: 'string',
-          description: 'Tailwind v4 CSS (@theme / :root / .light custom properties).',
-        },
-        designMd: {
-          type: 'string',
-          description: 'DESIGN.md markdown specification containing color and token definitions.',
-        },
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand name for output headers and descriptions.',
-        },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: [
-        'brand',
-        'inputFormat',
-        'outputFormats',
-        'outputs',
-        'contrastReport',
-        'sourceFormat',
-        'targetFormat',
-        'dtcgTokens',
-        'cssTokens',
-        'designMd',
-        'tokenCount',
-      ],
-      properties: {
-        brand: { type: 'string' },
         inputFormat: { type: 'string', enum: DTCG_INPUT_FORMATS },
-        outputFormats: { type: 'array', items: { type: 'string', enum: DTCG_OUTPUT_FORMATS } },
-        outputs: {
-          type: 'object',
-          properties: {
-            css: { type: 'string' },
-            dtcg: { type: 'object' },
-            designMd: { type: 'string' },
-          },
-        },
-        sourceFormat: { type: 'string', enum: DTCG_INPUT_FORMATS },
-        targetFormat: { type: 'string', enum: ['all', ...DTCG_OUTPUT_FORMATS] },
+        content: { type: 'string' },
+        resolverDoc: { type: 'object' },
+        selection: { type: 'object', additionalProperties: { type: 'string' } },
+        legacyThemeSyntax: { type: 'boolean', default: false },
+        baseDir: { type: 'string' },
+        outputFormats: { type: 'array', items: { type: 'string', enum: DTCG_OUTPUT_FORMATS }, default: DTCG_OUTPUT_FORMATS },
+        sourceFormat: { type: 'string', enum: ['auto', ...DTCG_INPUT_FORMATS], default: 'auto' },
+        targetFormat: { type: 'string', enum: ['all', ...DTCG_OUTPUT_FORMATS], default: 'all' },
         dtcgTokens: { type: 'object' },
-        cssTokens: { type: 'string' },
+        css: { type: 'string' },
         designMd: { type: 'string' },
-        contrastReport: {
-          type: 'object',
-          required: ['passed', 'checks'],
-          properties: {
-            passed: { type: 'boolean' },
-            checks: { type: 'array' },
-          },
-        },
-        tokenCount: { type: 'integer' },
+        brand: { type: 'string', default: 'Precision Lab' },
       },
     },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['brand', 'inputFormat', 'outputFormats', 'outputs', 'contrastReport', 'sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'tokenCount'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'lookup_ui_terminology',
-    title: 'Lookup UI Terminology & Discipline Atlas',
-    description:
-      'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX component names from casual English or Vietnamese descriptions (diacritic-insensitive), filter by category or discipline, and inspect disambiguation matrices.',
+    title: 'Lookup UI Terminology',
+    description: 'Reverse-lookup EN/VI UI/UX/A11y/AX terms (diacritic-insensitive); compact=true (<8KB) by default, compact=false for full details.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
-        query: {
-          type: 'string',
-          description:
-            'Casual English or Vietnamese description, slug, or canonical name (diacritic-insensitive, e.g. "nut bam quay lai dau trang" or "small popup that fades away").',
-        },
-        category: {
-          type: 'string',
-          description:
-            'Optional term category filter (e.g. navigation, feedback, overlays, actions, inputs, layout, disclosure, data-display).',
-        },
-        discipline: {
-          type: 'string',
-          description:
-            'Optional discipline ID filter (e.g. ui, ux, ia, ixd, a11y, ax, design-tokens, visual-hierarchy, laws-of-ux, motion, content-design, performance-ux, dx).',
-        },
-        comparePair: {
-          type: 'string',
-          description:
-            'Optional disambiguation pair ID or slug (e.g. "toast-vs-snackbar-vs-banner" or "tooltip-vs-popover-vs-dialog").',
-        },
-        slug: {
-          type: 'string',
-          description: 'Exact term slug to retrieve (e.g. "toast", "scroll-spy-toc", "status-pill").',
-        },
-        limit: {
-          type: 'integer',
-          minimum: 1,
-          maximum: 50,
-          default: 8,
-          description: 'Maximum number of matched terms to return (default: 8).',
-        },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
-      properties: {
         query: { type: 'string' },
-        version: { type: 'string' },
-        totalTerms: { type: 'integer' },
-        totalMatches: { type: 'integer' },
-        matches: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: [
-              'canonicalName',
-              'slug',
-              'category',
-              'disciplines',
-              'casualPhrases',
-              'casualPhrasesVi',
-              'summary',
-              'summaryVi',
-              'confusedWith',
-              'whenToUse',
-              'avoidWhen',
-              'a11yNotes',
-              'aiPrompt',
-              'recipeSlug',
-              'blueprintSurface',
-              'matchScore',
-            ],
-            properties: {
-              canonicalName: { type: 'string' },
-              slug: { type: 'string' },
-              category: { type: 'string' },
-              disciplines: { type: 'array', items: { type: 'string' } },
-              casualPhrases: { type: 'array', items: { type: 'string' } },
-              casualPhrasesVi: { type: 'array', items: { type: 'string' } },
-              summary: { type: 'string' },
-              summaryVi: { type: 'string' },
-              confusedWith: { type: 'array', items: { type: 'string' } },
-              whenToUse: { type: 'string' },
-              avoidWhen: { type: 'string' },
-              a11yNotes: { type: 'string' },
-              aiPrompt: { type: 'string' },
-              recipeSlug: { type: 'string' },
-              blueprintSurface: { type: 'string' },
-              matchScore: { type: 'number' },
-            },
-          },
-        },
-        disambiguations: { type: 'array' },
-        disciplines: { type: 'array' },
+        category: { type: 'string' },
+        discipline: { type: 'string' },
+        comparePair: { type: 'string' },
+        slug: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, default: 8 },
+        compact: { type: 'boolean', default: true },
       },
     },
-    annotations: {
-      readOnlyHint: true,
-      idempotentHint: true,
-      destructiveHint: false,
-    },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
 ];
 
@@ -2239,7 +1595,13 @@ function formatAgentPromptForTarget(item, targetAgent) {
   }
 }
 
-function handleSearchPatternRegistry(rawArgs) {
+function truncateCompact(str, maxLen) {
+  if (typeof str !== 'string') return '';
+  if (str.length <= maxLen) return str;
+  return `${str.slice(0, maxLen - 3).trimEnd()}...`;
+}
+
+export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = RECIPES_DIR) {
   const args = assertObjectArgs(rawArgs);
   const query = args.query ?? '';
   const category = args.category;
@@ -2247,31 +1609,29 @@ function handleSearchPatternRegistry(rawArgs) {
   const targetAgent = args.targetAgent ?? 'generic';
   const framework = args.framework ?? 'react';
   const includeCode = Boolean(args.includeCode);
+  if (args.compact !== undefined && typeof args.compact !== 'boolean') {
+    throw new Error('Invalid parameter "compact": expected boolean.');
+  }
+  const compact = !includeCode && (args.compact ?? true);
 
   if (typeof query !== 'string') {
-    return toolError('Invalid parameter "query": expected string.');
+    throw new Error('Invalid parameter "query": expected string.');
   }
   if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(category)) {
-    return toolError('Invalid parameter "category": expected ai-agent, controls, motion-3d, or editorial-ops.');
+    throw new Error('Invalid parameter "category": expected ai-agent, controls, motion-3d, or editorial-ops.');
   }
   if (aesthetic !== undefined && !AESTHETIC_NAMES.includes(aesthetic)) {
-    return toolError(`Invalid parameter "aesthetic": expected one of ${AESTHETIC_NAMES.join(', ')}.`);
+    throw new Error(`Invalid parameter "aesthetic": expected one of ${AESTHETIC_NAMES.join(', ')}.`);
   }
   if (typeof targetAgent !== 'string' || !TARGET_AGENTS.includes(targetAgent)) {
-    return toolError(`Invalid parameter "targetAgent": expected one of ${TARGET_AGENTS.join(', ')}.`);
+    throw new Error(`Invalid parameter "targetAgent": expected one of ${TARGET_AGENTS.join(', ')}.`);
   }
   if (typeof framework !== 'string' || !SUPPORTED_FRAMEWORKS.includes(framework)) {
-    return toolError(`Invalid parameter "framework": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`);
+    throw new Error(`Invalid parameter "framework": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`);
   }
 
-  if (!fs.existsSync(REGISTRY_PATH)) {
-    return toolError('Missing pattern registry: skills/precision-lab-ui/assets/registry.json');
-  }
-
-  const registry = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
   const needle = query.trim().toLowerCase();
-
-  const matched = (registry.items || []).filter((item) => {
+  const matched = (registryData?.items || []).filter((item) => {
     if (category && item.category !== category) return false;
     if (aesthetic && (!Array.isArray(item.aesthetics) || !item.aesthetics.includes(aesthetic))) {
       return false;
@@ -2287,6 +1647,24 @@ function handleSearchPatternRegistry(rawArgs) {
       .toLowerCase();
     return haystack.includes(needle);
   });
+
+  if (compact) {
+    return {
+      version: registryData?.version ?? '5.0.0',
+      targetAgent,
+      framework,
+      compact: true,
+      totalMatches: matched.length,
+      nextAction: 'search_pattern_registry({query,compact:false}) or get_component_recipe({kind:"recipe",name})',
+      items: matched.map((item) => ({
+        slug: item.slug,
+        name: item.name,
+        category: item.category,
+        description: truncateCompact(item.description, 44),
+        aesthetics: item.aesthetics,
+      })),
+    };
+  }
 
   const items = matched.map((item) => {
     const adapted = adaptPatternForFramework(item, framework);
@@ -2304,7 +1682,7 @@ function handleSearchPatternRegistry(rawArgs) {
       starterCode: adapted.starterCode,
     };
     if (includeCode) {
-      const recipePath = path.join(RECIPES_DIR, item.filename);
+      const recipePath = path.join(recipesDir, item.filename);
       if (fs.existsSync(recipePath)) {
         entry.code = fs.readFileSync(recipePath, 'utf8');
       }
@@ -2312,18 +1690,32 @@ function handleSearchPatternRegistry(rawArgs) {
     return entry;
   });
 
-  const summary =
-    items.length === 0
-      ? `No pattern recipes matched (query="${query}").`
-      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}", framework="${framework}": ${items.map((i) => i.slug).join(', ')}`;
-
-  return toolSuccess(summary, {
-    version: registry.version,
+  return {
+    version: registryData?.version ?? '5.0.0',
     targetAgent,
     framework,
+    compact: false,
     totalMatches: items.length,
     items,
-  });
+  };
+}
+
+function handleSearchPatternRegistry(rawArgs) {
+  if (!fs.existsSync(REGISTRY_PATH)) {
+    return toolError('Missing pattern registry: skills/precision-lab-ui/assets/registry.json');
+  }
+  try {
+    const registry = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+    const result = searchPatternRegistry(registry, rawArgs, RECIPES_DIR);
+    const summary = result.compact
+      ? `${result.totalMatches} pattern(s) (compact). Pass compact:false or get_component_recipe for code.`
+      : result.totalMatches === 0
+        ? `No pattern recipes matched (query="${rawArgs?.query ?? ''}").`
+        : `Found ${result.totalMatches} pattern(s) for targetAgent="${result.targetAgent}", framework="${result.framework}": ${result.items.map((i) => i.slug).join(', ')}`;
+    return toolSuccess(summary, result);
+  } catch (err) {
+    return toolError(err.message);
+  }
 }
 
 function countDtcgTokens(obj) {
@@ -2342,42 +1734,72 @@ function handleCompileDtcgTokens(rawArgs) {
   if (args.brand !== undefined && typeof args.brand !== 'string') {
     return toolError('Invalid parameter "brand": expected string.');
   }
+  if (args.legacyThemeSyntax !== undefined && typeof args.legacyThemeSyntax !== 'boolean') {
+    return toolError('Invalid parameter "legacyThemeSyntax": expected boolean.');
+  }
+  if (args.selection !== undefined && (!args.selection || typeof args.selection !== 'object' || Array.isArray(args.selection))) {
+    return toolError('Invalid parameter "selection": expected object mapping modifier names to context strings.');
+  }
+  let baseDir;
+  if (args.baseDir !== undefined) {
+    try {
+      baseDir = resolveSafePath(args.baseDir, 'baseDir');
+    } catch (err) {
+      return toolError(err.message);
+    }
+  }
+
   const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
   const brand = explicitBrand || 'Precision Lab';
+  const legacyThemeSyntax = Boolean(args.legacyThemeSyntax);
+  const selection = args.selection ?? {};
 
   const hasCanonicalInput = args.inputFormat !== undefined || args.content !== undefined;
   let resolvedSource;
   let resolvedContent;
+  let resolverDoc;
 
   if (hasCanonicalInput) {
     if (typeof args.inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(args.inputFormat)) {
       return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
     }
-    if (typeof args.content !== 'string' || !args.content.trim()) {
+    if (args.inputFormat === 'resolver' && args.resolverDoc && typeof args.resolverDoc === 'object' && !Array.isArray(args.resolverDoc)) {
+      resolvedSource = 'resolver';
+      resolverDoc = args.resolverDoc;
+    } else if (typeof args.content !== 'string' || !args.content.trim()) {
       return toolError('Invalid parameter "content": expected non-empty string.');
+    } else {
+      resolvedSource = args.inputFormat;
+      resolvedContent = args.content;
     }
-    resolvedSource = args.inputFormat;
-    resolvedContent = args.content;
   } else {
     const sourceFormatArg = String(args.sourceFormat ?? 'auto');
     if (!['auto', ...DTCG_INPUT_FORMATS].includes(sourceFormatArg)) {
-      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
+      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, or resolver.');
     }
     if (sourceFormatArg === 'auto') {
-      if (args.dtcgTokens && typeof args.dtcgTokens === 'object' && !Array.isArray(args.dtcgTokens)) {
-        resolvedSource = 'dtcg';
+      if (args.resolverDoc && typeof args.resolverDoc === 'object' && !Array.isArray(args.resolverDoc)) {
+        resolvedSource = 'resolver';
+      } else if (args.dtcgTokens && typeof args.dtcgTokens === 'object' && !Array.isArray(args.dtcgTokens)) {
+        resolvedSource = args.dtcgTokens.version === '2025.10' && Array.isArray(args.dtcgTokens.resolutionOrder) ? 'resolver' : 'dtcg';
       } else if (typeof args.css === 'string' && args.css.trim()) {
         resolvedSource = 'css';
       } else if (typeof args.designMd === 'string' && args.designMd.trim()) {
         resolvedSource = 'design-md';
       } else {
-        return toolError('Provide "inputFormat" + "content", or one of "dtcgTokens", "css", or "designMd" to compile.');
+        return toolError('Provide "inputFormat" + "content", or one of "resolverDoc", "dtcgTokens", "css", or "designMd".');
       }
     } else {
       resolvedSource = sourceFormatArg;
     }
 
-    if (resolvedSource === 'dtcg') {
+    if (resolvedSource === 'resolver') {
+      const doc = args.resolverDoc ?? args.dtcgTokens;
+      if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+        return toolError('Invalid parameter "resolverDoc": expected W3C DTCG 2025.10 resolver object.');
+      }
+      resolverDoc = doc;
+    } else if (resolvedSource === 'dtcg') {
       if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
         return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
       }
@@ -2418,6 +1840,10 @@ function handleCompileDtcgTokens(rawArgs) {
     const fullResult = compileDtcgTokens({
       inputFormat: resolvedSource,
       content: resolvedContent,
+      resolverDoc,
+      selection,
+      legacyThemeSyntax,
+      baseDir,
       brand,
       outputFormats: DTCG_OUTPUT_FORMATS,
     });
@@ -2431,7 +1857,7 @@ function handleCompileDtcgTokens(rawArgs) {
       `Compiled ${resolvedSource} -> [${outputFormats.join(', ')}] (${tokenCount} tokens) for "${fullResult.brand}" ` +
       `(contrast=${fullResult.contrastReport.passed ? 'PASS' : 'WARN'}).`;
 
-    return toolSuccess(summary, {
+    const payload = {
       brand: fullResult.brand,
       inputFormat: resolvedSource,
       outputFormats,
@@ -2443,7 +1869,12 @@ function handleCompileDtcgTokens(rawArgs) {
       designMd: fullResult.outputs.designMd,
       contrastReport: fullResult.contrastReport,
       tokenCount,
-    });
+    };
+    if (fullResult.resolvedTokens !== undefined) {
+      payload.resolvedTokens = fullResult.resolvedTokens;
+    }
+
+    return toolSuccess(summary, payload);
   } catch (err) {
     return toolError(err.message);
   }
@@ -2467,6 +1898,10 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
   const comparePair = args.comparePair;
   const slug = args.slug;
   const limit = args.limit ?? 8;
+  if (args.compact !== undefined && typeof args.compact !== 'boolean') {
+    throw new Error('Invalid parameter "compact": expected boolean.');
+  }
+  const compact = args.compact ?? true;
 
   if (typeof query !== 'string') {
     throw new Error('Invalid parameter "query": expected string.');
@@ -2645,11 +2080,45 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
     disciplines = allDisciplines;
   }
 
-  return {
+  const basePayload = {
     query: query.trim(),
-    version: terminologyData?.version ?? '4.1.0',
+    version: terminologyData?.version ?? '5.0.0',
+    compact,
     totalTerms: allTerms.length,
     totalMatches,
+  };
+
+  if (compact) {
+    return {
+      ...basePayload,
+      nextAction: 'lookup_ui_terminology({slug,compact:false}) for full EN/VI details, whenToUse, a11yNotes, and aiPrompt.',
+      matches: matches.map((m) => ({
+        canonicalName: m.canonicalName,
+        slug: m.slug,
+        category: m.category,
+        disciplines: m.disciplines,
+        summary: truncateCompact(m.summary, 100),
+        confusedWith: m.confusedWith,
+        recipeSlug: m.recipeSlug,
+        blueprintSurface: m.blueprintSurface,
+        matchScore: m.matchScore,
+      })),
+      disambiguations: disambiguations.map((d) => ({
+        id: d.id,
+        title: d.title,
+        terms: d.terms,
+        rule: d.rule,
+      })),
+      disciplines: disciplines.map((d) => ({
+        id: d.id,
+        name: d.name,
+        shortName: d.shortName,
+      })),
+    };
+  }
+
+  return {
+    ...basePayload,
     matches,
     disambiguations,
     disciplines,

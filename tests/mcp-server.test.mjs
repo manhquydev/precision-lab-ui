@@ -92,7 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
-    assert.equal(initRes.result.serverInfo.version, '4.1.0');
+    assert.equal(initRes.result.serverInfo.version, '5.0.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -102,13 +102,17 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.serverInfo.version, '4.1.0');
+    assert.equal(discoverRes.result.serverInfo.version, '5.0.0');
     assert.equal(discoverRes.result.tools.length, 12);
-    assert.ok(discoverRes.result.resources.length >= 18);
+    assert.equal(discoverRes.result.resources.length, 19);
     assert.equal(discoverRes.result.prompts.length, 6);
 
-    // 3. tools/list
+    // 3. tools/list + context-diet (<12000 bytes) + annotations
     const toolsListRes = await client.request('tools/list');
+    assert.ok(
+      Buffer.byteLength(JSON.stringify(toolsListRes.result.tools), 'utf8') < 12000,
+      'Expected TOOL_DEFINITIONS < 12000 bytes'
+    );
     const toolNames = toolsListRes.result.tools.map((t) => t.name);
     assert.deepEqual(toolNames, [
       'get_design_tokens',
@@ -124,6 +128,11 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'compile_dtcg_tokens',
       'lookup_ui_terminology',
     ]);
+    const auditTool = toolsListRes.result.tools.find((t) => t.name === 'audit_ui_code');
+    assert.match(auditTool.description, /18 static rules/);
+    const recipeTool = toolsListRes.result.tools.find((t) => t.name === 'get_component_recipe');
+    assert.match(recipeTool.description, /20 recipes/);
+    assert.match(recipeTool.description, /14 references/);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
     for (const tool of toolsListRes.result.tools) {
@@ -218,7 +227,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 15);
+    assert.equal(listRecipes.result.structuredContent.items.length, 20);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -448,7 +457,21 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(synthInvalid.result.isError, true);
 
-    // 4j. search_pattern_registry (filter, targetAgent formatting, includeCode)
+    // 4j. search_pattern_registry (default compact <5000 bytes, compact=false, targetAgent, includeCode)
+    const compactSearchRes = await client.request('tools/call', {
+      name: 'search_pattern_registry',
+      arguments: {},
+    });
+    assert.equal(compactSearchRes.result.isError, undefined);
+    assert.equal(compactSearchRes.result.structuredContent.compact, true);
+    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 20);
+    assert.ok(compactSearchRes.result.structuredContent.nextAction);
+    assert.equal(compactSearchRes.result.structuredContent.items[0].starterCode, undefined);
+    assert.ok(
+      Buffer.byteLength(JSON.stringify(compactSearchRes.result), 'utf8') < 5000,
+      'Expected compact search_pattern_registry < 5000 bytes'
+    );
+
     const searchRes = await client.request('tools/call', {
       name: 'search_pattern_registry',
       arguments: {
@@ -458,7 +481,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       },
     });
     assert.equal(searchRes.result.isError, undefined);
-    assert.equal(searchRes.result.structuredContent.version, '4.1.0');
+    assert.equal(searchRes.result.structuredContent.version, '5.0.0');
     assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
     assert.equal(searchRes.result.structuredContent.framework, 'react');
     assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
@@ -470,17 +493,30 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.match(aiSurfaceItem.code, /AiStreamingMessageCard/);
     assert.match(aiSurfaceItem.starterCode, /export function AiAgentSurface/);
 
-    // 4k. search_pattern_registry with framework=vue + compile_dtcg_tokens
+    // 4k. search_pattern_registry with framework=vue/svelte/web-components + compile_dtcg_tokens (resolver & legacyThemeSyntax)
     const vueSearchRes = await client.request('tools/call', {
       name: 'search_pattern_registry',
       arguments: {
         query: 'bento',
         framework: 'vue',
+        compact: false,
       },
     });
     assert.equal(vueSearchRes.result.isError, undefined);
     assert.equal(vueSearchRes.result.structuredContent.framework, 'vue');
     assert.match(vueSearchRes.result.structuredContent.items[0].starterCode, /<script setup lang="ts">/);
+
+    const svelteSearchRes = await client.request('tools/call', {
+      name: 'search_pattern_registry',
+      arguments: { query: 'accessible-combobox', framework: 'svelte', compact: false },
+    });
+    assert.match(svelteSearchRes.result.structuredContent.items[0].starterCode, /\$props\(\)/);
+
+    const wcSearchRes = await client.request('tools/call', {
+      name: 'search_pattern_registry',
+      arguments: { query: 'feedback-primitives', framework: 'web-components', compact: false },
+    });
+    assert.match(wcSearchRes.result.structuredContent.items[0].starterCode, /popover="auto"/);
 
     const compileRes = await client.request('tools/call', {
       name: 'compile_dtcg_tokens',
@@ -506,21 +542,56 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
         brand: 'Alias Studio',
         dtcgTokens: compileRes.result.structuredContent.dtcgTokens,
         targetFormat: 'css',
+        legacyThemeSyntax: true,
       },
     });
     assert.equal(compileAliasRes.result.isError, undefined);
     assert.equal(compileAliasRes.result.structuredContent.inputFormat, 'dtcg');
     assert.equal(compileAliasRes.result.structuredContent.targetFormat, 'css');
     assert.deepEqual(compileAliasRes.result.structuredContent.outputFormats, ['css']);
+    assert.ok(compileAliasRes.result.structuredContent.outputs.css.includes('@theme {'));
     assert.ok(compileAliasRes.result.structuredContent.outputs.css.includes('--brand-primary:'));
 
-    // 4l. lookup_ui_terminology (EN reverse lookup, VI diacritic-insensitive, comparePair, slug, discipline, validation)
+    const resolverCompileRes = await client.request('tools/call', {
+      name: 'compile_dtcg_tokens',
+      arguments: {
+        inputFormat: 'resolver',
+        brand: 'Resolver Studio',
+        resolverDoc: {
+          version: '2025.10',
+          sets: {
+            base: {
+              sources: [{ color: { light: { brandPrimary: { $value: '#0069FF', $type: 'color' } } } }],
+            },
+          },
+          resolutionOrder: [{ $ref: '#/sets/base' }],
+        },
+        outputFormats: ['css'],
+      },
+    });
+    assert.equal(resolverCompileRes.result.isError, undefined);
+    assert.equal(resolverCompileRes.result.structuredContent.inputFormat, 'resolver');
+    assert.ok(resolverCompileRes.result.structuredContent.outputs.css.includes('@theme inline'));
+
+    // 4l. lookup_ui_terminology (compact <8000 bytes, EN/VI, comparePair, slug, discipline, validation)
+    const termDefaultRes = await client.request('tools/call', {
+      name: 'lookup_ui_terminology',
+      arguments: {},
+    });
+    assert.equal(termDefaultRes.result.structuredContent.compact, true);
+    assert.ok(
+      Buffer.byteLength(JSON.stringify(termDefaultRes.result), 'utf8') < 8000,
+      'Expected compact lookup_ui_terminology < 8000 bytes'
+    );
+
     const termEnRes = await client.request('tools/call', {
       name: 'lookup_ui_terminology',
-      arguments: { query: 'auto dismiss notification' },
+      arguments: { query: 'auto dismiss notification', compact: false },
     });
     assert.equal(termEnRes.result.isError, undefined);
-    assert.equal(termEnRes.result.structuredContent.version, '4.1.0');
+    assert.equal(termEnRes.result.structuredContent.version, '5.0.0');
+    assert.equal(termEnRes.result.structuredContent.compact, false);
+    assert.ok(termEnRes.result.structuredContent.matches[0].whenToUse);
     assert.ok(termEnRes.result.structuredContent.totalTerms >= 38);
     assert.ok(termEnRes.result.structuredContent.totalMatches >= 1);
     assert.ok(termEnRes.result.structuredContent.matches.some((m) => m.slug === 'toast'));
@@ -582,18 +653,19 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(uris.includes('precision-lab://registry/json'));
     assert.ok(uris.includes('precision-lab://terminology'));
     assert.ok(uris.includes('precision-lab://references/admin-ux-law'));
-    assert.ok(uris.length >= 18);
+    assert.ok(uris.includes('precision-lab://references/core-interactive-primitives'));
+    assert.equal(uris.length, 19);
 
     const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
-    assert.equal(parsedRegistry.version, '4.1.0');
-    assert.equal(parsedRegistry.items.length, 15);
+    assert.equal(parsedRegistry.version, '5.0.0');
+    assert.equal(parsedRegistry.items.length, 20);
 
     const termRead = await client.request('resources/read', { uri: 'precision-lab://terminology' });
     assert.equal(termRead.result.contents[0].mimeType, 'application/json');
     const parsedTerm = JSON.parse(termRead.result.contents[0].text);
-    assert.equal(parsedTerm.version, '4.1.0');
+    assert.equal(parsedTerm.version, '5.0.0');
     assert.ok(parsedTerm.terms.length >= 38);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
@@ -606,6 +678,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const refSlugs = [
       'admin-ux-law',
       'anti-patterns-and-scar-tissue',
+      'core-interactive-primitives',
       'creative-aesthetic-grammar',
       'design-tokens-and-polarity',
       'editorial-footer-architecture',
@@ -671,7 +744,7 @@ test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', asy
       clientInfo: { name: 'test-client-2026', version: '1.0.0' },
     });
     assert.equal(initRes.result.protocolVersion, '2026-07-28');
-    assert.equal(initRes.result.serverInfo.version, '4.1.0');
+    assert.equal(initRes.result.serverInfo.version, '5.0.0');
     assert.match(initRes.result.instructions, /lookup_ui_terminology/);
     assert.match(initRes.result.instructions, /synthesize_design_direction/);
     assert.match(initRes.result.instructions, /search_pattern_registry/);
