@@ -1,3 +1,4 @@
+import { SKILL_VERSION, SYSTEM_COUNTS } from '@/generated/meta';
 import type { Locale } from '@/lib/i18n';
 
 export interface PlatformInstallItem {
@@ -248,6 +249,13 @@ export interface DocsCopy {
   prevSpec: string;
   nextSpec: string;
   notFound: string;
+  philosophyHeading: string;
+  philosophyDesc: string;
+  philosophyPillars: Array<{
+    index: string;
+    title: string;
+    summary: string;
+  }>;
 }
 
 const DOCS_COPY: Record<Locale, DocsCopy> = {
@@ -257,14 +265,14 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     eyebrow: 'Documentation & Specifications',
     title: 'Precision Lab UI Docs',
     subtitle:
-      'Install across 6 AI coding platforms, integrate the built-in MCP server (v3.0.0), and read the 9 canonical design & engineering specifications.',
+      `Install across 6 AI coding platforms, integrate the built-in MCP server (v${SKILL_VERSION}), and read the ${SYSTEM_COUNTS.references} canonical design & engineering specifications.`,
     installHeading: '01 / Platform Installation',
     installDesc: 'Install as a standalone skill or full plugin with automatic MCP wiring.',
     mcpHeading: '02 / Built-in MCP Server',
-    mcpDesc: 'Zero-dependency stdio JSON-RPC 2.0 server (Node.js >= 20) exposing 8 tools, 12 resources, and 5 prompts.',
-    mcpToolsLabel: 'Tools (8)',
-    mcpResourcesLabel: 'Resources (12)',
-    mcpPromptsLabel: 'Prompts (5)',
+    mcpDesc: `Zero-dependency stdio JSON-RPC 2.0 server (Node.js >= 20) exposing ${SYSTEM_COUNTS.mcpTools} tools, ${SYSTEM_COUNTS.mcpResources} resources, and ${SYSTEM_COUNTS.mcpPrompts} prompts.`,
+    mcpToolsLabel: `Tools (${SYSTEM_COUNTS.mcpTools})`,
+    mcpResourcesLabel: `Resources (${SYSTEM_COUNTS.mcpResources})`,
+    mcpPromptsLabel: `Prompts (${SYSTEM_COUNTS.mcpPrompts})`,
     mcpConfigLabel: 'mcp_config.json',
     specsHeading: '03 / Reference Specifications',
     specsDesc: 'Canonical markdown specifications synced directly from skills/precision-lab-ui/references/.',
@@ -276,6 +284,29 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     prevSpec: 'Previous',
     nextSpec: 'Next',
     notFound: 'Specification not found.',
+    philosophyHeading: '00 / Product Philosophy — AI Design Operating System',
+    philosophyDesc:
+      'Three core pillars guiding Precision Lab UI from static tokens to agent-ready design verification.',
+    philosophyPillars: [
+      {
+        index: '01',
+        title: 'Single Source of Truth (SSOT)',
+        summary:
+          'MCP tools, CLI rules, recipes, and docs compile from one canonical repository source so counts and contracts never drift.',
+      },
+      {
+        index: '02',
+        title: 'Deterministic Guardrails',
+        summary:
+          'Static AST/regex checks and live Playwright assertions enforce WCAG AA contrast, 44px touch targets, IME safety, and compositor-only motion.',
+      },
+      {
+        index: '03',
+        title: 'Agent-Ready Ergonomics',
+        summary:
+          'Every recipe ships with TSX source, W3C DTCG tokens, DESIGN.md contracts, and copy-ready prompts for Claude and Codex.',
+      },
+    ],
   },
   vi: {
     navOverview: 'Cài đặt & Máy chủ MCP',
@@ -283,14 +314,14 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     eyebrow: 'Tài liệu & Đặc tả kỹ thuật',
     title: 'Tài liệu Precision Lab UI',
     subtitle:
-      'Cài đặt trên 6 nền tảng lập trình AI, tích hợp máy chủ MCP (v3.0.0) và đọc 9 tài liệu đặc tả chuẩn.',
+      `Cài đặt trên 6 nền tảng lập trình AI, tích hợp máy chủ MCP (v${SKILL_VERSION}) và đọc ${SYSTEM_COUNTS.references} tài liệu đặc tả chuẩn.`,
     installHeading: '01 / Cài đặt theo nền tảng',
     installDesc: 'Cài đặt dạng skill độc lập hoặc plugin đầy đủ kèm tự động kết nối MCP.',
     mcpHeading: '02 / Máy chủ MCP tích hợp',
-    mcpDesc: 'Máy chủ stdio JSON-RPC 2.0 không phụ thuộc ngoài (Node.js >= 20) với 8 công cụ, 12 tài nguyên và 5 prompt.',
-    mcpToolsLabel: 'Công cụ (8)',
-    mcpResourcesLabel: 'Tài nguyên (12)',
-    mcpPromptsLabel: 'Prompt (5)',
+    mcpDesc: `Máy chủ stdio JSON-RPC 2.0 không phụ thuộc ngoài (Node.js >= 20) với ${SYSTEM_COUNTS.mcpTools} công cụ, ${SYSTEM_COUNTS.mcpResources} tài nguyên và ${SYSTEM_COUNTS.mcpPrompts} prompt.`,
+    mcpToolsLabel: `Công cụ (${SYSTEM_COUNTS.mcpTools})`,
+    mcpResourcesLabel: `Tài nguyên (${SYSTEM_COUNTS.mcpResources})`,
+    mcpPromptsLabel: `Prompt (${SYSTEM_COUNTS.mcpPrompts})`,
     mcpConfigLabel: 'mcp_config.json',
     specsHeading: '03 / Bộ tài liệu đặc tả',
     specsDesc: 'Các tài liệu markdown chuẩn được đồng bộ trực tiếp từ skills/precision-lab-ui/references/.',
@@ -302,6 +333,29 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     prevSpec: 'Trước',
     nextSpec: 'Tiếp',
     notFound: 'Không tìm thấy tài liệu đặc tả.',
+    philosophyHeading: '00 / Triết lý sản phẩm — Hệ điều hành thiết kế AI',
+    philosophyDesc:
+      'Ba trụ cột cốt lõi định hướng Precision Lab UI từ bộ token tĩnh đến kiểm định thiết kế tự động cho AI.',
+    philosophyPillars: [
+      {
+        index: '01',
+        title: 'Nguồn chân lý duy nhất (SSOT)',
+        summary:
+          'Công cụ MCP, quy tắc CLI, mẫu thành phần và tài liệu được đồng bộ từ một nguồn gốc duy nhất, loại bỏ sai lệch phiên bản và số lượng.',
+      },
+      {
+        index: '02',
+        title: 'Hàng rào kiểm định tất định',
+        summary:
+          'Kiểm tra tĩnh và Playwright đa thiết bị bảo đảm tương phản WCAG AA, vùng chạm 44px, an toàn bộ gõ IME và chuyển động chỉ dùng compositor.',
+      },
+      {
+        index: '03',
+        title: 'Công thái học cho AI Agent',
+        summary:
+          'Mỗi mẫu thành phần đi kèm mã TSX chuẩn, token W3C DTCG, hợp đồng DESIGN.md và prompt sao chép nhanh cho Claude và Codex.',
+      },
+    ],
   },
 };
 

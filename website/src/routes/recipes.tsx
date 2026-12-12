@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
+import { Search, X } from 'lucide-react';
 import { RECIPES, type ComponentRecipe } from '@/generated/content';
-import { useI18n } from '@/lib/i18n';
+import { normalizeVietnamese, useI18n } from '@/lib/i18n';
 import { RecipeSectionShell } from '@/components/recipes/RecipeSectionShell';
 import { CommandPaletteDemo } from '@/components/recipes/CommandPaletteDemo';
 import { CinematicWordmarkDemo } from '@/components/recipes/CinematicWordmarkDemo';
@@ -12,28 +13,117 @@ import { Tactical3DCanvasDemo } from '@/components/recipes/Tactical3DCanvasDemo'
 import { ParallaxDepthStageDemo } from '@/components/recipes/ParallaxDepthStageDemo';
 import { ThemeViewTransitionDemo } from '@/components/recipes/ThemeViewTransitionDemo';
 import { EditorialOverlaysDemo } from '@/components/recipes/EditorialOverlaysDemo';
-import { RECIPES_COPY, type RecipeSlug } from '@/components/recipes/recipes-copy';
+import { AiAgentSurfaceDemo } from '@/components/recipes/AiAgentSurfaceDemo';
+import { TactileControlsDemo } from '@/components/recipes/TactileControlsDemo';
+import { AdaptiveBentoGridDemo } from '@/components/recipes/AdaptiveBentoGridDemo';
+import {
+  RECIPES_COPY,
+  type RecipeCategory,
+  type RecipeSlug,
+} from '@/components/recipes/recipes-copy';
 
 export const Route = createFileRoute('/recipes')({
   component: RecipesWorkbenchPage,
 });
 
-const RECIPE_ORDER: RecipeSlug[] = [
-  'command-palette',
-  'cinematic-wordmark',
-  'motion-primitives',
-  'admin-surface-patterns',
-  'loading-system',
-  'tactical-3d-canvas',
-  'parallax-depth-stage',
-  'theme-view-transition',
-  'editorial-overlays',
+interface RecipeCatalogEntry {
+  slug: RecipeSlug;
+  fallbackCategory: Exclude<RecipeCategory, 'All'>;
+  fallbackTags: string[];
+  renderDemo: () => ReactNode;
+}
+
+const RECIPE_CATALOG: RecipeCatalogEntry[] = [
+  {
+    slug: 'command-palette',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['command-k', 'search', 'ime-safe'],
+    renderDemo: () => <CommandPaletteDemo />,
+  },
+  {
+    slug: 'cinematic-wordmark',
+    fallbackCategory: 'Motion & 3D',
+    fallbackTags: ['wordmark', 'typography', 'compositor'],
+    renderDemo: () => <CinematicWordmarkDemo />,
+  },
+  {
+    slug: 'motion-primitives',
+    fallbackCategory: 'Motion & 3D',
+    fallbackTags: ['motion', 'spring', 'reduced-motion'],
+    renderDemo: () => <MotionPrimitivesDemo />,
+  },
+  {
+    slug: 'admin-surface-patterns',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['admin', 'ops', 'table', 'sticky-save-bar'],
+    renderDemo: () => <AdminSurfacePatternsDemo />,
+  },
+  {
+    slug: 'loading-system',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['loading', 'progress', 'skeleton'],
+    renderDemo: () => <LoadingSystemDemo />,
+  },
+  {
+    slug: 'tactical-3d-canvas',
+    fallbackCategory: 'Motion & 3D',
+    fallbackTags: ['3d', 'canvas', 'fibonacci'],
+    renderDemo: () => <Tactical3DCanvasDemo />,
+  },
+  {
+    slug: 'parallax-depth-stage',
+    fallbackCategory: 'Motion & 3D',
+    fallbackTags: ['parallax', '2.5d', 'scroll'],
+    renderDemo: () => <ParallaxDepthStageDemo />,
+  },
+  {
+    slug: 'theme-view-transition',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['theme', 'view-transition', 'oklch'],
+    renderDemo: () => <ThemeViewTransitionDemo />,
+  },
+  {
+    slug: 'editorial-overlays',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['dialog', 'popover', 'overlay'],
+    renderDemo: () => <EditorialOverlaysDemo />,
+  },
+  {
+    slug: 'ai-agent-surface',
+    fallbackCategory: 'AI & Agent',
+    fallbackTags: ['ai', 'streaming', 'thinking-trace', 'citations'],
+    renderDemo: () => <AiAgentSurfaceDemo />,
+  },
+  {
+    slug: 'tactile-controls',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['segmented-control', 'switch', 'confidence'],
+    renderDemo: () => <TactileControlsDemo />,
+  },
+  {
+    slug: 'adaptive-bento-grid',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['bento', 'grid', 'asymmetric', 'responsive'],
+    renderDemo: () => <AdaptiveBentoGridDemo />,
+  },
+];
+
+const CATEGORIES: RecipeCategory[] = [
+  'All',
+  'AI & Agent',
+  'Controls',
+  'Motion & 3D',
+  'Editorial & Ops',
 ];
 
 function RecipesWorkbenchPage() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale];
   const [activeSlug, setActiveSlug] = useState<RecipeSlug>('command-palette');
+  const [selectedCategory, setSelectedCategory] = useState<RecipeCategory>('All');
+  const [searchInput, setSearchInput] = useState('');
+  const [committedQuery, setCommittedQuery] = useState('');
+  const isComposingRef = useRef(false);
 
   const recipeBySlug = useMemo(() => {
     const map = new Map<string, ComponentRecipe>();
@@ -42,6 +132,24 @@ function RecipesWorkbenchPage() {
     }
     return map;
   }, []);
+
+  const filteredCatalog = useMemo(() => {
+    const q = normalizeVietnamese(committedQuery);
+    return RECIPE_CATALOG.filter((entry) => {
+      const recipe = recipeBySlug.get(entry.slug);
+      const category = recipe?.category ?? entry.fallbackCategory;
+      if (selectedCategory !== 'All' && category !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      const meta = copy.sections[entry.slug];
+      const tags = (recipe?.tags ?? entry.fallbackTags).join(' ');
+      const haystack = normalizeVietnamese(
+        `${entry.slug} ${meta.title} ${meta.summary} ${category} ${tags}`
+      );
+      return haystack.includes(q);
+    });
+  }, [selectedCategory, committedQuery, recipeBySlug, copy.sections]);
 
   const handleJump = (slug: RecipeSlug) => {
     setActiveSlug(slug);
@@ -54,7 +162,7 @@ function RecipesWorkbenchPage() {
   return (
     <div className="space-y-8">
       {/* Swiss Editorial Page Header */}
-      <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
+      <header className="space-y-4 border-b border-[var(--border-hairline)] pb-6">
         <div className="font-mono text-xs uppercase tracking-widest text-[var(--brand-primary)]">
           {copy.page.eyebrow}
         </div>
@@ -65,103 +173,148 @@ function RecipesWorkbenchPage() {
           {copy.page.subtitle}
         </p>
 
-        {/* Section Jump Tabs */}
-        <nav aria-label={copy.page.jumpLabel} className="pt-3">
+        {/* Workbench Filter Bar: Category Pills + IME-Safe Search */}
+        <div className="flex flex-col gap-3 pt-2 lg:flex-row lg:items-center lg:justify-between">
           <div
-            role="tablist"
-            aria-label={copy.page.jumpLabel}
+            role="group"
+            aria-label="Recipe categories"
             className="flex flex-wrap gap-2"
           >
-            {RECIPE_ORDER.map((slug) => {
-              const meta = copy.sections[slug];
-              const isSelected = activeSlug === slug;
+            {CATEGORIES.map((category) => {
+              const isSelected = selectedCategory === category;
+              const label = category === 'All' ? copy.page.allCategory : category;
               return (
                 <button
-                  key={slug}
+                  key={category}
                   type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => handleJump(slug)}
-                  className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-medium transition-colors ${
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedCategory(category)}
+                  className={`inline-flex min-h-11 min-w-11 items-center rounded-lg border px-3.5 text-xs font-medium transition-colors ${
                     isSelected
                       ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
                       : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
                   }`}
                 >
-                  <span className="font-mono text-[11px] opacity-80">{meta.index}</span>
-                  <span>{meta.tabLabel}</span>
+                  {label}
                 </button>
               );
             })}
           </div>
-        </nav>
+
+          <div className="flex items-center gap-2 sm:min-w-[300px]">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                strokeWidth={1.75}
+              />
+              <input
+                type="search"
+                value={searchInput}
+                placeholder={copy.page.searchPlaceholder}
+                aria-label={copy.page.searchPlaceholder}
+                onCompositionStart={() => {
+                  isComposingRef.current = true;
+                }}
+                onCompositionEnd={(e) => {
+                  isComposingRef.current = false;
+                  const val = e.currentTarget.value;
+                  setSearchInput(val);
+                  setCommittedQuery(val);
+                }}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchInput(val);
+                  if (!isComposingRef.current) {
+                    setCommittedQuery(val);
+                  }
+                }}
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pr-10 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none md:text-sm"
+              />
+              {searchInput && (
+                <button
+                  type="button"
+                  aria-label={copy.page.clearFilters}
+                  onClick={() => {
+                    setSearchInput('');
+                    setCommittedQuery('');
+                  }}
+                  className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+            <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+              {copy.page.showingLabel} {filteredCatalog.length}/{RECIPE_CATALOG.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Section Jump Tabs */}
+        {filteredCatalog.length > 0 && (
+          <nav aria-label={copy.page.jumpLabel} className="pt-1">
+            <div
+              role="tablist"
+              aria-label={copy.page.jumpLabel}
+              className="flex flex-wrap gap-2"
+            >
+              {filteredCatalog.map((entry) => {
+                const meta = copy.sections[entry.slug];
+                const isSelected = activeSlug === entry.slug;
+                return (
+                  <button
+                    key={entry.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleJump(entry.slug)}
+                    className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                      isSelected
+                        ? 'border-[var(--brand-primary)] bg-[var(--surface-canvas)] text-[var(--brand-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <span className="font-mono text-[11px] opacity-80">{meta.index}</span>
+                    <span>{meta.tabLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
       </header>
 
-      {/* 5 Interactive Recipe Sections */}
-      <div className="space-y-8">
-        <RecipeSectionShell
-          slug="command-palette"
-          recipe={recipeBySlug.get('command-palette')}
-        >
-          <CommandPaletteDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="cinematic-wordmark"
-          recipe={recipeBySlug.get('cinematic-wordmark')}
-        >
-          <CinematicWordmarkDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="motion-primitives"
-          recipe={recipeBySlug.get('motion-primitives')}
-        >
-          <MotionPrimitivesDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="admin-surface-patterns"
-          recipe={recipeBySlug.get('admin-surface-patterns')}
-        >
-          <AdminSurfacePatternsDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="loading-system"
-          recipe={recipeBySlug.get('loading-system')}
-        >
-          <LoadingSystemDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="tactical-3d-canvas"
-          recipe={recipeBySlug.get('tactical-3d-canvas')}
-        >
-          <Tactical3DCanvasDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="parallax-depth-stage"
-          recipe={recipeBySlug.get('parallax-depth-stage')}
-        >
-          <ParallaxDepthStageDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="theme-view-transition"
-          recipe={recipeBySlug.get('theme-view-transition')}
-        >
-          <ThemeViewTransitionDemo />
-        </RecipeSectionShell>
-
-        <RecipeSectionShell
-          slug="editorial-overlays"
-          recipe={recipeBySlug.get('editorial-overlays')}
-        >
-          <EditorialOverlaysDemo />
-        </RecipeSectionShell>
-      </div>
+      {/* Filtered Interactive Recipe Sections */}
+      {filteredCatalog.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-10 text-center">
+          <p className="text-sm text-[var(--text-muted)]">{copy.page.emptyFilter}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory('All');
+              setSearchInput('');
+              setCommittedQuery('');
+            }}
+            className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+          >
+            {copy.page.clearFilters}
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {filteredCatalog.map((entry) => (
+            <RecipeSectionShell
+              key={entry.slug}
+              slug={entry.slug}
+              recipe={recipeBySlug.get(entry.slug)}
+              fallbackCategory={entry.fallbackCategory}
+              fallbackTags={entry.fallbackTags}
+            >
+              {entry.renderDemo()}
+            </RecipeSectionShell>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

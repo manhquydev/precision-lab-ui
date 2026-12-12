@@ -13,7 +13,7 @@ export type ArchetypeId =
 
 export type MotionArchetypeId = 'subtle' | 'editorial' | 'kinetic' | 'spatial-3d';
 
-export type OutputTabId = 'css' | 'dtcg' | 'mcp';
+export type OutputTabId = 'css' | 'dtcg' | 'mcp' | 'design-md';
 
 export interface ArchetypeSpec {
   id: ArchetypeId;
@@ -355,6 +355,34 @@ export function CreativeDirectionPlayground() {
       );
     }
 
+    if (outputTab === 'design-md') {
+      return `# DESIGN.md — ${direction.archetype.label}
+
+## 1. Aesthetic Direction & Polarity
+- **Archetype**: \`${direction.archetype.id}\` (${direction.archetype.label})
+- **Polarity**: \`${direction.polarity}\`
+- **Brand Hue**: \`${direction.hue}°\` (OKLCH \`${direction.accentOklch}\`)
+- **Motion Archetype**: \`${motionId}\`
+- **WCAG Contrast Floor**: \`${direction.wcagRatio.toFixed(2)}:1\` (>= 4.5:1 AA)
+
+## 2. Core Tokens
+\`\`\`css
+:root[data-archetype="${direction.archetype.id}"][data-theme="${direction.polarity}"] {
+  --surface-canvas: ${direction.surfaceCanvas};
+  --surface-elevated: ${direction.surfaceElevated};
+  --brand-primary: ${direction.accentOklch};
+  --brand-foreground: ${direction.accentForeground};
+  --radius-card: ${direction.archetype.radius};
+  --border-weight: ${direction.archetype.borderWidth};
+}
+\`\`\`
+
+## 3. Non-Negotiable Guardrails
+- Compositor-only motion (\`transform\`, \`opacity\`) with \`prefers-reduced-motion\` lock.
+- Minimum \`44px\` touch targets (\`min-h-11 min-w-11\`) on all interactive controls.
+- Zero UI emojis (\`no-ui-emoji\`), iOS \`16px\` input floor (\`ios-input-zoom\`), and IME-safe inputs.`;
+    }
+
     return JSON.stringify(
       {
         tool: 'synthesize_design_direction',
@@ -647,6 +675,7 @@ export function CreativeDirectionPlayground() {
                     { id: 'css', label: t.playground.tabCss },
                     { id: 'dtcg', label: t.playground.tabDtcg },
                     { id: 'mcp', label: t.playground.tabMcp },
+                    { id: 'design-md', label: 'DESIGN.md' },
                   ] as const
                 ).map((tab) => {
                   const active = outputTab === tab.id;

@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BookOpen, Cpu, MessageSquareCode, Wrench } from 'lucide-react';
+import {
+  MCP_PROMPTS_META,
+  MCP_RESOURCES_META,
+  MCP_TOOLS_META,
+} from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 import { CopyMorphButton, SectionHeader } from './HomePrimitives';
 import { HOME_COPY } from './home-copy';
@@ -20,6 +25,60 @@ export function McpReferenceSection() {
   const copy = HOME_COPY[locale].mcp;
   const [activeTab, setActiveTab] = useState<McpTab>('tools');
 
+  const localizedToolMap = useMemo(
+    () => new Map(copy.tools.map((t) => [t.name, t])),
+    [copy.tools]
+  );
+  const localizedResourceMap = useMemo(
+    () => new Map(copy.resources.map((r) => [r.uri, r])),
+    [copy.resources]
+  );
+  const localizedPromptMap = useMemo(
+    () => new Map(copy.prompts.map((p) => [p.name, p])),
+    [copy.prompts]
+  );
+
+  const toolsList = useMemo(
+    () =>
+      MCP_TOOLS_META.map((tool) => {
+        const loc = localizedToolMap.get(tool.name);
+        return {
+          name: tool.name,
+          args: loc?.args ?? tool.inputSchemaKeys.join(', '),
+          summary: loc?.summary ?? tool.description,
+        };
+      }),
+    [localizedToolMap]
+  );
+
+  const resourcesList = useMemo(
+    () =>
+      MCP_RESOURCES_META.map((res) => {
+        const loc = localizedResourceMap.get(res.uri);
+        return {
+          uri: res.uri,
+          mime: res.mimeType,
+          summary: loc?.summary ?? res.description,
+        };
+      }),
+    [localizedResourceMap]
+  );
+
+  const promptsList = useMemo(
+    () =>
+      MCP_PROMPTS_META.map((prompt) => {
+        const loc = localizedPromptMap.get(prompt.name);
+        return {
+          name: prompt.name,
+          args:
+            loc?.args ??
+            prompt.arguments.map((a) => `${a.name}${a.required ? '' : '?'}`).join(', '),
+          summary: loc?.summary ?? prompt.description,
+        };
+      }),
+    [localizedPromptMap]
+  );
+
   return (
     <section aria-labelledby="mcp-heading" className="space-y-6">
       <SectionHeader
@@ -35,7 +94,7 @@ export function McpReferenceSection() {
             <span>{copy.toolsLabel}</span>
           </div>
           <p className="mt-2 font-mono text-3xl font-semibold tabular-nums text-[var(--text-primary)]">
-            {copy.tools.length}
+            {toolsList.length}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
@@ -44,7 +103,7 @@ export function McpReferenceSection() {
             <span>{copy.resourcesLabel}</span>
           </div>
           <p className="mt-2 font-mono text-3xl font-semibold tabular-nums text-[var(--text-primary)]">
-            {copy.resources.length}
+            {resourcesList.length}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
@@ -53,7 +112,7 @@ export function McpReferenceSection() {
             <span>{copy.promptsLabel}</span>
           </div>
           <p className="mt-2 font-mono text-3xl font-semibold tabular-nums text-[var(--text-primary)]">
-            {copy.prompts.length}
+            {promptsList.length}
           </p>
         </div>
       </div>
@@ -67,9 +126,9 @@ export function McpReferenceSection() {
           >
             {(
               [
-                { id: 'tools', label: `${copy.toolsLabel} (${copy.tools.length})` },
-                { id: 'resources', label: `${copy.resourcesLabel} (${copy.resources.length})` },
-                { id: 'prompts', label: `${copy.promptsLabel} (${copy.prompts.length})` },
+                { id: 'tools', label: `${copy.toolsLabel} (${toolsList.length})` },
+                { id: 'resources', label: `${copy.resourcesLabel} (${resourcesList.length})` },
+                { id: 'prompts', label: `${copy.promptsLabel} (${promptsList.length})` },
               ] as const
             ).map((tab) => {
               const selected = activeTab === tab.id;
@@ -101,7 +160,7 @@ export function McpReferenceSection() {
             className="mt-4 divide-y divide-[var(--border-hairline)]"
           >
             {activeTab === 'tools' &&
-              copy.tools.map((tool) => (
+              toolsList.map((tool) => (
                 <div key={tool.name} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-[var(--brand-primary)] sm:text-sm">
@@ -118,7 +177,7 @@ export function McpReferenceSection() {
               ))}
 
             {activeTab === 'resources' &&
-              copy.resources.map((res) => (
+              resourcesList.map((res) => (
                 <div key={res.uri} className="py-3 first:pt-0 last:pb-0">
                   <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                     <code className="font-mono text-xs font-medium text-[var(--text-primary)]">
@@ -135,7 +194,7 @@ export function McpReferenceSection() {
               ))}
 
             {activeTab === 'prompts' &&
-              copy.prompts.map((prompt) => (
+              promptsList.map((prompt) => (
                 <div key={prompt.name} className="py-3.5 first:pt-0 last:pb-0">
                   <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-[var(--brand-secondary)] sm:text-sm">

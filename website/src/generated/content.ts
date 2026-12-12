@@ -15,6 +15,11 @@ export interface ComponentRecipe {
   name: string;
   filename: string;
   description: string;
+  category: string;
+  tags: string[];
+  aesthetics: string[];
+  agentPrompt: string;
+  dependencies: string[];
   code: string;
 }
 
@@ -26,7 +31,379 @@ export interface AuditFixture {
   code: string;
 }
 
+export interface SystemCounts {
+  recipes: number;
+  references: number;
+  mcpTools: number;
+  mcpResources: number;
+  mcpPrompts: number;
+  staticRules: number;
+  liveChecks: number;
+}
+
+export interface McpToolMeta {
+  name: string;
+  description: string;
+  inputSchemaKeys: string[];
+}
+
+export interface McpResourceMeta {
+  uri: string;
+  name: string;
+  title: string;
+  description: string;
+  mimeType: string;
+}
+
+export interface McpPromptMeta {
+  name: string;
+  title: string;
+  description: string;
+  arguments: {
+    name: string;
+    description: string;
+    required: boolean;
+  }[];
+}
+
+export interface OptionalDoc {
+  title: string;
+  summary: string;
+  content: string;
+}
+
 export const SKILL_VERSION = "3.0.0";
+
+export const SYSTEM_COUNTS: SystemCounts = {
+  "recipes": 9,
+  "references": 11,
+  "mcpTools": 9,
+  "mcpResources": 14,
+  "mcpPrompts": 6,
+  "staticRules": 14,
+  "liveChecks": 11
+};
+
+export const MCP_TOOLS_META: McpToolMeta[] = [
+  {
+    "name": "get_design_tokens",
+    "description": "Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md content from a preset or custom primary/secondary hex colors without writing files.",
+    "inputSchemaKeys": [
+      "preset",
+      "primary",
+      "secondary",
+      "brand"
+    ]
+  },
+  {
+    "name": "scaffold_design_system",
+    "description": "Preview (dryRun=true) or write precision-tokens.css, precision-modern-ui.css, and DESIGN.md into a target directory with path-traversal protection.",
+    "inputSchemaKeys": [
+      "brand",
+      "preset",
+      "primary",
+      "secondary",
+      "outDir",
+      "designDocPath",
+      "dryRun"
+    ]
+  },
+  {
+    "name": "audit_ui_code",
+    "description": "Run all 13 Precision Lab UI static rules (no-ui-emoji, ios-input-zoom, touch-target-44, dvh-viewport, reduced-motion-guard, forbidden-surface-gradient, shadow-stacking, no-raw-template-leak, ime-safe-enter-submit, color-scheme-meta-sync, overflow-risk-layout, content-visibility-trap, missing-touch-action) on a directory/file or inline content.",
+    "inputSchemaKeys": [
+      "targetPath",
+      "content",
+      "filename",
+      "strict"
+    ]
+  },
+  {
+    "name": "get_component_recipe",
+    "description": "List or retrieve Precision Lab UI React/Tailwind v4 component recipes or Markdown design references.",
+    "inputSchemaKeys": [
+      "kind",
+      "name"
+    ]
+  },
+  {
+    "name": "audit_live_ui",
+    "description": "Run live multi-device and multi-route DOM/computed-style checks (horizontal overflow, <16px mobile inputs, <40/<44px touch targets, dark/light polarity, reduced-motion collapse, pageerror, hydration mismatch, broken images, fixed overlap) against a running URL via opt-in Playwright.",
+    "inputSchemaKeys": [
+      "url",
+      "theme",
+      "viewports",
+      "devices",
+      "routes",
+      "presets",
+      "playwrightFrom",
+      "screenshotDir",
+      "timeout"
+    ]
+  },
+  {
+    "name": "audit_ux_surface",
+    "description": "Run all 13 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation.",
+    "inputSchemaKeys": [
+      "targetPath",
+      "content",
+      "filename",
+      "strict"
+    ]
+  },
+  {
+    "name": "scaffold_mobile_qa",
+    "description": "Generate parameterized playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts covering 4 mobile devices, horizontal overflow, tap targets, fixedOverlaps, hydrationErrors, brokenImages, and interactive drawer/tab checks.",
+    "inputSchemaKeys": [
+      "baseUrl",
+      "routes",
+      "outDir",
+      "dryRun"
+    ]
+  },
+  {
+    "name": "get_interaction_blueprint",
+    "description": "Return a structured UX, 3D, or Modern Web Baseline architectural blueprint for a target surface.",
+    "inputSchemaKeys": [
+      "surface"
+    ]
+  },
+  {
+    "name": "synthesize_design_direction",
+    "description": "Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, and W3C DTCG JSON).",
+    "inputSchemaKeys": [
+      "brand",
+      "domain",
+      "aesthetic",
+      "hue",
+      "secondaryHue",
+      "polarity",
+      "layoutGrammar",
+      "motionArchetype"
+    ]
+  }
+];
+
+export const MCP_RESOURCES_META: McpResourceMeta[] = [
+  {
+    "uri": "precision-lab://tokens/css",
+    "name": "precision-tokens.css",
+    "title": "Precision Lab CSS Tokens",
+    "description": "Obsidian Dark & Crisp Light CSS custom properties, Tailwind v4 @theme block, and motion keyframes.",
+    "mimeType": "text/css"
+  },
+  {
+    "uri": "precision-lab://modern-ui/css",
+    "name": "precision-modern-ui.css",
+    "title": "Precision Lab Modern CSS Primitives",
+    "description": "Progressive-enhancement CSS primitives (@starting-style, scroll-driven animations, dialog backdrop, reduced-motion guards).",
+    "mimeType": "text/css"
+  },
+  {
+    "uri": "precision-lab://design-template/md",
+    "name": "DESIGN.template.md",
+    "title": "Precision Lab DESIGN.md Template",
+    "description": "Parameterized DESIGN.md template for brand tokens, polarity, typography, and core UI laws.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/admin-ux-law",
+    "name": "admin-ux-law.md",
+    "title": "Admin UX Law (Object-First Ops, 4-Rung Ladder, StickySaveBar)",
+    "description": "Precision Lab UI reference guide: admin-ux-law.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/anti-patterns-and-scar-tissue",
+    "name": "anti-patterns-and-scar-tissue.md",
+    "title": "Anti-Patterns & Scar Tissue",
+    "description": "Precision Lab UI reference guide: anti-patterns-and-scar-tissue.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/creative-aesthetic-grammar",
+    "name": "creative-aesthetic-grammar.md",
+    "title": "Creative Aesthetic Grammar (Archetypes, OKLCH & Anti-Cookie-Cutter)",
+    "description": "Precision Lab UI reference guide: creative-aesthetic-grammar.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/design-tokens-and-polarity",
+    "name": "design-tokens-and-polarity.md",
+    "title": "Design Tokens & Dual Polarity (Obsidian Dark / Crisp Light)",
+    "description": "Precision Lab UI reference guide: design-tokens-and-polarity.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/editorial-footer-architecture",
+    "name": "editorial-footer-architecture.md",
+    "title": "Editorial Monolith Footer Architecture (Tree, Health Probe & Contrast)",
+    "description": "Precision Lab UI reference guide: editorial-footer-architecture.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/mobile-a11y-and-modern-css",
+    "name": "mobile-a11y-and-modern-css.md",
+    "title": "Mobile Accessibility (WCAG 2.2 AA) & Modern CSS",
+    "description": "Precision Lab UI reference guide: mobile-a11y-and-modern-css.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/modern-web-baseline",
+    "name": "modern-web-baseline.md",
+    "title": "Modern Web Baseline (2026 HTML/CSS Primitives & Zero-Hack UI)",
+    "description": "Precision Lab UI reference guide: modern-web-baseline.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/public-editorial-and-motion",
+    "name": "public-editorial-and-motion.md",
+    "title": "Public Swiss Editorial & Tactile Motion",
+    "description": "Precision Lab UI reference guide: public-editorial-and-motion.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/tactical-3d-and-canvas",
+    "name": "tactical-3d-and-canvas.md",
+    "title": "Tactical 3D, WebGL/Canvas & GPU Budget Discipline",
+    "description": "Precision Lab UI reference guide: tactical-3d-and-canvas.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/touch-tap-and-interactions",
+    "name": "touch-tap-and-interactions.md",
+    "title": "Touch, Tap Targets, IME Safety & Micro-Interactions",
+    "description": "Precision Lab UI reference guide: touch-tap-and-interactions.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/vietnamese-conventions",
+    "name": "vietnamese-conventions.md",
+    "title": "Vietnamese Typography & Bilingual UX Conventions",
+    "description": "Precision Lab UI reference guide: vietnamese-conventions.",
+    "mimeType": "text/markdown"
+  }
+];
+
+export const MCP_PROMPTS_META: McpPromptMeta[] = [
+  {
+    "name": "init-precision-ui",
+    "title": "Initialize Precision Lab UI Design System",
+    "description": "Scaffold Obsidian Dark / Crisp Light tokens, modern CSS primitives, and DESIGN.md for a brand.",
+    "arguments": [
+      {
+        "name": "brand",
+        "description": "Brand or product name for DESIGN.md (default: \"Precision Lab\")",
+        "required": false
+      },
+      {
+        "name": "preset",
+        "description": "Color preset: a4-duo | indigo-cyan | amber-rose | monochrome-ink",
+        "required": false
+      },
+      {
+        "name": "outDir",
+        "description": "Target directory for generated CSS files (default: ./src/styles)",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "audit-ui-surface",
+    "title": "Audit UI Surface (Static + Live)",
+    "description": "Run static Precision Lab UI rules and optional live Playwright runtime checks against a UI surface.",
+    "arguments": [
+      {
+        "name": "targetPath",
+        "description": "Directory or file path to audit statically (default: ./src)",
+        "required": false
+      },
+      {
+        "name": "strict",
+        "description": "Treat warnings as failures (\"true\" or \"false\", default: \"true\")",
+        "required": false
+      },
+      {
+        "name": "url",
+        "description": "Optional running URL for live Playwright mobile/desktop/polarity audit",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "build-admin-ops-view",
+    "title": "Build Object-First Admin Ops View",
+    "description": "Design and implement an object-first Admin Ops table, detail lens, and StickySaveBar form.",
+    "arguments": [
+      {
+        "name": "entityName",
+        "description": "Domain object being managed (e.g., \"Orders\", \"Customers\", \"Deployments\")",
+        "required": false
+      },
+      {
+        "name": "locale",
+        "description": "Target locale: en | vi | bilingual (default: en)",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "build-tactical-3d-hero",
+    "title": "Build Tactical 3D / Canvas Hero",
+    "description": "Architect a reduced-motion-safe, GPU-budgeted interactive 3D or Canvas hero section.",
+    "arguments": [
+      {
+        "name": "brand",
+        "description": "Brand or product name (default: \"Precision Lab\")",
+        "required": false
+      },
+      {
+        "name": "surface",
+        "description": "Blueprint surface: hero-3d | parallax-story (default: hero-3d)",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "run-mobile-ux-audit",
+    "title": "Run Multi-Device Mobile UX Audit",
+    "description": "Scaffold or run a multi-device mobile UX audit across iPhone SE, iPhone 15, iPhone 15 Pro Max, and Pixel 7.",
+    "arguments": [
+      {
+        "name": "baseUrl",
+        "description": "Base URL of the running app (default: \"http://127.0.0.1:3000\")",
+        "required": false
+      },
+      {
+        "name": "routes",
+        "description": "Comma-separated routes to audit (default: \"/,/about,/contact\")",
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "synthesize-creative-direction",
+    "title": "Synthesize Creative Design Direction",
+    "description": "Generate a bespoke aesthetic archetype, layout grammar, motion archetype, and OKLCH auto-contrast token system.",
+    "arguments": [
+      {
+        "name": "brand",
+        "description": "Brand or product name (default: \"Precision Lab\")",
+        "required": false
+      },
+      {
+        "name": "domain",
+        "description": "Product domain (e.g., \"developer-platform\", \"fintech\", \"editorial-media\")",
+        "required": false
+      },
+      {
+        "name": "aesthetic",
+        "description": "Aesthetic archetype: swiss-editorial | neo-brutalist | warm-organic | spatial-bento | high-craft-monochrome | kinetic-typographic",
+        "required": false
+      }
+    ]
+  }
+];
 
 export const REFERENCES: ReferenceDoc[] = [
   {
@@ -125,6 +502,24 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Admin Surface Patterns",
     "filename": "admin-surface-patterns.tsx",
     "description": "Precision Lab Recipe: Object-First Admin Ops Surface Patterns",
+    "category": "Editorial & Ops",
+    "tags": [
+      "admin",
+      "ops",
+      "table",
+      "drawer",
+      "sticky-save-bar"
+    ],
+    "aesthetics": [
+      "Obsidian Dark",
+      "Crisp Light",
+      "Swiss Editorial"
+    ],
+    "agentPrompt": "Implement the \"Admin Surface Patterns\" (admin-surface-patterns.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/admin-surface-patterns.tsx",
+    "dependencies": [
+      "react",
+      "lucide-react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Object-First Admin Ops Surface Patterns\n * Includes: AdminCard, AdminPageHeader, AdminStatCard, StickySaveBar,\n *           AdminEmptyState, AdminQuickInput (IME-safe Enter)\n * Framework-port notes:\n * - Zero gradients on tables, inputs, or body rows; StickySaveBar uses a 4px top\n *   brand strip and renders only when `dirty === true`.\n * - Numeric stats use `font-mono tabular-nums` for vertical alignment.\n * - Custom Enter-to-submit guards `e.nativeEvent.isComposing || e.keyCode === 229`\n *   so CJK/Vietnamese IME confirmation never triggers premature submission.\n */\n'use client';\n\nimport { useState, type KeyboardEvent, type ReactNode } from 'react';\nimport { Inbox, Send } from 'lucide-react';\n\nexport function AdminCard({\n  children,\n  interactive = false,\n  className = '',\n}: {\n  children: ReactNode;\n  interactive?: boolean;\n  className?: string;\n}) {\n  return (\n    <div\n      className={`rounded-xl border border-[#E4E4E7] bg-white p-5 dark:border-white/10 dark:bg-[#111115] ${\n        interactive\n          ? 'transition-colors hover:border-[var(--brand-primary,#0069FF)] dark:hover:border-[var(--brand-primary-dark,#3387FF)]'\n          : ''\n      } ${className}`}\n    >\n      {children}\n    </div>\n  );\n}\n\nexport function AdminPageHeader({\n  title,\n  subtitle,\n  badge,\n  actions,\n}: {\n  title: string;\n  subtitle?: string;\n  badge?: string;\n  actions?: ReactNode;\n}) {\n  return (\n    <header className=\"mb-6 flex flex-col gap-4 border-b border-[#E4E4E7] pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-white/10\">\n      <div className=\"min-w-0\">\n        <div className=\"flex flex-wrap items-center gap-3\">\n          <h1 className=\"font-site-display text-2xl font-bold tracking-tight text-neutral-950 dark:text-neutral-50\">\n            {title}\n          </h1>\n          {badge && (\n            <span className=\"rounded-md border border-[#E4E4E7] bg-neutral-50 px-2 py-0.5 font-mono text-xs text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300\">\n              {badge}\n            </span>\n          )}\n        </div>\n        {subtitle && (\n          <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">\n            {subtitle}\n          </p>\n        )}\n      </div>\n      {actions && <div className=\"flex flex-wrap items-center gap-2\">{actions}</div>}\n    </header>\n  );\n}\n\nexport function AdminStatCard({\n  label,\n  value,\n  delta,\n  deltaTone = 'pass',\n}: {\n  label: string;\n  value: string | number;\n  delta?: string;\n  deltaTone?: 'pass' | 'fail';\n}) {\n  const toneClass =\n    deltaTone === 'pass'\n      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'\n      : 'bg-red-500/10 text-red-600 dark:text-red-400';\n\n  return (\n    <AdminCard>\n      <div className=\"text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n        {label}\n      </div>\n      <div className=\"mt-2 flex items-baseline justify-between gap-2\">\n        <span className=\"font-mono text-2xl font-semibold tabular-nums text-neutral-950 dark:text-neutral-50\">\n          {value}\n        </span>\n        {delta && (\n          <span className={`rounded px-1.5 py-0.5 font-mono text-xs ${toneClass}`}>\n            {delta}\n          </span>\n        )}\n      </div>\n    </AdminCard>\n  );\n}\n\nexport function StickySaveBar({\n  dirty,\n  saving = false,\n  onReset,\n  onSave,\n}: {\n  dirty: boolean;\n  saving?: boolean;\n  onReset: () => void;\n  onSave: () => void;\n}) {\n  if (!dirty) return null;\n\n  return (\n    <div className=\"sticky bottom-4 z-30 mt-6 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-sm dark:border-white/10 dark:bg-[#111115]\">\n      <div\n        className=\"h-1 w-full\"\n        style={{\n          backgroundImage:\n            'linear-gradient(135deg, var(--brand-primary, #0069FF), var(--brand-secondary, #10B981))',\n        }}\n      />\n      <div className=\"flex flex-wrap items-center justify-between gap-3 px-4 py-3\">\n        <span className=\"text-sm text-neutral-600 dark:text-neutral-300\">\n          Unsaved changes\n        </span>\n        <div className=\"flex items-center gap-2\">\n          <button\n            type=\"button\"\n            onClick={onReset}\n            disabled={saving}\n            className=\"min-h-11 rounded-lg border border-[#E4E4E7] px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5\"\n          >\n            Discard\n          </button>\n          <button\n            type=\"button\"\n            onClick={onSave}\n            disabled={saving}\n            className=\"min-h-11 rounded-lg bg-[#09090B] px-4 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-[#09090B] dark:hover:bg-neutral-200\"\n          >\n            {saving ? 'Saving...' : 'Save changes'}\n          </button>\n        </div>\n      </div>\n    </div>\n  );\n}\n\nexport function AdminQuickInput({\n  label,\n  placeholder = 'Add a note or filter...',\n  submitLabel = 'Submit',\n  onSubmit,\n}: {\n  label: string;\n  placeholder?: string;\n  submitLabel?: string;\n  onSubmit: (value: string) => void;\n}) {\n  const [value, setValue] = useState('');\n\n  const commit = () => {\n    const trimmed = value.trim();\n    if (!trimmed) return;\n    onSubmit(trimmed);\n    setValue('');\n  };\n\n  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {\n    if (e.key !== 'Enter') return;\n    // Guard CJK / Vietnamese IME composition confirmation (incl. Safari keyCode 229)\n    if (e.nativeEvent.isComposing || e.keyCode === 229) return;\n    e.preventDefault();\n    commit();\n  };\n\n  return (\n    <form\n      onSubmit={(e) => {\n        e.preventDefault();\n        commit();\n      }}\n      className=\"flex flex-col gap-2 sm:flex-row sm:items-end\"\n    >\n      <div className=\"min-w-0 flex-1\">\n        <label className=\"mb-1.5 block text-xs font-medium text-neutral-600 dark:text-neutral-400\">\n          {label}\n        </label>\n        <input\n          type=\"text\"\n          value={value}\n          onChange={(e) => setValue(e.target.value)}\n          onKeyDown={handleKeyDown}\n          placeholder={placeholder}\n          className=\"min-h-11 w-full rounded-lg border border-[#E4E4E7] bg-white px-3 text-base md:text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus-visible:border-[var(--brand-primary,#0069FF)] dark:border-white/10 dark:bg-[#09090B] dark:text-neutral-50\"\n        />\n      </div>\n      <button\n        type=\"submit\"\n        className=\"inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#09090B] px-4 text-sm font-medium text-white hover:bg-neutral-800 dark:border-white/10 dark:bg-white dark:text-[#09090B] dark:hover:bg-neutral-200\"\n      >\n        <Send className=\"h-4 w-4\" strokeWidth={1.75} />\n        <span>{submitLabel}</span>\n      </button>\n    </form>\n  );\n}\n\nexport function AdminEmptyState({\n  title,\n  description,\n  action,\n}: {\n  title: string;\n  description: string;\n  action?: ReactNode;\n}) {\n  return (\n    <div className=\"flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E4E7] bg-neutral-50/50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/[0.02]\">\n      <div className=\"mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-neutral-500 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-400\">\n        <Inbox className=\"h-5 w-5\" strokeWidth={1.6} />\n      </div>\n      <h2 className=\"font-site-display text-base font-semibold text-neutral-950 dark:text-neutral-50\">\n        {title}\n      </h2>\n      <p className=\"mt-1 max-w-sm text-sm text-neutral-600 dark:text-neutral-400\">\n        {description}\n      </p>\n      {action && <div className=\"mt-4\">{action}</div>}\n    </div>\n  );\n}\n"
   },
   {
@@ -132,6 +527,21 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Cinematic Wordmark",
     "filename": "cinematic-wordmark.tsx",
     "description": "Precision Lab Recipe: Viewport-Gated 4-Layer Cinematic Wordmark",
+    "category": "Motion & 3D",
+    "tags": [
+      "wordmark",
+      "typography",
+      "reveal",
+      "compositor"
+    ],
+    "aesthetics": [
+      "Swiss Editorial",
+      "Monochrome Ink"
+    ],
+    "agentPrompt": "Implement the \"Cinematic Wordmark\" (cinematic-wordmark.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/cinematic-wordmark.tsx",
+    "dependencies": [
+      "react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Viewport-Gated 4-Layer Cinematic Wordmark\n * Framework-port notes:\n * - Vue / Svelte / Vanilla: attach an IntersectionObserver to the root element,\n *   toggle the rAF sweep only when `isIntersecting` is true and\n *   `prefers-reduced-motion: reduce` is false, and update `--spot-x` / `--spot-y`.\n */\n'use client';\n\nimport { useEffect, useRef, useState } from 'react';\n\ninterface CinematicWordmarkProps {\n  wordmark?: string;\n  className?: string;\n}\n\nexport function CinematicWordmark({\n  wordmark = 'PRECISION',\n  className = '',\n}: CinematicWordmarkProps) {\n  const containerRef = useRef<HTMLDivElement>(null);\n  const [finePointerCapable, setFinePointerCapable] = useState(false);\n\n  useEffect(() => {\n    const el = containerRef.current;\n    if (!el) return;\n\n    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');\n    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');\n    if (reducedMotion.matches || !finePointer.matches) {\n      setFinePointerCapable(false);\n      return;\n    }\n    setFinePointerCapable(true);\n\n    let rafId = 0;\n    let isVisible = false;\n    let isPageVisible = !document.hidden;\n    let isHovering = false;\n    let angle = 0;\n    let lastDraw = 0;\n\n    const tick = (now: number) => {\n      if (!isVisible || !isPageVisible) {\n        rafId = 0;\n        return;\n      }\n      if (!isHovering && now - lastDraw >= 40) {\n        lastDraw = now;\n        angle += 0.028;\n        const x = 50 + Math.cos(angle) * 34;\n        const y = 50 + Math.sin(angle * 0.7) * 20;\n        el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);\n        el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);\n      }\n      rafId = window.requestAnimationFrame(tick);\n    };\n\n    const syncLoop = () => {\n      const shouldRun = isVisible && isPageVisible;\n      if (shouldRun && !rafId) {\n        rafId = window.requestAnimationFrame(tick);\n      } else if (!shouldRun && rafId) {\n        window.cancelAnimationFrame(rafId);\n        rafId = 0;\n      }\n    };\n\n    const observer = new IntersectionObserver(\n      ([entry]) => {\n        isVisible = Boolean(entry?.isIntersecting);\n        syncLoop();\n      },\n      { threshold: 0.05 }\n    );\n    observer.observe(el);\n\n    const onVisibilityChange = () => {\n      isPageVisible = !document.hidden;\n      syncLoop();\n    };\n    document.addEventListener('visibilitychange', onVisibilityChange);\n\n    const onPointerMove = (event: PointerEvent) => {\n      if (!finePointer.matches) return;\n      const rect = el.getBoundingClientRect();\n      const x = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 100;\n      const y = ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 100;\n      el.style.setProperty('--spot-x', `${x.toFixed(2)}%`);\n      el.style.setProperty('--spot-y', `${y.toFixed(2)}%`);\n    };\n\n    const onPointerEnter = () => {\n      if (finePointer.matches) isHovering = true;\n    };\n    const onPointerLeave = () => {\n      isHovering = false;\n    };\n\n    el.addEventListener('pointermove', onPointerMove);\n    el.addEventListener('pointerenter', onPointerEnter);\n    el.addEventListener('pointerleave', onPointerLeave);\n\n    return () => {\n      observer.disconnect();\n      document.removeEventListener('visibilitychange', onVisibilityChange);\n      if (rafId) window.cancelAnimationFrame(rafId);\n      el.removeEventListener('pointermove', onPointerMove);\n      el.removeEventListener('pointerenter', onPointerEnter);\n      el.removeEventListener('pointerleave', onPointerLeave);\n    };\n  }, []);\n\n  const baseTextClass =\n    'select-none font-site-display text-[clamp(3.25rem,13vw,11rem)] font-bold leading-[0.88] tracking-[-0.04em] uppercase';\n\n  return (\n    <div\n      ref={containerRef}\n      aria-hidden=\"true\"\n      className={`relative overflow-hidden py-6 ${className}`}\n      style={{ '--spot-x': '50%', '--spot-y': '50%' } as React.CSSProperties}\n    >\n      <div className={`${baseTextClass} text-neutral-200/70 dark:text-white/[0.04]`}>\n        {wordmark}\n      </div>\n\n      <div\n        className={`${baseTextClass} pointer-events-none absolute inset-x-0 top-6 bg-clip-text text-transparent`}\n        style={{\n          backgroundImage: finePointerCapable\n            ? 'radial-gradient(28rem circle at var(--spot-x) var(--spot-y), var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 42%, transparent 72%)'\n            : 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',\n        }}\n      >\n        {wordmark}\n      </div>\n    </div>\n  );\n}\n"
   },
   {
@@ -139,6 +549,22 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Command Palette",
     "filename": "command-palette.tsx",
     "description": "Precision Lab Recipe: Native <dialog> Command Palette (Cmd/Ctrl+K)",
+    "category": "Controls",
+    "tags": [
+      "command-k",
+      "search",
+      "ime-safe",
+      "keyboard"
+    ],
+    "aesthetics": [
+      "Obsidian Dark",
+      "Crisp Light"
+    ],
+    "agentPrompt": "Implement the \"Command Palette\" (command-palette.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/command-palette.tsx",
+    "dependencies": [
+      "react",
+      "lucide-react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Native <dialog> Command Palette (Cmd/Ctrl+K)\n * Framework-port notes:\n * - Uses `closedby=\"any\"` + backdrop pointerdown fallback for Safari light-dismiss.\n * - Search input guards `isComposing || keyCode === 229` on Enter and uses\n *   `text-base md:text-sm` to prevent iOS Safari focus zoom.\n * - Loading bar uses `.cmd-scanline` (`pl-cmd-scanline-sweep`) from precision-modern-ui.css.\n */\n'use client';\n\nimport { useEffect, useRef, useState, type KeyboardEvent } from 'react';\nimport { Command, Search, X } from 'lucide-react';\n\nexport interface CommandItem {\n  id: string;\n  label: string;\n  section: string;\n  shortcut?: string;\n  onSelect: () => void;\n}\n\ninterface CommandPaletteProps {\n  items: CommandItem[];\n  onSearch?: (query: string, signal: AbortSignal) => Promise<CommandItem[]>;\n  placeholder?: string;\n}\n\nexport function CommandPalette({\n  items,\n  onSearch,\n  placeholder = 'Search commands or pages...',\n}: CommandPaletteProps) {\n  const dialogRef = useRef<HTMLDialogElement>(null);\n  const [open, setOpen] = useState(false);\n  const [mounted, setMounted] = useState(false);\n  const [query, setQuery] = useState('');\n  const [remoteItems, setRemoteItems] = useState<CommandItem[]>([]);\n  const [loading, setLoading] = useState(false);\n\n  useEffect(() => {\n    setMounted(true);\n  }, []);\n\n  useEffect(() => {\n    const onKeyDown = (event: globalThis.KeyboardEvent) => {\n      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {\n        event.preventDefault();\n        setOpen((prev) => !prev);\n      }\n    };\n    window.addEventListener('keydown', onKeyDown);\n    return () => window.removeEventListener('keydown', onKeyDown);\n  }, []);\n\n  useEffect(() => {\n    const dialog = dialogRef.current;\n    if (!dialog) return;\n    if (open && !dialog.open) dialog.showModal();\n    if (!open && dialog.open) dialog.close();\n  }, [open]);\n\n  useEffect(() => {\n    if (!onSearch || !query.trim()) {\n      setRemoteItems([]);\n      setLoading(false);\n      return;\n    }\n    const controller = new AbortController();\n    setLoading(true);\n    onSearch(query.trim(), controller.signal)\n      .then((results) => {\n        if (!controller.signal.aborted) {\n          setRemoteItems(results);\n          setLoading(false);\n        }\n      })\n      .catch(() => {\n        if (!controller.signal.aborted) setLoading(false);\n      });\n    return () => controller.abort();\n  }, [query, onSearch]);\n\n  const filtered = query.trim()\n    ? [\n        ...items.filter((item) =>\n          item.label.toLowerCase().includes(query.toLowerCase())\n        ),\n        ...remoteItems,\n      ]\n    : items;\n\n  const handleInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {\n    if (e.key !== 'Enter') return;\n    if (e.nativeEvent.isComposing || e.keyCode === 229) return;\n    if (filtered.length > 0) {\n      e.preventDefault();\n      filtered[0].onSelect();\n      setOpen(false);\n    }\n  };\n\n  return (\n    <>\n      <button\n        type=\"button\"\n        onClick={() => setOpen(true)}\n        className=\"inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-mono text-neutral-600 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20\"\n        aria-label=\"Open command palette\"\n      >\n        <Command className=\"h-3.5 w-3.5\" strokeWidth={1.75} />\n        <span className=\"hidden sm:inline\">Search</span>\n        <kbd className=\"rounded border border-neutral-200 px-1.5 py-0.5 text-[10px] dark:border-white/10\">\n          {mounted ? 'Cmd+K' : 'Ctrl+K'}\n        </kbd>\n      </button>\n\n      <dialog\n        ref={dialogRef}\n        closedby=\"any\"\n        aria-label=\"Command palette\"\n        onClose={() => setOpen(false)}\n        onPointerDown={(e) => {\n          if (e.target === dialogRef.current) setOpen(false);\n        }}\n        className=\"command-palette-dialog rounded-xl border border-neutral-200 bg-white p-0 text-neutral-900 shadow-none dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50\"\n      >\n        <div className=\"flex items-center gap-2 border-b border-neutral-200 px-3 py-2 dark:border-white/10\">\n          <Search className=\"h-4 w-4 shrink-0 text-neutral-400\" strokeWidth={1.75} />\n          <input\n            type=\"search\"\n            value={query}\n            onChange={(e) => setQuery(e.target.value)}\n            onKeyDown={handleInputKeyDown}\n            placeholder={placeholder}\n            autoFocus\n            className=\"min-w-0 w-full bg-transparent py-2 text-base md:text-sm outline-none placeholder:text-neutral-400\"\n          />\n          <button\n            type=\"button\"\n            onClick={() => setOpen(false)}\n            className=\"inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5\"\n            aria-label=\"Close command palette\"\n          >\n            <X className=\"h-4 w-4\" strokeWidth={1.75} />\n          </button>\n        </div>\n\n        {loading && (\n          <div className=\"h-0.5 w-full overflow-hidden bg-neutral-100 dark:bg-white/5\">\n            <div className=\"cmd-scanline\" />\n          </div>\n        )}\n\n        <div className=\"max-h-[60dvh] overflow-y-auto overscroll-contain p-2\">\n          {filtered.length === 0 ? (\n            <p className=\"px-3 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400\">\n              No matching commands.\n            </p>\n          ) : (\n            <ul className=\"space-y-1\">\n              {filtered.map((item) => (\n                <li key={item.id}>\n                  <button\n                    type=\"button\"\n                    onClick={() => {\n                      item.onSelect();\n                      setOpen(false);\n                    }}\n                    className=\"flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-white/5\"\n                  >\n                    <span className=\"min-w-0 truncate\">\n                      <span className=\"mr-2 font-mono text-[11px] uppercase tracking-wider text-neutral-400\">\n                        {item.section}\n                      </span>\n                      {item.label}\n                    </span>\n                    {item.shortcut && (\n                      <kbd className=\"shrink-0 font-mono text-[11px] text-neutral-400\">\n                        {item.shortcut}\n                      </kbd>\n                    )}\n                  </button>\n                </li>\n              ))}\n            </ul>\n          )}\n        </div>\n      </dialog>\n    </>\n  );\n}\n"
   },
   {
@@ -146,6 +572,21 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Editorial Overlays",
     "filename": "editorial-overlays.tsx",
     "description": "Precision Lab Recipe: Editorial Overlays & Monolith Footer",
+    "category": "Editorial & Ops",
+    "tags": [
+      "dialog",
+      "popover",
+      "overlay",
+      "backdrop"
+    ],
+    "aesthetics": [
+      "Swiss Editorial",
+      "Brutalist Grid"
+    ],
+    "agentPrompt": "Implement the \"Editorial Overlays\" (editorial-overlays.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/editorial-overlays.tsx",
+    "dependencies": [
+      "react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Editorial Overlays & Monolith Footer\n * Includes: QuickPreviewDialog, MobileNavDrawer, EditorialMonolithFooter\n * Framework-port notes:\n * - QuickPreviewDialog & MobileNavDrawer use native `<dialog>` with `closedby=\"any\"`\n *   plus backdrop `onPointerDown` light-dismiss and `@starting-style` transitions.\n * - EditorialMonolithFooter parameterizes brand name, status, and collapsible `$ tree`.\n */\n'use client';\n\nimport { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';\nimport { ChevronDown, RefreshCw, X } from 'lucide-react';\n\nexport function QuickPreviewDialog({\n  open,\n  onClose,\n  title,\n  subtitle,\n  children,\n}: {\n  open: boolean;\n  onClose: () => void;\n  title: string;\n  subtitle?: string;\n  children: ReactNode;\n}) {\n  const dialogRef = useRef<HTMLDialogElement>(null);\n\n  useEffect(() => {\n    const dialog = dialogRef.current;\n    if (!dialog) return;\n    if (open && !dialog.open) dialog.showModal();\n    if (!open && dialog.open) dialog.close();\n  }, [open]);\n\n  return (\n    <dialog\n      ref={dialogRef}\n      closedby=\"any\"\n      aria-labelledby=\"quick-preview-title\"\n      onClose={onClose}\n      onPointerDown={(e) => {\n        if (e.target === dialogRef.current) onClose();\n      }}\n      className=\"project-preview-dialog rounded-xl border border-[#E4E4E7] bg-white text-neutral-950 shadow-none dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50\"\n    >\n      <div className=\"flex items-start justify-between gap-4 border-b border-[#E4E4E7] px-5 py-4 dark:border-white/10\">\n        <div className=\"min-w-0\">\n          <h2 id=\"quick-preview-title\" className=\"font-site-display text-lg font-semibold\">\n            {title}\n          </h2>\n          {subtitle && (\n            <p className=\"mt-0.5 text-xs font-mono text-neutral-500 dark:text-neutral-400\">\n              {subtitle}\n            </p>\n          )}\n        </div>\n        <button\n          type=\"button\"\n          onClick={onClose}\n          aria-label=\"Close preview\"\n          className=\"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5\"\n        >\n          <X className=\"h-4 w-4\" strokeWidth={1.75} />\n        </button>\n      </div>\n      <div className=\"max-h-[75dvh] overflow-y-auto overscroll-contain p-5\">\n        {children}\n      </div>\n    </dialog>\n  );\n}\n\nexport interface NavItem {\n  label: string;\n  href: string;\n}\n\nexport function MobileNavDrawer({\n  open,\n  onClose,\n  brandName = 'Precision Lab',\n  items,\n}: {\n  open: boolean;\n  onClose: () => void;\n  brandName?: string;\n  items: NavItem[];\n}) {\n  const dialogRef = useRef<HTMLDialogElement>(null);\n\n  useEffect(() => {\n    const dialog = dialogRef.current;\n    if (!dialog) return;\n    if (open && !dialog.open) dialog.showModal();\n    if (!open && dialog.open) dialog.close();\n  }, [open]);\n\n  return (\n    <dialog\n      ref={dialogRef}\n      closedby=\"any\"\n      aria-label=\"Mobile navigation\"\n      onClose={onClose}\n      onPointerDown={(e) => {\n        if (e.target === dialogRef.current) onClose();\n      }}\n      className=\"mobile-nav-drawer border-l border-[#E4E4E7] bg-white text-neutral-950 dark:border-white/10 dark:bg-[#09090B] dark:text-neutral-50\"\n    >\n      <div className=\"safe-bottom flex h-full flex-col justify-between p-5\">\n        <div>\n          <div className=\"flex items-center justify-between border-b border-[#E4E4E7] pb-4 dark:border-white/10\">\n            <span className=\"font-site-display text-sm font-semibold uppercase tracking-wider\">\n              {brandName}\n            </span>\n            <button\n              type=\"button\"\n              onClick={onClose}\n              aria-label=\"Close navigation menu\"\n              className=\"inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5\"\n            >\n              <X className=\"h-4 w-4\" strokeWidth={1.75} />\n            </button>\n          </div>\n          <nav className=\"mt-4 flex flex-col gap-1\" aria-label=\"Primary\">\n            {items.map((item) => (\n              <a\n                key={item.href}\n                href={item.href}\n                onClick={onClose}\n                className=\"flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-white/5\"\n              >\n                {item.label}\n              </a>\n            ))}\n          </nav>\n        </div>\n        <p className=\"font-mono text-[11px] text-neutral-500 dark:text-neutral-400\">\n          ESC or tap outside to close\n        </p>\n      </div>\n    </dialog>\n  );\n}\n\nexport interface FooterTreeNode {\n  label: string;\n  href: string;\n  description?: string;\n}\n\nexport interface FooterColumn {\n  title: string;\n  links: NavItem[];\n}\n\nexport interface FooterCtaBand {\n  heading: string;\n  description?: string;\n  actionLabel: string;\n  actionHref: string;\n}\n\nexport function EditorialMonolithFooter({\n  brandName = 'Precision Lab',\n  tagline = 'Systems Engineering & Applied AI',\n  statusText = 'All systems nominal',\n  healthEndpoint,\n  cta,\n  columns = [],\n  treeNodes,\n  wordmark,\n  legalLinks = [],\n  copyright,\n}: {\n  brandName?: string;\n  tagline?: string;\n  statusText?: string;\n  healthEndpoint?: string;\n  cta?: FooterCtaBand;\n  columns?: FooterColumn[];\n  treeNodes: FooterTreeNode[];\n  wordmark?: string;\n  legalLinks?: NavItem[];\n  copyright?: string;\n}) {\n  const [treeOpen, setTreeOpen] = useState(false);\n  const [treeQuery, setTreeQuery] = useState('');\n  const [healthState, setHealthState] = useState<{\n    status: 'idle' | 'checking' | 'ok' | 'degraded';\n    latencyMs: number | null;\n  }>({ status: 'idle', latencyMs: null });\n\n  const probeHealth = useCallback(async () => {\n    if (!healthEndpoint) return;\n    setHealthState((prev) => ({ ...prev, status: 'checking' }));\n    const started = performance.now();\n    try {\n      const res = await fetch(healthEndpoint, { method: 'GET', cache: 'no-store' });\n      const elapsed = Math.round(performance.now() - started);\n      setHealthState({ status: res.ok ? 'ok' : 'degraded', latencyMs: elapsed });\n    } catch {\n      const elapsed = Math.round(performance.now() - started);\n      setHealthState({ status: 'degraded', latencyMs: elapsed });\n    }\n  }, [healthEndpoint]);\n\n  useEffect(() => {\n    if (healthEndpoint) {\n      void probeHealth();\n    }\n  }, [healthEndpoint, probeHealth]);\n\n  const filteredNodes = useMemo(() => {\n    const q = treeQuery.trim().toLowerCase();\n    if (!q) return treeNodes;\n    return treeNodes.filter(\n      (node) =>\n        node.label.toLowerCase().includes(q) ||\n        node.href.toLowerCase().includes(q) ||\n        (node.description && node.description.toLowerCase().includes(q))\n    );\n  }, [treeNodes, treeQuery]);\n\n  const displayStatus =\n    healthEndpoint && healthState.status !== 'idle'\n      ? healthState.status === 'checking'\n        ? 'Checking /api/health...'\n        : healthState.status === 'ok'\n          ? `Nominal (${healthState.latencyMs ?? 0}ms)`\n          : `Degraded (${healthState.latencyMs ?? 0}ms)`\n      : statusText;\n\n  return (\n    <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-6 py-12 dark:border-white/10 dark:bg-[#09090B]\">\n      <div className=\"mx-auto max-w-6xl space-y-10\">\n        {cta && (\n          <div className=\"flex flex-col justify-between gap-6 rounded-xl border border-[#E4E4E7] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#111115]\">\n            <div className=\"min-w-0\">\n              <h2 className=\"font-site-display text-xl font-semibold text-neutral-950 dark:text-neutral-50\">\n                {cta.heading}\n              </h2>\n              {cta.description && (\n                <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">\n                  {cta.description}\n                </p>\n              )}\n            </div>\n            <a\n              href={cta.actionHref}\n              className=\"inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90\"\n            >\n              {cta.actionLabel}\n            </a>\n          </div>\n        )}\n\n        <div className=\"flex flex-col justify-between gap-6 sm:flex-row sm:items-center\">\n          <div>\n            <p className=\"font-site-display text-lg font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </p>\n            <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">{tagline}</p>\n          </div>\n\n          <div className=\"inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border border-[#E4E4E7] bg-white px-3.5 py-1.5 font-mono text-xs tabular-nums text-neutral-700 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\">\n            <span\n              className={`h-2 w-2 rounded-full ${\n                healthState.status === 'degraded' ? 'bg-amber-500' : 'bg-emerald-500'\n              }`}\n              aria-hidden=\"true\"\n            />\n            <span>{displayStatus}</span>\n            {healthEndpoint && (\n              <button\n                type=\"button\"\n                onClick={() => void probeHealth()}\n                aria-label=\"Refresh health status\"\n                className=\"inline-flex min-h-[44px] min-w-[44px] -my-2 -mr-2 items-center justify-center rounded-full text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n              >\n                <RefreshCw\n                  className={`h-3.5 w-3.5 ${healthState.status === 'checking' ? 'animate-spin' : ''}`}\n                  strokeWidth={1.75}\n                />\n              </button>\n            )}\n          </div>\n        </div>\n\n        {columns.length > 0 && (\n          <div className=\"grid grid-cols-2 gap-8 border-t border-[#E4E4E7] pt-8 sm:grid-cols-4 dark:border-white/10\">\n            {columns.slice(0, 4).map((col) => (\n              <div key={col.title}>\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  {col.title}\n                </h3>\n                <ul className=\"mt-3 space-y-1\">\n                  {col.links.map((link) => (\n                    <li key={link.href}>\n                      <a\n                        href={link.href}\n                        className=\"inline-flex min-h-[44px] items-center text-sm text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {link.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              </div>\n            ))}\n          </div>\n        )}\n\n        <div className=\"border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n          <div className=\"flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between\">\n            <button\n              type=\"button\"\n              onClick={() => setTreeOpen((prev) => !prev)}\n              aria-expanded={treeOpen}\n              className=\"inline-flex min-h-[44px] items-center gap-2 self-start font-mono text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n            >\n              <span>$ tree ./routes</span>\n              <ChevronDown\n                className={`h-3.5 w-3.5 transition-transform ${treeOpen ? 'rotate-180' : ''}`}\n                strokeWidth={1.75}\n              />\n            </button>\n\n            {treeOpen && (\n              <input\n                type=\"search\"\n                value={treeQuery}\n                onChange={(e) => setTreeQuery(e.target.value)}\n                onKeyDown={(e) => {\n                  if (e.key === 'Escape') setTreeQuery('');\n                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                    e.currentTarget.blur();\n                  }\n                }}\n                placeholder=\"Filter routes...\"\n                aria-label=\"Filter route sitemap\"\n                className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm sm:max-w-xs dark:border-white/10 dark:bg-[#111115]\"\n              />\n            )}\n          </div>\n\n          {treeOpen && (\n            <ul className=\"mt-3 grid grid-cols-2 gap-1 font-mono text-xs sm:grid-cols-4\">\n              {filteredNodes.map((node) => (\n                <li key={node.href}>\n                  <a\n                    href={node.href}\n                    className=\"inline-flex min-h-[44px] items-center text-neutral-600 hover:text-[var(--brand-primary,#0069FF)] dark:text-neutral-400 dark:hover:text-[var(--brand-primary-dark,#3387FF)]\"\n                  >\n                    {node.label}\n                  </a>\n                </li>\n              ))}\n            </ul>\n          )}\n        </div>\n\n        <div className=\"flex flex-col justify-between gap-4 border-t border-[#E4E4E7] pt-6 sm:flex-row sm:items-center dark:border-white/10\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50\">\n              {wordmark || brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          {legalLinks.length > 0 && (\n            <div className=\"flex flex-wrap items-center gap-4\">\n              {legalLinks.map((link) => (\n                <a\n                  key={link.href}\n                  href={link.href}\n                  className=\"inline-flex min-h-[44px] items-center text-xs text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  {link.label}\n                </a>\n              ))}\n            </div>\n          )}\n        </div>\n      </div>\n    </footer>\n  );\n}\n"
   },
   {
@@ -153,6 +594,21 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Loading System",
     "filename": "loading-system.tsx",
     "description": "Precision Lab Recipe: Compositor-Only 3-Tier Loading System",
+    "category": "Controls",
+    "tags": [
+      "loading",
+      "progress",
+      "skeleton",
+      "shimmer"
+    ],
+    "aesthetics": [
+      "Obsidian Dark",
+      "Crisp Light"
+    ],
+    "agentPrompt": "Implement the \"Loading System\" (loading-system.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/loading-system.tsx",
+    "dependencies": [
+      "react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Compositor-Only 3-Tier Loading System\n * Includes: BrandLogoSplash, BrandSpinner, AiThinkingLoader, ContextualCardSkeleton\n * Framework-port notes:\n * - All animations use compositor-only properties (`transform`, `opacity`) and\n *   respect `prefers-reduced-motion: reduce`.\n */\n'use client';\n\nexport function BrandLogoSplash({\n  label = 'Loading workspace',\n}: {\n  label?: string;\n}) {\n  return (\n    <div\n      role=\"status\"\n      aria-live=\"polite\"\n      className=\"flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-white text-neutral-950 dark:bg-[#09090B] dark:text-neutral-50\"\n    >\n      <div className=\"relative flex h-12 w-12 items-center justify-center rounded-xl border border-[#E4E4E7] bg-[#FAFAFA] dark:border-white/10 dark:bg-[#111115]\">\n        <span\n          className=\"h-5 w-5 rounded-full motion-safe:animate-pulse\"\n          style={{\n            backgroundImage:\n              'linear-gradient(135deg, var(--brand-primary, #0069FF), var(--brand-secondary, #10B981))',\n          }}\n        />\n      </div>\n      <span className=\"font-mono text-xs tracking-wider uppercase text-neutral-500 dark:text-neutral-400\">\n        {label}\n      </span>\n    </div>\n  );\n}\n\nexport function BrandSpinner({ size = 18 }: { size?: number }) {\n  return (\n    <svg\n      width={size}\n      height={size}\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      aria-hidden=\"true\"\n      className=\"motion-safe:animate-spin\"\n    >\n      <circle\n        cx=\"12\"\n        cy=\"12\"\n        r=\"9\"\n        stroke=\"currentColor\"\n        strokeOpacity=\"0.2\"\n        strokeWidth=\"2.5\"\n      />\n      <path\n        d=\"M21 12a9 9 0 0 0-9-9\"\n        stroke=\"var(--brand-primary, #0069FF)\"\n        strokeWidth=\"2.5\"\n        strokeLinecap=\"round\"\n      />\n    </svg>\n  );\n}\n\nexport function AiThinkingLoader({ label = 'Processing' }: { label?: string }) {\n  return (\n    <div\n      role=\"status\"\n      aria-live=\"polite\"\n      className=\"inline-flex items-center gap-2 rounded-full border border-[#E4E4E7] bg-[#FAFAFA] px-3 py-1.5 font-mono text-xs text-neutral-600 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n    >\n      <span className=\"flex items-center gap-1\" aria-hidden=\"true\">\n        <span className=\"h-1.5 w-1.5 rounded-full bg-[var(--brand-primary,#0069FF)] motion-safe:animate-pulse\" />\n        <span className=\"h-1.5 w-1.5 rounded-full bg-[var(--brand-secondary,#10B981)] motion-safe:animate-pulse [animation-delay:150ms]\" />\n        <span className=\"h-1.5 w-1.5 rounded-full bg-[var(--brand-primary,#0069FF)] motion-safe:animate-pulse [animation-delay:300ms]\" />\n      </span>\n      <span>{label}</span>\n    </div>\n  );\n}\n\nexport function ContextualCardSkeleton() {\n  return (\n    <div\n      aria-hidden=\"true\"\n      className=\"rounded-xl border border-[#E4E4E7] bg-white p-5 dark:border-white/10 dark:bg-[#111115]\"\n    >\n      <div className=\"h-3 w-24 rounded bg-neutral-200/80 motion-safe:animate-pulse dark:bg-white/10\" />\n      <div className=\"mt-3 h-7 w-32 rounded bg-neutral-200/80 motion-safe:animate-pulse dark:bg-white/10\" />\n      <div className=\"mt-4 h-3 w-full rounded bg-neutral-100 motion-safe:animate-pulse dark:bg-white/5\" />\n    </div>\n  );\n}\n"
   },
   {
@@ -160,6 +616,21 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Motion Primitives",
     "filename": "motion-primitives.tsx",
     "description": "Precision Lab Recipe: Tactile Motion Primitives",
+    "category": "Motion & 3D",
+    "tags": [
+      "motion",
+      "spring",
+      "reveal",
+      "reduced-motion"
+    ],
+    "aesthetics": [
+      "Kinetic Tactile",
+      "Swiss Editorial"
+    ],
+    "agentPrompt": "Implement the \"Motion Primitives\" (motion-primitives.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/motion-primitives.tsx",
+    "dependencies": [
+      "react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Tactile Motion Primitives\n * Includes: SpotlightGrid, Tilt3DCard, Tilt3DLayer, BorderBeamCard,\n *           MagneticButton, CopyMorphButton\n * Framework-port notes:\n * - SpotlightGrid caches getBoundingClientRect() via ResizeObserver and sets\n *   `--mx` / `--my` on pointermove using a single rAF for neighbor-bleeding 1px borders.\n * - Hover lift uses individual CSS `translate: 0 -2px` so it never clobbers\n *   Tilt3DCard's `transform: perspective(1000px) rotateX(...) rotateY(...)`.\n */\n'use client';\n\nimport { useEffect, useRef, useState, type ReactNode } from 'react';\nimport { Check, Copy } from 'lucide-react';\n\nexport function SpotlightGrid({\n  children,\n  className = '',\n}: {\n  children: ReactNode;\n  className?: string;\n}) {\n  const gridRef = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    const el = gridRef.current;\n    if (!el) return;\n\n    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');\n    if (!canHover.matches || reduced.matches) return;\n\n    let rect = el.getBoundingClientRect();\n    let rafId = 0;\n\n    const updateRect = () => {\n      rect = el.getBoundingClientRect();\n    };\n    const ro = new ResizeObserver(updateRect);\n    ro.observe(el);\n    window.addEventListener('scroll', updateRect, { passive: true });\n    window.addEventListener('resize', updateRect, { passive: true });\n\n    const onPointerMove = (event: PointerEvent) => {\n      const x = event.clientX - rect.left;\n      const y = event.clientY - rect.top;\n      if (rafId) window.cancelAnimationFrame(rafId);\n      rafId = window.requestAnimationFrame(() => {\n        el.dataset.spotlightActive = 'true';\n        el.style.setProperty('--mx', `${x.toFixed(1)}px`);\n        el.style.setProperty('--my', `${y.toFixed(1)}px`);\n      });\n    };\n\n    const onPointerLeave = () => {\n      el.dataset.spotlightActive = 'false';\n    };\n\n    el.addEventListener('pointermove', onPointerMove);\n    el.addEventListener('pointerleave', onPointerLeave);\n\n    return () => {\n      ro.disconnect();\n      if (rafId) window.cancelAnimationFrame(rafId);\n      window.removeEventListener('scroll', updateRect);\n      window.removeEventListener('resize', updateRect);\n      el.removeEventListener('pointermove', onPointerMove);\n      el.removeEventListener('pointerleave', onPointerLeave);\n    };\n  }, []);\n\n  return (\n    <div ref={gridRef} className={`relative ${className}`}>\n      {children}\n    </div>\n  );\n}\n\nexport function Tilt3DLayer({\n  children,\n  depth = 'sm',\n  className = '',\n}: {\n  children: ReactNode;\n  depth?: 'sm' | 'md';\n  className?: string;\n}) {\n  const depthClass = depth === 'md' ? 'tilt-3d-layer-md' : 'tilt-3d-layer-sm';\n  return <div className={`${depthClass} ${className}`}>{children}</div>;\n}\n\nexport function Tilt3DCard({\n  children,\n  className = '',\n  maxDeg = 5,\n  withGlare = true,\n  withSpotlightBorder = false,\n}: {\n  children: ReactNode;\n  className?: string;\n  maxDeg?: number;\n  withGlare?: boolean;\n  withSpotlightBorder?: boolean;\n}) {\n  const cardRef = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    const el = cardRef.current;\n    if (!el) return;\n    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');\n    if (!canHover.matches || reduced.matches) return;\n\n    const onMove = (event: PointerEvent) => {\n      const rect = el.getBoundingClientRect();\n      const relX = (event.clientX - rect.left) / Math.max(rect.width, 1);\n      const relY = (event.clientY - rect.top) / Math.max(rect.height, 1);\n      const px = relX - 0.5;\n      const py = relY - 0.5;\n      el.dataset.tilting = 'true';\n      el.style.setProperty('--tilt-x', `${(-py * maxDeg * 2).toFixed(2)}deg`);\n      el.style.setProperty('--tilt-y', `${(px * maxDeg * 2).toFixed(2)}deg`);\n      if (withGlare) {\n        el.style.setProperty('--glare-x', `${(relX * 100).toFixed(1)}%`);\n        el.style.setProperty('--glare-y', `${(relY * 100).toFixed(1)}%`);\n        el.style.setProperty('--glare-opacity', '1');\n      }\n    };\n\n    const onLeave = () => {\n      delete el.dataset.tilting;\n      el.style.setProperty('--tilt-x', '0deg');\n      el.style.setProperty('--tilt-y', '0deg');\n      if (withGlare) {\n        el.style.setProperty('--glare-opacity', '0');\n      }\n    };\n\n    el.addEventListener('pointermove', onMove);\n    el.addEventListener('pointerleave', onLeave);\n    return () => {\n      el.removeEventListener('pointermove', onMove);\n      el.removeEventListener('pointerleave', onLeave);\n    };\n  }, [maxDeg, withGlare]);\n\n  return (\n    <div\n      ref={cardRef}\n      className={`tilt-3d-root lab-card ${withSpotlightBorder ? 'spotlight-border' : ''} rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}\n    >\n      {withGlare && <div aria-hidden=\"true\" className=\"tilt-3d-glare\" />}\n      {children}\n    </div>\n  );\n}\n\nexport function BorderBeamCard({\n  children,\n  active = false,\n  className = '',\n}: {\n  children: ReactNode;\n  active?: boolean;\n  className?: string;\n}) {\n  return (\n    <div\n      data-active={active ? 'true' : undefined}\n      className={`border-beam-card rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}\n    >\n      {children}\n    </div>\n  );\n}\n\nexport function MagneticButton({\n  children,\n  onClick,\n  className = '',\n  maxOffset = 4,\n}: {\n  children: ReactNode;\n  onClick?: () => void;\n  className?: string;\n  maxOffset?: number;\n}) {\n  const btnRef = useRef<HTMLButtonElement>(null);\n\n  useEffect(() => {\n    const el = btnRef.current;\n    if (!el) return;\n    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');\n    if (!canHover.matches || reduced.matches) return;\n\n    const onMove = (event: PointerEvent) => {\n      const rect = el.getBoundingClientRect();\n      const dx = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * maxOffset * 2;\n      const dy = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * maxOffset * 2;\n      el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;\n    };\n    const onLeave = () => {\n      el.style.translate = '0px 0px';\n    };\n\n    el.addEventListener('pointermove', onMove);\n    el.addEventListener('pointerleave', onLeave);\n    return () => {\n      el.removeEventListener('pointermove', onMove);\n      el.removeEventListener('pointerleave', onLeave);\n    };\n  }, [maxOffset]);\n\n  return (\n    <button\n      ref={btnRef}\n      type=\"button\"\n      onClick={onClick}\n      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-[translate] duration-200 [transition-timing-function:var(--ease-spring-bounce,ease-out)] ${className}`}\n    >\n      {children}\n    </button>\n  );\n}\n\nexport function CopyMorphButton({\n  value,\n  label = 'Copy',\n}: {\n  value: string;\n  label?: string;\n}) {\n  const [status, setStatus] = useState<'idle' | 'copied'>('idle');\n  const [tick, setTick] = useState(0);\n\n  const handleCopy = async () => {\n    await navigator.clipboard.writeText(value);\n    setStatus('copied');\n    setTick((n) => n + 1);\n    window.setTimeout(() => setStatus('idle'), 1800);\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={handleCopy}\n      className=\"inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-mono text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:text-neutral-200 dark:hover:border-white/20\"\n    >\n      {status === 'copied' ? (\n        <Check className=\"h-3.5 w-3.5 text-emerald-500\" strokeWidth={2} />\n      ) : (\n        <Copy className=\"h-3.5 w-3.5\" strokeWidth={1.75} />\n      )}\n      <span>{status === 'copied' ? 'Copied' : label}</span>\n      <span className=\"sr-only\" aria-live=\"polite\">\n        {status === 'copied' ? `Copied to clipboard${tick % 2 === 0 ? '\\u00A0' : ''}` : ''}\n      </span>\n    </button>\n  );\n}\n"
   },
   {
@@ -167,6 +638,21 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Parallax Depth Stage",
     "filename": "parallax-depth-stage.tsx",
     "description": "Precision Lab Recipe: 2.5D Multi-Layer Parallax Depth Stage",
+    "category": "Motion & 3D",
+    "tags": [
+      "parallax",
+      "2.5d",
+      "scroll",
+      "depth"
+    ],
+    "aesthetics": [
+      "Spatial Depth",
+      "Obsidian Dark"
+    ],
+    "agentPrompt": "Implement the \"Parallax Depth Stage\" (parallax-depth-stage.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/parallax-depth-stage.tsx",
+    "dependencies": [
+      "react"
+    ],
     "code": "/**\n * Precision Lab Recipe: 2.5D Multi-Layer Parallax Depth Stage\n * Includes: ParallaxDepthStage\n * Framework-port notes:\n * - Drives 3 depth layers (`scene`, `mid`, `near`) via scroll progress + subtle\n *   `(hover: hover)` pointer shift using compositor-only `translate3d(...) scale(...)`.\n * - Supports `?p=<0..1>` and `?reducedMotion=1` query overrides for deterministic\n *   visual QA, plus graceful fallback when any layer asset fails to load.\n */\n'use client';\n\nimport { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';\n\ntype LayerKey = 'scene' | 'mid' | 'near';\n\nexport interface ParallaxDepthStageProps {\n  eyebrow?: string;\n  title: string;\n  description: string;\n  layers?: Partial<Record<LayerKey, string>>;\n  actions?: ReactNode;\n  className?: string;\n}\n\nfunction clamp(value: number, min: number, max: number): number {\n  return Math.max(min, Math.min(max, value));\n}\n\nfunction readQaOverrides(): { forcedProgress: number | null; forcedReduced: boolean } {\n  if (typeof window === 'undefined') {\n    return { forcedProgress: null, forcedReduced: false };\n  }\n  const params = new URLSearchParams(window.location.search);\n  const rawP = params.get('p');\n  const parsed = rawP !== null && rawP.trim() !== '' ? Number.parseFloat(rawP) : Number.NaN;\n  const forcedProgress = Number.isFinite(parsed) ? clamp(parsed, 0, 1) : null;\n  const rm = params.get('reducedMotion');\n  return { forcedProgress, forcedReduced: rm === '1' || rm === 'true' };\n}\n\nexport function ParallaxDepthStage({\n  eyebrow = 'SYSTEMS ARCHITECTURE',\n  title,\n  description,\n  layers,\n  actions,\n  className = '',\n}: ParallaxDepthStageProps) {\n  const [failedLayers, setFailedLayers] = useState<Record<LayerKey, boolean>>({\n    scene: !layers?.scene,\n    mid: !layers?.mid,\n    near: !layers?.near,\n  });\n\n  const sectionRef = useRef<HTMLElement>(null);\n  const sceneRef = useRef<HTMLDivElement>(null);\n  const titleRef = useRef<HTMLDivElement>(null);\n  const midRef = useRef<HTMLDivElement>(null);\n  const nearRef = useRef<HTMLDivElement>(null);\n\n  const stateRef = useRef({\n    progress: 0,\n    pointerX: 0,\n    pointerY: 0,\n    pointerEnabled: false,\n    reducedMotion: false,\n    forcedProgress: null as number | null,\n  });\n  const rafRef = useRef(0);\n\n  useEffect(() => {\n    if (typeof window === 'undefined') return;\n    const { forcedProgress, forcedReduced } = readQaOverrides();\n    stateRef.current.forcedProgress = forcedProgress;\n\n    const hoverMq = window.matchMedia?.('(hover: hover) and (pointer: fine)');\n    const reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');\n\n    const applyTransforms = () => {\n      const { progress, pointerX, pointerY, reducedMotion } = stateRef.current;\n      if (sectionRef.current) {\n        sectionRef.current.dataset.progress = progress.toFixed(3);\n        sectionRef.current.dataset.reducedMotion = reducedMotion ? 'true' : 'false';\n      }\n\n      if (reducedMotion) {\n        if (sceneRef.current) sceneRef.current.style.transform = 'translate3d(0,0,0) scale(1.06)';\n        if (titleRef.current) titleRef.current.style.transform = 'translate3d(0,0,0)';\n        if (midRef.current) midRef.current.style.transform = 'translate3d(0,0,0) scale(1.08)';\n        if (nearRef.current) nearRef.current.style.transform = 'translate3d(0,0,0) scale(1.10)';\n        return;\n      }\n\n      const c = progress - 0.5;\n      if (sceneRef.current) {\n        sceneRef.current.style.transform = `translate3d(${(pointerX * 6).toFixed(2)}px, ${(c * 24 + pointerY * 4).toFixed(2)}px, 0) scale(1.08)`;\n      }\n      if (titleRef.current) {\n        titleRef.current.style.transform = `translate3d(${(pointerX * 3).toFixed(2)}px, ${(c * 48).toFixed(2)}px, 0)`;\n      }\n      if (midRef.current) {\n        midRef.current.style.transform = `translate3d(${(pointerX * -12).toFixed(2)}px, ${(c * -42 + pointerY * -7).toFixed(2)}px, 0) scale(1.10)`;\n      }\n      if (nearRef.current) {\n        nearRef.current.style.transform = `translate3d(${(pointerX * -22).toFixed(2)}px, ${(c * -80 + pointerY * -12).toFixed(2)}px, 0) scale(1.12)`;\n      }\n    };\n\n    const updateProgress = () => {\n      if (stateRef.current.forcedProgress !== null) {\n        stateRef.current.progress = stateRef.current.forcedProgress;\n        return;\n      }\n      const el = sectionRef.current;\n      if (!el) return;\n      const rect = el.getBoundingClientRect();\n      const total = rect.height + (window.innerHeight || 1) * 0.35;\n      stateRef.current.progress = total > 0 ? clamp(-rect.top / total, 0, 1) : 0;\n    };\n\n    const schedule = () => {\n      if (rafRef.current !== 0) return;\n      rafRef.current = requestAnimationFrame(() => {\n        rafRef.current = 0;\n        updateProgress();\n        applyTransforms();\n      });\n    };\n\n    const syncCapabilities = () => {\n      const reduced = forcedReduced || Boolean(reducedMq?.matches);\n      stateRef.current.reducedMotion = reduced;\n      stateRef.current.pointerEnabled = Boolean(hoverMq?.matches) && !reduced;\n      if (reduced || !stateRef.current.pointerEnabled) {\n        stateRef.current.pointerX = 0;\n        stateRef.current.pointerY = 0;\n      }\n      updateProgress();\n      applyTransforms();\n    };\n\n    syncCapabilities();\n    window.addEventListener('scroll', schedule, { passive: true });\n    window.addEventListener('resize', schedule, { passive: true });\n    hoverMq?.addEventListener?.('change', syncCapabilities);\n    reducedMq?.addEventListener?.('change', syncCapabilities);\n\n    return () => {\n      if (rafRef.current) cancelAnimationFrame(rafRef.current);\n      window.removeEventListener('scroll', schedule);\n      window.removeEventListener('resize', schedule);\n      hoverMq?.removeEventListener?.('change', syncCapabilities);\n      reducedMq?.removeEventListener?.('change', syncCapabilities);\n    };\n  }, []);\n\n  const onPointerMove = (e: PointerEvent<HTMLElement>) => {\n    if (!stateRef.current.pointerEnabled || !sectionRef.current) return;\n    const rect = sectionRef.current.getBoundingClientRect();\n    stateRef.current.pointerX = clamp(((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2, -1, 1);\n    stateRef.current.pointerY = clamp(((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2, -1, 1);\n    if (!rafRef.current) {\n      rafRef.current = requestAnimationFrame(() => {\n        rafRef.current = 0;\n        const s = stateRef.current;\n        if (s.reducedMotion) return;\n        const c = s.progress - 0.5;\n        if (sceneRef.current) sceneRef.current.style.transform = `translate3d(${(s.pointerX * 6).toFixed(2)}px, ${(c * 24 + s.pointerY * 4).toFixed(2)}px, 0) scale(1.08)`;\n        if (midRef.current) midRef.current.style.transform = `translate3d(${(s.pointerX * -12).toFixed(2)}px, ${(c * -42 + s.pointerY * -7).toFixed(2)}px, 0) scale(1.10)`;\n        if (nearRef.current) nearRef.current.style.transform = `translate3d(${(s.pointerX * -22).toFixed(2)}px, ${(c * -80 + s.pointerY * -12).toFixed(2)}px, 0) scale(1.12)`;\n      });\n    }\n  };\n\n  const markFailed = (key: LayerKey) =>\n    setFailedLayers((prev) => ({ ...prev, [key]: true }));\n\n  return (\n    <section\n      ref={sectionRef}\n      onPointerMove={onPointerMove}\n      onPointerLeave={() => {\n        stateRef.current.pointerX = 0;\n        stateRef.current.pointerY = 0;\n      }}\n      className={`relative min-h-[72dvh] overflow-hidden border-b border-[#E4E4E7] bg-[#FAFAFA] dark:border-white/10 dark:bg-[#09090B] ${className}`}\n    >\n      <div ref={sceneRef} aria-hidden=\"true\" className=\"pointer-events-none absolute inset-0 z-0\">\n        {layers?.scene && !failedLayers.scene ? (\n          <img src={layers.scene} alt=\"\" onError={() => markFailed('scene')} className=\"h-full w-full object-cover opacity-55\" />\n        ) : (\n          <div className=\"bg-precision-grid h-full w-full opacity-80\" />\n        )}\n      </div>\n\n      <div ref={midRef} aria-hidden=\"true\" className=\"pointer-events-none absolute inset-0 z-10\">\n        {layers?.mid && !failedLayers.mid && (\n          <img src={layers.mid} alt=\"\" onError={() => markFailed('mid')} className=\"h-full w-full object-cover opacity-40\" />\n        )}\n      </div>\n\n      <div ref={nearRef} aria-hidden=\"true\" className=\"pointer-events-none absolute inset-0 z-20\">\n        {layers?.near && !failedLayers.near && (\n          <img src={layers.near} alt=\"\" onError={() => markFailed('near')} className=\"h-full w-full object-cover opacity-30\" />\n        )}\n      </div>\n\n      <div aria-hidden=\"true\" className=\"pointer-events-none absolute inset-0 z-30 bg-gradient-to-b from-transparent via-white/40 to-white dark:via-[#09090B]/55 dark:to-[#09090B]\" />\n\n      <div ref={titleRef} className=\"relative z-40 mx-auto flex min-h-[72dvh] max-w-5xl flex-col justify-end px-6 py-16\">\n        <span className=\"font-mono text-xs uppercase tracking-[0.18em] text-[var(--brand-primary,#0069FF)]\">\n          {eyebrow}\n        </span>\n        <h1 className=\"font-site-display mt-3 max-w-3xl text-4xl font-bold tracking-tight text-neutral-950 sm:text-5xl dark:text-neutral-50\">\n          {title}\n        </h1>\n        <p className=\"mt-4 max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-300\">\n          {description}\n        </p>\n        {actions && <div className=\"mt-6 flex flex-wrap items-center gap-3\">{actions}</div>}\n      </div>\n    </section>\n  );\n}\n"
   },
   {
@@ -174,6 +660,21 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Tactical 3d Canvas",
     "filename": "tactical-3d-canvas.tsx",
     "description": "Precision Lab Recipe: Zero-WebGL 3D Fibonacci Perspective Lattice + Canvas Loop",
+    "category": "Motion & 3D",
+    "tags": [
+      "3d",
+      "canvas",
+      "fibonacci",
+      "gpu-budget"
+    ],
+    "aesthetics": [
+      "Tactical HUD",
+      "Obsidian Dark"
+    ],
+    "agentPrompt": "Implement the \"Tactical 3d Canvas\" (tactical-3d-canvas.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/tactical-3d-canvas.tsx",
+    "dependencies": [
+      "react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Zero-WebGL 3D Fibonacci Perspective Lattice + Canvas Loop\n * Includes: useCanvasLoop, emitTelemetryPulse, onTelemetryPulse, Tactical3DCanvas\n * Framework-port notes:\n * - Zero Three.js/WebGL: projects a 26-node Fibonacci sphere in Float32Array buffers\n *   with insertion-sorted depth order, orbital rings, and packet pulses.\n * - `useCanvasLoop` gates rAF via IntersectionObserver, document.hidden, and\n *   prefers-reduced-motion; caps DPR at 1.5 on `(pointer: coarse)`.\n * - Reads `--brand-primary` and `--brand-secondary` from computed styles and\n *   re-syncs via MutationObserver on `.dark` or `[data-preset]` changes.\n */\n'use client';\n\nimport { useCallback, useEffect, useRef, type RefObject } from 'react';\n\nexport const TELEMETRY_PULSE_EVENT = 'pl:telemetry-pulse';\n\nexport type TelemetryPulseTone = 'primary' | 'secondary';\n\nexport interface TelemetryPulseDetail {\n  source: string;\n  tone?: TelemetryPulseTone;\n  x?: number;\n  y?: number;\n  intensity?: number;\n  timestamp?: number;\n}\n\nexport function emitTelemetryPulse(detail: TelemetryPulseDetail): void {\n  if (typeof window === 'undefined') return;\n  window.dispatchEvent(\n    new CustomEvent<TelemetryPulseDetail>(TELEMETRY_PULSE_EVENT, {\n      detail: { tone: 'primary', intensity: 1, timestamp: Date.now(), ...detail },\n    })\n  );\n}\n\nexport function onTelemetryPulse(\n  handler: (detail: TelemetryPulseDetail) => void\n): () => void {\n  if (typeof window === 'undefined') return () => {};\n  const listener = (event: Event) => {\n    const customEvent = event as CustomEvent<TelemetryPulseDetail>;\n    if (customEvent.detail) handler(customEvent.detail);\n  };\n  window.addEventListener(TELEMETRY_PULSE_EVENT, listener);\n  return () => window.removeEventListener(TELEMETRY_PULSE_EVENT, listener);\n}\n\nexport interface CanvasFrameState {\n  ctx: CanvasRenderingContext2D;\n  width: number;\n  height: number;\n  dpr: number;\n  dt: number;\n  elapsed: number;\n  isDark: boolean;\n  isCoarsePointer: boolean;\n  isReducedMotion: boolean;\n}\n\nexport interface UseCanvasLoopOptions {\n  maxDpr?: number;\n  visibilityThreshold?: number;\n  enabled?: boolean;\n  onResize?: (width: number, height: number, dpr: number) => void;\n  onThemeChange?: () => void;\n  onFrame: (state: CanvasFrameState) => void;\n}\n\nexport function useCanvasLoop(\n  canvasRef: RefObject<HTMLCanvasElement | null>,\n  options: UseCanvasLoopOptions\n): { requestStaticFrame: () => void } {\n  const {\n    maxDpr = 2,\n    visibilityThreshold = 0.05,\n    enabled = true,\n    onResize,\n    onThemeChange,\n    onFrame,\n  } = options;\n\n  const onFrameRef = useRef(onFrame);\n  const onResizeRef = useRef(onResize);\n  const onThemeRef = useRef(onThemeChange);\n\n  useEffect(() => {\n    onFrameRef.current = onFrame;\n    onResizeRef.current = onResize;\n    onThemeRef.current = onThemeChange;\n  }, [onFrame, onResize, onThemeChange]);\n\n  const staticDrawRef = useRef<(() => void) | null>(null);\n  const requestStaticFrame = useCallback(() => {\n    staticDrawRef.current?.();\n  }, []);\n\n  useEffect(() => {\n    if (!enabled || typeof window === 'undefined') return;\n    const canvas = canvasRef.current;\n    if (!canvas) return;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    const reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');\n    const coarseMq = window.matchMedia?.('(pointer: coarse)');\n\n    let isReducedMotion = reducedMq?.matches ?? false;\n    let isCoarsePointer = coarseMq?.matches ?? false;\n    let isDark = document.documentElement.classList.contains('dark');\n    let isIntersecting = true;\n    let isHidden = document.hidden;\n    let width = 0;\n    let height = 0;\n    let dpr = 1;\n    let rafId = 0;\n    let lastTs = 0;\n    let elapsed = 0;\n\n    const computeDpr = () => {\n      const cap = isCoarsePointer ? Math.min(maxDpr, 1.25) : maxDpr;\n      return Math.min(window.devicePixelRatio || 1, Math.max(1, cap));\n    };\n\n    const drawStaticFrame = () => {\n      if (width <= 0 || height <= 0) return;\n      onFrameRef.current({\n        ctx,\n        width,\n        height,\n        dpr,\n        dt: 0,\n        elapsed,\n        isDark,\n        isCoarsePointer,\n        isReducedMotion,\n      });\n    };\n    staticDrawRef.current = drawStaticFrame;\n\n    const stopLoop = () => {\n      if (rafId !== 0) {\n        cancelAnimationFrame(rafId);\n        rafId = 0;\n      }\n      lastTs = 0;\n    };\n\n    let coarseBurstUntil = 0;\n\n    const tick = (now: number) => {\n      rafId = 0;\n      if (isReducedMotion || !isIntersecting || isHidden) return;\n      if (isCoarsePointer && now > coarseBurstUntil) {\n        drawStaticFrame();\n        return;\n      }\n      const rawDt = lastTs === 0 ? 0.016 : (now - lastTs) / 1000;\n      lastTs = now;\n      const dt = Math.min(Math.max(rawDt, 0), 0.05);\n      elapsed += dt;\n      if (width > 0 && height > 0) {\n        onFrameRef.current({\n          ctx,\n          width,\n          height,\n          dpr,\n          dt,\n          elapsed,\n          isDark,\n          isCoarsePointer,\n          isReducedMotion,\n        });\n      }\n      rafId = requestAnimationFrame(tick);\n    };\n\n    const syncPlayback = () => {\n      if (isReducedMotion || (isCoarsePointer && performance.now() > coarseBurstUntil)) {\n        stopLoop();\n        drawStaticFrame();\n        return;\n      }\n      if (isIntersecting && !isHidden) {\n        if (rafId === 0) {\n          lastTs = 0;\n          rafId = requestAnimationFrame(tick);\n        }\n      } else {\n        stopLoop();\n      }\n    };\n\n    const updateSize = () => {\n      const host = canvas.parentElement ?? canvas;\n      const rect = host.getBoundingClientRect();\n      const nextW = Math.max(1, Math.round(rect.width || canvas.clientWidth || 300));\n      const nextH = Math.max(1, Math.round(rect.height || canvas.clientHeight || 150));\n      const nextDpr = computeDpr();\n      if (nextW === width && nextH === height && nextDpr === dpr) return;\n\n      width = nextW;\n      height = nextH;\n      dpr = nextDpr;\n      const backingW = Math.min(1280, Math.round(width * dpr));\n      const backingH = Math.min(720, Math.round(height * dpr));\n      canvas.width = backingW;\n      canvas.height = backingH;\n      ctx.setTransform(backingW / Math.max(1, width), 0, 0, backingH / Math.max(1, height), 0, 0);\n      onResizeRef.current?.(width, height, dpr);\n      if (isReducedMotion || isCoarsePointer) drawStaticFrame();\n    };\n\n    updateSize();\n\n    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null;\n    ro?.observe(canvas.parentElement ?? canvas);\n\n    const io =\n      typeof IntersectionObserver !== 'undefined'\n        ? new IntersectionObserver(\n            ([entry]) => {\n              if (!entry) return;\n              isIntersecting = entry.isIntersecting;\n              syncPlayback();\n            },\n            { threshold: visibilityThreshold }\n          )\n        : null;\n    io?.observe(canvas);\n\n    const mo =\n      typeof MutationObserver !== 'undefined'\n        ? new MutationObserver(() => {\n            isDark = document.documentElement.classList.contains('dark');\n            onThemeRef.current?.();\n            if (isReducedMotion || !isIntersecting || isHidden) drawStaticFrame();\n          })\n        : null;\n    mo?.observe(document.documentElement, {\n      attributes: true,\n      attributeFilter: ['class', 'data-preset', 'data-theme'],\n    });\n\n    const onVisibility = () => {\n      isHidden = document.hidden;\n      syncPlayback();\n    };\n    const onReduced = (e: MediaQueryListEvent) => {\n      isReducedMotion = e.matches;\n      syncPlayback();\n    };\n    const onCoarse = (e: MediaQueryListEvent) => {\n      isCoarsePointer = e.matches;\n      updateSize();\n    };\n\n    const onPulseBurst = () => {\n      if (isCoarsePointer && !isReducedMotion) {\n        coarseBurstUntil = performance.now() + 650;\n        syncPlayback();\n      }\n    };\n    const unsubPulse = onTelemetryPulse(onPulseBurst);\n\n    document.addEventListener('visibilitychange', onVisibility);\n    reducedMq?.addEventListener?.('change', onReduced);\n    coarseMq?.addEventListener?.('change', onCoarse);\n    syncPlayback();\n\n    return () => {\n      staticDrawRef.current = null;\n      stopLoop();\n      unsubPulse();\n      ro?.disconnect();\n      io?.disconnect();\n      mo?.disconnect();\n      document.removeEventListener('visibilitychange', onVisibility);\n      reducedMq?.removeEventListener?.('change', onReduced);\n      coarseMq?.removeEventListener?.('change', onCoarse);\n      canvas.width = 0;\n      canvas.height = 0;\n    };\n  }, [canvasRef, enabled, maxDpr, visibilityThreshold]);\n\n  return { requestStaticFrame };\n}\n\nfunction parseColorToRgbTuple(raw: string, fallback: string): string {\n  const val = raw.trim();\n  const hex = val.startsWith('#') ? val.slice(1) : '';\n  if (hex.length === 6) {\n    const r = Number.parseInt(hex.slice(0, 2), 16);\n    const g = Number.parseInt(hex.slice(2, 4), 16);\n    const b = Number.parseInt(hex.slice(4, 6), 16);\n    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {\n      return `${r}, ${g}, ${b}`;\n    }\n  }\n  const rgbMatch = /rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i.exec(val);\n  if (rgbMatch) return `${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}`;\n  return fallback;\n}\n\nconst NODE_COUNT = 26;\n\nexport function Tactical3DCanvas({ className = '' }: { className?: string }) {\n  const canvasRef = useRef<HTMLCanvasElement | null>(null);\n  const paletteRef = useRef({ primary: '51, 135, 255', secondary: '52, 211, 153' });\n\n  const syncPalette = useCallback(() => {\n    if (typeof window === 'undefined') return;\n    const cs = getComputedStyle(document.documentElement);\n    const isDark = document.documentElement.classList.contains('dark');\n    paletteRef.current = {\n      primary: parseColorToRgbTuple(\n        cs.getPropertyValue('--brand-primary'),\n        isDark ? '51, 135, 255' : '0, 105, 255'\n      ),\n      secondary: parseColorToRgbTuple(\n        cs.getPropertyValue('--brand-secondary'),\n        isDark ? '52, 211, 153' : '16, 185, 129'\n      ),\n    };\n  }, []);\n\n  const stateRef = useRef<{\n    nodeX: Float32Array;\n    nodeY: Float32Array;\n    nodeZ: Float32Array;\n    projX: Float32Array;\n    projY: Float32Array;\n    projZ: Float32Array;\n    edgeA: Uint16Array;\n    edgeB: Uint16Array;\n    depthOrder: Uint8Array;\n    yaw: number;\n    pitch: number;\n    pulseBoost: number;\n  } | null>(null);\n\n  if (!stateRef.current) {\n    const goldenAngle = Math.PI * (3 - Math.sqrt(5));\n    const nodeX = new Float32Array(NODE_COUNT);\n    const nodeY = new Float32Array(NODE_COUNT);\n    const nodeZ = new Float32Array(NODE_COUNT);\n    const depthOrder = new Uint8Array(NODE_COUNT);\n\n    for (let i = 0; i < NODE_COUNT; i++) {\n      const shellRadius = i < 16 ? 1.0 : 0.62;\n      const idx = i < 16 ? i : i - 16;\n      const count = i < 16 ? 16 : 10;\n      const y = 1 - (idx / Math.max(1, count - 1)) * 2;\n      const r = Math.sqrt(Math.max(0, 1 - y * y));\n      const theta = goldenAngle * (i + 1);\n      nodeX[i] = Math.cos(theta) * r * shellRadius;\n      nodeY[i] = y * shellRadius;\n      nodeZ[i] = Math.sin(theta) * r * shellRadius;\n      depthOrder[i] = i;\n    }\n\n    const pairsA: number[] = [];\n    const pairsB: number[] = [];\n    for (let i = 0; i < NODE_COUNT; i++) {\n      for (let j = i + 1; j < NODE_COUNT; j++) {\n        const d = Math.hypot(nodeX[i] - nodeX[j], nodeY[i] - nodeY[j], nodeZ[i] - nodeZ[j]);\n        if (d < 0.96) {\n          pairsA.push(i);\n          pairsB.push(j);\n        }\n      }\n    }\n\n    stateRef.current = {\n      nodeX,\n      nodeY,\n      nodeZ,\n      projX: new Float32Array(NODE_COUNT),\n      projY: new Float32Array(NODE_COUNT),\n      projZ: new Float32Array(NODE_COUNT),\n      edgeA: new Uint16Array(pairsA),\n      edgeB: new Uint16Array(pairsB),\n      depthOrder,\n      yaw: 0.42,\n      pitch: 0.24,\n      pulseBoost: 0,\n    };\n  }\n\n  useEffect(() => {\n    syncPalette();\n    return onTelemetryPulse((detail) => {\n      if (stateRef.current) {\n        stateRef.current.pulseBoost = Math.min(1.5, detail.intensity ?? 1);\n      }\n    });\n  }, [syncPalette]);\n\n  useCanvasLoop(canvasRef, {\n    onThemeChange: syncPalette,\n    onFrame: ({ ctx, width, height, dpr, dt, isDark, isReducedMotion }) => {\n      const s = stateRef.current;\n      if (!s) return;\n\n      ctx.setTransform(\n        ctx.canvas.width / Math.max(1, width),\n        0,\n        0,\n        ctx.canvas.height / Math.max(1, height),\n        0,\n        0\n      );\n      ctx.clearRect(0, 0, width, height);\n\n      if (!isReducedMotion) {\n        s.yaw += dt * (0.16 + s.pulseBoost * 0.35);\n        s.pulseBoost = s.pulseBoost > 0.01 ? s.pulseBoost * Math.exp(-2.8 * dt) : 0;\n      }\n\n      const cx = width * 0.5;\n      const cy = height * 0.5;\n      const radiusPx = Math.min(width, height) * 0.36;\n      const fov = radiusPx * 2.6;\n      const cosY = Math.cos(s.yaw);\n      const sinY = Math.sin(s.yaw);\n      const cosX = Math.cos(s.pitch);\n      const sinX = Math.sin(s.pitch);\n\n      for (let i = 0; i < NODE_COUNT; i++) {\n        const x1 = s.nodeX[i] * cosY - s.nodeZ[i] * sinY;\n        const z1 = s.nodeX[i] * sinY + s.nodeZ[i] * cosY;\n        const y2 = s.nodeY[i] * cosX - z1 * sinX;\n        const z2 = s.nodeY[i] * sinX + z1 * cosX;\n        const scale = fov / (fov + z2 * radiusPx + radiusPx * 0.6);\n        s.projX[i] = cx + x1 * radiusPx * scale;\n        s.projY[i] = cy + y2 * radiusPx * scale;\n        s.projZ[i] = z2;\n      }\n\n      const { primary, secondary } = paletteRef.current;\n      ctx.strokeStyle = `rgba(${primary}, ${isDark ? 0.24 : 0.16})`;\n      ctx.lineWidth = 1;\n      ctx.beginPath();\n      for (let i = 0; i < s.edgeA.length; i++) {\n        const a = s.edgeA[i];\n        const b = s.edgeB[i];\n        ctx.moveTo(s.projX[a], s.projY[a]);\n        ctx.lineTo(s.projX[b], s.projY[b]);\n      }\n      ctx.stroke();\n\n      for (let i = 1; i < NODE_COUNT; i++) {\n        const key = s.depthOrder[i];\n        const keyZ = s.projZ[key];\n        let j = i - 1;\n        while (j >= 0 && s.projZ[s.depthOrder[j]] < keyZ) {\n          s.depthOrder[j + 1] = s.depthOrder[j];\n          j--;\n        }\n        s.depthOrder[j + 1] = key;\n      }\n\n      for (let i = 0; i < NODE_COUNT; i++) {\n        const idx = s.depthOrder[i];\n        const depthAlpha = Math.max(0.28, Math.min(0.95, 0.72 - s.projZ[idx] * 0.35));\n        const rgb = idx >= 16 ? secondary : primary;\n        ctx.fillStyle = `rgba(${rgb}, ${depthAlpha.toFixed(3)})`;\n        ctx.beginPath();\n        ctx.arc(s.projX[idx], s.projY[idx], idx >= 16 ? 3 : 2.1, 0, Math.PI * 2);\n        ctx.fill();\n      }\n    },\n  });\n\n  return (\n    <canvas\n      ref={canvasRef}\n      aria-hidden=\"true\"\n      className={`pointer-events-none block h-full w-full ${className}`}\n    />\n  );\n}\n"
   },
   {
@@ -181,6 +682,22 @@ export const RECIPES: ComponentRecipe[] = [
     "name": "Theme View Transition",
     "filename": "theme-view-transition.tsx",
     "description": "Precision Lab Recipe: Theme View Transition & Sun-Moon Morph Toggle",
+    "category": "Controls",
+    "tags": [
+      "theme",
+      "view-transition",
+      "polarity",
+      "oklch"
+    ],
+    "aesthetics": [
+      "Obsidian Dark",
+      "Crisp Light"
+    ],
+    "agentPrompt": "Implement the \"Theme View Transition\" (theme-view-transition.tsx) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/theme-view-transition.tsx",
+    "dependencies": [
+      "react",
+      "lucide-react"
+    ],
     "code": "/**\n * Precision Lab Recipe: Theme View Transition & Sun-Moon Morph Toggle\n * Includes: triggerThemeTransition, ThemeToggleMorph\n * Framework-port notes:\n * - Uses `document.startViewTransition` with circular `clipPath` ripple from click\n *   coordinates, syncing both `<meta name=\"color-scheme\">` and `documentElement.style.colorScheme`.\n * - Falls back cleanly when `prefers-reduced-motion: reduce` or View Transitions API\n *   is unavailable.\n */\n'use client';\n\nimport { useEffect, useState, type MouseEvent } from 'react';\nimport { flushSync } from 'react-dom';\n\nexport interface TriggerThemeTransitionOptions {\n  x?: number;\n  y?: number;\n  nextTheme: string;\n  setTheme: (theme: string) => void;\n  duration?: number;\n}\n\ntype DocumentWithViewTransition = Document & {\n  startViewTransition?: (callback: () => void) => {\n    ready: Promise<void>;\n    finished: Promise<void>;\n  };\n};\n\nfunction syncColorSchemeMeta(nextTheme: string): void {\n  if (typeof document === 'undefined') return;\n  const root = document.documentElement;\n  const meta = document.querySelector<HTMLMetaElement>('meta[name=\"color-scheme\"]');\n\n  if (nextTheme === 'dark' || nextTheme === 'light') {\n    root.classList.toggle('dark', nextTheme === 'dark');\n    root.classList.toggle('light', nextTheme === 'light');\n    root.dataset.theme = nextTheme;\n    root.style.colorScheme = nextTheme;\n    if (meta) meta.content = nextTheme;\n  } else {\n    root.style.colorScheme = 'light dark';\n    if (meta) meta.content = 'light dark';\n  }\n}\n\nexport function triggerThemeTransition({\n  x,\n  y,\n  nextTheme,\n  setTheme,\n  duration = 380,\n}: TriggerThemeTransitionOptions): void {\n  if (typeof document === 'undefined' || typeof window === 'undefined') {\n    setTheme(nextTheme);\n    return;\n  }\n\n  const prefersReducedMotion =\n    typeof window.matchMedia === 'function' &&\n    window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n\n  const doc = document as DocumentWithViewTransition;\n\n  if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {\n    setTheme(nextTheme);\n    syncColorSchemeMeta(nextTheme);\n    return;\n  }\n\n  const originX =\n    typeof x === 'number' && Number.isFinite(x)\n      ? x\n      : Math.max(window.innerWidth - 48, 0);\n  const originY = typeof y === 'number' && Number.isFinite(y) ? y : 32;\n\n  const maxRadius = Math.hypot(\n    Math.max(originX, window.innerWidth - originX),\n    Math.max(originY, window.innerHeight - originY)\n  );\n\n  const root = document.documentElement;\n  root.dataset.themeTransition = 'true';\n\n  try {\n    const transition = doc.startViewTransition(() => {\n      flushSync(() => {\n        setTheme(nextTheme);\n      });\n      syncColorSchemeMeta(nextTheme);\n    });\n\n    transition.ready\n      .then(() => {\n        if (typeof root.animate === 'function') {\n          root.animate(\n            {\n              clipPath: [\n                `circle(0px at ${originX}px ${originY}px)`,\n                `circle(${maxRadius}px at ${originX}px ${originY}px)`,\n              ],\n            },\n            {\n              duration,\n              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',\n              pseudoElement: '::view-transition-new(root)',\n            }\n          );\n        }\n      })\n      .catch(() => {});\n\n    transition.finished\n      .finally(() => {\n        delete root.dataset.themeTransition;\n      })\n      .catch(() => {});\n  } catch {\n    delete root.dataset.themeTransition;\n    setTheme(nextTheme);\n    syncColorSchemeMeta(nextTheme);\n  }\n}\n\nexport function ThemeToggleMorph({\n  theme,\n  onThemeChange,\n  className = '',\n}: {\n  theme: 'light' | 'dark';\n  onThemeChange: (nextTheme: 'light' | 'dark') => void;\n  className?: string;\n}) {\n  const [mounted, setMounted] = useState(false);\n\n  useEffect(() => {\n    setMounted(true);\n  }, []);\n\n  const nextTheme: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';\n  const label = mounted\n    ? `Switch to ${nextTheme} theme`\n    : 'Toggle color theme';\n\n  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {\n    const rect = event.currentTarget.getBoundingClientRect();\n    const x = event.clientX || rect.left + rect.width / 2;\n    const y = event.clientY || rect.top + rect.height / 2;\n\n    triggerThemeTransition({\n      x,\n      y,\n      nextTheme,\n      setTheme: (next) => onThemeChange(next === 'light' ? 'light' : 'dark'),\n    });\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={handleClick}\n      aria-label={label}\n      title={label}\n      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-200 dark:hover:border-white/20 ${className}`}\n    >\n      <svg\n        width=\"18\"\n        height=\"18\"\n        viewBox=\"0 0 24 24\"\n        fill=\"none\"\n        aria-hidden=\"true\"\n        className=\"overflow-visible\"\n      >\n        {mounted && theme === 'light' ? (\n          <g\n            stroke=\"currentColor\"\n            strokeWidth=\"1.9\"\n            strokeLinecap=\"round\"\n            strokeLinejoin=\"round\"\n          >\n            <circle cx=\"12\" cy=\"12\" r=\"4\" fill=\"currentColor\" />\n            <line x1=\"12\" y1=\"2\" x2=\"12\" y2=\"4\" />\n            <line x1=\"12\" y1=\"20\" x2=\"12\" y2=\"22\" />\n            <line x1=\"4.93\" y1=\"4.93\" x2=\"6.34\" y2=\"6.34\" />\n            <line x1=\"17.66\" y1=\"17.66\" x2=\"19.07\" y2=\"19.07\" />\n            <line x1=\"2\" y1=\"12\" x2=\"4\" y2=\"12\" />\n            <line x1=\"20\" y1=\"12\" x2=\"22\" y2=\"12\" />\n            <line x1=\"4.93\" y1=\"19.07\" x2=\"6.34\" y2=\"17.66\" />\n            <line x1=\"17.66\" y1=\"6.34\" x2=\"19.07\" y2=\"4.93\" />\n          </g>\n        ) : (\n          <path\n            d=\"M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z\"\n            fill=\"currentColor\"\n          />\n        )}\n      </svg>\n    </button>\n  );\n}\n"
   }
 ];
@@ -252,3 +769,7 @@ export const FIXTURES: AuditFixture[] = [
 ];
 
 export const README_CONTENT: string = "# Precision Lab UI\n\n**Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, automated static/live UI auditing, and a zero-dependency MCP server.**\n\n[![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)\n[![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)\n[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)\n[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)\n\n> Read in Vietnamese: **[README.vi.md](README.vi.md)**\n\n`precision-lab-ui` gives frontend teams and AI coding agents a complete, production-hardened UI system built for Next.js, React 19, and Tailwind CSS v4. It pairs strict Swiss editorial minimalism and WCAG 2.2 AA mobile ergonomics with zero-dependency CLI guardrails and an embedded Model Context Protocol (MCP) server.\n\n---\n\n## Design Identity & Palette\n\nBuilt on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `linear()` tactile spring physics.\n\n| Token Role | Obsidian Dark (Default) | Crisp Light | Notes |\n| :--- | :--- | :--- | :--- |\n| **Canvas (`--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |\n| **Elevated Surface (`--card`)** | `#111115` | `#FAFAFA` | Cards, popovers, admin panels |\n| **Primary Text (`--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast ink polarity |\n| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Secondary metadata and captions |\n| **Hairline Border (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `1px` structural dividers |\n| **Brand Accent (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Parameterizable via `init-tokens` |\n| **Semantic Verdict** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Same | Status pills and audit outputs |\n\n**Typography Trio:**\n- **Display:** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (prevents Vietnamese diacritic fallback mismatches)\n- **Body:** `Inter`, `system-ui`, `-apple-system`, `sans-serif`\n- **Mono:** `JetBrains Mono`, `Consolas`, `monospace` (metrics, timestamps, `⌘K` keycaps, status pills, code)\n\n**Key Surfaces:**\n- **Public Swiss Editorial:** Numbered monograph sections (`01`, `02`, `03`), `1px` hairline dividers, 12-column hero split, and native `<dialog>` mobile drawer.\n- **`⌘K` Command Palette:** Keyboard-first navigation (`⌘K` / `Ctrl+K`) with accent-insensitive bilingual keyword matching.\n- **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.\n- **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).\n- **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.\n- **Vietnamese Typography & Commerce:** `.prose` rhythm tuned to `line-height: 1.85` for stacked diacritics, `₫` tabular currency formatting, VietQR payment presentation, and Zalo support surfaces.\n\n---\n\n## Guardrails That Run Automatically\n\nStatic checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-in runtime browser checks (`audit-live.mjs` via Playwright) catch real regressions before merge:\n\n| Check | Mode | What It Catches |\n| :--- | :--- | :--- |\n| `no-ui-emoji` | Static (`error`) | Pictographic emojis in UI components, badges, or docs instead of stroke icons |\n| `ios-input-zoom` | Static (`error`) | Mobile `<input>`, `<textarea>`, or `<select>` (single- or multi-line JSX) below `16px` |\n| `forbidden-surface-gradient` | Static (`error`) | Brand gradients applied to tables, form inputs, sidebars, or body rows |\n| `touch-target-44` | Static (`warn`) | Interactive controls under `44x44px` on coarse pointers |\n| `dvh-viewport` | Static (`warn`) | Raw `100vh` / `h-screen` instead of `100dvh` (`h-dvh`) |\n| `reduced-motion-guard` | Static (`warn`) | Keyframes/animations missing `@media (prefers-reduced-motion: reduce)` |\n| `shadow-stacking` | Static (`warn`) | Stacked heavy box-shadows competing with `1px` Swiss hairlines |\n| `no-raw-template-leak` | Static (`warn`) | Unreplaced `{{TOKEN}}` placeholders or internal jargon leaking into UI copy |\n| `ime-safe-enter-submit` | Static (`error`) | Enter-key submit handlers missing `isComposing` / `keyCode !== 229` IME guard |\n| `color-scheme-meta-sync` | Static (`warn`) | `localStorage` theme toggles missing `colorScheme` / `meta[name=\"color-scheme\"]` sync |\n| `overflow-risk-layout` | Static (`warn`) | Unclipped negative horizontal offsets or `<pre>` blocks missing `overflow-x-auto` |\n| `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |\n| `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |\n| `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |\n| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |\n| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets |\n| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed` control overlaps |\n| Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |\n\n---\n\n## Quick Start\n\nInstall into any supported AI coding environment in one command:\n\n| Tool | Install Command |\n| :--- | :--- |\n| **Universal (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |\n| **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` then `/plugin install precision-lab-ui@precision-lab-marketplace` |\n| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |\n| **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |\n| **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |\n| **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (or `-a opencode`) |\n\n> **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.\n\n**Try these prompts immediately:**\n1. *\"Initialize Precision Lab UI tokens in `./src/styles` using the `indigo-cyan` preset for brand 'Vector Ops', and generate `DESIGN.md`.\"*\n2. *\"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout.\"*\n3. *\"Audit `./src/components` with `audit_ui_code` in strict mode and fix every `ios-input-zoom`, `touch-target-44`, and `no-ui-emoji` finding.\"*\n\n---\n\n## CLI & Built-in MCP Server\n\nAll CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime dependencies.\n\n### CLI Commands\n\n```bash\n# 1. Scaffold brand tokens, modern-ui.css, and DESIGN.md\nnode skills/precision-lab-ui/scripts/init-tokens.mjs \\\n  --brand \"Acme Lab\" \\\n  --preset a4-duo \\\n  --out ./src/styles \\\n  --design-doc ./DESIGN.md\n\n# 2. Static UI audit (single- and multi-line JSX, CSS, HTML, Vue, Svelte)\nnode skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\n\n# 3. Live browser audit (opt-in Playwright; exits 2 with install hint if absent)\nnode skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \\\n  --theme both \\\n  --viewports both \\\n  --screenshot-dir ./artifacts/qa \\\n  --strict\n```\n\n- `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.\n- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`.\n- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).\n- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.\n\n### Built-in MCP Server\n\nStart directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or wire `mcp_config.json` in your workspace:\n\n```json\n{\n  \"mcpServers\": {\n    \"precision-lab-ui\": {\n      \"command\": \"node\",\n      \"args\": [\"mcp/server.mjs\"]\n    }\n  }\n}\n```\n\n| MCP Tool | Purpose & Key Arguments |\n| :--- | :--- |\n| `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |\n| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, and W3C DTCG JSON (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |\n| `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |\n| `audit_ui_code` | Run all 14 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |\n| `get_component_recipe` | Fetch a copy-ready React recipe or design reference (`kind`: `\"recipe\" \\| \"reference\"`, `name`) |\n| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM & computed-style audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `playwrightFrom`, `screenshotDir`, `timeout`) |\n| `audit_ux_surface` | Run 14 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score & remediation |\n| `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |\n| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint (`surface`) |\n\nAlso exposes 14 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).\n\n---\n\n## Presets & Component Recipes\n\n### Brand Duo Presets\n\n| Preset | Light Accent (`135deg`) | Dark Accent (`135deg`) | Best For |\n| :--- | :--- | :--- | :--- |\n| `a4-duo` (default) | `#0069FF` -> `#10B981` | `#3387FF` -> `#34D399` | Precision engineering & developer tools |\n| `indigo-cyan` | `#4F46E5` -> `#06B6D4` | `#6366F1` -> `#22D3EE` | Data platforms & analytics consoles |\n| `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |\n| `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |\n\n### Ready-to-Adapt React + Tailwind v4 Recipes\n\nLocated in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/):\n- `command-palette.tsx` — `⌘K` modal palette with keyboard navigation and zero-emoji icons.\n- `cinematic-wordmark.tsx` — 4-layer optical spotlight wordmark with `IntersectionObserver` gating.\n- `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton`, and `CopyMorphButton`.\n- `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.\n- `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.\n\n---\n\n## Development & License\n\n```bash\nnpm test          # Run node:test suites (tokens, static audit, live audit, MCP server, manifests)\nnpm run validate  # Validate skill frontmatter, line budgets, links, and provider manifests\n```\n\nReleased under the [MIT License](LICENSE) (c) 2026 `manhquydev`.\n";
+
+export const PHILOSOPHY_DOC: OptionalDoc | null = null;
+
+export const ROADMAP_DOC: OptionalDoc | null = null;

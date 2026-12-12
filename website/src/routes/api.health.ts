@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { SKILL_VERSION } from '@/generated/meta';
 
 export const Route = createFileRoute('/api/health')({
   server: {
@@ -8,7 +9,7 @@ export const Route = createFileRoute('/api/health')({
           JSON.stringify({
             status: 'ok',
             service: 'precision-lab-ui',
-            version: '3.1.0',
+            version: SKILL_VERSION,
             protocol: 'MCP 2026-07-28',
             runtime: 'cloudflare-workers',
             timestamp: new Date().toISOString(),

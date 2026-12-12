@@ -13,7 +13,15 @@ import {
   wcagContrast,
 } from '../src/components/home/CreativeDirectionPlayground';
 import { useSyncedTheme } from '../src/components/home/HomePrimitives';
-import { REFERENCES } from '../src/generated/content';
+import { RECIPES_COPY } from '../src/components/recipes/recipes-copy';
+import {
+  MCP_PROMPTS_META,
+  MCP_RESOURCES_META,
+  MCP_TOOLS_META,
+  RECIPES,
+  REFERENCES,
+  SYSTEM_COUNTS,
+} from '../src/generated/content';
 import { RULE_SEVERITY, type AuditRuleId } from '../src/lib/audit-engine';
 import { DICTIONARIES, normalizeVietnamese } from '../src/lib/i18n';
 import {
@@ -74,7 +82,11 @@ describe('i18n EN/VI key parity and Vietnamese normalization', () => {
       ...Object.values(DICTIONARIES.vi.footer),
       ...Object.values(DICTIONARIES.vi.playground),
       ...Object.values(getAuditCopy('vi')),
-      ...Object.values(getDocsCopy('vi')),
+      ...Object.values(getDocsCopy('vi')).flatMap((v) =>
+        typeof v === 'string'
+          ? [v]
+          : v.flatMap((pillar) => [pillar.title, pillar.summary])
+      ),
       ...(Object.keys(RULE_SEVERITY) as AuditRuleId[]).map((r) => getRemediationHint('vi', r)),
       ...Object.values(REFERENCE_LOCALIZED).flatMap((v) => [v.titleVi, v.summaryVi]),
     ];
@@ -211,5 +223,49 @@ describe('theme polarity and preset contracts', () => {
         }
       }
     }
+  });
+});
+
+describe('SSOT anti-drift and recipes workbench parity', () => {
+  it('keeps SYSTEM_COUNTS aligned with generated SSOT arrays', () => {
+    expect(SYSTEM_COUNTS.recipes).toBe(RECIPES.length);
+    expect(SYSTEM_COUNTS.references).toBe(REFERENCES.length);
+    expect(SYSTEM_COUNTS.mcpTools).toBe(MCP_TOOLS_META.length);
+    expect(SYSTEM_COUNTS.mcpResources).toBe(MCP_RESOURCES_META.length);
+    expect(SYSTEM_COUNTS.mcpPrompts).toBe(MCP_PROMPTS_META.length);
+    expect(SYSTEM_COUNTS.staticRules).toBe(Object.keys(RULE_SEVERITY).length);
+    expect(SYSTEM_COUNTS.liveChecks).toBeGreaterThan(0);
+  });
+
+  it('has EN/VI parity and proper Vietnamese diacritics across all 12 recipes', () => {
+    const enSections = Object.keys(RECIPES_COPY.en.sections).sort();
+    const viSections = Object.keys(RECIPES_COPY.vi.sections).sort();
+    expect(enSections).toHaveLength(12);
+    expect(enSections).toEqual(viSections);
+    expect(Object.keys(RECIPES_COPY.en.page).sort()).toEqual(
+      Object.keys(RECIPES_COPY.vi.page).sort()
+    );
+
+    const unaccentedViRe =
+      /\b(Khong|khong|Kiem dinh|kiem dinh|Tai lieu|tai lieu|Bang mau|bang mau|Mau thanh phan|Tong quan|Sao chep|Thanh phan)\b/;
+    const viSamples = [
+      ...Object.values(RECIPES_COPY.vi.page),
+      ...Object.values(RECIPES_COPY.vi.sections).flatMap((s) => [s.tabLabel, s.title, s.summary]),
+    ];
+    for (const text of viSamples) {
+      expect(text.trim().length).toBeGreaterThan(0);
+      expect(text).not.toMatch(unaccentedViRe);
+    }
+  });
+
+  it('eliminates hardcoded version drift in api.health.ts and llms[.]txt.ts', () => {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const healthSrc = fs.readFileSync(path.resolve(__dirname, '../src/routes/api.health.ts'), 'utf8');
+    const llmsSrc = fs.readFileSync(path.resolve(__dirname, '../src/routes/llms[.]txt.ts'), 'utf8');
+    expect(healthSrc).toContain('SKILL_VERSION');
+    expect(healthSrc).not.toContain("'3.1.0'");
+    expect(healthSrc).not.toContain("'3.0.0'");
+    expect(llmsSrc).toContain('SYSTEM_COUNTS');
+    expect(llmsSrc).toContain('MCP_TOOLS_META');
   });
 });
