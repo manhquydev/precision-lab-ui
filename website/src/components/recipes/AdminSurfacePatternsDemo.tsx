@@ -609,7 +609,7 @@ export function AdminSurfacePatternsDemo() {
                             }
                             if (e.key === 'Escape') setEditingId(null);
                           }}
-                          className="min-h-11 w-full rounded-md border border-[var(--brand-primary)] bg-[var(--surface-elevated)] px-2.5 text-base md:text-sm text-[var(--text-primary)] outline-none"
+                          className="min-h-11 w-full rounded-md border border-[var(--brand-primary)] bg-[var(--surface-elevated)] px-2.5 text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
                         />
                       ) : (
                         <button
@@ -770,7 +770,7 @@ export function AdminSurfacePatternsDemo() {
               value={newCustomer}
               onChange={(e) => setNewCustomer(e.target.value)}
               placeholder={defaultCustomerPlaceholder}
-              className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+              className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
             />
           </div>
 
@@ -832,7 +832,7 @@ export function AdminSurfacePatternsDemo() {
               step={100000}
               value={newAmount}
               onChange={(e) => setNewAmount(e.target.value)}
-              className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-base md:text-sm tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+              className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-base md:text-sm tabular-nums text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
             />
           </div>
 
@@ -861,7 +861,7 @@ export function AdminSurfacePatternsDemo() {
                   rows={2}
                   value={newNotes}
                   onChange={(e) => setNewNotes(e.target.value)}
-                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-base md:text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
+                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
                 />
               </div>
             )}

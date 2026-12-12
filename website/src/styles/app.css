@@ -8,7 +8,7 @@
 :root[data-preset="a4-duo"],
 :root.dark[data-preset="a4-duo"],
 :root[data-theme="dark"][data-preset="a4-duo"] {
-  --brand-primary: #3387ff;
+  --brand-primary: #4d9aff;
   --brand-secondary: #34d399;
   --brand-foreground: #09090b;
   --brand-secondary-foreground: #09090b;

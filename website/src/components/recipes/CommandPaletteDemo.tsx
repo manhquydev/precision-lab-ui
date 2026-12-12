@@ -189,7 +189,7 @@ export function CommandPaletteDemo() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.placeholder}
-            className="w-full bg-transparent py-2.5 text-base md:text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="w-full bg-transparent py-2.5 text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] placeholder:text-[var(--text-muted)]"
           />
           {query && (
             <button
@@ -252,7 +252,7 @@ export function CommandPaletteDemo() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.placeholder}
-            className="w-full bg-transparent py-2 text-base md:text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="w-full bg-transparent py-2 text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] placeholder:text-[var(--text-muted)]"
           />
           <button
             type="button"

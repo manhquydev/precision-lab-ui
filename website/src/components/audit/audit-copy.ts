@@ -267,6 +267,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Replace hardcoded `text-white`, `text-black`, `text-[#fff]`, or `text-[#000]` on accent/gradient surfaces with `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.',
     'oklch-apca-palette-contrast':
       'Replace hardcoded low-contrast hex pairs or arbitrary colors with verified OKLCH/APCA token pairs (`var(--brand-foreground)`, `var(--on-brand-gradient)`) meeting WCAG AA >= 4.5:1.',
+    'theme-inline-var':
+      'Use `@theme inline { ... }` when referencing CSS custom properties inside a Tailwind v4 `@theme` block.',
+    'img-alt-required':
+      'Add a descriptive `alt` attribute (or `alt=""` for decorative images) to every `<img>` element.',
+    'focus-visible-ring':
+      'Pair `outline-none` with an explicit `focus-visible:ring-2` (or `:focus-visible` indicator) so keyboard users retain a clear focus ring.',
   },
   vi: {
     'no-ui-emoji':
@@ -299,6 +305,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thay thế `text-white`, `text-black`, `text-[#fff]` hoặc `text-[#000]` cố định trên nền nhấn/gradient bằng `text-[var(--on-brand-gradient)]` hoặc `text-[var(--brand-foreground)]`.',
     'oklch-apca-palette-contrast':
       'Thay thế các cặp mã màu hex độ tương phản thấp bằng token OKLCH/APCA đã kiểm chứng (`var(--brand-foreground)`, `var(--on-brand-gradient)`) đạt chuẩn WCAG AA >= 4.5:1.',
+    'theme-inline-var':
+      'Dùng `@theme inline { ... }` khi tham chiếu CSS custom properties bên trong khối `@theme` của Tailwind v4.',
+    'img-alt-required':
+      'Thêm thuộc tính `alt` mô tả (hoặc `alt=""` cho ảnh trang trí) trên mọi thẻ `<img>`.',
+    'focus-visible-ring':
+      'Luôn ghép `outline-none` cùng `focus-visible:ring-2` (hoặc `:focus-visible`) để người dùng bàn phím thấy rõ vòng focus.',
   },
   zh: {
     'no-ui-emoji':
@@ -331,6 +343,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '将强调色/渐变表面上硬编码的 `text-white`、`text-black`、`text-[#fff]` 或 `text-[#000]` 替换为 `text-[var(--on-brand-gradient)]` 或 `text-[var(--brand-foreground)]`。',
     'oklch-apca-palette-contrast':
       '将低对比度的硬编码十六进制配色替换为经过验证的 OKLCH/APCA 令牌组合（`var(--brand-foreground)`、`var(--on-brand-gradient)`），确保满足 WCAG AA >= 4.5:1。',
+    'theme-inline-var':
+      '在 Tailwind v4 的 `@theme` 块中引用 CSS 变量时请使用 `@theme inline { ... }`。',
+    'img-alt-required':
+      '为每个 `<img>` 元素添加描述性的 `alt` 属性（装饰性图片使用 `alt=""`）。',
+    'focus-visible-ring':
+      '使用 `outline-none` 时请搭配 `focus-visible:ring-2`（或 `:focus-visible`）以保留键盘焦点环。',
   },
   ja: {
     'no-ui-emoji':
@@ -363,6 +381,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'アクセント/グラデーション面上の固定 `text-white`、`text-black`、`text-[#fff]`、`text-[#000]` を `text-[var(--on-brand-gradient)]` または `text-[var(--brand-foreground)]` に置き換えてください。',
     'oklch-apca-palette-contrast':
       '低コントラストの固定 16 進カラーを、WCAG AA >= 4.5:1 を満たす検証済み OKLCH/APCA トークンペア（`var(--brand-foreground)`、`var(--on-brand-gradient)`）に置き換えてください。',
+    'theme-inline-var':
+      'Tailwind v4 の `@theme` ブロック内で CSS カスタムプロパティを参照する場合は `@theme inline { ... }` を使用してください。',
+    'img-alt-required':
+      'すべての `<img>` 要素に `alt` 属性（装飾画像には `alt=""`）を指定してください。',
+    'focus-visible-ring':
+      '`outline-none` を使用する場合は `focus-visible:ring-2` などの `:focus-visible` フォーカスリングを併記してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -395,6 +419,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '강조/그라데이션 표면의 고정 `text-white`, `text-black`, `text-[#fff]`, `text-[#000]`을 `text-[var(--on-brand-gradient)]` 또는 `text-[var(--brand-foreground)]`로 교체하세요.',
     'oklch-apca-palette-contrast':
       '저대비 고정 16진수 색상 쌍을 WCAG AA >= 4.5:1을 충족하는 검증된 OKLCH/APCA 토큰 쌍(`var(--brand-foreground)`, `var(--on-brand-gradient)`)으로 교체하세요.',
+    'theme-inline-var':
+      'Tailwind v4 `@theme` 블록에서 CSS 변수를 참조할 때는 `@theme inline { ... }`을 사용하세요.',
+    'img-alt-required':
+      '모든 `<img>` 요소에 설명적인 `alt` 속성(장식용 이미지는 `alt=""`)을 추가하세요.',
+    'focus-visible-ring':
+      '`outline-none`을 사용할 때는 키보드 포커스 링을 유지하도록 `focus-visible:ring-2` 등을 함께 지정하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -427,6 +457,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Reemplaza `text-white`, `text-black`, `text-[#fff]` o `text-[#000]` fijos sobre superficies de acento/degradado por `text-[var(--on-brand-gradient)]` o `text-[var(--brand-foreground)]`.',
     'oklch-apca-palette-contrast':
       'Reemplaza pares hexadecimales de bajo contraste por pares de tokens OKLCH/APCA verificados (`var(--brand-foreground)`, `var(--on-brand-gradient)`) con WCAG AA >= 4.5:1.',
+    'theme-inline-var':
+      'Usa `@theme inline { ... }` al referenciar variables CSS personalizadas dentro de un bloque `@theme` de Tailwind v4.',
+    'img-alt-required':
+      'Agrega un atributo `alt` descriptivo (o `alt=""` si es decorativa) en cada elemento `<img>`.',
+    'focus-visible-ring':
+      'Combina `outline-none` con `focus-visible:ring-2` (o `:focus-visible`) para preservar el anillo de foco en teclado.',
   },
 };
 

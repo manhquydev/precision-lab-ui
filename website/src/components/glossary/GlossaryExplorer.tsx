@@ -187,7 +187,7 @@ export function GlossaryExplorer() {
               }}
               aria-label={copy.searchLabel}
               placeholder={copy.searchPlaceholder}
-              className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] py-2.5 pl-10 pr-11 text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--foreground)]/50 focus:outline-none md:text-sm"
+              className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] py-2.5 pl-10 pr-11 text-base text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--foreground)]/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] md:text-sm"
             />
             {query && (
               <button

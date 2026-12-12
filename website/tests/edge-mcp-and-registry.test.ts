@@ -97,6 +97,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(lookupTool?.inputSchema.additionalProperties).toBe(false);
     expect(Object.keys(lookupTool?.inputSchema.properties ?? {}).sort()).toEqual([
       'category',
+      'compact',
       'comparePair',
       'discipline',
       'limit',
@@ -414,7 +415,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     const sc = fromDtcg.result.structuredContent;
     expect(sc.sourceFormat).toBe('dtcg');
     expect(sc.tokenCount).toBeGreaterThanOrEqual(20);
-    expect(sc.cssTokens).toContain('@theme {');
+    expect(sc.cssTokens).toContain('@theme inline {');
     expect(sc.cssTokens).toContain('--brand-primary:');
     expect(sc.designMd).toContain('# Quantum UI — DESIGN.md');
     expect(sc.contrastReport.light.foregroundOnPrimary.aaPass).toBe(true);
