@@ -18,7 +18,10 @@ export type AuditRuleId =
   | 'content-visibility-trap'
   | 'missing-touch-action'
   | 'hardcoded-accent-foreground'
-  | 'oklch-apca-palette-contrast';
+  | 'oklch-apca-palette-contrast'
+  | 'theme-inline-var'
+  | 'img-alt-required'
+  | 'focus-visible-ring';
 
 export type AuditSeverity = 'error' | 'warn';
 
@@ -42,6 +45,7 @@ export interface AuditResult {
 export interface OpeningTag {
   tagName: string;
   startLine: number;
+  endLine: number;
   text: string;
 }
 
@@ -61,6 +65,9 @@ export const RULE_SEVERITY: Record<AuditRuleId, AuditSeverity> = {
   'missing-touch-action': 'warn',
   'hardcoded-accent-foreground': 'error',
   'oklch-apca-palette-contrast': 'warn',
+  'theme-inline-var': 'warn',
+  'img-alt-required': 'error',
+  'focus-visible-ring': 'warn',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -94,15 +101,26 @@ interface RgbColor {
   b: number;
 }
 
-function parseHexColor(raw: string): RgbColor | null {
+function normalizeHexColor(raw: string): string {
   const m = raw.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (!m) return null;
+  if (!m) return '#000000';
   const hex = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  return `#${hex.toUpperCase()}`;
+}
+
+function hexToRgbColor(hex: string): RgbColor {
+  const clean = normalizeHexColor(hex).slice(1);
   return {
-    r: Number.parseInt(hex.slice(0, 2), 16),
-    g: Number.parseInt(hex.slice(2, 4), 16),
-    b: Number.parseInt(hex.slice(4, 6), 16),
+    r: Number.parseInt(clean.slice(0, 2), 16),
+    g: Number.parseInt(clean.slice(2, 4), 16),
+    b: Number.parseInt(clean.slice(4, 6), 16),
   };
+}
+
+function rgbToHexUpper(rgb: RgbColor): string {
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
 }
 
 function oklchToLinearSrgb(L: number, C: number, H: number) {
@@ -133,24 +151,17 @@ function linearToSrgbByte(c: number): number {
   return Math.round(encoded * 255);
 }
 
-function parseOklchColor(raw: string): RgbColor | null {
-  const m = raw
-    .trim()
-    .match(/^oklch\(\s*([0-9.]+)(%?)\s+([0-9.]+)\s+([0-9.]+)(?:deg)?(?:\s*\/\s*[^)]+)?\s*\)$/i);
-  if (!m) return null;
-  const rawL = Number.parseFloat(m[1]);
-  const L = Math.max(0, Math.min(1, m[2] === '%' ? rawL / 100 : rawL));
-  const C = Math.max(0, Number.parseFloat(m[3]));
-  const H = ((Number.parseFloat(m[4]) % 360) + 360) % 360;
-  if (!Number.isFinite(L) || !Number.isFinite(C) || !Number.isFinite(H)) return null;
-
-  let rgb = oklchToLinearSrgb(L, C, H);
-  if (!inSrgbGamut(rgb) && C > 0) {
+function oklchToHex(L: number, C: number, H: number): string {
+  const clampedL = Math.max(0, Math.min(1, L));
+  const clampedC = Math.max(0, C);
+  const wrappedH = ((H % 360) + 360) % 360;
+  let rgb = oklchToLinearSrgb(clampedL, clampedC, wrappedH);
+  if (!inSrgbGamut(rgb) && clampedC > 0) {
     let lo = 0;
-    let hi = C;
+    let hi = clampedC;
     for (let i = 0; i < 24; i += 1) {
       const mid = (lo + hi) / 2;
-      const candidate = oklchToLinearSrgb(L, mid, H);
+      const candidate = oklchToLinearSrgb(clampedL, mid, wrappedH);
       if (inSrgbGamut(candidate)) {
         lo = mid;
         rgb = candidate;
@@ -158,21 +169,39 @@ function parseOklchColor(raw: string): RgbColor | null {
         hi = mid;
       }
     }
-    rgb = oklchToLinearSrgb(L, lo, H);
+    rgb = oklchToLinearSrgb(clampedL, lo, wrappedH);
   }
-
-  return {
+  return rgbToHexUpper({
     r: linearToSrgbByte(rgb.r),
     g: linearToSrgbByte(rgb.g),
     b: linearToSrgbByte(rgb.b),
-  };
+  });
 }
 
-function parseCssColor(raw: string): RgbColor | null {
-  return parseHexColor(raw) ?? parseOklchColor(raw);
+function parseCssColorToHex(rawValue: string): string | null {
+  const cleaned = String(rawValue || '')
+    .replace(/!important/gi, '')
+    .trim();
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleaned)) {
+    return normalizeHexColor(cleaned);
+  }
+  const oklchMatch = cleaned.match(
+    /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?(?:\s*\/\s*[\d.]+%?)?\s*\)$/i
+  );
+  if (oklchMatch) {
+    const rawL = oklchMatch[1];
+    const L = rawL.endsWith('%') ? Number.parseFloat(rawL) / 100 : Number.parseFloat(rawL);
+    const C = Number.parseFloat(oklchMatch[2]);
+    const H = Number.parseFloat(oklchMatch[3]);
+    if (Number.isFinite(L) && Number.isFinite(C) && Number.isFinite(H)) {
+      return oklchToHex(L, C, H);
+    }
+  }
+  return null;
 }
 
-function relativeLuminanceRgb({ r, g, b }: RgbColor): number {
+function relativeLuminanceHex(hex: string): number {
+  const { r, g, b } = hexToRgbColor(hex);
   const toLinear = (c: number) => {
     const s = c / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
@@ -180,19 +209,20 @@ function relativeLuminanceRgb({ r, g, b }: RgbColor): number {
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
-function wcagContrastRgb(a: RgbColor, b: RgbColor): number {
-  const lA = relativeLuminanceRgb(a);
-  const lB = relativeLuminanceRgb(b);
+function contrastRatioHex(hexA: string, hexB: string): number {
+  const lA = relativeLuminanceHex(hexA);
+  const lB = relativeLuminanceHex(hexB);
   return (Math.max(lA, lB) + 0.05) / (Math.min(lA, lB) + 0.05);
 }
 
-function apcaContrastRgb(fg: RgbColor, bg: RgbColor): number {
-  const toY = ({ r, g, b }: RgbColor) => {
+function apcaContrastHex(textHex: string, bgHex: string): number {
+  const toY = (hex: string) => {
+    const { r, g, b } = hexToRgbColor(hex);
     const y = (r / 255) ** 2.4 * 0.2126729 + (g / 255) ** 2.4 * 0.7151522 + (b / 255) ** 2.4 * 0.072175;
     return y > 0.022 ? y : y + (0.022 - y) ** 1.414;
   };
-  const yTxt = toY(fg);
-  const yBg = toY(bg);
+  const yTxt = toY(textHex);
+  const yBg = toY(bgHex);
   if (Math.abs(yBg - yTxt) < 0.0005) return 0;
 
   let output = 0;
@@ -206,57 +236,149 @@ function apcaContrastRgb(fg: RgbColor, bg: RgbColor): number {
   return Math.round(output * 1000) / 10;
 }
 
-function checkCssPaletteContrast(filePath: string, content: string, findings: AuditFinding[]): void {
-  const stripped = content.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
-  const blockRe = /\{([^{}]*)\}/g;
-  let blockMatch: RegExpExecArray | null;
+const CSS_PALETTE_PAIRS = [
+  { fgVar: '--brand-foreground', bgVar: '--brand-primary', minApca: 45, label: 'UI/large' },
+  { fgVar: '--text-primary', bgVar: '--surface-canvas', minApca: 60, label: 'body' },
+] as const;
 
-  while ((blockMatch = blockRe.exec(stripped)) !== null) {
-    const blockBody = blockMatch[1];
-    const blockStartOffset = blockMatch.index + 1;
-    const vars = new Map<string, { value: string; line: number }>();
-    const propRe = /(--(?:brand-primary|brand-foreground|surface-canvas|text-primary))\s*:\s*([^;]+);/gi;
-    let propMatch: RegExpExecArray | null;
-
-    while ((propMatch = propRe.exec(blockBody)) !== null) {
-      const name = propMatch[1].toLowerCase();
-      const value = propMatch[2].trim();
-      const absOffset = blockStartOffset + propMatch.index;
-      const line = stripped.slice(0, absOffset).split(/\r?\n/).length;
-      vars.set(name, { value, line });
-    }
-
-function rgbToHexUpper(rgb: RgbColor): string {
-  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
-  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+function stripCssCommentsPreserveLines(content: string): string {
+  return content.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 }
 
-const pairs: Array<{ bgKey: string; fgKey: string }> = [
-      { bgKey: '--brand-primary', fgKey: '--brand-foreground' },
-      { bgKey: '--surface-canvas', fgKey: '--text-primary' },
-    ];
+function checkThemeInlineVar(
+  content: string,
+  filePath: string,
+  findings: AuditFinding[],
+  lineOffset = 0
+): void {
+  const stripped = stripCssCommentsPreserveLines(content);
+  const themeRe = /@theme\b([^{};]*)\{/gi;
+  let match: RegExpExecArray | null;
+  while ((match = themeRe.exec(stripped)) !== null) {
+    const header = match[1] || '';
+    const hasInline = /\binline\b/i.test(header);
+    const openBraceIdx = match.index + match[0].length - 1;
+    let depth = 1;
+    let quote: string | null = null;
+    let i = openBraceIdx + 1;
 
-    for (const { bgKey, fgKey } of pairs) {
-      const bgDecl = vars.get(bgKey);
-      const fgDecl = vars.get(fgKey);
-      if (!bgDecl || !fgDecl) continue;
-      const bgRgb = parseCssColor(bgDecl.value);
-      const fgRgb = parseCssColor(fgDecl.value);
-      if (!bgRgb || !fgRgb) continue;
-
-      const wcag = wcagContrastRgb(fgRgb, bgRgb);
-      if (wcag < 4.5) {
-        const lc = Math.round(Math.abs(apcaContrastRgb(fgRgb, bgRgb)));
-        const fgHex = rgbToHexUpper(fgRgb);
-        const bgHex = rgbToHexUpper(bgRgb);
-        addFinding(
-          findings,
-          filePath,
-          fgDecl.line,
-          'oklch-apca-palette-contrast',
-          `Palette pair ${fgKey} (${fgHex}) on ${bgKey} (${bgHex}) fails WCAG AA (${wcag.toFixed(2)}:1 < 4.5:1, APCA Lc ${lc}).`
-        );
+    while (i < stripped.length && depth > 0) {
+      const ch = stripped[i];
+      if (quote) {
+        if (ch === '\\') {
+          i += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '{') {
+        depth += 1;
+      } else if (ch === '}') {
+        depth -= 1;
       }
+      i += 1;
+    }
+
+    const body = stripped.slice(openBraceIdx + 1, Math.max(openBraceIdx + 1, i - 1));
+    if (!hasInline && /\bvar\(\s*--/i.test(body)) {
+      const headerLine = lineOffset + (stripped.slice(0, match.index).match(/\n/g)?.length || 0) + 1;
+      addFinding(
+        findings,
+        filePath,
+        headerLine,
+        'theme-inline-var',
+        '`@theme` block references CSS custom properties (`var(--...)`) without `@theme inline`; use `@theme inline { ... }` in Tailwind v4.'
+      );
+    }
+  }
+}
+
+function checkCssFocusVisible(
+  content: string,
+  filePath: string,
+  findings: AuditFinding[],
+  lineOffset = 0
+): void {
+  const stripped = stripCssCommentsPreserveLines(content);
+  if (/:focus-visible\b/i.test(stripped)) return;
+  const cssLines = stripped.split(/\r?\n/);
+  for (let i = 0; i < cssLines.length; i += 1) {
+    if (/\boutline\s*:\s*none\b/i.test(cssLines[i])) {
+      addFinding(
+        findings,
+        filePath,
+        lineOffset + i + 1,
+        'focus-visible-ring',
+        '`outline: none` in CSS without a `:focus-visible` focus ring replacement.'
+      );
+    }
+  }
+}
+
+function checkCssPaletteContrast(filePath: string, content: string, findings: AuditFinding[]): void {
+  const stripped = stripCssCommentsPreserveLines(content);
+  const stack: Array<{ declarations: Map<string, { value: string; line: number }>; startLine: number }> = [];
+  let line = 1;
+  let tokenStart = 0;
+
+  for (let i = 0; i < stripped.length; i += 1) {
+    const ch = stripped[i];
+    if (ch === '\n') {
+      line += 1;
+    } else if (ch === '{') {
+      stack.push({ declarations: new Map(), startLine: line });
+      tokenStart = i + 1;
+    } else if (ch === '}') {
+      const blockBody = stripped.slice(tokenStart, i);
+      const top = stack.pop();
+      if (top) {
+        const bodyStartLine = line - (blockBody.match(/\n/g)?.length || 0);
+        let declLine = bodyStartLine;
+        for (const rawDecl of blockBody.split(';')) {
+          const propMatch = rawDecl.match(
+            /(--(?:brand-primary|brand-foreground|surface-canvas|text-primary))\s*:\s*([^;]+)/
+          );
+          if (propMatch && propMatch.index !== undefined) {
+            const offsetLines = rawDecl.slice(0, propMatch.index).match(/\n/g)?.length || 0;
+            top.declarations.set(propMatch[1], {
+              value: propMatch[2].trim(),
+              line: declLine + offsetLines,
+            });
+          }
+          declLine += rawDecl.match(/\n/g)?.length || 0;
+        }
+
+        for (const { fgVar, bgVar, minApca, label } of CSS_PALETTE_PAIRS) {
+          const fgDecl = top.declarations.get(fgVar);
+          const bgDecl = top.declarations.get(bgVar);
+          if (!fgDecl || !bgDecl) continue;
+          const fgHex = parseCssColorToHex(fgDecl.value);
+          const bgHex = parseCssColorToHex(bgDecl.value);
+          if (!fgHex || !bgHex) continue;
+          const wcag = contrastRatioHex(fgHex, bgHex);
+          const absLc = Math.abs(apcaContrastHex(fgHex, bgHex));
+          const lcDisplay = Number(absLc.toFixed(1));
+          if (wcag < 4.5) {
+            addFinding(
+              findings,
+              filePath,
+              fgDecl.line,
+              'oklch-apca-palette-contrast',
+              `Palette pair ${fgVar} (${fgHex}) on ${bgVar} (${bgHex}) fails WCAG AA (${wcag.toFixed(2)}:1 < 4.5:1, APCA Lc ${lcDisplay}).`
+            );
+          } else if (absLc < minApca) {
+            addFinding(
+              findings,
+              filePath,
+              fgDecl.line,
+              'oklch-apca-palette-contrast',
+              `Palette pair ${fgVar} (${fgHex}) on ${bgVar} (${bgHex}) fails APCA ${label} contrast (|Lc| ${lcDisplay} < ${minApca}, WCAG ${wcag.toFixed(2)}:1).`
+            );
+          }
+        }
+      }
+      tokenStart = i + 1;
     }
   }
 }
@@ -303,6 +425,7 @@ export function extractOpeningTags(content: string): OpeningTag[] {
         if (/[\s/>]/.test(afterName)) {
           const startLine = line;
           let j = nameEnd;
+          let scanLine = line;
           let braceDepth = 0;
           let quote: string | null = null;
           let closed = false;
@@ -310,9 +433,11 @@ export function extractOpeningTags(content: string): OpeningTag[] {
 
           while (j < maxLen) {
             const c = content[j];
+            if (c === '\n') scanLine += 1;
 
             if (quote) {
               if (c === '\\') {
+                if (content[j + 1] === '\n') scanLine += 1;
                 j += 2;
                 continue;
               }
@@ -336,6 +461,7 @@ export function extractOpeningTags(content: string): OpeningTag[] {
             if (c === '/' && content[j + 1] === '*') {
               j += 2;
               while (j < maxLen && !(content[j] === '*' && content[j + 1] === '/')) {
+                if (content[j] === '\n') scanLine += 1;
                 j += 1;
               }
               j += 2;
@@ -350,6 +476,7 @@ export function extractOpeningTags(content: string): OpeningTag[] {
               tags.push({
                 tagName: tagName.toLowerCase(),
                 startLine,
+                endLine: scanLine,
                 text: content.slice(i, j + 1),
               });
               closed = true;
@@ -397,8 +524,7 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
       /(?:^|[\n,])\s*(?:button|a)\s*(?:,|\{)/m.test(content) &&
       !/touch-action\s*:\s*manipulation/i.test(content)
     ) {
-      const targetLine =
-        lines.findIndex((l) => /^\s*(?:button|a)\b/.test(l)) + 1 || 1;
+      const targetLine = lines.findIndex((l) => /^\s*(?:button|a)\b/.test(l)) + 1 || 1;
       addFinding(
         findings,
         filePath,
@@ -408,8 +534,12 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
       );
     }
 
-    // 15. oklch-apca-palette-contrast (CSS palette variable contrast check)
+    // 15. oklch-apca-palette-contrast
     checkCssPaletteContrast(filePath, content, findings);
+    // 16. theme-inline-var
+    checkThemeInlineVar(content, filePath, findings);
+    // 18. focus-visible-ring (CSS)
+    checkCssFocusVisible(content, filePath, findings);
   } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
@@ -526,17 +656,19 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
       }
     }
 
-    // 8. no-raw-template-leak
+    // 8. no-raw-template-leak (exclude .vue standard template interpolation)
     if (ext !== '.css') {
-      const scrubbed = line.replace(/\w+\s*=\s*\{\{[^}]*\}\}/g, '');
-      if (/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/.test(scrubbed)) {
-        addFinding(
-          findings,
-          filePath,
-          lineNum,
-          'no-raw-template-leak',
-          'Raw `' + '{' + '{...}' + '}' + '` template placeholder detected in UI source.'
-        );
+      if (ext !== '.vue') {
+        const scrubbed = line.replace(/\w+\s*=\s*\{\{[^}]*\}\}/g, '');
+        if (/\{\{\s*[a-zA-Z0-9_.-]+\s*\}\}/.test(scrubbed)) {
+          addFinding(
+            findings,
+            filePath,
+            lineNum,
+            'no-raw-template-leak',
+            'Raw `' + '{' + '{...}' + '}' + '` template placeholder detected in UI source.'
+          );
+        }
       }
 
       // 9. ime-safe-enter-submit
@@ -666,6 +798,75 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
           tag.startLine,
           'hardcoded-accent-foreground',
           'Accent/gradient surface pairs with hardcoded `text-white`/`text-black`/`text-[#fff|#000]`; use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.'
+        );
+      }
+
+      // 17. img-alt-required
+      if (tag.tagName === 'img') {
+        const rawLine = lines[tag.startLine - 1] || '';
+        const isProseImgMention =
+          tag.text === '<img>' &&
+          (ext === '.ts' ||
+            /['"`][^'"`]*<img>[^'"`]*['"`]/.test(rawLine) ||
+            /^\s*\/\//.test(rawLine));
+        if (!isProseImgMention && !/(?:^|[\s:])alt\s*=/i.test(tag.text)) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'img-alt-required',
+            '`<img>` element is missing an `alt=` attribute (use descriptive text or `alt=""` for decorative images).'
+          );
+        }
+      }
+
+      // 18. focus-visible-ring (tag-level)
+      if (
+        /\b(?:[\w-]+:)*outline-none\b|\boutline\s*:\s*(?:['"]none['"]|none\b)/i.test(tag.text) && !/focus-visible:|:focus-visible/i.test(tag.text)
+      ) {
+        addFinding(
+          findings,
+          filePath,
+          tag.startLine,
+          'focus-visible-ring',
+          '`' + 'outline-none` / `' + 'outline: none` used without a `' + 'focus-visible:` or `:focus-visible` focus ring.'
+        );
+      }
+    }
+
+    // Check <style> blocks in .html / .vue / .svelte for theme-inline-var and focus-visible-ring
+    const styleBlockRanges: Array<[number, number]> = [];
+    if (['.html', '.vue', '.svelte'].includes(ext)) {
+      const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+      let styleMatch: RegExpExecArray | null;
+      while ((styleMatch = styleRe.exec(content)) !== null) {
+        const openEnd = styleMatch.index + styleMatch[0].indexOf('>') + 1;
+        const styleStartLine = content.slice(0, openEnd).match(/\n/g)?.length || 0;
+        const styleEndLine = styleStartLine + (styleMatch[1].match(/\n/g)?.length || 0) + 1;
+        styleBlockRanges.push([styleStartLine + 1, styleEndLine]);
+        checkThemeInlineVar(styleMatch[1], filePath, findings, styleStartLine);
+        checkCssFocusVisible(styleMatch[1], filePath, findings, styleStartLine);
+      }
+    }
+
+    // Fallback check for standalone outline-none / outline: none outside extracted tags & <style> blocks
+    const inTagOrStyle = (lineNum: number) =>
+      tags.some((t) => lineNum >= t.startLine && lineNum <= (t.endLine ?? t.startLine)) ||
+      styleBlockRanges.some(([s, e]) => lineNum >= s && lineNum <= e);
+    for (let i = 0; i < lines.length; i += 1) {
+      const lineNum = i + 1;
+      if (inTagOrStyle(lineNum)) continue;
+      const lineText = lines[i];
+      if (/^\s*(?:\/\/|\/\*|\*)/.test(lineText)) continue;
+      if (
+        /\b(?:[\w-]+:)*outline-none\b|\boutline\s*:\s*(?:['"]none['"]|none\b)/i.test(lineText) && !/focus-visible:|:focus-visible/i.test(lineText)
+      ) {
+        addFinding(
+          findings,
+          filePath,
+          lineNum,
+          'focus-visible-ring',
+          '`' + 'outline-none` / `' + 'outline: none` used without a `' + 'focus-visible:` or `:focus-visible` focus ring.'
         );
       }
     }

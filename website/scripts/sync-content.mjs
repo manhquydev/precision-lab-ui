@@ -179,6 +179,36 @@ const FALLBACK_RECIPE_META = {
     aesthetics: ['Monochrome Ink', 'Swiss Editorial', 'Spatial Bento'],
     dependencies: ['react', 'lucide-react'],
   },
+  'accessible-combobox': {
+    category: 'Controls',
+    tags: ['combobox', 'select', 'autocomplete', 'ime', 'a11y'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'admin-data-table': {
+    category: 'Editorial & Ops',
+    tags: ['data-table', 'sorting', 'selection', 'responsive', 'admin'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'tabs-and-accordion': {
+    category: 'Controls',
+    tags: ['tabs', 'accordion', 'roving-tabindex', 'disclosure', 'a11y'],
+    aesthetics: ['swiss-editorial', 'high-craft-monochrome', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'bottom-sheet': {
+    category: 'Controls',
+    tags: ['bottom-sheet', 'dialog', 'mobile', 'visual-viewport', 'overscroll'],
+    aesthetics: ['swiss-editorial', 'warm-organic', 'high-craft-monochrome', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'form-validation-kit': {
+    category: 'Controls',
+    tags: ['form', 'validation', 'checkbox', 'radio-group', 'alert-dialog', 'banner'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
+    dependencies: ['react', 'lucide-react'],
+  },
 };
 
 function loadRegistryMap() {

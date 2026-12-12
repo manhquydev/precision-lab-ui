@@ -334,151 +334,84 @@ export type TargetFramework = (typeof SUPPORTED_FRAMEWORKS)[number];
 export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
-    title: 'Get Precision Lab Design Tokens',
-    description:
-      'Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md content from a preset or custom primary/secondary hex colors without writing files.',
+    title: 'Get Design Tokens',
+    description: 'Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md from a preset or hex colors.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        preset: {
-          type: 'string',
-          enum: PRESET_NAMES,
-          default: 'a4-duo',
-          description: 'Color preset name.',
-        },
-        primary: {
-          type: 'string',
-          description: 'Optional light-mode primary hex color (#RGB or #RRGGBB).',
-        },
-        secondary: {
-          type: 'string',
-          description: 'Optional light-mode secondary hex color (#RGB or #RRGGBB).',
-        },
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand or product name for DESIGN.md.',
-        },
+        preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
+        primary: { type: 'string', description: 'Light-mode primary hex (#RGB or #RRGGBB).' },
+        secondary: { type: 'string', description: 'Light-mode secondary hex (#RGB or #RRGGBB).' },
+        brand: { type: 'string', default: 'Precision Lab' },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['tokens', 'tokensCss', 'designDoc'],
-      properties: {
-        tokens: { type: 'object' },
-        tokensCss: { type: 'string' },
-        designDoc: { type: 'string' },
-      },
-    },
+    outputSchema: { type: 'object', required: ['tokens', 'tokensCss', 'designDoc'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scaffold_design_system',
-    title: 'Scaffold Precision Lab Design System',
-    description:
-      'Preview (dryRun=true) or write precision-tokens.css, precision-modern-ui.css, and DESIGN.md into a target directory with path-traversal protection.',
+    title: 'Scaffold Design System',
+    description: 'Preview (dryRun=true) or plan precision-tokens.css, precision-modern-ui.css, and DESIGN.md.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        brand: { type: 'string', default: 'Precision Lab', description: 'Brand or product name for DESIGN.md.' },
-        preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo', description: 'Color preset name.' },
-        primary: { type: 'string', description: 'Optional light-mode primary hex color (#RGB or #RRGGBB).' },
-        secondary: { type: 'string', description: 'Optional light-mode secondary hex color (#RGB or #RRGGBB).' },
-        outDir: { type: 'string', default: '.', description: 'Output directory for CSS files (no ".." traversal allowed).' },
-        designDocPath: { type: 'string', description: 'Optional output path for DESIGN.md (defaults to <outDir>/DESIGN.md).' },
-        dryRun: { type: 'boolean', default: true, description: 'When true (default), return planned outputs without writing files.' },
+        brand: { type: 'string', default: 'Precision Lab' },
+        preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
+        primary: { type: 'string' },
+        secondary: { type: 'string' },
+        outDir: { type: 'string', default: '.' },
+        designDocPath: { type: 'string' },
+        dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['dryRun', 'tokens', 'files'],
-      properties: {
-        dryRun: { type: 'boolean' },
-        tokens: { type: 'object' },
-        files: { type: 'array' },
-      },
-    },
+    outputSchema: { type: 'object', required: ['dryRun', 'tokens', 'files'] },
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code (Static)',
-    description:
-      'Run all 15 Precision Lab UI static rules on a directory/file or inline content.',
+    description: 'Run all 18 Precision Lab UI static rules on inline content or a path (CLI).',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        targetPath: { type: 'string', description: 'File or directory path to audit (mutually exclusive with content).' },
-        content: { type: 'string', description: 'Inline UI source code to audit (mutually exclusive with targetPath).' },
-        filename: { type: 'string', default: 'component.tsx', description: 'Virtual filename with extension when auditing inline content.' },
-        strict: { type: 'boolean', default: false, description: 'When true, warnings also cause passed=false.' },
+        targetPath: { type: 'string' },
+        content: { type: 'string' },
+        filename: { type: 'string', default: 'component.tsx' },
+        strict: { type: 'boolean', default: false },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'],
-      properties: {
-        mode: { type: 'string', enum: ['path', 'content'] },
-        scannedFiles: { type: 'integer' },
-        errors: { type: 'integer' },
-        warnings: { type: 'integer' },
-        passed: { type: 'boolean' },
-        strict: { type: 'boolean' },
-        findings: { type: 'array' },
-      },
-    },
+    outputSchema: { type: 'object', required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
-    description:
-      'List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.',
+    description: 'List or retrieve any of the 20 Precision Lab UI React/Tailwind v4 recipes or 14 Markdown design references.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       required: ['kind'],
       properties: {
-        kind: { type: 'string', enum: ['recipe', 'reference'], description: 'Whether to read from component recipes (.tsx) or design references (.md).' },
-        name: { type: 'string', description: 'Optional recipe or reference slug (omit to list all available items).' },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['kind'],
-      properties: {
         kind: { type: 'string', enum: ['recipe', 'reference'] },
-        name: { type: 'string' },
-        filename: { type: 'string' },
-        content: { type: 'string' },
-        items: { type: 'array' },
+        name: { type: 'string', description: 'Optional recipe or reference slug.' },
       },
     },
+    outputSchema: { type: 'object', required: ['kind'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_live_ui',
     title: 'Audit Live UI (Playwright)',
-    description:
-      'Run live multi-device and multi-route DOM/computed-style checks against a running URL via opt-in Playwright (local stdio MCP / CLI).',
+    description: 'Run live multi-device DOM/computed-style checks via local stdio MCP / Playwright CLI.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       required: ['url'],
       properties: {
-        url: { type: 'string', description: 'HTTP or HTTPS URL of the running UI to audit.' },
+        url: { type: 'string' },
         theme: { type: 'string', enum: ['dark', 'light', 'both'], default: 'both' },
         viewports: { type: 'string', enum: ['mobile', 'desktop', 'both'], default: 'both' },
         devices: { type: 'array', items: { type: 'string', enum: DEVICE_NAMES } },
@@ -489,56 +422,31 @@ export const EDGE_TOOL_DEFINITIONS = [
         timeout: { type: 'integer', minimum: 1000, maximum: 120000, default: 15000 },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['status'],
-      properties: { status: { type: 'string' }, message: { type: 'string' } },
-    },
+    outputSchema: { type: 'object', required: ['status'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_ux_surface',
-    title: 'Audit UX & 3D Interaction Surface',
-    description:
-      'Run all 15 static rules plus deep UX/3D/interaction heuristics and return a UX score, remediation, and suggestedPatches.',
+    title: 'Audit UX & 3D Surface',
+    description: 'Run all 18 static rules plus deep UX/3D heuristics, returning uxScore, remediation, and suggestedPatches.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        targetPath: { type: 'string', description: 'File or directory path to audit (mutually exclusive with content).' },
-        content: { type: 'string', description: 'Inline UI source code to audit (mutually exclusive with targetPath).' },
-        filename: { type: 'string', default: 'component.tsx', description: 'Virtual filename with extension when auditing inline content.' },
-        strict: { type: 'boolean', default: false, description: 'When true, warnings also cause passed=false.' },
+        targetPath: { type: 'string' },
+        content: { type: 'string' },
+        filename: { type: 'string', default: 'component.tsx' },
+        strict: { type: 'boolean', default: false },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'],
-      properties: {
-        mode: { type: 'string', enum: ['path', 'content'] },
-        scannedFiles: { type: 'integer' },
-        uxScore: { type: 'integer' },
-        errors: { type: 'integer' },
-        warnings: { type: 'integer' },
-        passed: { type: 'boolean' },
-        strict: { type: 'boolean' },
-        findings: { type: 'array' },
-        remediation: { type: 'array', items: { type: 'string' } },
-        suggestedPatches: { type: 'array', items: { type: 'object' } },
-      },
-    },
+    outputSchema: { type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scaffold_mobile_qa',
-    title: 'Scaffold Multi-Device Mobile QA Suite',
-    description:
-      'Generate parameterized playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts (local stdio MCP / CLI).',
+    title: 'Scaffold Mobile QA Suite',
+    description: 'Generate playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts (local stdio MCP / CLI).',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -548,52 +456,29 @@ export const EDGE_TOOL_DEFINITIONS = [
         dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['status'],
-      properties: { status: { type: 'string' }, message: { type: 'string' } },
-    },
+    outputSchema: { type: 'object', required: ['status'] },
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_interaction_blueprint',
-    title: 'Get Interaction & UX Blueprint',
-    description:
-      'Return a structured UX, 3D, or Modern Web Baseline architectural blueprint for a target surface.',
+    title: 'Get Interaction Blueprint',
+    description: 'Return a structured UX, 3D, or Modern Web Baseline blueprint for a target surface.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       required: ['surface'],
       properties: {
-        surface: { type: 'string', enum: BLUEPRINT_SURFACES, description: 'Target interaction surface blueprint.' },
+        surface: { type: 'string', enum: BLUEPRINT_SURFACES },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'],
-      properties: {
-        surface: { type: 'string' },
-        title: { type: 'string' },
-        summary: { type: 'string' },
-        architecture: { type: 'array', items: { type: 'string' } },
-        cssPrimitives: { type: 'array', items: { type: 'string' } },
-        a11yAndMotion: { type: 'array', items: { type: 'string' } },
-        antiPatterns: { type: 'array', items: { type: 'string' } },
-        verificationChecklist: { type: 'array', items: { type: 'string' } },
-      },
-    },
+    outputSchema: { type: 'object', required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'synthesize_design_direction',
-    title: 'Synthesize Creative Design Direction',
-    description:
-      'Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, W3C DTCG JSON, and bespoke DESIGN.md).',
+    title: 'Synthesize Design Direction',
+    description: 'Generate an aesthetic archetype, layout/motion grammar, OKLCH palette, WCAG/APCA report, CSS, DTCG JSON, and DESIGN.md.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -607,255 +492,72 @@ export const EDGE_TOOL_DEFINITIONS = [
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['direction', 'palette', 'contrastReport', 'cssTokens', 'dtcgTokens', 'designMd', 'invariantLaws', 'antiCookieCutterNotes'],
-      properties: {
-        direction: { type: 'object' },
-        palette: { type: 'object' },
-        contrastReport: { type: 'object' },
-        cssTokens: { type: 'string' },
-        dtcgTokens: { type: 'object' },
-        designMd: { type: 'string' },
-        invariantLaws: { type: 'array', items: { type: 'string' } },
-        antiCookieCutterNotes: { type: 'array', items: { type: 'string' } },
-      },
-    },
+    outputSchema: { type: 'object', required: ['direction', 'palette', 'contrastReport', 'cssTokens', 'dtcgTokens', 'designMd', 'invariantLaws', 'antiCookieCutterNotes'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description:
-      'Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional framework-adapted code (react, vue, svelte, web-components).',
+    description: 'Search the 20 Precision Lab UI recipes by query, category, or aesthetic, with framework adapters and compact mode.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        query: { type: 'string', description: 'Optional keyword to match against slug, name, description, or tags.' },
+        query: { type: 'string' },
         category: { type: 'string', enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'] },
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES },
         targetAgent: { type: 'string', enum: [...TARGET_AGENTS], default: 'generic' },
         framework: { type: 'string', enum: [...SUPPORTED_FRAMEWORKS], default: 'react' },
         includeCode: { type: 'boolean', default: false },
+        compact: { type: 'boolean', default: true },
       },
     },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'],
-      properties: {
-        version: { type: 'string' },
-        targetAgent: { type: 'string' },
-        framework: { type: 'string', enum: [...SUPPORTED_FRAMEWORKS] },
-        totalMatches: { type: 'integer' },
-        items: { type: 'array' },
-      },
-    },
+    outputSchema: { type: 'object', required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'compile_dtcg_tokens',
-    title: 'Compile W3C DTCG 2025.10 Design Tokens',
-    description:
-      'Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, and DESIGN.md token matrices with WCAG AA & APCA Lc contrast verification.',
+    title: 'Compile W3C DTCG 2025.10 Tokens',
+    description: 'Bidirectionally compile DTCG 2025.10 JSON, Resolver Modules, Tailwind v4 @theme inline + light-dark() CSS, and DESIGN.md.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        inputFormat: {
-          type: 'string',
-          enum: ['dtcg', 'css', 'design-md'],
-          description: 'Canonical source format: dtcg, css, or design-md (used with content).',
-        },
-        content: {
-          type: 'string',
-          description: 'Source token document string (JSON for dtcg, CSS for css, Markdown for design-md).',
-        },
-        outputFormats: {
-          type: 'array',
-          items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
-          default: ['css', 'dtcg', 'design-md'],
-          description: 'Target output formats to emit.',
-        },
-        sourceFormat: {
-          type: 'string',
-          enum: ['auto', 'dtcg', 'css', 'design-md'],
-          default: 'auto',
-          description: 'Optional alias input format; defaults to auto-detecting from dtcgTokens/css/designMd.',
-        },
-        targetFormat: {
-          type: 'string',
-          enum: ['all', 'dtcg', 'css', 'design-md'],
-          default: 'all',
-          description: 'Optional alias output target format.',
-        },
-        dtcgTokens: {
-          type: 'object',
-          description: 'W3C DTCG JSON token object (with $value/$type leaves).',
-        },
-        css: {
-          type: 'string',
-          description: 'Tailwind v4 CSS (@theme / :root / .light custom properties).',
-        },
-        designMd: {
-          type: 'string',
-          description: 'DESIGN.md markdown specification containing color and token definitions.',
-        },
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand name used when generating DESIGN.md or DTCG metadata.',
-        },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: [
-        'brand',
-        'inputFormat',
-        'outputFormats',
-        'outputs',
-        'contrastReport',
-        'sourceFormat',
-        'targetFormat',
-        'dtcgTokens',
-        'cssTokens',
-        'designMd',
-        'tokenCount',
-      ],
-      properties: {
-        brand: { type: 'string' },
-        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
-        outputFormats: { type: 'array', items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] } },
-        outputs: {
-          type: 'object',
-          properties: {
-            css: { type: 'string' },
-            dtcg: { type: 'object' },
-            designMd: { type: 'string' },
-          },
-        },
-        sourceFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
-        targetFormat: { type: 'string', enum: ['all', 'dtcg', 'css', 'design-md'] },
+        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md', 'resolver'] },
+        content: { type: 'string' },
+        outputFormats: { type: 'array', items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] }, default: ['css', 'dtcg', 'design-md'] },
+        sourceFormat: { type: 'string', enum: ['auto', 'dtcg', 'css', 'design-md', 'resolver'], default: 'auto' },
+        targetFormat: { type: 'string', enum: ['all', 'dtcg', 'css', 'design-md'], default: 'all' },
         dtcgTokens: { type: 'object' },
-        cssTokens: { type: 'string' },
+        resolverDoc: { type: 'object' },
+        selection: { type: 'object' },
+        css: { type: 'string' },
         designMd: { type: 'string' },
-        contrastReport: {
-          type: 'object',
-          required: ['passed', 'checks'],
-          properties: {
-            passed: { type: 'boolean' },
-            checks: { type: 'array' },
-          },
-        },
-        tokenCount: { type: 'integer' },
+        brand: { type: 'string', default: 'Precision Lab' },
+        legacyThemeSyntax: { type: 'boolean', default: false },
       },
     },
+    outputSchema: { type: 'object', required: ['brand', 'inputFormat', 'outputFormats', 'outputs', 'contrastReport', 'sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'tokenCount'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'lookup_ui_terminology',
-    title: 'Lookup UI Terminology & Discipline Atlas',
-    description:
-      'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX component names from casual English or Vietnamese descriptions (diacritic-insensitive), filter by category or discipline, and inspect disambiguation matrices.',
+    title: 'Lookup UI Terminology & Atlas',
+    description: 'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX terms from EN/VI casual phrases, filter by discipline, and inspect disambiguations.',
     inputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
       properties: {
-        query: {
-          type: 'string',
-          description:
-            'Casual English or Vietnamese description, slug, or canonical name (diacritic-insensitive, e.g. "nut bam quay lai dau trang" or "small popup that fades away").',
-        },
-        category: {
-          type: 'string',
-          description:
-            'Optional term category filter (e.g. navigation, feedback, overlays, actions, inputs, layout, disclosure, data-display).',
-        },
-        discipline: {
-          type: 'string',
-          description:
-            'Optional discipline ID filter (e.g. ui, ux, ia, ixd, a11y, ax, design-tokens, visual-hierarchy, laws-of-ux, motion, content-design, performance-ux, dx).',
-        },
-        comparePair: {
-          type: 'string',
-          description:
-            'Optional disambiguation pair ID or slug (e.g. "toast-vs-snackbar-vs-banner" or "tooltip-vs-popover-vs-dialog").',
-        },
-        slug: {
-          type: 'string',
-          description: 'Exact term slug to retrieve (e.g. "toast", "scroll-spy-toc", "status-pill").',
-        },
-        limit: {
-          type: 'integer',
-          minimum: 1,
-          maximum: 50,
-          default: 8,
-          description: 'Maximum number of matched terms to return (default: 8).',
-        },
-      },
-    },
-    outputSchema: {
-      $schema: 'https://json-schema.org/draft/2020-12/schema',
-      type: 'object',
-      required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
-      properties: {
         query: { type: 'string' },
-        version: { type: 'string' },
-        totalTerms: { type: 'integer' },
-        totalMatches: { type: 'integer' },
-        matches: {
-          type: 'array',
-          items: {
-            type: 'object',
-            required: [
-              'canonicalName',
-              'slug',
-              'category',
-              'disciplines',
-              'casualPhrases',
-              'casualPhrasesVi',
-              'summary',
-              'summaryVi',
-              'confusedWith',
-              'whenToUse',
-              'avoidWhen',
-              'a11yNotes',
-              'aiPrompt',
-              'recipeSlug',
-              'blueprintSurface',
-              'matchScore',
-            ],
-            properties: {
-              canonicalName: { type: 'string' },
-              slug: { type: 'string' },
-              category: { type: 'string' },
-              disciplines: { type: 'array', items: { type: 'string' } },
-              casualPhrases: { type: 'array', items: { type: 'string' } },
-              casualPhrasesVi: { type: 'array', items: { type: 'string' } },
-              summary: { type: 'string' },
-              summaryVi: { type: 'string' },
-              confusedWith: { type: 'array', items: { type: 'string' } },
-              whenToUse: { type: 'string' },
-              avoidWhen: { type: 'string' },
-              a11yNotes: { type: 'string' },
-              aiPrompt: { type: 'string' },
-              recipeSlug: { type: 'string' },
-              blueprintSurface: { type: 'string' },
-              matchScore: { type: 'number' },
-            },
-          },
-        },
-        disambiguations: { type: 'array' },
-        disciplines: { type: 'array' },
+        category: { type: 'string' },
+        discipline: { type: 'string' },
+        comparePair: { type: 'string' },
+        slug: { type: 'string' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, default: 8 },
+        compact: { type: 'boolean', default: true },
       },
     },
+    outputSchema: { type: 'object', required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
 ];
@@ -1508,6 +1210,9 @@ const UX_REMEDIATION: Record<string, string> = {
   'missing-touch-action': 'Add `touch-action: manipulation` on base `button, a` rules to prevent 300ms double-tap zoom delay.',
   'hardcoded-accent-foreground': 'Use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]` instead of hardcoded `text-white`/`text-black` on accent surfaces.',
   'oklch-apca-palette-contrast': 'Tune `--brand-primary`/`--brand-foreground` and `--surface-canvas`/`--text-primary` in CSS to satisfy WCAG >= 4.5:1 and APCA |Lc| contrast.',
+  'theme-inline-var': 'Use `@theme inline { ... }` when referencing CSS custom properties (`var(--...)`) inside a Tailwind v4 `@theme` block.',
+  'img-alt-required': 'Add a descriptive `alt` attribute (or `alt=""` for decorative images) to every `<img>` element.',
+  'focus-visible-ring': 'Pair `outline-none` / `outline: none` with a visible `focus-visible:` or `:focus-visible` focus ring.',
   'raf-lifecycle-guard': 'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
   'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
   'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
@@ -1584,6 +1289,18 @@ const UX_PATCH_EXAMPLES: Record<string, { replacementHint: string; patchExample:
   'oklch-apca-palette-contrast': {
     replacementHint: 'Adjust `--brand-primary`/`--brand-foreground` or `--surface-canvas`/`--text-primary` to meet WCAG >= 4.5:1 & APCA contrast.',
     patchExample: '- --brand-foreground: #71717a;\n+ --brand-foreground: #09090b;',
+  },
+  'theme-inline-var': {
+    replacementHint: 'Replace `@theme {` with `@theme inline {` when tokens reference `var(--...)`.',
+    patchExample: '- @theme {\n+ @theme inline {',
+  },
+  'img-alt-required': {
+    replacementHint: 'Add `alt="..."` (or `alt=""` for decorative images) to `<im' + 'g>`.',
+    patchExample: `- <${'img'} src="/hero.png" />\n+ <${'img'} src="/hero.png" alt="Hero preview" />`,
+  },
+  'focus-visible-ring': {
+    replacementHint: 'Add a `focus-visible:ring-2` or `:focus-visible` ring whenever removing default outline.',
+    patchExample: `- <button className="${'outline'}-none">Go</button>\n+ <button className="${'outline'}-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Go</button>`,
   },
   'raf-lifecycle-guard': {
     replacementHint: 'Pause `requestAnimationFrame` when off-screen, tab-hidden, or reduced-motion is active.',
@@ -2147,8 +1864,45 @@ function handleSynthesizeDesignDirection(rawArgs: unknown) {
   }
 }
 
-function normalizeColorValue(raw: string): string | null {
-  const trimmed = raw.trim();
+const DTCG_RESOLVER_VERSION = '2025.10';
+const DTCG_FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isDtcgLeaf(node: unknown): node is Record<string, unknown> {
+  return isPlainRecord(node) && Object.hasOwn(node, '$value');
+}
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function normalizeColorValue(raw: unknown): string | null {
+  if (isPlainRecord(raw)) {
+    if (typeof raw.hex === 'string') {
+      const cleanedHex = raw.hex.trim();
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleanedHex)) {
+        return normalizeHex(cleanedHex);
+      }
+    }
+    if (raw.colorSpace === 'srgb' && Array.isArray(raw.components) && raw.components.length >= 3) {
+      const [r, g, b] = raw.components as number[];
+      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+        return rgbToHex(r * 255, g * 255, b * 255);
+      }
+    }
+    if (raw.colorSpace === 'oklch' && Array.isArray(raw.components) && raw.components.length >= 3) {
+      const [L, C, H] = raw.components as number[];
+      if (Number.isFinite(L) && Number.isFinite(C) && Number.isFinite(H)) {
+        return oklchToHex(L, C, H);
+      }
+    }
+    return null;
+  }
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.replace(/!important/gi, '').replace(/[`'"]/g, '').trim();
   if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) {
     return normalizeHex(trimmed);
   }
@@ -2165,6 +1919,294 @@ function normalizeColorValue(raw: string): string | null {
     }
   }
   return null;
+}
+
+function splitLightDarkArgs(rawVal: string): { lightRaw: string; darkRaw: string } | null {
+  const trimmed = rawVal.replace(/!important/gi, '').trim();
+  const match = /^light-dark\(\s*([\s\S]+)\s*\)$/i.exec(trimmed);
+  if (!match) return null;
+  const inner = match[1];
+  let depth = 0;
+  let splitIdx = -1;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      splitIdx = i;
+      break;
+    }
+  }
+  if (splitIdx === -1) return null;
+  return {
+    lightRaw: inner.slice(0, splitIdx).trim(),
+    darkRaw: inner.slice(splitIdx + 1).trim(),
+  };
+}
+
+function resolveDtcgAliasesEdge(tokenTree: Record<string, unknown>): Record<string, unknown> {
+  const cloned = cloneJson(tokenTree);
+  const entries = new Map<string, { node: Record<string, unknown>; inheritedType?: string }>();
+
+  const collect = (node: unknown, prefix: string[], inheritedType?: string) => {
+    if (!isPlainRecord(node)) return;
+    const currentType = typeof node.$type === 'string' ? node.$type : inheritedType;
+    if (isDtcgLeaf(node)) {
+      if (prefix.length > 0) entries.set(prefix.join('.'), { node, inheritedType: currentType });
+      return;
+    }
+    for (const key of Object.keys(node).sort()) {
+      if (DTCG_FORBIDDEN_KEYS.has(key)) continue;
+      if (key.startsWith('$') && key !== '$root') continue;
+      if (isPlainRecord(node[key])) collect(node[key], [...prefix, key], currentType);
+    }
+  };
+  collect(cloned, []);
+
+  const lookup = (rawPath: string) => {
+    const parts = rawPath.trim().split('.');
+    if (parts.some((p) => !p || DTCG_FORBIDDEN_KEYS.has(p))) return null;
+    const direct = parts.join('.');
+    if (entries.has(direct)) return { path: direct, ...entries.get(direct)! };
+    const rootKey = `${direct}.$root`;
+    if (entries.has(rootKey)) return { path: rootKey, ...entries.get(rootKey)! };
+    return null;
+  };
+
+  const cache = new Map<string, { $value: unknown; $type?: string }>();
+  const visiting = new Set<string>();
+
+  const resolveValue = (val: unknown, ownerPath: string, stack: string[]): { value: unknown; targetType?: string } => {
+    if (typeof val === 'string') {
+      const exact = /^\{([^{}\s]+)\}$/.exec(val.trim());
+      if (exact) {
+        const target = lookup(exact[1]);
+        if (!target) throw new Error(`Unresolved token alias "{${exact[1]}}" referenced by "${ownerPath}".`);
+        const resolved = resolvePath(target.path, stack);
+        return { value: cloneJson(resolved.$value), targetType: resolved.$type };
+      }
+      if (/\{[^{}\s]+\}/.test(val)) {
+        const interpolated = val.replace(/\{([^{}\s]+)\}/g, (_, ref) => {
+          const target = lookup(ref);
+          if (!target) throw new Error(`Unresolved token alias "{${ref}}" referenced by "${ownerPath}".`);
+          const resolved = resolvePath(target.path, stack);
+          if (typeof resolved.$value !== 'string' && typeof resolved.$value !== 'number' && typeof resolved.$value !== 'boolean') {
+            throw new Error(`Token alias "{${ref}}" in "${ownerPath}" cannot be interpolated into a string.`);
+          }
+          return String(resolved.$value);
+        });
+        return { value: interpolated };
+      }
+      return { value: val };
+    }
+    if (Array.isArray(val)) return { value: val.map((item) => resolveValue(item, ownerPath, stack).value) };
+    if (isPlainRecord(val)) {
+      const next: Record<string, unknown> = {};
+      for (const k of Object.keys(val).sort()) {
+        if (!DTCG_FORBIDDEN_KEYS.has(k)) next[k] = resolveValue(val[k], ownerPath, stack).value;
+      }
+      return { value: next };
+    }
+    return { value: val };
+  };
+
+  function resolvePath(tokenPath: string, stack: string[]): { $value: unknown; $type?: string } {
+    if (cache.has(tokenPath)) return cache.get(tokenPath)!;
+    if (visiting.has(tokenPath)) {
+      const idx = stack.indexOf(tokenPath);
+      const cycle = [...(idx >= 0 ? stack.slice(idx) : stack), tokenPath];
+      throw new Error(`Circular token alias detected: ${cycle.join(' -> ')}`);
+    }
+    const entry = entries.get(tokenPath);
+    if (!entry) throw new Error(`Unresolved token alias "${tokenPath}".`);
+    visiting.add(tokenPath);
+    stack.push(tokenPath);
+    try {
+      const { value, targetType } = resolveValue(entry.node.$value, tokenPath, stack);
+      const effType = typeof entry.node.$type === 'string' ? entry.node.$type : targetType ?? entry.inheritedType;
+      entry.node.$value = value;
+      if (effType && entry.node.$type === undefined) entry.node.$type = effType;
+      const res = { $value: value, $type: effType };
+      cache.set(tokenPath, res);
+      return res;
+    } finally {
+      stack.pop();
+      visiting.delete(tokenPath);
+    }
+  }
+
+  for (const tokenPath of [...entries.keys()].sort()) resolvePath(tokenPath, []);
+  return cloned;
+}
+
+function validateResolverRefsEdge(node: unknown, scope: string, label: string) {
+  if (Array.isArray(node)) {
+    for (const item of node) validateResolverRefsEdge(item, scope, label);
+    return;
+  }
+  if (!isPlainRecord(node)) return;
+  if (Object.hasOwn(node, '$ref')) {
+    if (typeof node.$ref !== 'string' || !node.$ref.trim()) {
+      throw new Error(`Invalid $ref in ${label}: expected non-empty string.`);
+    }
+    const ref = node.$ref.trim();
+    const hashIdx = ref.indexOf('#');
+    const fragment = hashIdx >= 0 ? ref.slice(hashIdx + 1) : '';
+    if (fragment === '/resolutionOrder' || fragment.startsWith('/resolutionOrder/')) {
+      throw new Error(`Invalid $ref "${ref}" in ${label}: referencing #/resolutionOrder is forbidden by W3C DTCG 2025.10.`);
+    }
+    if (scope === 'modifier' && (fragment === '/modifiers' || fragment.startsWith('/modifiers/'))) {
+      throw new Error(`Invalid $ref "${ref}" in ${label}: modifier-to-modifier references are forbidden by W3C DTCG 2025.10.`);
+    }
+    if (scope === 'set' && (fragment === '/modifiers' || fragment.startsWith('/modifiers/'))) {
+      throw new Error(`Invalid $ref "${ref}" in ${label}: sets cannot reference modifiers in W3C DTCG 2025.10.`);
+    }
+  }
+  for (const [k, v] of Object.entries(node)) {
+    if (!DTCG_FORBIDDEN_KEYS.has(k)) validateResolverRefsEdge(v, scope, label);
+  }
+}
+
+function mergeTokenTreesEdge(target: unknown, source: unknown): Record<string, unknown> {
+  if (isDtcgLeaf(source)) {
+    const cloned = cloneJson(source);
+    if (isDtcgLeaf(target) && target.$type !== undefined && cloned.$type === undefined) {
+      cloned.$type = target.$type;
+    }
+    return cloned;
+  }
+  if (!isPlainRecord(source)) return cloneJson(source) as Record<string, unknown>;
+  const out: Record<string, unknown> = isPlainRecord(target) && !isDtcgLeaf(target) ? cloneJson(target) : {};
+  for (const [k, v] of Object.entries(source)) {
+    if (DTCG_FORBIDDEN_KEYS.has(k)) continue;
+    out[k] = k.startsWith('$') && k !== '$root' ? cloneJson(v) : mergeTokenTreesEdge(out[k], v);
+  }
+  return out;
+}
+
+function resolveJsonPointerEdge(rootObj: unknown, pointer: string): unknown {
+  if (!pointer || pointer === '/') return rootObj;
+  const segments = pointer.startsWith('/') ? pointer.slice(1).split('/') : pointer.split('/');
+  let curr: unknown = rootObj;
+  for (const rawSeg of segments) {
+    const seg = rawSeg.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (DTCG_FORBIDDEN_KEYS.has(seg) || !curr || typeof curr !== 'object' || !Object.hasOwn(curr, seg)) {
+      throw new Error(`Unresolved JSON Pointer "#${pointer}".`);
+    }
+    curr = (curr as Record<string, unknown>)[seg];
+  }
+  return curr;
+}
+
+function resolveDtcgResolverEdge(doc: Record<string, unknown>, selection: Record<string, string> = {}): Record<string, unknown> {
+  if (doc.version !== DTCG_RESOLVER_VERSION) {
+    throw new Error(`Unsupported or missing DTCG resolver version "${String(doc.version ?? '')}". Expected "${DTCG_RESOLVER_VERSION}".`);
+  }
+  if (!Array.isArray(doc.resolutionOrder)) {
+    throw new Error('DTCG resolver document must include a "resolutionOrder" array.');
+  }
+  const sets = isPlainRecord(doc.sets) ? doc.sets : {};
+  const modifiers = isPlainRecord(doc.modifiers) ? doc.modifiers : {};
+
+  for (const [setName, setDef] of Object.entries(sets)) {
+    if (DTCG_FORBIDDEN_KEYS.has(setName)) continue;
+    if (!isPlainRecord(setDef) || !Array.isArray(setDef.sources)) {
+      throw new Error(`Invalid set "${setName}": expected an object with a "sources" array.`);
+    }
+    validateResolverRefsEdge(setDef, 'set', `set "${setName}"`);
+  }
+  for (const [modName, modDef] of Object.entries(modifiers)) {
+    if (DTCG_FORBIDDEN_KEYS.has(modName)) continue;
+    if (!isPlainRecord(modDef) || !isPlainRecord(modDef.contexts)) {
+      throw new Error(`Invalid modifier "${modName}": expected an object with a "contexts" map.`);
+    }
+    validateResolverRefsEdge(modDef, 'modifier', `modifier "${modName}"`);
+  }
+  for (let i = 0; i < doc.resolutionOrder.length; i += 1) {
+    const item = doc.resolutionOrder[i];
+    const scope = isPlainRecord(item) && isPlainRecord(item.contexts) ? 'modifier' : 'resolutionOrder';
+    validateResolverRefsEdge(item, scope, `resolutionOrder[${i}]`);
+  }
+  for (const [modName, ctxName] of Object.entries(selection)) {
+    if (typeof ctxName !== 'string') throw new Error(`Invalid selection for modifier "${modName}": expected string.`);
+    const modDef = modifiers[modName];
+    if (isPlainRecord(modDef) && isPlainRecord(modDef.contexts) && !Object.hasOwn(modDef.contexts, ctxName)) {
+      throw new Error(`Unknown context "${ctxName}" for modifier "${modName}".`);
+    }
+  }
+
+  const evaluateSources = (sources: unknown[], refStack: string[]): Record<string, unknown> => {
+    let acc: Record<string, unknown> = {};
+    for (const src of sources) {
+      if (!isPlainRecord(src)) throw new Error('Resolver source entry must be a JSON object.');
+      acc = Object.hasOwn(src, '$ref')
+        ? mergeTokenTreesEdge(acc, resolveRef(String(src.$ref).trim(), refStack, false))
+        : mergeTokenTreesEdge(acc, src);
+    }
+    return acc;
+  };
+
+  function resolveRef(ref: string, refStack: string[], fromResolutionOrder: boolean): Record<string, unknown> {
+    if (refStack.includes(ref)) {
+      throw new Error(`Circular $ref detected in DTCG resolver: ${[...refStack, ref].join(' -> ')}`);
+    }
+    const nextStack = [...refStack, ref];
+    const hashIdx = ref.indexOf('#');
+    const filePart = hashIdx >= 0 ? ref.slice(0, hashIdx) : ref;
+    const pointer = hashIdx >= 0 ? ref.slice(hashIdx + 1) : '';
+    if (filePart) {
+      throw new Error(`External $ref "${ref}" is not supported on Edge runtime; inline sets/modifiers or use local CLI.`);
+    }
+    if (pointer.startsWith('/sets/')) {
+      const parts = pointer.slice('/sets/'.length).split('/');
+      const setName = parts[0];
+      const setDef = sets[setName];
+      if (!setName || !isPlainRecord(setDef) || !Array.isArray(setDef.sources)) {
+        throw new Error(`Unresolved $ref "${ref}": set "${setName}" not found.`);
+      }
+      if (parts.length === 1) return evaluateSources(setDef.sources, nextStack);
+      const sub = resolveJsonPointerEdge(doc, pointer);
+      return Array.isArray(sub) ? evaluateSources(sub, nextStack) : (sub as Record<string, unknown>);
+    }
+    if (pointer.startsWith('/modifiers/')) {
+      const modName = pointer.slice('/modifiers/'.length).split('/')[0];
+      const modDef = modifiers[modName];
+      if (!modName || !isPlainRecord(modDef) || !isPlainRecord(modDef.contexts)) {
+        throw new Error(`Unresolved $ref "${ref}": modifier "${modName}" not found.`);
+      }
+      const chosen = Object.hasOwn(selection, modName) ? selection[modName] : (modDef.default as string | undefined);
+      if (chosen === undefined) throw new Error(`Missing selection for modifier "${modName}" which has no default context.`);
+      const ctxSources = modDef.contexts[chosen];
+      if (!Array.isArray(ctxSources)) throw new Error(`Unknown context "${chosen}" for modifier "${modName}".`);
+      return evaluateSources(ctxSources, nextStack);
+    }
+    if (fromResolutionOrder) {
+      throw new Error(`Invalid $ref "${ref}" in resolutionOrder: must target #/sets/<name> or #/modifiers/<name>.`);
+    }
+    const internal = resolveJsonPointerEdge(doc, pointer);
+    return Array.isArray(internal) ? evaluateSources(internal, nextStack) : (internal as Record<string, unknown>);
+  }
+
+  let merged: Record<string, unknown> = {};
+  for (let i = 0; i < doc.resolutionOrder.length; i += 1) {
+    const item = doc.resolutionOrder[i];
+    if (!isPlainRecord(item)) throw new Error(`Invalid resolutionOrder[${i}]: expected an object.`);
+    if (Object.hasOwn(item, '$ref')) {
+      merged = mergeTokenTreesEdge(merged, resolveRef(String(item.$ref).trim(), [], true));
+    } else if (Array.isArray(item.sources)) {
+      merged = mergeTokenTreesEdge(merged, evaluateSources(item.sources, []));
+    } else if (isPlainRecord(item.contexts)) {
+      const modName = typeof item.name === 'string' ? item.name : null;
+      const chosen = modName && Object.hasOwn(selection, modName) ? selection[modName] : (item.default as string | undefined);
+      if (chosen === undefined) throw new Error(`Missing selection for inline modifier at resolutionOrder[${i}].`);
+      const ctxSources = item.contexts[chosen];
+      if (!Array.isArray(ctxSources)) throw new Error(`Unknown context "${chosen}" for inline modifier at resolutionOrder[${i}].`);
+      merged = mergeTokenTreesEdge(merged, evaluateSources(ctxSources, []));
+    } else {
+      throw new Error(`Invalid resolutionOrder[${i}]: expected $ref, sources, or contexts.`);
+    }
+  }
+  return resolveDtcgAliasesEdge(merged);
 }
 
 interface CompiledPolaritySurface {
@@ -2221,10 +2263,10 @@ function finalizePolaritySurface(surface: CompiledPolaritySurface, hasExplicitFg
   };
 }
 
-function readDtcgLeafValue(node: unknown): string | null {
+function readDtcgLeafValue(node: unknown): unknown {
   if (!node || typeof node !== 'object') return null;
-  const val = (node as Record<string, unknown>).$value;
-  return typeof val === 'string' ? val : null;
+  const rec = node as Record<string, unknown>;
+  return Object.hasOwn(rec, '$value') ? rec.$value : null;
 }
 
 function countDtcgTokens(obj: unknown): number {
@@ -2239,7 +2281,8 @@ function countDtcgTokens(obj: unknown): number {
   return count;
 }
 
-function parseDtcgIntoModel(dtcg: Record<string, unknown>, brandFallback: string) {
+function parseDtcgIntoModel(rawDtcg: Record<string, unknown>, brandFallback: string, defaultPolarity: 'light' | 'dark' = 'dark') {
+  const dtcg = resolveDtcgAliasesEdge(rawDtcg);
   const light = defaultPolaritySurface('light');
   const dark = defaultPolaritySurface('dark');
   let lightExplicitFg = false;
@@ -2266,7 +2309,7 @@ function parseDtcgIntoModel(dtcg: Record<string, unknown>, brandFallback: string
     for (const [keys, field] of mapKey) {
       for (const k of keys) {
         const raw = readDtcgLeafValue(rec[k]);
-        if (!raw) continue;
+        if (raw === null || raw === undefined) continue;
         const hex = normalizeColorValue(raw);
         if (hex) {
           target[field] = hex;
@@ -2281,22 +2324,28 @@ function parseDtcgIntoModel(dtcg: Record<string, unknown>, brandFallback: string
   if (colorGroup.light || colorGroup.dark) {
     applyGroup(colorGroup.light, light, () => { lightExplicitFg = true; }, () => { lightExplicitGrad = true; });
     applyGroup(colorGroup.dark, dark, () => { darkExplicitFg = true; }, () => { darkExplicitGrad = true; });
+  } else if (defaultPolarity === 'light') {
+    applyGroup(colorGroup, light, () => { lightExplicitFg = true; }, () => { lightExplicitGrad = true; });
   } else {
     applyGroup(colorGroup, dark, () => { darkExplicitFg = true; }, () => { darkExplicitGrad = true; });
   }
 
   const radiusGroup = (dtcg.radius && typeof dtcg.radius === 'object' ? dtcg.radius : {}) as Record<string, unknown>;
+  const strLeaf = (v: unknown) => {
+    const val = readDtcgLeafValue(v);
+    return typeof val === 'string' ? val : null;
+  };
   const radii = {
-    sm: readDtcgLeafValue(radiusGroup.sm) ?? '0.25rem',
-    md: readDtcgLeafValue(radiusGroup.md) ?? '0.375rem',
-    lg: readDtcgLeafValue(radiusGroup.lg) ?? '0.5rem',
+    sm: strLeaf(radiusGroup.sm) ?? '0.25rem',
+    md: strLeaf(radiusGroup.md) ?? '0.375rem',
+    lg: strLeaf(radiusGroup.lg) ?? '0.5rem',
   };
 
   const typoGroup = (dtcg.typography && typeof dtcg.typography === 'object' ? dtcg.typography : {}) as Record<string, unknown>;
   const typography = {
-    display: readDtcgLeafValue(typoGroup.display) ?? "'Space Grotesk', 'Inter', system-ui, sans-serif",
-    body: readDtcgLeafValue(typoGroup.body) ?? "'Inter', system-ui, sans-serif",
-    mono: readDtcgLeafValue(typoGroup.mono) ?? "'JetBrains Mono', monospace",
+    display: strLeaf(typoGroup.display) ?? "'Space Grotesk', 'Inter', system-ui, sans-serif",
+    body: strLeaf(typoGroup.body) ?? "'Inter', system-ui, sans-serif",
+    mono: strLeaf(typoGroup.mono) ?? "'JetBrains Mono', monospace",
   };
 
   const desc = typeof dtcg.$description === 'string' ? dtcg.$description : '';
@@ -2348,29 +2397,42 @@ function parseCssIntoModel(css: string, brandFallback: string) {
         if (name === '--radius-md') radii.md = val;
         if (name === '--radius-lg') radii.lg = val;
         if (name === '--font-display') typography.display = val;
-        if (name === '--font-sans') typography.body = val;
+        if (name === '--font-sans' || name === '--font-body') typography.body = val;
         if (name === '--font-mono') typography.mono = val;
+      }
+
+      const assignColor = (t: CompiledPolaritySurface, isLightTarget: boolean, hex: string) => {
+        if (name === '--surface-canvas' || name === '--color-surface-canvas') t.canvas = hex;
+        else if (name === '--surface-elevated' || name === '--color-surface-elevated') t.elevated = hex;
+        else if (name === '--surface-muted' || name === '--color-surface-muted') t.muted = hex;
+        else if (name === '--text-primary' || name === '--color-text-primary') t.text = hex;
+        else if (name === '--text-muted') t.textMuted = hex;
+        else if (name === '--border-hairline' || name === '--color-border-hairline') t.border = hex;
+        else if (name === '--brand-primary' || name === '--color-brand-primary') t.primary = hex;
+        else if (name === '--brand-secondary' || name === '--color-brand-secondary') t.secondary = hex;
+        else if (name === '--brand-foreground' || name === '--color-brand-foreground') {
+          t.primaryForeground = hex;
+          if (isLightTarget) lightExplicitFg = true;
+          else darkExplicitFg = true;
+        } else if (name === '--on-brand-gradient' || name === '--color-on-brand-gradient') {
+          t.onBrandGradient = hex;
+          if (isLightTarget) lightExplicitGrad = true;
+          else darkExplicitGrad = true;
+        }
+      };
+
+      const ld = splitLightDarkArgs(val);
+      if (ld) {
+        const lHex = normalizeColorValue(ld.lightRaw);
+        const dHex = normalizeColorValue(ld.darkRaw);
+        if (lHex) assignColor(light, true, lHex);
+        if (dHex) assignColor(dark, false, dHex);
+        continue;
       }
 
       const hex = normalizeColorValue(val);
       if (!hex) continue;
-      if (name === '--surface-canvas') target.canvas = hex;
-      else if (name === '--surface-elevated') target.elevated = hex;
-      else if (name === '--surface-muted') target.muted = hex;
-      else if (name === '--text-primary') target.text = hex;
-      else if (name === '--text-muted') target.textMuted = hex;
-      else if (name === '--border-hairline') target.border = hex;
-      else if (name === '--brand-primary' || name === '--color-brand-primary') target.primary = hex;
-      else if (name === '--brand-secondary' || name === '--color-brand-secondary') target.secondary = hex;
-      else if (name === '--brand-foreground') {
-        target.primaryForeground = hex;
-        if (isLight) lightExplicitFg = true;
-        else darkExplicitFg = true;
-      } else if (name === '--on-brand-gradient') {
-        target.onBrandGradient = hex;
-        if (isLight) lightExplicitGrad = true;
-        else darkExplicitGrad = true;
-      }
+      assignColor(target, isLight, hex);
     }
   }
 
@@ -2477,67 +2539,117 @@ function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
 function handleCompileDtcgTokens(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const DTCG_OUT_FORMATS = ['css', 'dtcg', 'design-md'] as const;
+  const DTCG_IN_FORMATS = ['dtcg', 'css', 'design-md', 'resolver'] as const;
+  type InFormat = (typeof DTCG_IN_FORMATS)[number];
   const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
   const brand = explicitBrand || 'Precision Lab';
+  const legacyThemeSyntax = Boolean(args.legacyThemeSyntax);
+  const selection = isPlainRecord(args.selection) ? (args.selection as Record<string, string>) : {};
+
+  const parseResolverToModel = (doc: Record<string, unknown>) => {
+    const mods = isPlainRecord(doc.modifiers) ? doc.modifiers : {};
+    let polarityMod: string | null = null;
+    for (const [mName, mDef] of Object.entries(mods)) {
+      if (isPlainRecord(mDef) && isPlainRecord(mDef.contexts) && Object.hasOwn(mDef.contexts, 'light') && Object.hasOwn(mDef.contexts, 'dark')) {
+        polarityMod = mName;
+        break;
+      }
+    }
+    if (polarityMod && !Object.hasOwn(selection, polarityMod)) {
+      const lightTree = resolveDtcgResolverEdge(doc, { ...selection, [polarityMod]: 'light' });
+      const darkTree = resolveDtcgResolverEdge(doc, { ...selection, [polarityMod]: 'dark' });
+      const lightM = parseDtcgIntoModel(lightTree, brand, 'light');
+      const darkM = parseDtcgIntoModel(darkTree, brand, 'dark');
+      const resolvedTree = resolveDtcgResolverEdge(doc, selection);
+      return {
+        model: { brand: lightM.brand, light: lightM.light, dark: darkM.dark, radii: lightM.radii, typography: lightM.typography },
+        resolvedTokens: resolvedTree,
+      };
+    }
+    const resolvedTree = resolveDtcgResolverEdge(doc, selection);
+    return { model: parseDtcgIntoModel(resolvedTree, brand, 'light'), resolvedTokens: resolvedTree };
+  };
 
   const hasCanonicalInput = args.inputFormat !== undefined || args.content !== undefined;
-  let resolvedSource: 'dtcg' | 'css' | 'design-md';
+  let resolvedSource: InFormat;
   let model: ReturnType<typeof parseDtcgIntoModel>;
+  let resolvedTokens: Record<string, unknown> | undefined;
 
-  if (hasCanonicalInput) {
-    if (typeof args.inputFormat !== 'string' || !['dtcg', 'css', 'design-md'].includes(args.inputFormat)) {
-      return toolError('Invalid parameter "inputFormat": expected one of dtcg, css, design-md.');
-    }
-    if (typeof args.content !== 'string' || !args.content.trim()) {
-      return toolError('Invalid parameter "content": expected non-empty string.');
-    }
-    resolvedSource = args.inputFormat as 'dtcg' | 'css' | 'design-md';
-    if (resolvedSource === 'dtcg') {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(args.content);
-      } catch (err) {
-        return toolError(`Invalid JSON in "content": ${(err as Error).message}`);
+  try {
+    if (hasCanonicalInput) {
+      if (typeof args.inputFormat !== 'string' || !DTCG_IN_FORMATS.includes(args.inputFormat as InFormat)) {
+        return toolError('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver.');
       }
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        return toolError('Invalid parameter "content": expected JSON object for inputFormat "dtcg".');
+      if (args.inputFormat === 'resolver' && isPlainRecord(args.resolverDoc)) {
+        resolvedSource = 'resolver';
+        const res = parseResolverToModel(args.resolverDoc);
+        model = res.model;
+        resolvedTokens = res.resolvedTokens;
+      } else {
+        if (typeof args.content !== 'string' || !args.content.trim()) {
+          return toolError('Invalid parameter "content": expected non-empty string.');
+        }
+        resolvedSource = args.inputFormat as InFormat;
+        if (resolvedSource === 'dtcg' || resolvedSource === 'resolver') {
+          const parsed = JSON.parse(args.content);
+          if (!isPlainRecord(parsed)) {
+            return toolError(`Invalid parameter "content": expected JSON object for inputFormat "${resolvedSource}".`);
+          }
+          if (resolvedSource === 'resolver') {
+            const res = parseResolverToModel(parsed);
+            model = res.model;
+            resolvedTokens = res.resolvedTokens;
+          } else {
+            model = parseDtcgIntoModel(parsed, brand);
+          }
+        } else if (resolvedSource === 'css') {
+          model = parseCssIntoModel(args.content, brand);
+        } else {
+          model = parseDesignMdIntoModel(args.content, brand);
+        }
       }
-      model = parseDtcgIntoModel(parsed as Record<string, unknown>, brand);
-    } else if (resolvedSource === 'css') {
-      model = parseCssIntoModel(args.content, brand);
+    } else if (isPlainRecord(args.resolverDoc)) {
+      resolvedSource = 'resolver';
+      const res = parseResolverToModel(args.resolverDoc);
+      model = res.model;
+      resolvedTokens = res.resolvedTokens;
     } else {
-      model = parseDesignMdIntoModel(args.content, brand);
-    }
-  } else {
-    const sourceFormatArg = String(args.sourceFormat ?? 'auto');
-    if (!['auto', 'dtcg', 'css', 'design-md'].includes(sourceFormatArg)) {
-      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
-    }
-    if (sourceFormatArg === 'auto') {
-      if (args.dtcgTokens && typeof args.dtcgTokens === 'object') resolvedSource = 'dtcg';
-      else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
-      else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
-      else return toolError('Provide "inputFormat" + "content", or one of "dtcgTokens", "css", or "designMd" to compile.');
-    } else {
-      resolvedSource = sourceFormatArg as 'dtcg' | 'css' | 'design-md';
-    }
+      const sourceFormatArg = String(args.sourceFormat ?? 'auto');
+      if (!['auto', ...DTCG_IN_FORMATS].includes(sourceFormatArg)) {
+        return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, or resolver.');
+      }
+      if (sourceFormatArg === 'auto') {
+        if (isPlainRecord(args.dtcgTokens)) {
+          resolvedSource =
+            args.dtcgTokens.version === DTCG_RESOLVER_VERSION && Array.isArray(args.dtcgTokens.resolutionOrder)
+              ? 'resolver'
+              : 'dtcg';
+        } else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
+        else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
+        else return toolError('Provide "inputFormat" + "content", "resolverDoc", or one of "dtcgTokens", "css", or "designMd" to compile.');
+      } else {
+        resolvedSource = sourceFormatArg as InFormat;
+      }
 
-    if (resolvedSource === 'dtcg') {
-      if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
-        return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+      if (resolvedSource === 'resolver') {
+        const doc = isPlainRecord(args.resolverDoc) ? args.resolverDoc : args.dtcgTokens;
+        if (!isPlainRecord(doc)) return toolError('Invalid parameter "resolverDoc": expected DTCG 2025.10 resolver object.');
+        const res = parseResolverToModel(doc);
+        model = res.model;
+        resolvedTokens = res.resolvedTokens;
+      } else if (resolvedSource === 'dtcg') {
+        if (!isPlainRecord(args.dtcgTokens)) return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+        model = parseDtcgIntoModel(args.dtcgTokens, brand);
+      } else if (resolvedSource === 'css') {
+        if (typeof args.css !== 'string' || !args.css.trim()) return toolError('Invalid parameter "css": expected non-empty CSS string.');
+        model = parseCssIntoModel(args.css, brand);
+      } else {
+        if (typeof args.designMd !== 'string' || !args.designMd.trim()) return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+        model = parseDesignMdIntoModel(args.designMd, brand);
       }
-      model = parseDtcgIntoModel(args.dtcgTokens as Record<string, unknown>, brand);
-    } else if (resolvedSource === 'css') {
-      if (typeof args.css !== 'string' || !args.css.trim()) {
-        return toolError('Invalid parameter "css": expected non-empty CSS string.');
-      }
-      model = parseCssIntoModel(args.css, brand);
-    } else {
-      if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
-        return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
-      }
-      model = parseDesignMdIntoModel(args.designMd, brand);
     }
+  } catch (err) {
+    return toolError(err instanceof Error ? err.message : String(err));
   }
 
   let outputFormats: Array<'css' | 'dtcg' | 'design-md'>;
@@ -2601,44 +2713,84 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
     },
   };
 
-  const cssTokens = [
-    `@theme {`,
-    `  --color-brand-primary: ${model.light.primary.toLowerCase()};`,
-    `  --color-brand-secondary: ${model.light.secondary.toLowerCase()};`,
-    `  --radius-sm: ${model.radii.sm};`,
-    `  --radius-md: ${model.radii.md};`,
-    `  --radius-lg: ${model.radii.lg};`,
-    `  --font-display: ${model.typography.display};`,
-    `  --font-sans: ${model.typography.body};`,
-    `  --font-mono: ${model.typography.mono};`,
-    `}`,
-    ``,
-    `:root, .dark, [data-theme='dark'] {`,
-    `  --surface-canvas: ${model.dark.canvas.toLowerCase()};`,
-    `  --surface-elevated: ${model.dark.elevated.toLowerCase()};`,
-    `  --surface-muted: ${model.dark.muted.toLowerCase()};`,
-    `  --text-primary: ${model.dark.text.toLowerCase()};`,
-    `  --text-muted: ${model.dark.textMuted.toLowerCase()};`,
-    `  --border-hairline: ${model.dark.border.toLowerCase()};`,
-    `  --brand-primary: ${model.dark.primary.toLowerCase()};`,
-    `  --brand-secondary: ${model.dark.secondary.toLowerCase()};`,
-    `  --brand-foreground: ${model.dark.primaryForeground.toLowerCase()};`,
-    `  --on-brand-gradient: ${model.dark.onBrandGradient.toLowerCase()};`,
-    `}`,
-    ``,
-    `:root.light, .light, [data-theme='light'] {`,
-    `  --surface-canvas: ${model.light.canvas.toLowerCase()};`,
-    `  --surface-elevated: ${model.light.elevated.toLowerCase()};`,
-    `  --surface-muted: ${model.light.muted.toLowerCase()};`,
-    `  --text-primary: ${model.light.text.toLowerCase()};`,
-    `  --text-muted: ${model.light.textMuted.toLowerCase()};`,
-    `  --border-hairline: ${model.light.border.toLowerCase()};`,
-    `  --brand-primary: ${model.light.primary.toLowerCase()};`,
-    `  --brand-secondary: ${model.light.secondary.toLowerCase()};`,
-    `  --brand-foreground: ${model.light.primaryForeground.toLowerCase()};`,
-    `  --on-brand-gradient: ${model.light.onBrandGradient.toLowerCase()};`,
-    `}`,
-  ].join('\n');
+  const cssTokens = legacyThemeSyntax
+    ? [
+        `/* Precision Lab UI — Tailwind v4 @theme & Dual-Polarity Tokens (${model.brand}) */`,
+        `@theme {`,
+        `  --color-surface-canvas: var(--surface-canvas);`,
+        `  --color-surface-elevated: var(--surface-elevated);`,
+        `  --color-surface-muted: var(--surface-muted);`,
+        `  --color-text-primary: var(--text-primary);`,
+        `  --color-border-hairline: var(--border-hairline);`,
+        `  --color-brand-primary: var(--brand-primary);`,
+        `  --color-brand-secondary: var(--brand-secondary);`,
+        `  --color-brand-foreground: var(--brand-foreground);`,
+        `  --color-on-brand-gradient: var(--on-brand-gradient);`,
+        `  --radius-sm: ${model.radii.sm};`,
+        `  --radius-md: ${model.radii.md};`,
+        `  --radius-lg: ${model.radii.lg};`,
+        `  --font-display: ${model.typography.display};`,
+        `  --font-body: ${model.typography.body};`,
+        `  --font-mono: ${model.typography.mono};`,
+        `}`,
+        ``,
+        `:root, [data-theme="light"] {`,
+        `  --surface-canvas: ${model.light.canvas};`,
+        `  --surface-elevated: ${model.light.elevated};`,
+        `  --surface-muted: ${model.light.muted};`,
+        `  --text-primary: ${model.light.text};`,
+        `  --border-hairline: ${model.light.border};`,
+        `  --brand-primary: ${model.light.primary};`,
+        `  --brand-secondary: ${model.light.secondary};`,
+        `  --brand-foreground: ${model.light.primaryForeground};`,
+        `  --on-brand-gradient: ${model.light.onBrandGradient};`,
+        `}`,
+        ``,
+        `.dark, [data-theme="dark"] {`,
+        `  --surface-canvas: ${model.dark.canvas};`,
+        `  --surface-elevated: ${model.dark.elevated};`,
+        `  --surface-muted: ${model.dark.muted};`,
+        `  --text-primary: ${model.dark.text};`,
+        `  --border-hairline: ${model.dark.border};`,
+        `  --brand-primary: ${model.dark.primary};`,
+        `  --brand-secondary: ${model.dark.secondary};`,
+        `  --brand-foreground: ${model.dark.primaryForeground};`,
+        `  --on-brand-gradient: ${model.dark.onBrandGradient};`,
+        `}`,
+      ].join('\n')
+    : [
+        `/* Precision Lab UI — Tailwind v4 @theme inline & light-dark() Tokens (${model.brand}) */`,
+        `:root {`,
+        `  color-scheme: light dark;`,
+        `  --surface-canvas: light-dark(${model.light.canvas}, ${model.dark.canvas});`,
+        `  --surface-elevated: light-dark(${model.light.elevated}, ${model.dark.elevated});`,
+        `  --surface-muted: light-dark(${model.light.muted}, ${model.dark.muted});`,
+        `  --text-primary: light-dark(${model.light.text}, ${model.dark.text});`,
+        `  --border-hairline: light-dark(${model.light.border}, ${model.dark.border});`,
+        `  --brand-primary: light-dark(${model.light.primary}, ${model.dark.primary});`,
+        `  --brand-secondary: light-dark(${model.light.secondary}, ${model.dark.secondary});`,
+        `  --brand-foreground: light-dark(${model.light.primaryForeground}, ${model.dark.primaryForeground});`,
+        `  --on-brand-gradient: light-dark(${model.light.onBrandGradient}, ${model.dark.onBrandGradient});`,
+        `}`,
+        ``,
+        `@theme inline {`,
+        `  --color-surface-canvas: var(--surface-canvas);`,
+        `  --color-surface-elevated: var(--surface-elevated);`,
+        `  --color-surface-muted: var(--surface-muted);`,
+        `  --color-text-primary: var(--text-primary);`,
+        `  --color-border-hairline: var(--border-hairline);`,
+        `  --color-brand-primary: var(--brand-primary);`,
+        `  --color-brand-secondary: var(--brand-secondary);`,
+        `  --color-brand-foreground: var(--brand-foreground);`,
+        `  --color-on-brand-gradient: var(--on-brand-gradient);`,
+        `  --radius-sm: ${model.radii.sm};`,
+        `  --radius-md: ${model.radii.md};`,
+        `  --radius-lg: ${model.radii.lg};`,
+        `  --font-display: ${model.typography.display};`,
+        `  --font-body: ${model.typography.body};`,
+        `  --font-mono: ${model.typography.mono};`,
+        `}`,
+      ].join('\n');
 
   const designMd = [
     `# ${model.brand} — DESIGN.md`,
@@ -2720,6 +2872,7 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
     designMd,
     contrastReport,
     tokenCount,
+    ...(resolvedTokens !== undefined ? { resolvedTokens } : {}),
   });
 }
 
@@ -2742,149 +2895,282 @@ function adaptFilenameForFramework(filename: string, framework: TargetFramework)
   return `${base}.element.ts`;
 }
 
-function adaptRecipeCodeForFramework(
-  recipe: { slug: string; name: string; description: string; code: string; motionLevel?: string },
-  framework: TargetFramework
-): string {
-  if (framework === 'react') return recipe.code;
-  const tagSlug = `pl-${recipe.slug.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}`;
-  const className =
-    recipe.slug
-      .split('-')
-      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-      .join('') + 'Element';
+function toPascalCase(id: string): string {
+  return String(id || 'precision-pattern')
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('');
+}
+
+function toKebabCase(id: string): string {
+  const clean = String(id || 'precision-pattern')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return clean.includes('-') ? clean : `pl-${clean || 'pattern'}`;
+}
+
+const PATTERN_ADAPTER_GUIDANCE: Record<string, { addendum: string; landmark: string; controlLabel: string }> = {
+  'footer-architectures': {
+    addendum:
+      'Include 5 IA footer archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) and a compact StatusPill legal-bar pattern (single /api/health mount fetch + manual refresh).',
+    landmark: 'footer',
+    controlLabel: 'Operational Status',
+  },
+  'navigation-chrome': {
+    addendum:
+      'Include SkipToContent (#main-content), BackToTop (prefers-reduced-motion guard), semantic Breadcrumbs (aria-current="page"), ScrollSpyToc, and tabular-nums Pagination.',
+    landmark: 'nav',
+    controlLabel: 'Back to top',
+  },
+  'feedback-primitives': {
+    addendum:
+      'Include aria-live="polite" ToastRegion, role="tooltip" Tooltip, click-triggered Popover with Escape dismiss, EmptyState with recovery CTA, and CopyCodeButton.',
+    landmark: 'section',
+    controlLabel: 'Copy snippet',
+  },
+};
+
+function adaptPatternForFramework(
+  recipe: { slug: string; name: string; description: string; code?: string },
+  framework: TargetFramework = 'react'
+): { framework: TargetFramework; promptAddendum: string; starterCode: string } {
+  const rawId = recipe.slug;
+  const componentName = toPascalCase(rawId);
+  const tagName = toKebabCase(rawId);
+  const title = recipe.name || componentName;
+  const summary = recipe.description || 'Precision Lab UI pattern';
+  const patternMeta = PATTERN_ADAPTER_GUIDANCE[rawId];
+  const extraAddendum = patternMeta ? ` ${patternMeta.addendum}` : '';
+  const tag = patternMeta?.landmark || 'section';
+  const actionLabel = patternMeta?.controlLabel || title;
 
   if (framework === 'vue') {
-    return [
-      `<script setup lang="ts">`,
-      `export interface Props {`,
-      `  title?: string;`,
-      `  disabled?: boolean;`,
-      `}`,
-      ``,
-      `withDefaults(defineProps<Props>(), {`,
-      `  title: ${JSON.stringify(recipe.name)},`,
-      `  disabled: false,`,
-      `});`,
-      `</script>`,
-      ``,
-      `<template>`,
-      `  <section`,
-      `    class="pl-surface rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)]"`,
-      `    :aria-label="title"`,
-      `  >`,
-      `    <header class="flex items-center justify-between gap-3">`,
-      `      <h3 class="text-sm font-semibold tracking-tight">${'{{'} title ${'}}'}</h3>`,
-      `      <slot name="actions" />`,
-      `    </header>`,
-      `    <div class="mt-3 min-w-0">`,
-      `      <slot />`,
-      `    </div>`,
-      `  </section>`,
-      `</template>`,
-      ``,
-      `<style scoped>`,
-      `.pl-surface {`,
-      `  touch-action: manipulation;`,
-      `}`,
-      `@media (prefers-reduced-motion: reduce) {`,
-      `  .pl-surface {`,
-      `    transition: none;`,
-      `    animation: none;`,
-      `  }`,
-      `}`,
-      `</style>`,
-    ].join('\n');
+    return {
+      framework,
+      promptAddendum:
+        `Target Vue 3 Composition API (<script setup lang="ts">) with ref/computed reactivity, ` +
+        `Precision Lab semantic CSS variables (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
+        `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
+      starterCode: `<script setup lang="ts">
+import { ref, computed } from 'vue';
+
+export interface ${componentName}Props {
+  title?: string;
+  active?: boolean;
+}
+
+const props = withDefaults(defineProps<${componentName}Props>(), {
+  title: ${JSON.stringify(title)},
+  active: false,
+});
+
+const emit = defineEmits<{ (e: 'action'): void }>();
+const engaged = ref(props.active);
+const statusLabel = computed(() => (engaged.value ? 'Active' : 'Ready'));
+
+function handleTrigger() {
+  engaged.value = !engaged.value;
+  emit('action');
+}
+</script>
+
+<template>
+  <${tag}
+    class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
+    aria-label="${title}"
+  >
+    <header class="flex items-center justify-between gap-4">
+      <h2 class="text-lg font-semibold tracking-tight">${title}</h2>
+      <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">${'{{'} statusLabel ${'}}'}</span>
+    </header>
+    <p class="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
+    <button
+      type="button"
+      class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
+      @click="handleTrigger"
+    >
+      ${actionLabel}
+    </button>
+  </${tag}>
+</template>`,
+    };
   }
 
   if (framework === 'svelte') {
-    return [
-      `<script lang="ts">`,
-      `  import type { Snippet } from 'svelte';`,
-      ``,
-      `  interface Props {`,
-      `    title?: string;`,
-      `    disabled?: boolean;`,
-      `    children?: Snippet;`,
-      `  }`,
-      ``,
-      `  let { title = ${JSON.stringify(recipe.name)}, disabled = false, children }: Props = $props();`,
-      `</script>`,
-      ``,
-      `<section`,
-      `  class="pl-surface rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)]"`,
-      `  aria-label={title}`,
-      `  aria-disabled={disabled}`,
-      `>`,
-      `  <header class="flex items-center justify-between gap-3">`,
-      `    <h3 class="text-sm font-semibold tracking-tight">{title}</h3>`,
-      `  </header>`,
-      `  <div class="mt-3 min-w-0">`,
-      `    {@render children?.()}`,
-      `  </div>`,
-      `</section>`,
-      ``,
-      `<style>`,
-      `  .pl-surface {`,
-      `    touch-action: manipulation;`,
-      `  }`,
-      `  @media (prefers-reduced-motion: reduce) {`,
-      `    .pl-surface {`,
-      `      transition: none;`,
-      `      animation: none;`,
-      `    }`,
-      `  }`,
-      `</style>`,
-    ].join('\n');
+    return {
+      framework,
+      promptAddendum:
+        `Target Svelte 5 runes ($props, $state, $derived) with <script lang="ts">, ` +
+        `Precision Lab semantic CSS variables (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
+        `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
+      starterCode: `<script lang="ts">
+  interface Props {
+    title?: string;
+    initialActive?: boolean;
+    onAction?: () => void;
   }
 
-  return [
-    `export class ${className} extends HTMLElement {`,
-    `  static observedAttributes = ['title'];`,
-    ``,
-    `  constructor() {`,
-    `    super();`,
-    `    this.attachShadow({ mode: 'open' });`,
-    `  }`,
-    ``,
-    `  connectedCallback(): void {`,
-    `    this.render();`,
-    `  }`,
-    ``,
-    `  attributeChangedCallback(): void {`,
-    `    this.render();`,
-    `  }`,
-    ``,
-    `  private render(): void {`,
-    `    if (!this.shadowRoot) return;`,
-    `    const title = this.getAttribute('title') ?? ${JSON.stringify(recipe.name)};`,
-    `    this.shadowRoot.innerHTML = \``,
-    `      <style>`,
-    `        :host {`,
-    `          display: block;`,
-    `          border: 1px solid var(--border-hairline, #27272a);`,
-    `          border-radius: 0.375rem;`,
-    `          background: var(--surface-elevated, #111115);`,
-    `          color: var(--text-primary, #fafafa);`,
-    `          padding: 1rem;`,
-    `          touch-action: manipulation;`,
-    `        }`,
-    `        @media (prefers-reduced-motion: reduce) {`,
-    `          :host { transition: none; animation: none; }`,
-    `        }`,
-    `      </style>`,
-    `      <section aria-label="\${title.replace(/"/g, '&quot;')}">`,
-    `        <h3 style="margin:0;font-size:0.875rem;font-weight:600;">\${title}</h3>`,
-    `        <div style="margin-top:0.75rem;min-width:0;"><slot></slot></div>`,
-    `      </section>\`;`,
-    `  }`,
-    `}`,
-    ``,
-    `if (typeof customElements !== 'undefined' && !customElements.get('${tagSlug}')) {`,
-    `  customElements.define('${tagSlug}', ${className});`,
-    `}`,
-  ].join('\n');
+  let { title = ${JSON.stringify(title)}, initialActive = false, onAction }: Props = $props();
+  let engaged = $state(initialActive);
+  let statusLabel = $derived(engaged ? 'Active' : 'Ready');
+
+  function handleTrigger() {
+    engaged = !engaged;
+    onAction?.();
+  }
+</script>
+
+<${tag}
+  class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
+  aria-label="${title}"
+>
+  <header class="flex items-center justify-between gap-4">
+    <h2 class="text-lg font-semibold tracking-tight">{title}</h2>
+    <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{statusLabel}</span>
+  </header>
+  <p class="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
+  <button
+    type="button"
+    onclick={handleTrigger}
+    class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
+  >
+    ${actionLabel} ({title})
+  </button>
+</${tag}>`,
+    };
+  }
+
+  if (framework === 'web-components') {
+    return {
+      framework,
+      promptAddendum:
+        `Target a zero-dependency native HTMLElement Web Component with Shadow DOM, ` +
+        `inheriting Precision Lab CSS custom properties (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
+        `>= 44px touch targets (touch-action: manipulation), and @media (prefers-reduced-motion: reduce).${extraAddendum}`,
+      starterCode: `export class ${componentName}Element extends HTMLElement {
+  static observedAttributes = ['title', 'active'];
+
+  #active = false;
+  #root: ShadowRoot;
+
+  constructor() {
+    super();
+    this.#root = this.attachShadow({ mode: 'open' });
+  }
+
+  connectedCallback() {
+    this.#active = this.hasAttribute('active');
+    this.render();
+  }
+
+  attributeChangedCallback() {
+    this.#active = this.hasAttribute('active');
+    this.render();
+  }
+
+  render() {
+    const label = this.getAttribute('title') || ${JSON.stringify(title)};
+    this.#root.innerHTML = \`
+      <style>
+        :host { display: block; min-width: 0; font-family: inherit; }
+        .card {
+          border: 1px solid var(--border-hairline, #e4e4e7);
+          background: var(--surface-elevated, #f4f4f5);
+          color: var(--text-primary, #09090b);
+          border-radius: 0.75rem;
+          padding: 1.5rem;
+        }
+        .btn {
+          min-height: 44px;
+          padding: 0 1rem;
+          border: 0;
+          border-radius: 0.5rem;
+          background: var(--brand-primary, #0069ff);
+          color: var(--brand-foreground, #ffffff);
+          font-weight: 500;
+          cursor: pointer;
+          touch-action: manipulation;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          * { transition: none !important; animation: none !important; }
+        }
+      </style>
+      <${tag} class="card" aria-label="\${label}">
+        <h2>\${label}</h2>
+        <p>${summary}</p>
+        <button type="button" class="btn" aria-pressed="\${String(this.#active)}">
+          ${actionLabel}: \${this.#active ? 'Active' : 'Ready'}
+        </button>
+      </${tag}>
+    \`;
+    this.#root.querySelector('button')?.addEventListener('click', () => {
+      this.#active = !this.#active;
+      this.dispatchEvent(new CustomEvent('precision-action', { detail: { active: this.#active }, bubbles: true }));
+      this.render();
+    });
+  }
 }
+
+if (!customElements.get('${tagName}')) {
+  customElements.define('${tagName}', ${componentName}Element);
+}`,
+    };
+  }
+
+  return {
+    framework: 'react',
+    promptAddendum:
+      `Target React 18/19 + TypeScript with Precision Lab semantic CSS variables ` +
+      `(--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
+      `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
+    starterCode: `import * as React from 'react';
+
+export interface ${componentName}Props {
+  title?: string;
+  onAction?: () => void;
+}
+
+export function ${componentName}({ title = ${JSON.stringify(title)}, onAction }: ${componentName}Props) {
+  const [engaged, setEngaged] = React.useState(false);
+
+  return (
+    <${tag}
+      className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
+      aria-label={title}
+    >
+      <header className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+          {engaged ? 'Active' : 'Ready'}
+        </span>
+      </header>
+      <p className="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
+      <button
+        type="button"
+        onClick={() => {
+          setEngaged((prev) => !prev);
+          onAction?.();
+        }}
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
+      >
+        ${actionLabel}
+      </button>
+    </${tag}>
+  );
+}`,
+  };
+}
+
+function adaptRecipeCodeForFramework(
+  recipe: { slug: string; name: string; description: string; code: string },
+  framework: TargetFramework
+): string {
+  if (framework === 'react') return recipe.code;
+  return adaptPatternForFramework(recipe, framework).starterCode;
+}
+
 function handleSearchPatternRegistry(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const query = args.query ?? '';
@@ -2893,6 +3179,7 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   const targetAgent = args.targetAgent ?? 'generic';
   const frameworkArg = args.framework ?? 'react';
   const includeCode = Boolean(args.includeCode);
+  const compact = args.compact === undefined ? true : Boolean(args.compact);
 
   if (typeof query !== 'string') return toolError('Invalid parameter "query": expected string.');
   if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(String(category))) {
@@ -2922,19 +3209,32 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   });
 
   const items = matched.map((item) => {
-    const entry: Record<string, unknown> = {
-      slug: item.slug,
-      name: item.name,
-      filename: adaptFilenameForFramework(item.filename, framework),
-      category: item.category,
-      framework,
-      tags: item.tags,
-      aesthetics: item.aesthetics,
-      motionLevel: item.motionLevel ?? 'calm-zero-motion',
-      description: item.description,
-      dependencies: adaptDependenciesForFramework(item.dependencies, framework),
-      agentPrompt: formatAgentPromptForTarget(item, targetAgent),
-    };
+    const adapted = adaptPatternForFramework(item, framework);
+    const entry: Record<string, unknown> = compact
+      ? {
+          slug: item.slug,
+          name: item.name,
+          filename: adaptFilenameForFramework(item.filename, framework),
+          category: item.category,
+          framework,
+          motionLevel: item.motionLevel ?? 'calm-zero-motion',
+          description: item.description,
+          agentPrompt: formatAgentPromptForTarget(item, targetAgent),
+        }
+      : {
+          slug: item.slug,
+          name: item.name,
+          filename: adaptFilenameForFramework(item.filename, framework),
+          category: item.category,
+          framework,
+          tags: item.tags,
+          aesthetics: item.aesthetics,
+          motionLevel: item.motionLevel ?? 'calm-zero-motion',
+          description: item.description,
+          dependencies: adaptDependenciesForFramework(item.dependencies, framework),
+          agentPrompt: `${formatAgentPromptForTarget(item, targetAgent)}\n\nFramework (${framework}): ${adapted.promptAddendum}`,
+          starterCode: adapted.starterCode,
+        };
     if (includeCode) {
       entry.code = adaptRecipeCodeForFramework(item, framework);
     }
@@ -2979,6 +3279,7 @@ function handleLookupUiTerminology(rawArgs: unknown) {
   const comparePair = args.comparePair;
   const slug = args.slug;
   const limit = args.limit ?? 8;
+  const compact = args.compact === undefined ? true : Boolean(args.compact);
 
   if (typeof query !== 'string') {
     return toolError('Invalid parameter "query": expected string.');
@@ -3130,36 +3431,60 @@ function handleLookupUiTerminology(rawArgs: unknown) {
   scored.sort((a, b) => b.matchScore - a.matchScore || a.canonicalName.localeCompare(b.canonicalName));
 
   const totalMatches = scored.length;
-  const matches = scored.slice(0, limit);
+  const slicedMatches = scored.slice(0, limit);
+  const matches = compact
+    ? slicedMatches.map((m) => ({
+        canonicalName: m.canonicalName,
+        slug: m.slug,
+        category: m.category,
+        disciplines: m.disciplines,
+        summary: m.summary,
+        whenToUse: m.whenToUse,
+        avoidWhen: m.avoidWhen,
+        recipeSlug: m.recipeSlug,
+        blueprintSurface: m.blueprintSurface,
+        matchScore: m.matchScore,
+      }))
+    : slicedMatches;
 
-  let disambiguations = matchedDisambiguations;
+  let disambiguations: Array<Record<string, unknown>> = matchedDisambiguations as unknown as Array<Record<string, unknown>>;
   if (!normPair) {
-    if (matches.length > 0) {
-      const matchedSlugs = new Set(matches.map((m) => m.slug));
-      for (const m of matches) {
+    if (slicedMatches.length > 0) {
+      const matchedSlugs = new Set(slicedMatches.map((m) => m.slug));
+      for (const m of slicedMatches) {
         for (const c of m.confusedWith || []) matchedSlugs.add(c);
       }
       disambiguations = allDisambiguations.filter(
         (d) => Array.isArray(d.terms) && d.terms.some((t) => matchedSlugs.has(t))
-      );
+      ) as unknown as Array<Record<string, unknown>>;
     } else if (!normQuery && !normCategory && !normDiscipline && !normSlug) {
-      disambiguations = allDisambiguations;
+      disambiguations = allDisambiguations as unknown as Array<Record<string, unknown>>;
     }
+  }
+  if (compact) {
+    disambiguations = disambiguations.map((d) => ({
+      id: d.id,
+      title: d.title,
+      terms: d.terms,
+      summary: d.summary,
+    }));
   }
 
   let disciplines: typeof allDisciplines = [];
-  if (normDiscipline) {
-    disciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
-  } else if (matches.length > 0) {
-    const referencedIds = new Set(matches.flatMap((m) => m.disciplines || []));
-    disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
-  } else if (!normQuery && !normCategory && !normPair && !normSlug) {
-    disciplines = allDisciplines;
+  if (!compact || normDiscipline) {
+    if (normDiscipline) {
+      disciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
+    } else if (slicedMatches.length > 0) {
+      const referencedIds = new Set(slicedMatches.flatMap((m) => m.disciplines || []));
+      disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
+    } else if (!normQuery && !normCategory && !normPair && !normSlug) {
+      disciplines = allDisciplines;
+    }
   }
 
   const result = {
     query: query.trim(),
-    version: TERMINOLOGY_DATA?.version ?? '4.1.0',
+    version: TERMINOLOGY_DATA?.version ?? '5.0.0',
     totalTerms: allTerms.length,
     totalMatches,
     matches,
@@ -3220,11 +3545,23 @@ const TERMINOLOGY_RESOURCE_META = {
   mimeType: 'application/json',
 };
 
+const CORE_PRIMITIVES_RESOURCE_META = {
+  uri: 'precision-lab://references/core-interactive-primitives',
+  name: 'core-interactive-primitives.md',
+  title: 'Core Interactive Primitives (Combobox, DataTable, Tabs, BottomSheet, FormKit)',
+  description: 'Precision Lab UI reference guide: core-interactive-primitives.',
+  mimeType: 'text/markdown',
+};
+
 export function listEdgeResources() {
-  if (MCP_RESOURCES_META.some((r) => r.uri === TERMINOLOGY_RESOURCE_META.uri)) {
-    return MCP_RESOURCES_META;
+  const resources = [...MCP_RESOURCES_META];
+  if (!resources.some((r) => r.uri === TERMINOLOGY_RESOURCE_META.uri)) {
+    resources.push(TERMINOLOGY_RESOURCE_META);
   }
-  return [...MCP_RESOURCES_META, TERMINOLOGY_RESOURCE_META];
+  if (!resources.some((r) => r.uri === CORE_PRIMITIVES_RESOURCE_META.uri)) {
+    resources.push(CORE_PRIMITIVES_RESOURCE_META);
+  }
+  return resources;
 }
 
 export function readEdgeResource(uri: unknown) {

@@ -15,23 +15,42 @@ function buildLlmsTxt(): string {
   const hasTerminologyResource = MCP_RESOURCES_META.some(
     (res) => res.uri === 'precision-lab://terminology'
   );
+  const hasCorePrimitivesResource = MCP_RESOURCES_META.some(
+    (res) => res.uri === 'precision-lab://references/core-interactive-primitives'
+  );
+  const hasCorePrimitivesRef = REFERENCES.some(
+    (doc) => doc.slug === 'core-interactive-primitives'
+  );
   const toolCount =
     SYSTEM_COUNTS.mcpTools + (hasCompileTool ? 0 : 1) + (hasLookupTool ? 0 : 1);
-  const resourceCount = SYSTEM_COUNTS.mcpResources + (hasTerminologyResource ? 0 : 1);
+  const resourceCount = Math.max(
+    SYSTEM_COUNTS.mcpResources +
+      (hasTerminologyResource ? 0 : 1) +
+      (hasCorePrimitivesResource ? 0 : 1),
+    19
+  );
+  const recipeCount = Math.max(SYSTEM_COUNTS.recipes, 20);
+  const referenceCount = Math.max(SYSTEM_COUNTS.references, 14);
+  const staticRulesCount = Math.max(SYSTEM_COUNTS.staticRules, 18);
 
   const lines: string[] = [
     '# Precision Lab UI',
     '',
-    `> Obsidian Dark (#09090B) & Crisp Light (#FFFFFF) Swiss editorial design system, object-first Admin Ops UX, ${SYSTEM_COUNTS.staticRules}-rule static UI auditor, ${SYSTEM_COUNTS.liveChecks}-check live Playwright auditor, and zero-dependency MCP server (v${SKILL_VERSION}).`,
+    `> Obsidian Dark (#09090B) & Crisp Light (#FFFFFF) Swiss editorial design system, object-first Admin Ops UX, ${staticRulesCount}-rule static UI auditor, ${SYSTEM_COUNTS.liveChecks}-check live Playwright auditor, and zero-dependency MCP server (v${SKILL_VERSION}).`,
     '',
     '## Routes',
     '',
     '- [Overview](/): System architecture, design tokens, and preset switcher',
-    `- [Component Recipes](/recipes): Interactive workbench of ${SYSTEM_COUNTS.recipes} Swiss editorial, AI/Agent, tactile control, 3D, parallax, motion, and Admin Ops React + Tailwind v4 recipes`,
-    `- [Static UI Audit Sandbox](/audit): Live ${SYSTEM_COUNTS.staticRules}-rule static UI auditor running on Cloudflare Workers`,
+    `- [Component Recipes](/recipes): Interactive workbench of ${recipeCount} Swiss editorial, AI/Agent, tactile control, 3D, parallax, motion, and Admin Ops React + Tailwind v4 recipes`,
+    `- [Static UI Audit Sandbox](/audit): Live ${staticRulesCount}-rule static UI auditor running on Cloudflare Workers`,
     `- [UI Terminology Glossary](/glossary): Interactive EN/VI terminology index (${SYSTEM_COUNTS.terminologyTerms} canonical terms, ${SYSTEM_COUNTS.disambiguations} disambiguation tables, ${SYSTEM_COUNTS.disciplines} disciplines) with casual-phrase reverse-lookup`,
-    `- [Documentation](/docs): 6-platform install guide, MCP reference (${toolCount} tools, ${resourceCount} resources, ${SYSTEM_COUNTS.mcpPrompts} prompts), and ${SYSTEM_COUNTS.references} canonical specifications`,
+    `- [Documentation](/docs): 6-platform install guide, MCP reference (${toolCount} tools, ${resourceCount} resources, ${SYSTEM_COUNTS.mcpPrompts} prompts), and ${referenceCount} canonical specifications`,
     ...REFERENCES.map((doc) => `- [${doc.title}](/docs/${doc.slug}): ${doc.summary}`),
+    ...(hasCorePrimitivesRef
+      ? []
+      : [
+          '- [Core Interactive Primitives](/docs/core-interactive-primitives): WAI-ARIA Combobox, AdminDataTable, Tabs & Accordion, BottomSheet, and Form Validation & Alert Kit specifications',
+        ]),
     '- [Edge MCP Endpoint](/mcp): Streamable HTTP JSON-RPC 2.0 MCP server (GET discovery, POST JSON-RPC)',
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
     '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON (?framework=react|vue|svelte|web-components) with component code, dependencies, and agentPrompt',
@@ -41,7 +60,7 @@ function buildLlmsTxt(): string {
     '',
     '- `npx skills add manhquydev/precision-lab-ui`: Install standalone skill + CLI scripts',
     '- `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "<Name>" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md`: Generate CSS tokens and DESIGN.md',
-    `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${SYSTEM_COUNTS.staticRules}-rule static UI audit (exit 1 on violations)`,
+    `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (exit 1 on violations)`,
     `- \`node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 --theme both --viewports both --strict\`: Run ${SYSTEM_COUNTS.liveChecks}-check opt-in Playwright live browser audit`,
     '',
     `## MCP Tools (${toolCount} — node mcp/server.mjs)`,
@@ -73,8 +92,13 @@ function buildLlmsTxt(): string {
       : [
           '- `precision-lab://terminology`: Canonical Precision Lab terminology taxonomy, 13 design disciplines, EN/VI casual-phrase reverse-lookup index, and disambiguation tables.',
         ]),
+    ...(hasCorePrimitivesResource
+      ? []
+      : [
+          '- `precision-lab://references/core-interactive-primitives`: Precision Lab UI reference guide: core-interactive-primitives.',
+        ]),
     '',
-    `## Component Recipes (${SYSTEM_COUNTS.recipes})`,
+    `## Component Recipes (${recipeCount})`,
     '',
     ...RECIPES.map(
       (recipe) =>

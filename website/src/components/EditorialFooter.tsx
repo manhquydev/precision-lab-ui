@@ -376,7 +376,7 @@ export function EditorialFooter() {
       {/* Full-Bleed Viewport-gated Cinematic Wordmark + Legal Bar */}
       <div className="w-full border-t border-[var(--border-hairline)]">
         <CinematicWordmark variant="monolith" wordmark="PRECISION LAB" className="px-4" />
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 pb-8 pt-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 pb-8 pt-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:pl-6 sm:pr-16">
           <p>{t.footer.tagline}</p>
           <div className="flex flex-wrap items-center gap-3">
             <p className="font-mono tabular-nums">
