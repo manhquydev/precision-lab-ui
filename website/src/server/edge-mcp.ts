@@ -324,6 +324,8 @@ const BLUEPRINT_SURFACES = [
   'sticky-docs-shell',
 ];
 const TARGET_AGENTS = ['generic', 'claude', 'codex', 'cursor', 'antigravity'] as const;
+export const SUPPORTED_FRAMEWORKS = ['react', 'vue', 'svelte', 'web-components'] as const;
+export type TargetFramework = (typeof SUPPORTED_FRAMEWORKS)[number];
 
 export const EDGE_TOOL_DEFINITIONS = [
   {
@@ -404,7 +406,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'audit_ui_code',
     title: 'Audit UI Code (Static)',
     description:
-      'Run all 14 Precision Lab UI static rules on a directory/file or inline content.',
+      'Run all 15 Precision Lab UI static rules on a directory/file or inline content.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -495,7 +497,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'audit_ux_surface',
     title: 'Audit UX & 3D Interaction Surface',
     description:
-      'Run all 14 static rules plus deep UX/3D/interaction heuristics and return a UX score with remediation.',
+      'Run all 15 static rules plus deep UX/3D/interaction heuristics and return a UX score, remediation, and suggestedPatches.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -510,7 +512,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation'],
+      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'],
       properties: {
         mode: { type: 'string', enum: ['path', 'content'] },
         scannedFiles: { type: 'integer' },
@@ -521,6 +523,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         strict: { type: 'boolean' },
         findings: { type: 'array' },
         remediation: { type: 'array', items: { type: 'string' } },
+        suggestedPatches: { type: 'array', items: { type: 'object' } },
       },
     },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
@@ -621,7 +624,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
     description:
-      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
+      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional framework-adapted code (react, vue, svelte, web-components).',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -631,18 +634,77 @@ export const EDGE_TOOL_DEFINITIONS = [
         category: { type: 'string', enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'] },
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES },
         targetAgent: { type: 'string', enum: [...TARGET_AGENTS], default: 'generic' },
+        framework: { type: 'string', enum: [...SUPPORTED_FRAMEWORKS], default: 'react' },
         includeCode: { type: 'boolean', default: false },
       },
     },
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['version', 'targetAgent', 'totalMatches', 'items'],
+      required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'],
       properties: {
         version: { type: 'string' },
         targetAgent: { type: 'string' },
+        framework: { type: 'string', enum: [...SUPPORTED_FRAMEWORKS] },
         totalMatches: { type: 'integer' },
         items: { type: 'array' },
+      },
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
+  },
+  {
+    name: 'compile_dtcg_tokens',
+    title: 'Compile W3C DTCG Design Tokens',
+    description:
+      'Pure TypeScript bidirectional compiler between W3C Design Tokens (DTCG JSON), Tailwind v4 CSS (@theme / custom properties), and DESIGN.md, with WCAG 2.1 & APCA contrast verification.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        sourceFormat: {
+          type: 'string',
+          enum: ['auto', 'dtcg', 'css', 'design-md'],
+          default: 'auto',
+          description: 'Input format; defaults to auto-detecting from provided fields.',
+        },
+        targetFormat: {
+          type: 'string',
+          enum: ['all', 'dtcg', 'css', 'design-md'],
+          default: 'all',
+          description: 'Output target format.',
+        },
+        dtcgTokens: {
+          type: 'object',
+          description: 'W3C DTCG JSON token object (with $value/$type leaves).',
+        },
+        css: {
+          type: 'string',
+          description: 'Tailwind v4 CSS (@theme / :root / .light custom properties).',
+        },
+        designMd: {
+          type: 'string',
+          description: 'DESIGN.md markdown specification containing color and token definitions.',
+        },
+        brand: {
+          type: 'string',
+          default: 'Precision Lab',
+          description: 'Brand name used when generating DESIGN.md or DTCG metadata.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'contrastReport', 'tokenCount'],
+      properties: {
+        sourceFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md'] },
+        targetFormat: { type: 'string', enum: ['all', 'dtcg', 'css', 'design-md'] },
+        dtcgTokens: { type: 'object' },
+        cssTokens: { type: 'string' },
+        designMd: { type: 'string' },
+        contrastReport: { type: 'object' },
+        tokenCount: { type: 'integer' },
       },
     },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
@@ -1296,11 +1358,104 @@ const UX_REMEDIATION: Record<string, string> = {
   'content-visibility-trap': 'Remove `content-visibility: auto` on dynamic sections to avoid scroll-jump glitches.',
   'missing-touch-action': 'Add `touch-action: manipulation` on base `button, a` rules to prevent 300ms double-tap zoom delay.',
   'hardcoded-accent-foreground': 'Use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]` instead of hardcoded `text-white`/`text-black` on accent surfaces.',
+  'oklch-apca-palette-contrast': 'Tune `--brand-primary`/`--brand-foreground` and `--surface-canvas`/`--text-primary` in CSS to satisfy WCAG >= 4.5:1 and APCA |Lc| contrast.',
   'raf-lifecycle-guard': 'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
   'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
   'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
   'flex-overflow-risk': `Add \`min-w-0\` on flex children containing \`<code>\`/\`${'<'}pre>\` or long unbroken text.`,
   'sticky-ancestor-overflow': 'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` rails stay pinned.',
+};
+
+interface SuggestedPatch {
+  file: string;
+  line: number;
+  rule: string;
+  severity: 'error' | 'warn';
+  replacementHint: string;
+  patchExample: string;
+}
+
+const UX_PATCH_EXAMPLES: Record<string, { replacementHint: string; patchExample: string }> = {
+  'no-ui-emoji': {
+    replacementHint: 'Replace emoji glyph with a crisp Lucide SVG icon.',
+    patchExample: `- <span>\u{1F680} Deploy</span>\n+ <span className="inline-flex items-center gap-1.5"><Rocket className="h-4 w-4" aria-hidden="true" /> Deploy</span>`,
+  },
+  'ios-input-zoom': {
+    replacementHint: 'Add `text-base md:text-sm` so mobile inputs stay >=16px and prevent iOS Safari auto-zoom.',
+    patchExample: `- <${'input'} className="${'text-xs'} border px-2 py-1" />\n+ <${'input'} className="text-base md:text-sm border px-2 py-1" />`,
+  },
+  'touch-target-44': {
+    replacementHint: 'Add `min-h-[44px] min-w-[44px]` to interactive buttons, links, or tabs.',
+    patchExample: `- <${'button'} className="${'h-8'} ${'w-8'}">Go</${'button'}>\n+ <${'button'} className="min-h-[44px] min-w-[44px]">Go</${'button'}>`,
+  },
+  'dvh-viewport': {
+    replacementHint: 'Replace static `vh` with `dvh` for mobile browser chrome stability.',
+    patchExample: `- <div className="min-h-screen ${'h-[100' + 'vh]'}">\n+ <div className="min-h-[100dvh]">`,
+  },
+  'reduced-motion-guard': {
+    replacementHint: 'Wrap animations/rAF loops in a `prefers-reduced-motion: reduce` guard.',
+    patchExample: '+ @media (prefers-reduced-motion: reduce) { .animated { animation: none; transition: none; } }',
+  },
+  'forbidden-surface-gradient': {
+    replacementHint: 'Remove gradient classes from tables, inputs, and sidebars; use solid `--surface-elevated`.',
+    patchExample: `- <${'aside'} className="${'bg-gradient-to-b'} from-zinc-900 to-black">\n+ <${'aside'} className="bg-[var(--surface-elevated)] border-r border-[var(--border-hairline)]">`,
+  },
+  'shadow-stacking': {
+    replacementHint: `Replace stacked or \`shadow-${'2xl'}\` utilities with a 1px hairline border.`,
+    patchExample: `- <div className="${'sha' + 'dow-lg'} ${'sha' + 'dow-2xl'}">\n+ <div className="border border-[var(--border-hairline)] shadow-sm">`,
+  },
+  'no-raw-template-leak': {
+    replacementHint: 'Replace unresolved template placeholder with a real prop or localized string.',
+    patchExample: `- <h1>${'{' + '{BRAND_NAME}' + '}'}</h1>\n+ <h1>{brandName}</h1>`,
+  },
+  'ime-safe-enter-submit': {
+    replacementHint: 'Guard Enter key submission against IME composition.',
+    patchExample: "- if (e.key === 'Enter') submit();\n+ if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) submit();",
+  },
+  'color-scheme-meta-sync': {
+    replacementHint: 'Sync `document.documentElement.style.colorScheme` alongside theme class/storage.',
+    patchExample: '+ document.documentElement.style.colorScheme = nextTheme;',
+  },
+  'overflow-risk-layout': {
+    replacementHint: `Add \`overflow-x-auto\` on \`${'<'}pre>\` or \`overflow-x-clip\` on negative-offset containers.`,
+    patchExample: `- <${'p' + 're'} className="font-mono text-xs">\n+ <${'p' + 're'} className="font-mono text-xs overflow-x-auto">`,
+  },
+  'content-visibility-trap': {
+    replacementHint: 'Pair `content-visibility: auto` with `contain-intrinsic-size` to prevent scroll jumps.',
+    patchExample: '+ .section-defer { content-visibility: auto; contain-intrinsic-size: 0 480px; }',
+  },
+  'missing-touch-action': {
+    replacementHint: 'Add `touch-action: manipulation` on base `button, a` rules.',
+    patchExample: '+ button, a { touch-action: manipulation; }',
+  },
+  'hardcoded-accent-foreground': {
+    replacementHint: 'Use `text-[var(--brand-foreground)]` or `text-[var(--on-brand-gradient)]`.',
+    patchExample: `- <${'button'} className="${'brand-gradient-surface'} ${'text-white'}">\n+ <${'button'} className="brand-gradient-surface text-[var(--on-brand-gradient)]">`,
+  },
+  'oklch-apca-palette-contrast': {
+    replacementHint: 'Adjust `--brand-primary`/`--brand-foreground` or `--surface-canvas`/`--text-primary` to meet WCAG >= 4.5:1 & APCA contrast.',
+    patchExample: '- --brand-foreground: #71717a;\n+ --brand-foreground: #09090b;',
+  },
+  'raf-lifecycle-guard': {
+    replacementHint: 'Pause `requestAnimationFrame` when off-screen, tab-hidden, or reduced-motion is active.',
+    patchExample: '+ if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;',
+  },
+  'dialog-dismiss-guard': {
+    replacementHint: 'Add `closedby="any"` and `overscroll-contain` on `<dialog>`.',
+    patchExample: '- <dialog open>\n+ <dialog closedby="any" className="overscroll-contain">',
+  },
+  'icon-button-aria-label': {
+    replacementHint: 'Add a descriptive `aria-label` to icon-only `<button>` elements.',
+    patchExample: '- <button><svg /></button>\n+ <button type="button" aria-label="Action"><svg aria-hidden="true" /></button>',
+  },
+  'flex-overflow-risk': {
+    replacementHint: `Add \`min-w-0\` on flex children wrapping \`<code>\` or \`${'<'}pre>\` blocks.`,
+    patchExample: `- <div className="flex"><code>...</code></div>\n+ <div className="flex"><div className="min-w-0"><code>...</code></div></div>`,
+  },
+  'sticky-ancestor-overflow': {
+    replacementHint: 'Use `overflow-x-clip` instead of `overflow-hidden` / `overflow-x-hidden` on sticky ancestors.',
+    patchExample: '- <div className="overflow-x-hidden">\n+ <div className="overflow-x-clip">',
+  },
 };
 
 interface UxFinding {
@@ -1653,6 +1808,20 @@ function handleAuditUxSurface(rawArgs: unknown) {
   const passed = strict ? errors === 0 && warnings === 0 : errors === 0;
   const uxScore = Math.max(0, 100 - errors * 15 - warnings * 5);
   const remediation = Array.from(new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean)));
+  const suggestedPatches: SuggestedPatch[] = findings.map((f) => {
+    const patchMeta = UX_PATCH_EXAMPLES[f.rule] ?? {
+      replacementHint: UX_REMEDIATION[f.rule] ?? f.message,
+      patchExample: `// Fix ${f.rule} at ${f.file}:${f.line}`,
+    };
+    return {
+      file: f.file,
+      line: f.line,
+      rule: f.rule,
+      severity: f.severity,
+      replacementHint: patchMeta.replacementHint,
+      patchExample: patchMeta.patchExample,
+    };
+  });
 
   const text =
     `UX surface audit (content, 1 file(s)): score=${uxScore}/100, ` +
@@ -1668,6 +1837,7 @@ function handleAuditUxSurface(rawArgs: unknown) {
     strict,
     findings,
     remediation,
+    suggestedPatches,
   });
 }
 
@@ -1741,12 +1911,641 @@ function handleSynthesizeDesignDirection(rawArgs: unknown) {
   }
 }
 
+function normalizeColorValue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) {
+    return normalizeHex(trimmed);
+  }
+  const oklchMatch = trimmed.match(
+    /^oklch\(\s*([0-9.]+)(%?)\s+([0-9.]+)\s+([0-9.]+)(?:deg)?(?:\s*\/\s*[^)]+)?\s*\)$/i
+  );
+  if (oklchMatch) {
+    const rawL = Number.parseFloat(oklchMatch[1]);
+    const L = oklchMatch[2] === '%' ? rawL / 100 : rawL;
+    const C = Number.parseFloat(oklchMatch[3]);
+    const H = Number.parseFloat(oklchMatch[4]);
+    if (Number.isFinite(L) && Number.isFinite(C) && Number.isFinite(H)) {
+      return oklchToHex(L, C, H);
+    }
+  }
+  return null;
+}
+
+interface CompiledPolaritySurface {
+  canvas: string;
+  elevated: string;
+  muted: string;
+  text: string;
+  textMuted: string;
+  border: string;
+  primary: string;
+  secondary: string;
+  primaryForeground: string;
+  secondaryForeground: string;
+  onBrandGradient: string;
+}
+
+function defaultPolaritySurface(mode: 'light' | 'dark'): CompiledPolaritySurface {
+  if (mode === 'light') {
+    return {
+      canvas: '#FFFFFF',
+      elevated: '#FAFAFA',
+      muted: '#F4F4F5',
+      text: '#09090B',
+      textMuted: '#52525B',
+      border: '#E4E4E7',
+      primary: '#0069FF',
+      secondary: '#047857',
+      primaryForeground: '#FFFFFF',
+      secondaryForeground: '#FFFFFF',
+      onBrandGradient: '#FFFFFF',
+    };
+  }
+  return {
+    canvas: '#09090B',
+    elevated: '#111115',
+    muted: '#1C1C22',
+    text: '#FAFAFA',
+    textMuted: '#A1A1AA',
+    border: '#27272A',
+    primary: '#3387FF',
+    secondary: '#34D399',
+    primaryForeground: '#09090B',
+    secondaryForeground: '#09090B',
+    onBrandGradient: '#09090B',
+  };
+}
+
+function finalizePolaritySurface(surface: CompiledPolaritySurface, hasExplicitFg: boolean, hasExplicitGrad: boolean): CompiledPolaritySurface {
+  return {
+    ...surface,
+    primaryForeground: hasExplicitFg ? surface.primaryForeground : pickReadableForeground(surface.primary),
+    secondaryForeground: pickReadableForeground(surface.secondary),
+    onBrandGradient: hasExplicitGrad ? surface.onBrandGradient : pickGradientForeground(surface.primary, surface.secondary),
+  };
+}
+
+function readDtcgLeafValue(node: unknown): string | null {
+  if (!node || typeof node !== 'object') return null;
+  const val = (node as Record<string, unknown>).$value;
+  return typeof val === 'string' ? val : null;
+}
+
+function countDtcgTokens(obj: unknown): number {
+  if (!obj || typeof obj !== 'object') return 0;
+  const rec = obj as Record<string, unknown>;
+  if ('$value' in rec) return 1;
+  let count = 0;
+  for (const [k, v] of Object.entries(rec)) {
+    if (k.startsWith('$')) continue;
+    count += countDtcgTokens(v);
+  }
+  return count;
+}
+
+function parseDtcgIntoModel(dtcg: Record<string, unknown>, brandFallback: string) {
+  const light = defaultPolaritySurface('light');
+  const dark = defaultPolaritySurface('dark');
+  let lightExplicitFg = false;
+  let lightExplicitGrad = false;
+  let darkExplicitFg = false;
+  let darkExplicitGrad = false;
+
+  const colorGroup = (dtcg.color && typeof dtcg.color === 'object' ? dtcg.color : dtcg) as Record<string, unknown>;
+  const applyGroup = (group: unknown, target: CompiledPolaritySurface, markFg: () => void, markGrad: () => void) => {
+    if (!group || typeof group !== 'object') return;
+    const rec = group as Record<string, unknown>;
+    const mapKey: Array<[string[], keyof CompiledPolaritySurface]> = [
+      [['canvas', 'surfaceCanvas', 'surface-canvas', 'background'], 'canvas'],
+      [['elevated', 'surfaceElevated', 'surface-elevated', 'card'], 'elevated'],
+      [['muted', 'surfaceMuted', 'surface-muted'], 'muted'],
+      [['text', 'textPrimary', 'text-primary', 'foreground'], 'text'],
+      [['textMuted', 'text-muted', 'mutedForeground'], 'textMuted'],
+      [['border', 'borderHairline', 'border-hairline'], 'border'],
+      [['brandPrimary', 'brand-primary', 'primary'], 'primary'],
+      [['brandSecondary', 'brand-secondary', 'secondary'], 'secondary'],
+      [['brandForeground', 'brand-foreground', 'primaryForeground'], 'primaryForeground'],
+      [['onBrandGradient', 'on-brand-gradient'], 'onBrandGradient'],
+    ];
+    for (const [keys, field] of mapKey) {
+      for (const k of keys) {
+        const raw = readDtcgLeafValue(rec[k]);
+        if (!raw) continue;
+        const hex = normalizeColorValue(raw);
+        if (hex) {
+          target[field] = hex;
+          if (field === 'primaryForeground') markFg();
+          if (field === 'onBrandGradient') markGrad();
+          break;
+        }
+      }
+    }
+  };
+
+  if (colorGroup.light || colorGroup.dark) {
+    applyGroup(colorGroup.light, light, () => { lightExplicitFg = true; }, () => { lightExplicitGrad = true; });
+    applyGroup(colorGroup.dark, dark, () => { darkExplicitFg = true; }, () => { darkExplicitGrad = true; });
+  } else {
+    applyGroup(colorGroup, dark, () => { darkExplicitFg = true; }, () => { darkExplicitGrad = true; });
+  }
+
+  const radiusGroup = (dtcg.radius && typeof dtcg.radius === 'object' ? dtcg.radius : {}) as Record<string, unknown>;
+  const radii = {
+    sm: readDtcgLeafValue(radiusGroup.sm) ?? '0.25rem',
+    md: readDtcgLeafValue(radiusGroup.md) ?? '0.375rem',
+    lg: readDtcgLeafValue(radiusGroup.lg) ?? '0.5rem',
+  };
+
+  const typoGroup = (dtcg.typography && typeof dtcg.typography === 'object' ? dtcg.typography : {}) as Record<string, unknown>;
+  const typography = {
+    display: readDtcgLeafValue(typoGroup.display) ?? "'Space Grotesk', 'Inter', system-ui, sans-serif",
+    body: readDtcgLeafValue(typoGroup.body) ?? "'Inter', system-ui, sans-serif",
+    mono: readDtcgLeafValue(typoGroup.mono) ?? "'JetBrains Mono', monospace",
+  };
+
+  const desc = typeof dtcg.$description === 'string' ? dtcg.$description : '';
+  const brandMatch = desc.match(/^([^—(]+)/);
+  const brand = brandMatch ? brandMatch[1].trim() || brandFallback : brandFallback;
+
+  return {
+    brand,
+    light: finalizePolaritySurface(light, lightExplicitFg, lightExplicitGrad),
+    dark: finalizePolaritySurface(dark, darkExplicitFg, darkExplicitGrad),
+    radii,
+    typography,
+  };
+}
+
+function parseCssIntoModel(css: string, brandFallback: string) {
+  const light = defaultPolaritySurface('light');
+  const dark = defaultPolaritySurface('dark');
+  let lightExplicitFg = false;
+  let lightExplicitGrad = false;
+  let darkExplicitFg = false;
+  let darkExplicitGrad = false;
+  const radii = { sm: '0.25rem', md: '0.375rem', lg: '0.5rem' };
+  const typography = {
+    display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
+    body: "'Inter', system-ui, sans-serif",
+    mono: "'JetBrains Mono', monospace",
+  };
+
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const blockRe = /([^{}]+)\{([^{}]*)\}/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = blockRe.exec(stripped)) !== null) {
+    const selector = match[1].trim().toLowerCase();
+    const body = match[2];
+    const isLight = /\.light\b|data-theme\s*=\s*['"]light['"]/i.test(selector);
+    const isTheme = selector.includes('@theme');
+    const target = isLight ? light : dark;
+
+    const propRe = /(--[a-z0-9-]+)\s*:\s*([^;]+);/gi;
+    let propMatch: RegExpExecArray | null;
+    while ((propMatch = propRe.exec(body)) !== null) {
+      const name = propMatch[1].toLowerCase();
+      const val = propMatch[2].trim();
+
+      if (isTheme) {
+        if (name === '--radius-sm') radii.sm = val;
+        if (name === '--radius-md') radii.md = val;
+        if (name === '--radius-lg') radii.lg = val;
+        if (name === '--font-display') typography.display = val;
+        if (name === '--font-sans') typography.body = val;
+        if (name === '--font-mono') typography.mono = val;
+      }
+
+      const hex = normalizeColorValue(val);
+      if (!hex) continue;
+      if (name === '--surface-canvas') target.canvas = hex;
+      else if (name === '--surface-elevated') target.elevated = hex;
+      else if (name === '--surface-muted') target.muted = hex;
+      else if (name === '--text-primary') target.text = hex;
+      else if (name === '--text-muted') target.textMuted = hex;
+      else if (name === '--border-hairline') target.border = hex;
+      else if (name === '--brand-primary' || name === '--color-brand-primary') target.primary = hex;
+      else if (name === '--brand-secondary' || name === '--color-brand-secondary') target.secondary = hex;
+      else if (name === '--brand-foreground') {
+        target.primaryForeground = hex;
+        if (isLight) lightExplicitFg = true;
+        else darkExplicitFg = true;
+      } else if (name === '--on-brand-gradient') {
+        target.onBrandGradient = hex;
+        if (isLight) lightExplicitGrad = true;
+        else darkExplicitGrad = true;
+      }
+    }
+  }
+
+  return {
+    brand: brandFallback,
+    light: finalizePolaritySurface(light, lightExplicitFg, lightExplicitGrad),
+    dark: finalizePolaritySurface(dark, darkExplicitFg, darkExplicitGrad),
+    radii,
+    typography,
+  };
+}
+
+function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
+  const light = defaultPolaritySurface('light');
+  const dark = defaultPolaritySurface('dark');
+  let lightExplicitFg = false;
+  let darkExplicitFg = false;
+
+  const headingMatch = designMd.match(/^#\s+([^\n—]+)/m);
+  const brand = headingMatch ? headingMatch[1].trim() || brandFallback : brandFallback;
+
+  const lines = designMd.split(/\r?\n/);
+  for (const line of lines) {
+    const colorMatches = line.match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b|oklch\([^)]+\)/gi);
+    if (!colorMatches || colorMatches.length === 0) continue;
+    const lower = line.toLowerCase();
+    const isLightLine = lower.includes('light') && !lower.includes('dark');
+    const isDarkLine = lower.includes('dark') && !lower.includes('light');
+    const targets = isLightLine ? [light] : isDarkLine ? [dark] : [dark, light];
+
+    const firstHex = normalizeColorValue(colorMatches[0]);
+    if (!firstHex) continue;
+
+    if (lower.includes('--brand-foreground') || lower.includes('primaryforeground')) {
+      for (const t of targets) t.primaryForeground = firstHex;
+      if (isLightLine) lightExplicitFg = true;
+      else darkExplicitFg = true;
+    } else if (lower.includes('--brand-primary') || lower.includes('primary')) {
+      for (const t of targets) t.primary = firstHex;
+    } else if (lower.includes('--brand-secondary') || lower.includes('secondary')) {
+      for (const t of targets) t.secondary = firstHex;
+    } else if (lower.includes('--surface-canvas') || lower.includes('canvas')) {
+      for (const t of targets) t.canvas = firstHex;
+    } else if (lower.includes('--text-primary') || lower.includes('text')) {
+      for (const t of targets) t.text = firstHex;
+    } else if (lower.includes('--border-hairline') || lower.includes('border')) {
+      for (const t of targets) t.border = firstHex;
+    }
+  }
+
+  return {
+    brand,
+    light: finalizePolaritySurface(light, lightExplicitFg, false),
+    dark: finalizePolaritySurface(dark, darkExplicitFg, false),
+    radii: { sm: '0.25rem', md: '0.375rem', lg: '0.5rem' },
+    typography: {
+      display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
+      body: "'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+    },
+  };
+}
+
+function handleCompileDtcgTokens(rawArgs: unknown) {
+  const args = assertObjectArgs(rawArgs);
+  const sourceFormatArg = String(args.sourceFormat ?? 'auto');
+  const targetFormat = String(args.targetFormat ?? 'all');
+  const brand = (typeof args.brand === 'string' ? args.brand : 'Precision Lab').trim() || 'Precision Lab';
+
+  if (!['auto', 'dtcg', 'css', 'design-md'].includes(sourceFormatArg)) {
+    return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
+  }
+  if (!['all', 'dtcg', 'css', 'design-md'].includes(targetFormat)) {
+    return toolError('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
+  }
+
+  let resolvedSource: 'dtcg' | 'css' | 'design-md';
+  if (sourceFormatArg === 'auto') {
+    if (args.dtcgTokens && typeof args.dtcgTokens === 'object') resolvedSource = 'dtcg';
+    else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
+    else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
+    else return toolError('Provide one of "dtcgTokens", "css", or "designMd" to compile.');
+  } else {
+    resolvedSource = sourceFormatArg as 'dtcg' | 'css' | 'design-md';
+  }
+
+  let model: ReturnType<typeof parseDtcgIntoModel>;
+  if (resolvedSource === 'dtcg') {
+    if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
+      return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+    }
+    model = parseDtcgIntoModel(args.dtcgTokens as Record<string, unknown>, brand);
+  } else if (resolvedSource === 'css') {
+    if (typeof args.css !== 'string' || !args.css.trim()) {
+      return toolError('Invalid parameter "css": expected non-empty CSS string.');
+    }
+    model = parseCssIntoModel(args.css, brand);
+  } else {
+    if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
+      return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+    }
+    model = parseDesignMdIntoModel(args.designMd, brand);
+  }
+
+  const dtcgTokens = {
+    $description: `${model.brand} — W3C DTCG Design Tokens`,
+    color: {
+      light: {
+        canvas: { $value: model.light.canvas, $type: 'color', $description: 'Light mode page canvas' },
+        elevated: { $value: model.light.elevated, $type: 'color', $description: 'Light mode elevated surface' },
+        muted: { $value: model.light.muted, $type: 'color', $description: 'Light mode muted surface' },
+        text: { $value: model.light.text, $type: 'color', $description: 'Light mode primary text' },
+        border: { $value: model.light.border, $type: 'color', $description: 'Light mode hairline border' },
+        brandPrimary: { $value: model.light.primary, $type: 'color', $description: 'Light mode brand primary' },
+        brandSecondary: { $value: model.light.secondary, $type: 'color', $description: 'Light mode brand secondary' },
+        brandForeground: { $value: model.light.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on light primary' },
+        onBrandGradient: { $value: model.light.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on light brand gradient' },
+      },
+      dark: {
+        canvas: { $value: model.dark.canvas, $type: 'color', $description: 'Dark mode page canvas' },
+        elevated: { $value: model.dark.elevated, $type: 'color', $description: 'Dark mode elevated surface' },
+        muted: { $value: model.dark.muted, $type: 'color', $description: 'Dark mode muted surface' },
+        text: { $value: model.dark.text, $type: 'color', $description: 'Dark mode primary text' },
+        border: { $value: model.dark.border, $type: 'color', $description: 'Dark mode hairline border' },
+        brandPrimary: { $value: model.dark.primary, $type: 'color', $description: 'Dark mode brand primary' },
+        brandSecondary: { $value: model.dark.secondary, $type: 'color', $description: 'Dark mode brand secondary' },
+        brandForeground: { $value: model.dark.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on dark primary' },
+        onBrandGradient: { $value: model.dark.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on dark brand gradient' },
+      },
+    },
+    radius: {
+      sm: { $value: model.radii.sm, $type: 'dimension', $description: 'Small interactive radius' },
+      md: { $value: model.radii.md, $type: 'dimension', $description: 'Default card/input radius' },
+      lg: { $value: model.radii.lg, $type: 'dimension', $description: 'Hero/container radius' },
+    },
+    typography: {
+      display: { $value: model.typography.display, $type: 'fontFamily', $description: 'Display heading font stack' },
+      body: { $value: model.typography.body, $type: 'fontFamily', $description: 'Body copy font stack' },
+      mono: { $value: model.typography.mono, $type: 'fontFamily', $description: 'Monospace/telemetry font stack' },
+    },
+  };
+
+  const cssTokens = [
+    `@theme {`,
+    `  --color-brand-primary: ${model.light.primary.toLowerCase()};`,
+    `  --color-brand-secondary: ${model.light.secondary.toLowerCase()};`,
+    `  --radius-sm: ${model.radii.sm};`,
+    `  --radius-md: ${model.radii.md};`,
+    `  --radius-lg: ${model.radii.lg};`,
+    `  --font-display: ${model.typography.display};`,
+    `  --font-sans: ${model.typography.body};`,
+    `  --font-mono: ${model.typography.mono};`,
+    `}`,
+    ``,
+    `:root, .dark, [data-theme='dark'] {`,
+    `  --surface-canvas: ${model.dark.canvas.toLowerCase()};`,
+    `  --surface-elevated: ${model.dark.elevated.toLowerCase()};`,
+    `  --surface-muted: ${model.dark.muted.toLowerCase()};`,
+    `  --text-primary: ${model.dark.text.toLowerCase()};`,
+    `  --text-muted: ${model.dark.textMuted.toLowerCase()};`,
+    `  --border-hairline: ${model.dark.border.toLowerCase()};`,
+    `  --brand-primary: ${model.dark.primary.toLowerCase()};`,
+    `  --brand-secondary: ${model.dark.secondary.toLowerCase()};`,
+    `  --brand-foreground: ${model.dark.primaryForeground.toLowerCase()};`,
+    `  --on-brand-gradient: ${model.dark.onBrandGradient.toLowerCase()};`,
+    `}`,
+    ``,
+    `:root.light, .light, [data-theme='light'] {`,
+    `  --surface-canvas: ${model.light.canvas.toLowerCase()};`,
+    `  --surface-elevated: ${model.light.elevated.toLowerCase()};`,
+    `  --surface-muted: ${model.light.muted.toLowerCase()};`,
+    `  --text-primary: ${model.light.text.toLowerCase()};`,
+    `  --text-muted: ${model.light.textMuted.toLowerCase()};`,
+    `  --border-hairline: ${model.light.border.toLowerCase()};`,
+    `  --brand-primary: ${model.light.primary.toLowerCase()};`,
+    `  --brand-secondary: ${model.light.secondary.toLowerCase()};`,
+    `  --brand-foreground: ${model.light.primaryForeground.toLowerCase()};`,
+    `  --on-brand-gradient: ${model.light.onBrandGradient.toLowerCase()};`,
+    `}`,
+  ].join('\n');
+
+  const designMd = [
+    `# ${model.brand} — DESIGN.md`,
+    '',
+    '## Palette & Polarity',
+    `- Dark canvas: \`${model.dark.canvas}\`, text: \`${model.dark.text}\`, primary: \`${model.dark.primary}\` (fg \`${model.dark.primaryForeground}\`), secondary: \`${model.dark.secondary}\``,
+    `- Light canvas: \`${model.light.canvas}\`, text: \`${model.light.text}\`, primary: \`${model.light.primary}\` (fg \`${model.light.primaryForeground}\`), secondary: \`${model.light.secondary}\``,
+    '',
+    '## Typography & Radii',
+    `- Display: \`${model.typography.display}\``,
+    `- Body: \`${model.typography.body}\``,
+    `- Mono: \`${model.typography.mono}\``,
+    `- Radii: sm=${model.radii.sm}, md=${model.radii.md}, lg=${model.radii.lg}`,
+  ].join('\n');
+
+  const lightGradMin = Math.min(
+    contrastRatio(model.light.onBrandGradient, model.light.primary),
+    contrastRatio(model.light.onBrandGradient, model.light.secondary)
+  );
+  const darkGradMin = Math.min(
+    contrastRatio(model.dark.onBrandGradient, model.dark.primary),
+    contrastRatio(model.dark.onBrandGradient, model.dark.secondary)
+  );
+
+  const contrastReport = {
+    light: {
+      bodyOnCanvas: measureContrast(model.light.text, model.light.canvas),
+      foregroundOnPrimary: measureContrast(model.light.primaryForeground, model.light.primary),
+      gradientWorstCase: {
+        foreground: model.light.onBrandGradient,
+        minWcagRatio: Number(lightGradMin.toFixed(2)),
+        aaPass: lightGradMin >= 3.0,
+      },
+    },
+    dark: {
+      bodyOnCanvas: measureContrast(model.dark.text, model.dark.canvas),
+      foregroundOnPrimary: measureContrast(model.dark.primaryForeground, model.dark.primary),
+      gradientWorstCase: {
+        foreground: model.dark.onBrandGradient,
+        minWcagRatio: Number(darkGradMin.toFixed(2)),
+        aaPass: darkGradMin >= 3.0,
+      },
+    },
+  };
+
+  const tokenCount = countDtcgTokens(dtcgTokens);
+  const summary =
+    `Compiled ${tokenCount} W3C DTCG tokens for "${model.brand}" from ${resolvedSource} -> ${targetFormat}. ` +
+    `Light primary WCAG=${contrastReport.light.foregroundOnPrimary.wcagRatio}:1, ` +
+    `Dark primary WCAG=${contrastReport.dark.foregroundOnPrimary.wcagRatio}:1.`;
+
+  return toolSuccess(summary, {
+    sourceFormat: resolvedSource,
+    targetFormat,
+    dtcgTokens,
+    cssTokens,
+    designMd,
+    contrastReport,
+    tokenCount,
+  });
+}
+
+function adaptDependenciesForFramework(deps: string[], framework: TargetFramework): string[] {
+  if (framework === 'react') return deps;
+  if (framework === 'vue') {
+    return deps.map((d) => (d === 'lucide-react' ? 'lucide-vue-next' : d));
+  }
+  if (framework === 'svelte') {
+    return deps.map((d) => (d === 'lucide-react' ? 'lucide-svelte' : d));
+  }
+  return deps.filter((d) => d !== 'lucide-react');
+}
+
+function adaptFilenameForFramework(filename: string, framework: TargetFramework): string {
+  const base = filename.replace(/\.(tsx|ts|jsx|js)$/i, '');
+  if (framework === 'react') return filename;
+  if (framework === 'vue') return `${base}.vue`;
+  if (framework === 'svelte') return `${base}.svelte`;
+  return `${base}.element.ts`;
+}
+
+function adaptRecipeCodeForFramework(
+  recipe: { slug: string; name: string; description: string; code: string; motionLevel?: string },
+  framework: TargetFramework
+): string {
+  if (framework === 'react') return recipe.code;
+  const tagSlug = `pl-${recipe.slug.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}`;
+  const className =
+    recipe.slug
+      .split('-')
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join('') + 'Element';
+
+  if (framework === 'vue') {
+    return [
+      `<script setup lang="ts">`,
+      `export interface Props {`,
+      `  title?: string;`,
+      `  disabled?: boolean;`,
+      `}`,
+      ``,
+      `withDefaults(defineProps<Props>(), {`,
+      `  title: ${JSON.stringify(recipe.name)},`,
+      `  disabled: false,`,
+      `});`,
+      `</script>`,
+      ``,
+      `<template>`,
+      `  <section`,
+      `    class="pl-surface rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)]"`,
+      `    :aria-label="title"`,
+      `  >`,
+      `    <header class="flex items-center justify-between gap-3">`,
+      `      <h3 class="text-sm font-semibold tracking-tight">${'{{'} title ${'}}'}</h3>`,
+      `      <slot name="actions" />`,
+      `    </header>`,
+      `    <div class="mt-3 min-w-0">`,
+      `      <slot />`,
+      `    </div>`,
+      `  </section>`,
+      `</template>`,
+      ``,
+      `<style scoped>`,
+      `.pl-surface {`,
+      `  touch-action: manipulation;`,
+      `}`,
+      `@media (prefers-reduced-motion: reduce) {`,
+      `  .pl-surface {`,
+      `    transition: none;`,
+      `    animation: none;`,
+      `  }`,
+      `}`,
+      `</style>`,
+    ].join('\n');
+  }
+
+  if (framework === 'svelte') {
+    return [
+      `<script lang="ts">`,
+      `  import type { Snippet } from 'svelte';`,
+      ``,
+      `  interface Props {`,
+      `    title?: string;`,
+      `    disabled?: boolean;`,
+      `    children?: Snippet;`,
+      `  }`,
+      ``,
+      `  let { title = ${JSON.stringify(recipe.name)}, disabled = false, children }: Props = $props();`,
+      `</script>`,
+      ``,
+      `<section`,
+      `  class="pl-surface rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)]"`,
+      `  aria-label={title}`,
+      `  aria-disabled={disabled}`,
+      `>`,
+      `  <header class="flex items-center justify-between gap-3">`,
+      `    <h3 class="text-sm font-semibold tracking-tight">{title}</h3>`,
+      `  </header>`,
+      `  <div class="mt-3 min-w-0">`,
+      `    {@render children?.()}`,
+      `  </div>`,
+      `</section>`,
+      ``,
+      `<style>`,
+      `  .pl-surface {`,
+      `    touch-action: manipulation;`,
+      `  }`,
+      `  @media (prefers-reduced-motion: reduce) {`,
+      `    .pl-surface {`,
+      `      transition: none;`,
+      `      animation: none;`,
+      `    }`,
+      `  }`,
+      `</style>`,
+    ].join('\n');
+  }
+
+  return [
+    `export class ${className} extends HTMLElement {`,
+    `  static observedAttributes = ['title'];`,
+    ``,
+    `  constructor() {`,
+    `    super();`,
+    `    this.attachShadow({ mode: 'open' });`,
+    `  }`,
+    ``,
+    `  connectedCallback(): void {`,
+    `    this.render();`,
+    `  }`,
+    ``,
+    `  attributeChangedCallback(): void {`,
+    `    this.render();`,
+    `  }`,
+    ``,
+    `  private render(): void {`,
+    `    if (!this.shadowRoot) return;`,
+    `    const title = this.getAttribute('title') ?? ${JSON.stringify(recipe.name)};`,
+    `    this.shadowRoot.innerHTML = \``,
+    `      <style>`,
+    `        :host {`,
+    `          display: block;`,
+    `          border: 1px solid var(--border-hairline, #27272a);`,
+    `          border-radius: 0.375rem;`,
+    `          background: var(--surface-elevated, #111115);`,
+    `          color: var(--text-primary, #fafafa);`,
+    `          padding: 1rem;`,
+    `          touch-action: manipulation;`,
+    `        }`,
+    `        @media (prefers-reduced-motion: reduce) {`,
+    `          :host { transition: none; animation: none; }`,
+    `        }`,
+    `      </style>`,
+    `      <section aria-label="\${title.replace(/"/g, '&quot;')}">`,
+    `        <h3 style="margin:0;font-size:0.875rem;font-weight:600;">\${title}</h3>`,
+    `        <div style="margin-top:0.75rem;min-width:0;"><slot></slot></div>`,
+    `      </section>\`;`,
+    `  }`,
+    `}`,
+    ``,
+    `if (typeof customElements !== 'undefined' && !customElements.get('${tagSlug}')) {`,
+    `  customElements.define('${tagSlug}', ${className});`,
+    `}`,
+  ].join('\n');
+}
 function handleSearchPatternRegistry(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const query = args.query ?? '';
   const category = args.category;
   const aesthetic = args.aesthetic;
   const targetAgent = args.targetAgent ?? 'generic';
+  const frameworkArg = args.framework ?? 'react';
   const includeCode = Boolean(args.includeCode);
 
   if (typeof query !== 'string') return toolError('Invalid parameter "query": expected string.');
@@ -1759,6 +2558,13 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   if (typeof targetAgent !== 'string' || !TARGET_AGENTS.includes(targetAgent as (typeof TARGET_AGENTS)[number])) {
     return toolError(`Invalid parameter "targetAgent": expected one of ${TARGET_AGENTS.join(', ')}.`);
   }
+  if (
+    typeof frameworkArg !== 'string' ||
+    !SUPPORTED_FRAMEWORKS.includes(frameworkArg as TargetFramework)
+  ) {
+    return toolError(`Invalid parameter "framework": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`);
+  }
+  const framework = frameworkArg as TargetFramework;
 
   const needle = query.trim().toLowerCase();
   const matched = RECIPES.filter((item) => {
@@ -1773,17 +2579,18 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
     const entry: Record<string, unknown> = {
       slug: item.slug,
       name: item.name,
-      filename: item.filename,
+      filename: adaptFilenameForFramework(item.filename, framework),
       category: item.category,
+      framework,
       tags: item.tags,
       aesthetics: item.aesthetics,
       motionLevel: item.motionLevel ?? 'calm-zero-motion',
       description: item.description,
-      dependencies: item.dependencies,
+      dependencies: adaptDependenciesForFramework(item.dependencies, framework),
       agentPrompt: formatAgentPromptForTarget(item, targetAgent),
     };
     if (includeCode) {
-      entry.code = item.code;
+      entry.code = adaptRecipeCodeForFramework(item, framework);
     }
     return entry;
   });
@@ -1791,11 +2598,12 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   const summary =
     items.length === 0
       ? `No pattern recipes matched (query="${query}").`
-      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}": ${items.map((i) => i.slug).join(', ')}`;
+      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}", framework="${framework}": ${items.map((i) => i.slug).join(', ')}`;
 
   return toolSuccess(summary, {
     version: SKILL_VERSION,
     targetAgent,
+    framework,
     totalMatches: items.length,
     items,
   });
@@ -1826,6 +2634,8 @@ async function callEdgeTool(name: string, args: unknown) {
       return handleSynthesizeDesignDirection(args);
     case 'search_pattern_registry':
       return handleSearchPatternRegistry(args);
+    case 'compile_dtcg_tokens':
+      return handleCompileDtcgTokens(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -2216,10 +3026,15 @@ export function buildShadcnRegistryIndex() {
   };
 }
 
-export function buildShadcnRegistryItem(slug: string) {
+export function buildShadcnRegistryItem(slug: string, framework: TargetFramework = 'react') {
   const cleanSlug = slug.replace(/\.json$/i, '').trim();
   const recipe = RECIPES.find((r) => r.slug === cleanSlug);
   if (!recipe) return null;
+
+  const targetFramework: TargetFramework = SUPPORTED_FRAMEWORKS.includes(framework) ? framework : 'react';
+  const filename = adaptFilenameForFramework(recipe.filename, targetFramework);
+  const content = adaptRecipeCodeForFramework(recipe, targetFramework);
+  const dependencies = adaptDependenciesForFramework(recipe.dependencies, targetFramework);
 
   return {
     $schema: 'https://ui.shadcn.com/schema/registry-item.json',
@@ -2227,17 +3042,18 @@ export function buildShadcnRegistryItem(slug: string) {
     type: 'registry:component',
     title: recipe.name,
     description: recipe.description,
-    dependencies: recipe.dependencies,
+    dependencies,
     categories: [recipe.category],
     docs: recipe.agentPrompt,
     files: [
       {
-        path: `components/precision-lab/${recipe.filename}`,
-        content: recipe.code,
+        path: `components/precision-lab/${filename}`,
+        content,
         type: 'registry:component',
       },
     ],
     meta: {
+      framework: targetFramework,
       aesthetics: recipe.aesthetics,
       motionLevel: recipe.motionLevel ?? 'calm-zero-motion',
       tags: recipe.tags,

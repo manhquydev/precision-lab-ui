@@ -1,10 +1,16 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { auditContent } from '../src/lib/audit-engine';
 import {
   buildShadcnRegistryIndex,
   buildShadcnRegistryItem,
   getEdgeDiscoveryMetadata,
   handleEdgeMcpMessage,
 } from '../src/server/edge-mcp';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 describe('Edge MCP JSON-RPC 2.0 server', () => {
   it('negotiates protocol versions on initialize and handles server/discover', async () => {
@@ -46,7 +52,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       };
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
-    expect(discover.result.tools).toHaveLength(10);
+    expect(discover.result.tools).toHaveLength(11);
     expect(discover.result.resources).toHaveLength(15);
     expect(discover.result.prompts).toHaveLength(6);
   });
@@ -67,16 +73,16 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(batch).toHaveLength(2);
     expect(batch[0]).toEqual({ jsonrpc: '2.0', id: 10, result: {} });
     expect(batch[1].id).toBe(11);
-    expect(batch[1].result.tools).toHaveLength(10);
+    expect(batch[1].result.tools).toHaveLength(11);
   });
 
-  it('lists all 10 tools and executes synthesize_design_direction on the edge', async () => {
+  it('lists all 11 tools and executes synthesize_design_direction on the edge', async () => {
     const listRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
       id: 20,
       method: 'tools/list',
     })) as { result: { tools: Array<{ name: string }> } };
-    expect(listRes.result.tools).toHaveLength(10);
+    expect(listRes.result.tools).toHaveLength(11);
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -297,7 +303,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     const meta = getEdgeDiscoveryMetadata();
     expect(meta.endpoint).toBe('/mcp');
     expect(meta.registry.index).toBe('/r/registry.json');
-    expect(meta.tools).toHaveLength(10);
+    expect(meta.tools).toHaveLength(11);
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
@@ -316,5 +322,205 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(withExt?.name).toBe('command-palette');
 
     expect(buildShadcnRegistryItem('unknown-slug')).toBeNull();
+  });
+
+  it('executes compile_dtcg_tokens bidirectionally between DTCG, Tailwind v4 CSS, and DESIGN.md', async () => {
+    const fromDtcg = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 60,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          brand: 'Quantum UI',
+          dtcgTokens: {
+            color: {
+              light: {
+                canvas: { $value: '#FFFFFF', $type: 'color' },
+                text: { $value: '#09090B', $type: 'color' },
+                brandPrimary: { $value: 'oklch(0.52 0.19 255)', $type: 'color' },
+                brandSecondary: { $value: '#047857', $type: 'color' },
+              },
+              dark: {
+                canvas: { $value: '#09090B', $type: 'color' },
+                text: { $value: '#FAFAFA', $type: 'color' },
+                brandPrimary: { $value: '#3387FF', $type: 'color' },
+                brandSecondary: { $value: '#34D399', $type: 'color' },
+              },
+            },
+          },
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          sourceFormat: string;
+          cssTokens: string;
+          designMd: string;
+          tokenCount: number;
+          dtcgTokens: Record<string, unknown>;
+          contrastReport: {
+            light: { foregroundOnPrimary: { aaPass: boolean } };
+            dark: { foregroundOnPrimary: { aaPass: boolean } };
+          };
+        };
+      };
+    };
+
+    const sc = fromDtcg.result.structuredContent;
+    expect(sc.sourceFormat).toBe('dtcg');
+    expect(sc.tokenCount).toBeGreaterThanOrEqual(20);
+    expect(sc.cssTokens).toContain('@theme {');
+    expect(sc.cssTokens).toContain('--brand-primary:');
+    expect(sc.designMd).toContain('# Quantum UI — DESIGN.md');
+    expect(sc.contrastReport.light.foregroundOnPrimary.aaPass).toBe(true);
+    expect(sc.contrastReport.dark.foregroundOnPrimary.aaPass).toBe(true);
+
+    // Round-trip CSS -> DTCG
+    const fromCss = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 61,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          brand: 'Quantum UI',
+          sourceFormat: 'css',
+          css: sc.cssTokens,
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          sourceFormat: string;
+          dtcgTokens: { color: { dark: { brandPrimary: { $value: string } } } };
+        };
+      };
+    };
+    expect(fromCss.result.structuredContent.sourceFormat).toBe('css');
+    expect(fromCss.result.structuredContent.dtcgTokens.color.dark.brandPrimary.$value).toBe('#3387FF');
+
+    // DESIGN.md -> DTCG + CSS
+    const fromMd = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 62,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          sourceFormat: 'design-md',
+          designMd: sc.designMd,
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          sourceFormat: string;
+          cssTokens: string;
+          designMd: string;
+        };
+      };
+    };
+    expect(fromMd.result.structuredContent.sourceFormat).toBe('design-md');
+    expect(fromMd.result.structuredContent.designMd).toContain('Quantum UI');
+    expect(fromMd.result.structuredContent.cssTokens).toContain('--surface-canvas:');
+  });
+
+  it('supports vue, svelte, and web-components in search_pattern_registry and buildShadcnRegistryItem', async () => {
+    for (const fw of ['vue', 'svelte', 'web-components'] as const) {
+      const searchRes = (await handleEdgeMcpMessage({
+        jsonrpc: '2.0',
+        id: 70,
+        method: 'tools/call',
+        params: {
+          name: 'search_pattern_registry',
+          arguments: {
+            query: 'command-palette',
+            framework: fw,
+            includeCode: true,
+          },
+        },
+      })) as {
+        result: {
+          structuredContent: {
+            framework: string;
+            items: Array<{ slug: string; filename: string; framework: string; code?: string }>;
+          };
+        };
+      };
+      expect(searchRes.result.structuredContent.framework).toBe(fw);
+      const item = searchRes.result.structuredContent.items[0];
+      expect(item.framework).toBe(fw);
+      expect(item.code).toBeDefined();
+
+      const regItem = buildShadcnRegistryItem('command-palette', fw);
+      expect(regItem?.meta.framework).toBe(fw);
+      if (fw === 'vue') {
+        expect(regItem?.files[0].path).toBe('components/precision-lab/command-palette.vue');
+        expect(regItem?.files[0].content).toContain('<script setup lang="ts">');
+      } else if (fw === 'svelte') {
+        expect(regItem?.files[0].path).toBe('components/precision-lab/command-palette.svelte');
+        expect(regItem?.files[0].content).toContain('$props()');
+      } else {
+        expect(regItem?.files[0].path).toBe('components/precision-lab/command-palette.element.ts');
+        expect(regItem?.files[0].content).toContain('customElements.define');
+      }
+    }
+  });
+
+  it('returns structured suggestedPatches from audit_ux_surface', async () => {
+    const uxRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 80,
+      method: 'tools/call',
+      params: {
+        name: 'audit_ux_surface',
+        arguments: {
+          content: '<input className="text-xs" /><button><svg /></button>',
+          filename: 'patchable.tsx',
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          suggestedPatches: Array<{
+            file: string;
+            line: number;
+            rule: string;
+            severity: string;
+            replacementHint: string;
+            patchExample: string;
+          }>;
+        };
+      };
+    };
+
+    const patches = uxRes.result.structuredContent.suggestedPatches;
+    expect(patches.length).toBeGreaterThanOrEqual(2);
+    const zoomPatch = patches.find((p) => p.rule === 'ios-input-zoom');
+    expect(zoomPatch).toBeDefined();
+    expect(zoomPatch?.file).toBe('patchable.tsx');
+    expect(zoomPatch?.line).toBe(1);
+    expect(zoomPatch?.severity).toBe('error');
+    expect(zoomPatch?.replacementHint).toContain('text-base');
+    expect(zoomPatch?.patchExample).toContain('+');
+  });
+
+  it('enforces Rule #15 oklch-apca-palette-contrast with 0 warnings on website/src/styles/*.css', () => {
+    const lowContrastHexCss = `:root {\n  --brand-primary: #3b82f6;\n  --brand-foreground: #ffffff;\n}`;
+    const hexRes = auditContent(lowContrastHexCss, 'bad-palette.css');
+    expect(hexRes.findings.some((f) => f.rule === 'oklch-apca-palette-contrast')).toBe(true);
+
+    const lowContrastOklchCss = `:root {\n  --surface-canvas: oklch(0.2 0.01 240);\n  --text-primary: oklch(0.35 0.01 240);\n}`;
+    const oklchRes = auditContent(lowContrastOklchCss, 'bad-oklch.css');
+    expect(oklchRes.findings.some((f) => f.rule === 'oklch-apca-palette-contrast')).toBe(true);
+
+    const stylesDir = path.resolve(__dirname, '../src/styles');
+    for (const file of fs.readdirSync(stylesDir).filter((f) => f.endsWith('.css'))) {
+      const css = fs.readFileSync(path.join(stylesDir, file), 'utf8');
+      const res = auditContent(css, file);
+      expect(res.warnings).toBe(0);
+      expect(res.errors).toBe(0);
+    }
   });
 });

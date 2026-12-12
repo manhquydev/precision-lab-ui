@@ -17,7 +17,8 @@ export type AuditRuleId =
   | 'overflow-risk-layout'
   | 'content-visibility-trap'
   | 'missing-touch-action'
-  | 'hardcoded-accent-foreground';
+  | 'hardcoded-accent-foreground'
+  | 'oklch-apca-palette-contrast';
 
 export type AuditSeverity = 'error' | 'warn';
 
@@ -59,6 +60,7 @@ export const RULE_SEVERITY: Record<AuditRuleId, AuditSeverity> = {
   'content-visibility-trap': 'warn',
   'missing-touch-action': 'warn',
   'hardcoded-accent-foreground': 'error',
+  'oklch-apca-palette-contrast': 'warn',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -84,6 +86,172 @@ function addFinding(
     severity: RULE_SEVERITY[rule],
     message,
   });
+}
+
+interface RgbColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+function parseHexColor(raw: string): RgbColor | null {
+  const m = raw.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  const hex = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  return {
+    r: Number.parseInt(hex.slice(0, 2), 16),
+    g: Number.parseInt(hex.slice(2, 4), 16),
+    b: Number.parseInt(hex.slice(4, 6), 16),
+  };
+}
+
+function oklchToLinearSrgb(L: number, C: number, H: number) {
+  const hRad = (H * Math.PI) / 180;
+  const a = C * Math.cos(hRad);
+  const b = C * Math.sin(hRad);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  return {
+    r: +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    b: -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  };
+}
+
+function inSrgbGamut({ r, g, b }: { r: number; g: number; b: number }): boolean {
+  const eps = 1e-6;
+  return r >= -eps && r <= 1 + eps && g >= -eps && g <= 1 + eps && b >= -eps && b <= 1 + eps;
+}
+
+function linearToSrgbByte(c: number): number {
+  const clamped = Math.max(0, Math.min(1, c));
+  const encoded = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
+  return Math.round(encoded * 255);
+}
+
+function parseOklchColor(raw: string): RgbColor | null {
+  const m = raw
+    .trim()
+    .match(/^oklch\(\s*([0-9.]+)(%?)\s+([0-9.]+)\s+([0-9.]+)(?:deg)?(?:\s*\/\s*[^)]+)?\s*\)$/i);
+  if (!m) return null;
+  const rawL = Number.parseFloat(m[1]);
+  const L = Math.max(0, Math.min(1, m[2] === '%' ? rawL / 100 : rawL));
+  const C = Math.max(0, Number.parseFloat(m[3]));
+  const H = ((Number.parseFloat(m[4]) % 360) + 360) % 360;
+  if (!Number.isFinite(L) || !Number.isFinite(C) || !Number.isFinite(H)) return null;
+
+  let rgb = oklchToLinearSrgb(L, C, H);
+  if (!inSrgbGamut(rgb) && C > 0) {
+    let lo = 0;
+    let hi = C;
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (lo + hi) / 2;
+      const candidate = oklchToLinearSrgb(L, mid, H);
+      if (inSrgbGamut(candidate)) {
+        lo = mid;
+        rgb = candidate;
+      } else {
+        hi = mid;
+      }
+    }
+    rgb = oklchToLinearSrgb(L, lo, H);
+  }
+
+  return {
+    r: linearToSrgbByte(rgb.r),
+    g: linearToSrgbByte(rgb.g),
+    b: linearToSrgbByte(rgb.b),
+  };
+}
+
+function parseCssColor(raw: string): RgbColor | null {
+  return parseHexColor(raw) ?? parseOklchColor(raw);
+}
+
+function relativeLuminanceRgb({ r, g, b }: RgbColor): number {
+  const toLinear = (c: number) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function wcagContrastRgb(a: RgbColor, b: RgbColor): number {
+  const lA = relativeLuminanceRgb(a);
+  const lB = relativeLuminanceRgb(b);
+  return (Math.max(lA, lB) + 0.05) / (Math.min(lA, lB) + 0.05);
+}
+
+function apcaContrastRgb(fg: RgbColor, bg: RgbColor): number {
+  const toY = ({ r, g, b }: RgbColor) => {
+    const y = (r / 255) ** 2.4 * 0.2126729 + (g / 255) ** 2.4 * 0.7151522 + (b / 255) ** 2.4 * 0.072175;
+    return y > 0.022 ? y : y + (0.022 - y) ** 1.414;
+  };
+  const yTxt = toY(fg);
+  const yBg = toY(bg);
+  if (Math.abs(yBg - yTxt) < 0.0005) return 0;
+
+  let output = 0;
+  if (yBg > yTxt) {
+    const sapc = (yBg ** 0.56 - yTxt ** 0.57) * 1.14;
+    output = sapc < 0.1 ? 0 : sapc - 0.027;
+  } else {
+    const sapc = (yBg ** 0.65 - yTxt ** 0.62) * 1.14;
+    output = sapc > -0.1 ? 0 : sapc + 0.027;
+  }
+  return Math.round(output * 1000) / 10;
+}
+
+function checkCssPaletteContrast(filePath: string, content: string, findings: AuditFinding[]): void {
+  const stripped = content.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  const blockRe = /\{([^{}]*)\}/g;
+  let blockMatch: RegExpExecArray | null;
+
+  while ((blockMatch = blockRe.exec(stripped)) !== null) {
+    const blockBody = blockMatch[1];
+    const blockStartOffset = blockMatch.index + 1;
+    const vars = new Map<string, { value: string; line: number }>();
+    const propRe = /(--(?:brand-primary|brand-foreground|surface-canvas|text-primary))\s*:\s*([^;]+);/gi;
+    let propMatch: RegExpExecArray | null;
+
+    while ((propMatch = propRe.exec(blockBody)) !== null) {
+      const name = propMatch[1].toLowerCase();
+      const value = propMatch[2].trim();
+      const absOffset = blockStartOffset + propMatch.index;
+      const line = stripped.slice(0, absOffset).split(/\r?\n/).length;
+      vars.set(name, { value, line });
+    }
+
+    const pairs: Array<{ bgKey: string; fgKey: string; minApca: number }> = [
+      { bgKey: '--brand-primary', fgKey: '--brand-foreground', minApca: 40 },
+      { bgKey: '--surface-canvas', fgKey: '--text-primary', minApca: 60 },
+    ];
+
+    for (const { bgKey, fgKey, minApca } of pairs) {
+      const bgDecl = vars.get(bgKey);
+      const fgDecl = vars.get(fgKey);
+      if (!bgDecl || !fgDecl) continue;
+      const bgRgb = parseCssColor(bgDecl.value);
+      const fgRgb = parseCssColor(fgDecl.value);
+      if (!bgRgb || !fgRgb) continue;
+
+      const wcag = wcagContrastRgb(fgRgb, bgRgb);
+      const apca = Math.abs(apcaContrastRgb(fgRgb, bgRgb));
+      if (wcag < 4.5 || apca < minApca) {
+        addFinding(
+          findings,
+          filePath,
+          fgDecl.line,
+          'oklch-apca-palette-contrast',
+          `Low palette contrast between \`${fgKey}\` (${fgDecl.value}) and \`${bgKey}\` (${bgDecl.value}): WCAG ${wcag.toFixed(2)}:1 (min 4.5:1), APCA |Lc| ${apca.toFixed(1)} (min ${minApca}).`
+        );
+      }
+    }
+  }
 }
 
 /**
@@ -232,6 +400,9 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
         'Global CSS entry defines `:root` and `button`/`a` rules without `touch-action: manipulation`.'
       );
     }
+
+    // 15. oklch-apca-palette-contrast (CSS palette variable contrast check)
+    checkCssPaletteContrast(filePath, content, findings);
   } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
