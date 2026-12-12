@@ -1,16 +1,78 @@
 import { useState } from 'react';
 import { Check, Copy, SlidersHorizontal } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type Locale } from '@/lib/i18n';
 
 const MODES = [
-  { id: 'editorial', en: 'Editorial', vi: 'Biên tập', confidence: 96.4 },
-  { id: 'tactical', en: 'Tactical', vi: 'Chiến thuật', confidence: 92.8 },
-  { id: 'spatial', en: 'Spatial', vi: 'Không gian', confidence: 88.5 },
+  {
+    id: 'editorial',
+    label: { en: 'Editorial', vi: 'Biên tập', zh: '编辑风', ja: 'エディトリアル' } satisfies Record<Locale, string>,
+    confidence: 96.4,
+  },
+  {
+    id: 'tactical',
+    label: { en: 'Tactical', vi: 'Chiến thuật', zh: '战术风', ja: 'タクティカル' } satisfies Record<Locale, string>,
+    confidence: 92.8,
+  },
+  {
+    id: 'spatial',
+    label: { en: 'Spatial', vi: 'Không gian', zh: '空间风', ja: '空間 3D' } satisfies Record<Locale, string>,
+    confidence: 88.5,
+  },
 ] as const;
+
+const TACTILE_COPY: Record<
+  Locale,
+  {
+    controlMode: string;
+    confidence: string;
+    strictTitle: string;
+    strictDesc: string;
+    strictAria: string;
+    copied: string;
+    copyToken: string;
+  }
+> = {
+  en: {
+    controlMode: 'Control Mode',
+    confidence: 'Direction Confidence',
+    strictTitle: 'Strict Guardrail Mode',
+    strictDesc: 'Enforce >= 44px touch targets and WCAG AA contrast.',
+    strictAria: 'Toggle strict guardrail mode',
+    copied: 'Copied',
+    copyToken: 'Copy token',
+  },
+  vi: {
+    controlMode: 'Chế độ điều khiển',
+    confidence: 'Độ tin cậy gợi ý',
+    strictTitle: 'Kiểm định nghiêm ngặt',
+    strictDesc: 'Bắt buộc vùng chạm >= 44px và tương phản WCAG AA.',
+    strictAria: 'Bật kiểm định nghiêm ngặt',
+    copied: 'Đã chép',
+    copyToken: 'Chép token',
+  },
+  zh: {
+    controlMode: '控制模式',
+    confidence: '方向置信度',
+    strictTitle: '严格护栏模式',
+    strictDesc: '强制 >= 44px 触控热区与 WCAG AA 对比度。',
+    strictAria: '切换严格护栏模式',
+    copied: '已复制',
+    copyToken: '复制令牌',
+  },
+  ja: {
+    controlMode: '制御モード',
+    confidence: '方向性の信頼度',
+    strictTitle: '厳格ガードレールモード',
+    strictDesc: '44px 以上のタップ領域と WCAG AA コントラストを強制します。',
+    strictAria: '厳格ガードレールモードを切り替え',
+    copied: 'コピー済み',
+    copyToken: 'トークンをコピー',
+  },
+};
 
 export function TactileControlsDemo() {
   const { locale } = useI18n();
-  const isVi = locale === 'vi';
+  const copy = TACTILE_COPY[locale];
   const [selectedMode, setSelectedMode] = useState<(typeof MODES)[number]['id']>('editorial');
   const [strictGuardrails, setStrictGuardrails] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -36,7 +98,7 @@ export function TactileControlsDemo() {
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
             <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--brand-primary)]" strokeWidth={1.75} />
-            {isVi ? 'Chế độ điều khiển' : 'Control Mode'}
+            {copy.controlMode}
           </span>
           <span className="font-mono text-xs tabular-nums text-[var(--brand-primary)]">
             {currentMode.confidence.toFixed(1)}%
@@ -45,7 +107,7 @@ export function TactileControlsDemo() {
 
         <div
           role="radiogroup"
-          aria-label={isVi ? 'Chế độ điều khiển' : 'Control Mode'}
+          aria-label={copy.controlMode}
           className="relative grid grid-cols-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1"
         >
           {MODES.map((mode) => {
@@ -63,7 +125,7 @@ export function TactileControlsDemo() {
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {isVi ? mode.vi : mode.en}
+                {mode.label[locale]}
               </button>
             );
           })}
@@ -72,9 +134,7 @@ export function TactileControlsDemo() {
         {/* Confidence Meter */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[var(--text-muted)]">
-              {isVi ? 'Độ tin cậy gợi ý' : 'Direction Confidence'}
-            </span>
+            <span className="text-[var(--text-muted)]">{copy.confidence}</span>
             <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
               {currentMode.confidence.toFixed(1)}%
             </span>
@@ -92,21 +152,15 @@ export function TactileControlsDemo() {
       <div className="flex flex-col justify-between gap-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-[var(--text-primary)]">
-              {isVi ? 'Kiểm định nghiêm ngặt' : 'Strict Guardrail Mode'}
-            </p>
-            <p className="text-xs text-[var(--text-muted)]">
-              {isVi
-                ? 'Bắt buộc vùng chạm >= 44px và tương phản WCAG AA.'
-                : 'Enforce >= 44px touch targets and WCAG AA contrast.'}
-            </p>
+            <p className="text-sm font-medium text-[var(--text-primary)]">{copy.strictTitle}</p>
+            <p className="text-xs text-[var(--text-muted)]">{copy.strictDesc}</p>
           </div>
 
           <button
             type="button"
             role="switch"
             aria-checked={strictGuardrails}
-            aria-label={isVi ? 'Bật kiểm định nghiêm ngặt' : 'Toggle strict guardrail mode'}
+            aria-label={copy.strictAria}
             onClick={() => setStrictGuardrails((prev) => !prev)}
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-1"
           >
@@ -142,7 +196,7 @@ export function TactileControlsDemo() {
             ) : (
               <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}
-            <span>{copied ? (isVi ? 'Đã chép' : 'Copied') : isVi ? 'Chép token' : 'Copy token'}</span>
+            <span>{copied ? copy.copied : copy.copyToken}</span>
           </button>
         </div>
       </div>

@@ -5,7 +5,7 @@ import {
   MCP_RESOURCES_META,
   MCP_TOOLS_META,
 } from '@/generated/content';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type Locale } from '@/lib/i18n';
 import { CopyMorphButton, SectionHeader } from './HomePrimitives';
 import { HOME_COPY } from './home-copy';
 
@@ -20,9 +20,51 @@ const MCP_CONFIG_SNIPPET = `{
   }
 }`;
 
+const REMOTE_MCP_SNIPPET = `{
+  "mcpServers": {
+    "precision-lab-ui-remote": {
+      "type": "http",
+      "url": "https://precision-lab-ui.manhquydev.workers.dev/mcp"
+    }
+  }
+}`;
+
+const REGISTRY_URL = 'https://precision-lab-ui.manhquydev.workers.dev/r/registry.json';
+
+const MCP_EXTRA_COPY: Record<
+  Locale,
+  {
+    stdioNote: string;
+    remoteTitle: string;
+    registryTitle: string;
+  }
+> = {
+  en: {
+    stdioNote: 'Run from repo root or use an absolute path to mcp/server.mjs',
+    remoteTitle: 'Remote Streamable HTTP MCP',
+    registryTitle: 'Public Registry (/r/registry.json)',
+  },
+  vi: {
+    stdioNote: 'Chạy từ thư mục gốc repo hoặc dùng đường dẫn tuyệt đối tới mcp/server.mjs',
+    remoteTitle: 'MCP Remote Streamable HTTP',
+    registryTitle: 'Registry công khai (/r/registry.json)',
+  },
+  zh: {
+    stdioNote: '从仓库根目录运行，或使用 mcp/server.mjs 的绝对路径',
+    remoteTitle: '远程 Streamable HTTP MCP',
+    registryTitle: '公共注册表 (/r/registry.json)',
+  },
+  ja: {
+    stdioNote: 'リポジトリルートから実行するか、mcp/server.mjs への絶対パスを指定してください',
+    remoteTitle: 'リモート Streamable HTTP MCP',
+    registryTitle: '公開レジストリ (/r/registry.json)',
+  },
+};
+
 export function McpReferenceSection() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const copy = HOME_COPY[locale].mcp;
+  const extra = MCP_EXTRA_COPY[locale];
   const [activeTab, setActiveTab] = useState<McpTab>('tools');
 
   const localizedToolMap = useMemo(
@@ -212,7 +254,7 @@ export function McpReferenceSection() {
           </div>
         </div>
 
-        <aside className="flex min-w-0 flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-4">
+        <aside className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
               <div className="flex items-center gap-2">
@@ -227,19 +269,49 @@ export function McpReferenceSection() {
               <CopyMorphButton
                 value={MCP_CONFIG_SNIPPET}
                 label={copy.copyConfig}
-                copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+                copiedLabel={t.footer.copiedInstall}
               />
             </div>
 
             <pre className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               <code>{MCP_CONFIG_SNIPPET}</code>
             </pre>
+
+            <div className="space-y-2 border-t border-[var(--border-hairline)] pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  {extra.remoteTitle}
+                </span>
+                <CopyMorphButton
+                  value={REMOTE_MCP_SNIPPET}
+                  label={copy.copyConfig}
+                  copiedLabel={t.footer.copiedInstall}
+                />
+              </div>
+              <pre className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                <code>{REMOTE_MCP_SNIPPET}</code>
+              </pre>
+            </div>
+
+            <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {extra.registryTitle}
+                </span>
+                <CopyMorphButton
+                  value={REGISTRY_URL}
+                  label={t.footer.copyInstall}
+                  copiedLabel={t.footer.copiedInstall}
+                />
+              </div>
+              <code className="block overflow-x-auto whitespace-nowrap rounded border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-primary)]">
+                {REGISTRY_URL}
+              </code>
+            </div>
           </div>
 
-          <p className="mt-4 font-mono text-[11px] leading-relaxed text-[var(--text-muted)]">
-            {locale === 'vi'
-              ? 'Chạy từ thư mục gốc repo hoặc dùng đường dẫn tuyệt đối tới mcp/server.mjs'
-              : 'Run from repo root or use an absolute path to mcp/server.mjs'}
+          <p className="font-mono text-[11px] leading-relaxed text-[var(--text-muted)]">
+            {extra.stdioNote}
           </p>
         </aside>
       </div>

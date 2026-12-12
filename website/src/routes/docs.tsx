@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { BookOpen, ChevronDown, Terminal } from 'lucide-react';
 import { DocsOverview } from '@/components/docs/DocsOverview';
-import { getDocsCopy, REFERENCE_LOCALIZED } from '@/components/docs/docs-data';
+import { getDocsCopy, getLocalizedReference } from '@/components/docs/docs-data';
 import { REFERENCES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 
@@ -67,7 +67,7 @@ function DocsLayout() {
           </p>
 
           {REFERENCES.map((doc) => {
-            const vi = REFERENCE_LOCALIZED[doc.slug];
+            const localized = getLocalizedReference(doc.slug, locale, doc.title, doc.summary);
             const active = pathname === `/docs/${doc.slug}`;
             return (
               <Link
@@ -83,9 +83,7 @@ function DocsLayout() {
                 }`}
               >
                 <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span className="line-clamp-2">
-                  {locale === 'vi' && vi ? vi.titleVi : doc.title}
-                </span>
+                <span className="line-clamp-2">{localized.title}</span>
               </Link>
             );
           })}

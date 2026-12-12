@@ -143,3 +143,33 @@
 :root[data-motion='reduced'] .pl-progress-indeterminate {
   animation: none !important;
 }
+
+/* CJK typography fallbacks and comfortable vertical rhythm */
+:lang(zh) {
+  font-family:
+    var(--font-sans),
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    "Noto Sans SC",
+    sans-serif;
+}
+
+:lang(ja) {
+  font-family:
+    var(--font-sans),
+    "Hiragino Kaku Gothic ProN",
+    "Hiragino Sans",
+    "Yu Gothic UI",
+    "Meiryo",
+    "Noto Sans JP",
+    sans-serif;
+}
+
+:lang(zh) .prose,
+:lang(ja) .prose,
+:lang(zh) p,
+:lang(ja) p {
+  line-height: 1.85;
+  text-wrap: pretty;
+}
