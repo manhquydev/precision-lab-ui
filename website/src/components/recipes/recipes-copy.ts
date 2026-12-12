@@ -9,7 +9,17 @@ export type RecipeSlug =
   | 'tactical-3d-canvas'
   | 'parallax-depth-stage'
   | 'theme-view-transition'
-  | 'editorial-overlays';
+  | 'editorial-overlays'
+  | 'ai-agent-surface'
+  | 'tactile-controls'
+  | 'adaptive-bento-grid';
+
+export type RecipeCategory =
+  | 'All'
+  | 'AI & Agent'
+  | 'Controls'
+  | 'Motion & 3D'
+  | 'Editorial & Ops';
 
 export interface RecipesCopy {
   page: {
@@ -21,8 +31,15 @@ export interface RecipesCopy {
     hideSource: string;
     copySource: string;
     copiedSource: string;
+    copyPrompt: string;
+    copiedPrompt: string;
     sourceFileLabel: string;
     interactiveLabel: string;
+    searchPlaceholder: string;
+    allCategory: string;
+    emptyFilter: string;
+    clearFilters: string;
+    showingLabel: string;
   };
   sections: Record<
     RecipeSlug,
@@ -169,17 +186,24 @@ export interface RecipesCopy {
 export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
   en: {
     page: {
-      eyebrow: 'Interactive Workbench',
+      eyebrow: 'AI Design Workbench',
       title: 'Component Recipes',
       subtitle:
-        'Live, production-grade reference primitives for Precision Lab UI. Inspect behavior, test keyboard and pointer ergonomics, and copy the canonical TSX source.',
+        'Live, production-grade reference primitives for Precision Lab UI. Filter by category, test keyboard and pointer ergonomics, and copy TSX or agent prompts.',
       jumpLabel: 'Jump to recipe',
       viewSource: 'View source',
       hideSource: 'Hide source',
       copySource: 'Copy TSX',
       copiedSource: 'Copied',
+      copyPrompt: 'Copy for Claude / Codex',
+      copiedPrompt: 'Prompt copied',
       sourceFileLabel: 'Source',
       interactiveLabel: 'Live Demo',
+      searchPlaceholder: 'Search recipes (e.g. bento, streaming, vietnamese)...',
+      allCategory: 'All',
+      emptyFilter: 'No recipes match the current filter.',
+      clearFilters: 'Reset filters',
+      showingLabel: 'Showing',
     },
     sections: {
       'command-palette': {
@@ -244,6 +268,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Light-Dismiss <dialog> & Monolith Footer',
         summary:
           'Native top-layer QuickPreviewDialog with closedby="any" + pointerdown fallback, @starting-style transitions, and collapsible $ tree sitemap.',
+      },
+      'ai-agent-surface': {
+        index: '10',
+        tabLabel: 'AI Agent Surface',
+        title: 'Streaming AI Agent & Citation Surface',
+        summary:
+          'Streaming response toggle, collapsible thinking trace with tabular-nums latency, MCP tool-call status pills, and interactive citation chips.',
+      },
+      'tactile-controls': {
+        index: '11',
+        tabLabel: 'Tactile Controls',
+        title: 'Compositor Segmented Control & Switch',
+        summary:
+          '44px-safe segmented control, tabular-nums confidence meter, accessible role="switch", and one-click token copy feedback pill.',
+      },
+      'adaptive-bento-grid': {
+        index: '12',
+        tabLabel: 'Adaptive Bento',
+        title: 'Asymmetric Responsive Bento Matrix',
+        summary:
+          'Mobile-safe asymmetric Bento grid collapsing cleanly to single-column at 375px with interactive cell inspection.',
       },
     },
     commandPalette: {
@@ -398,17 +443,24 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
   },
   vi: {
     page: {
-      eyebrow: 'Bàn thử nghiệm tương tác',
+      eyebrow: 'Bàn thử nghiệm thiết kế AI',
       title: 'Mẫu thành phần (Recipes)',
       subtitle:
-        'Các thành phần chuẩn sản xuất của Precision Lab UI. Kiểm tra hành vi, thao tác bàn phím/con trỏ và sao chép mã nguồn TSX chuẩn.',
+        'Các thành phần chuẩn sản xuất của Precision Lab UI. Lọc theo nhóm, kiểm tra thao tác bàn phím/con trỏ và sao chép mã TSX hoặc prompt cho AI.',
       jumpLabel: 'Chuyển nhanh tới mẫu',
       viewSource: 'Xem mã nguồn',
       hideSource: 'Ẩn mã nguồn',
       copySource: 'Sao chép TSX',
       copiedSource: 'Đã sao chép',
+      copyPrompt: 'Chép cho Claude / Codex',
+      copiedPrompt: 'Đã chép prompt',
       sourceFileLabel: 'Tệp nguồn',
       interactiveLabel: 'Thử nghiệm trực tiếp',
+      searchPlaceholder: 'Tìm mẫu thành phần (ví dụ: bento, streaming, bảng lệnh)...',
+      allCategory: 'Tất cả',
+      emptyFilter: 'Không có mẫu nào khớp với bộ lọc hiện tại.',
+      clearFilters: 'Đặt lại bộ lọc',
+      showingLabel: 'Đang hiển thị',
     },
     sections: {
       'command-palette': {
@@ -473,6 +525,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Hộp thoại <dialog> & Chân trang Monolith',
         summary:
           'QuickPreviewDialog lớp trên cùng với closedby="any" + pointerdown, hiệu ứng @starting-style và cây tuyến đường $ tree thu gọn.',
+      },
+      'ai-agent-surface': {
+        index: '10',
+        tabLabel: 'Giao diện AI Agent',
+        title: 'Bề mặt AI Streaming & Trích dẫn nguồn',
+        summary:
+          'Nút bật/tắt streaming, nhật ký suy luận thu gọn với thời gian tabular-nums, thẻ trạng thái tool MCP và nút trích dẫn tương tác.',
+      },
+      'tactile-controls': {
+        index: '11',
+        tabLabel: 'Điều khiển xúc giác',
+        title: 'Segmented Control & Công tắc chuẩn Compositor',
+        summary:
+          'Bộ chọn phân đoạn 44px, thước đo độ tin cậy tabular-nums, công tắc role="switch" và nút chép token phản hồi tức thì.',
+      },
+      'adaptive-bento-grid': {
+        index: '12',
+        tabLabel: 'Lưới Bento thích ứng',
+        title: 'Ma trận Bento bất đối xứng đa thiết bị',
+        summary:
+          'Lưới Bento bất đối xứng tự động thu gọn về 1 cột ở 375px với thanh xem chi tiết từng ô.',
       },
     },
     commandPalette: {

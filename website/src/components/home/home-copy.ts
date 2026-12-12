@@ -1,3 +1,4 @@
+import { SKILL_VERSION, SYSTEM_COUNTS } from '@/generated/meta';
 import type { Locale } from '@/lib/i18n';
 
 export interface HomeCopy {
@@ -108,12 +109,12 @@ export interface HomeCopy {
 export const HOME_COPY: Record<Locale, HomeCopy> = {
   en: {
     hero: {
-      versionBadge: 'v3.0.0',
+      versionBadge: `v${SKILL_VERSION}`,
       mcpBadge: 'MCP 2026-07-28',
       headlinePrefix: 'Obsidian Dark & Crisp Light',
       headlineAccent: 'Swiss Editorial System',
       subtitle:
-        'Production-hardened UI tokens, zero-WebGL 3D & viewport-gated motion primitives, object-first Admin Ops patterns, and a 13-rule static + 7-check multi-device Playwright live auditor.',
+        `Production-hardened UI tokens, zero-WebGL 3D & viewport-gated motion primitives, object-first Admin Ops patterns, and a ${SYSTEM_COUNTS.staticRules}-rule static + ${SYSTEM_COUNTS.liveChecks}-check multi-device Playwright live auditor.`,
       exploreRecipes: 'Explore Recipes',
       tryAudit: 'Try Audit Sandbox',
       installLabel: 'Universal Skill Install',
@@ -303,7 +304,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       index: '03',
       title: 'Automated Guardrails',
       subtitle:
-        '13 static AST/regex rules (audit-ui) plus 7 live multi-device Playwright UX guardrails (audit-live) enforce accessibility, polarity, IME, and motion discipline.',
+        `${SYSTEM_COUNTS.staticRules} static AST/regex rules (audit-ui) plus ${SYSTEM_COUNTS.liveChecks} live multi-device Playwright UX guardrails (audit-live) enforce accessibility, polarity, IME, and motion discipline.`,
       cta: 'Launch Audit Sandbox',
       colRule: 'Rule ID',
       colMode: 'Engine',
@@ -672,12 +673,12 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
   },
   vi: {
     hero: {
-      versionBadge: 'v3.0.0',
+      versionBadge: `v${SKILL_VERSION}`,
       mcpBadge: 'MCP 2026-07-28',
       headlinePrefix: 'Obsidian Dark & Crisp Light',
       headlineAccent: 'Hệ Thống Swiss Editorial',
       subtitle:
-        'Bộ token giao diện chuẩn hóa, 3D không WebGL & motion primitive tối ưu compositor, mẫu Admin Ops lấy đối tượng làm trung tâm và bộ kiểm định 13 quy tắc tĩnh + 7 kiểm tra Playwright đa thiết bị.',
+        `Bộ token giao diện chuẩn hóa, 3D không WebGL & motion primitive tối ưu compositor, mẫu Admin Ops lấy đối tượng làm trung tâm và bộ kiểm định ${SYSTEM_COUNTS.staticRules} quy tắc tĩnh + ${SYSTEM_COUNTS.liveChecks} kiểm tra Playwright đa thiết bị.`,
       exploreRecipes: 'Xem Mẫu Thành Phần',
       tryAudit: 'Mở Audit Sandbox',
       installLabel: 'Cài Đặt Toàn Cầu',
@@ -867,7 +868,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       index: '03',
       title: 'Hàng Rào Kiểm Định Tự Động',
       subtitle:
-        '13 quy tắc tĩnh (audit-ui) và 7 kiểm tra trình duyệt đa thiết bị (audit-live) bảo vệ khả năng truy cập, cực màu, bộ gõ IME và chuyển động.',
+        `${SYSTEM_COUNTS.staticRules} quy tắc tĩnh (audit-ui) và ${SYSTEM_COUNTS.liveChecks} kiểm tra trình duyệt đa thiết bị (audit-live) bảo vệ khả năng truy cập, cực màu, bộ gõ IME và chuyển động.`,
       cta: 'Thử Audit Sandbox',
       colRule: 'Mã quy tắc',
       colMode: 'Chế độ',

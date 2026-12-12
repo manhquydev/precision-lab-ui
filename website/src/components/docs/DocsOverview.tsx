@@ -77,6 +77,34 @@ export function DocsOverview() {
       <section className="space-y-4">
         <div className="space-y-1">
           <h2 className="font-site-display text-xl font-semibold tracking-tight">
+            {copy.philosophyHeading}
+          </h2>
+          <p className="text-sm text-[var(--text-muted)]">{copy.philosophyDesc}</p>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          {copy.philosophyPillars.map((pillar) => (
+            <div
+              key={pillar.index}
+              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
+            >
+              <span className="font-mono text-xs font-semibold text-[var(--brand-primary)] tabular-nums">
+                {pillar.index}
+              </span>
+              <h3 className="mt-1.5 font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                {pillar.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                {pillar.summary}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-site-display text-xl font-semibold tracking-tight">
             {copy.installHeading}
           </h2>
           <p className="text-sm text-[var(--text-muted)]">{copy.installDesc}</p>

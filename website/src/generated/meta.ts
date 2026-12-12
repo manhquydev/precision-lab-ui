@@ -12,9 +12,31 @@ export interface RecipeMeta {
   name: string;
   filename: string;
   description: string;
+  category: string;
+  tags: string[];
+}
+
+export interface SystemCounts {
+  recipes: number;
+  references: number;
+  mcpTools: number;
+  mcpResources: number;
+  mcpPrompts: number;
+  staticRules: number;
+  liveChecks: number;
 }
 
 export const SKILL_VERSION = "3.0.0";
+
+export const SYSTEM_COUNTS: SystemCounts = {
+  "recipes": 9,
+  "references": 11,
+  "mcpTools": 9,
+  "mcpResources": 14,
+  "mcpPrompts": 6,
+  "staticRules": 14,
+  "liveChecks": 11
+};
 
 export const REFERENCE_META: ReferenceMeta[] = [
   {
@@ -79,54 +101,118 @@ export const RECIPE_META: RecipeMeta[] = [
     "slug": "admin-surface-patterns",
     "name": "Admin Surface Patterns",
     "filename": "admin-surface-patterns.tsx",
-    "description": "Precision Lab Recipe: Object-First Admin Ops Surface Patterns"
+    "description": "Precision Lab Recipe: Object-First Admin Ops Surface Patterns",
+    "category": "Editorial & Ops",
+    "tags": [
+      "admin",
+      "ops",
+      "table",
+      "drawer",
+      "sticky-save-bar"
+    ]
   },
   {
     "slug": "cinematic-wordmark",
     "name": "Cinematic Wordmark",
     "filename": "cinematic-wordmark.tsx",
-    "description": "Precision Lab Recipe: Viewport-Gated 4-Layer Cinematic Wordmark"
+    "description": "Precision Lab Recipe: Viewport-Gated 4-Layer Cinematic Wordmark",
+    "category": "Motion & 3D",
+    "tags": [
+      "wordmark",
+      "typography",
+      "reveal",
+      "compositor"
+    ]
   },
   {
     "slug": "command-palette",
     "name": "Command Palette",
     "filename": "command-palette.tsx",
-    "description": "Precision Lab Recipe: Native <dialog> Command Palette (Cmd/Ctrl+K)"
+    "description": "Precision Lab Recipe: Native <dialog> Command Palette (Cmd/Ctrl+K)",
+    "category": "Controls",
+    "tags": [
+      "command-k",
+      "search",
+      "ime-safe",
+      "keyboard"
+    ]
   },
   {
     "slug": "editorial-overlays",
     "name": "Editorial Overlays",
     "filename": "editorial-overlays.tsx",
-    "description": "Precision Lab Recipe: Editorial Overlays & Monolith Footer"
+    "description": "Precision Lab Recipe: Editorial Overlays & Monolith Footer",
+    "category": "Editorial & Ops",
+    "tags": [
+      "dialog",
+      "popover",
+      "overlay",
+      "backdrop"
+    ]
   },
   {
     "slug": "loading-system",
     "name": "Loading System",
     "filename": "loading-system.tsx",
-    "description": "Precision Lab Recipe: Compositor-Only 3-Tier Loading System"
+    "description": "Precision Lab Recipe: Compositor-Only 3-Tier Loading System",
+    "category": "Controls",
+    "tags": [
+      "loading",
+      "progress",
+      "skeleton",
+      "shimmer"
+    ]
   },
   {
     "slug": "motion-primitives",
     "name": "Motion Primitives",
     "filename": "motion-primitives.tsx",
-    "description": "Precision Lab Recipe: Tactile Motion Primitives"
+    "description": "Precision Lab Recipe: Tactile Motion Primitives",
+    "category": "Motion & 3D",
+    "tags": [
+      "motion",
+      "spring",
+      "reveal",
+      "reduced-motion"
+    ]
   },
   {
     "slug": "parallax-depth-stage",
     "name": "Parallax Depth Stage",
     "filename": "parallax-depth-stage.tsx",
-    "description": "Precision Lab Recipe: 2.5D Multi-Layer Parallax Depth Stage"
+    "description": "Precision Lab Recipe: 2.5D Multi-Layer Parallax Depth Stage",
+    "category": "Motion & 3D",
+    "tags": [
+      "parallax",
+      "2.5d",
+      "scroll",
+      "depth"
+    ]
   },
   {
     "slug": "tactical-3d-canvas",
     "name": "Tactical 3d Canvas",
     "filename": "tactical-3d-canvas.tsx",
-    "description": "Precision Lab Recipe: Zero-WebGL 3D Fibonacci Perspective Lattice + Canvas Loop"
+    "description": "Precision Lab Recipe: Zero-WebGL 3D Fibonacci Perspective Lattice + Canvas Loop",
+    "category": "Motion & 3D",
+    "tags": [
+      "3d",
+      "canvas",
+      "fibonacci",
+      "gpu-budget"
+    ]
   },
   {
     "slug": "theme-view-transition",
     "name": "Theme View Transition",
     "filename": "theme-view-transition.tsx",
-    "description": "Precision Lab Recipe: Theme View Transition & Sun-Moon Morph Toggle"
+    "description": "Precision Lab Recipe: Theme View Transition & Sun-Moon Morph Toggle",
+    "category": "Controls",
+    "tags": [
+      "theme",
+      "view-transition",
+      "polarity",
+      "oklch"
+    ]
   }
 ];
