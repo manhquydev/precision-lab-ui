@@ -1,10 +1,10 @@
 {
-  "version": "4.0.0",
+  "version": "4.1.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 12,
-    "references": 11,
-    "mcpTools": 11,
+    "recipes": 15,
+    "references": 13,
+    "mcpTools": 12,
     "mcpResources": 15,
     "mcpPrompts": 6,
     "staticRules": 15,
@@ -212,6 +212,54 @@
       "description": "Dual-polarity theme toggle using document.startViewTransition when supported, syncing <meta name='color-scheme'> and documentElement.style.colorScheme.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Create a theme polarity toggle switching between Obsidian Dark and Crisp Light.\nWrap DOM theme updates in document.startViewTransition when available and prefers-reduced-motion is no-preference, falling back to an instant switch.\nSynchronize document.documentElement.style.colorScheme and <meta name='color-scheme'> on every theme change.\nEnforce a >= 44x44px touch-manipulation hit target with clear aria-label and aria-pressed state."
+    },
+    {
+      "slug": "footer-architectures",
+      "name": "Footer Architectures & StatusPill",
+      "filename": "footer-architectures.tsx",
+      "category": "editorial-ops",
+      "tags": ["footer", "status-pill", "health-probe", "sitemap", "archetypes"],
+      "aesthetics": [
+        "swiss-editorial",
+        "high-craft-monochrome",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "5-archetype FooterSystem (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) paired with single-mount StatusPill telemetry popover.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Render FooterSystem choosing the archetype that matches the site surface (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).\nPair with StatusPill fetching /api/health once on mount with cache: 'no-store' (never setInterval), opening a click-triggered telemetry popover with tabular-nums latency and a 44x44px manual refresh button.\nEnforce >= 44px touch targets with touch-manipulation on all links, buttons, and inputs.\nUse text-base md:text-sm and IME-safe Enter guards on route filter and newsletter inputs."
+    },
+    {
+      "slug": "navigation-chrome",
+      "name": "Navigation Chrome",
+      "filename": "navigation-chrome.tsx",
+      "category": "controls",
+      "tags": ["skip-to-content", "back-to-top", "breadcrumbs", "scroll-spy", "pagination"],
+      "aesthetics": [
+        "swiss-editorial",
+        "high-craft-monochrome",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Accessible navigation landmarks and recovery chrome: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Implement WCAG 2.2 AA navigation chrome with SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination.\nRespect prefers-reduced-motion in BackToTop scroll behavior and guard all buttons/links with >= 44px height and touch-manipulation.\nUse IntersectionObserver in ScrollSpyToc with aria-current='location' and tabular-nums in Pagination."
+    },
+    {
+      "slug": "feedback-primitives",
+      "name": "Feedback & Micro-Overlay Primitives",
+      "filename": "feedback-primitives.tsx",
+      "category": "controls",
+      "tags": ["toast", "tooltip", "popover", "empty-state", "copy-code"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Non-blocking feedback and micro-overlay kit: ToastProvider, ToastRegion, useToast, Tooltip, Popover, EmptyState, and CopyCodeButton.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build non-blocking feedback primitives using ToastProvider/ToastRegion (aria-live='polite'), Tooltip (aria-describedby), Popover (aria-expanded + outside pointerdown/Escape dismiss), EmptyState (1.6px stroke icon, zero emojis), and CopyCodeButton.\nEnforce >= 44px touch targets, touch-manipulation, safe-area bottom insets on ToastRegion, and motion-reduce:transition-none."
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "skill": "precision-lab-ui",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "cases": [
     {
       "id": "pos-01",
@@ -71,6 +71,27 @@
       "prompt": "Make our Admin quick filter and chat composer IME-safe on Enter for Vietnamese and Japanese keyboards, and audit touch-action and 44px tap targets across iPhone SE and Pixel 7.",
       "shouldTrigger": true,
       "rationale": "Directly invokes IME-safe Enter, touch/tap ergonomics, and multi-device live UX audit."
+    },
+    {
+      "id": "pos-11",
+      "category": "positive",
+      "prompt": "Build a 5-archetype SaaS and dev-platform footer with a single-mount /api/health StatusPill popover, tabular-nums latency, and a collapsible $ tree ./routes sitemap.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to footer-architectures.tsx and editorial-footer-architecture.md."
+    },
+    {
+      "id": "pos-12",
+      "category": "positive",
+      "prompt": "Add SkipToContent, a reduced-motion-safe BackToTop button, Breadcrumbs, ScrollSpyToc, and an accessible ToastRegion + EmptyState with zero UI emojis.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to navigation-chrome.tsx, feedback-primitives.tsx, and navigation-and-feedback-chrome.md."
+    },
+    {
+      "id": "pos-13",
+      "category": "positive",
+      "prompt": "What is the canonical UI name for that floating corner saved popup vs the bottom bar with an Undo button, and which Precision Lab recipe implements it?",
+      "shouldTrigger": true,
+      "rationale": "Directly invokes lookup_ui_terminology and terminology.json reverse lookup & disambiguation."
     },
     {
       "id": "near-01",
