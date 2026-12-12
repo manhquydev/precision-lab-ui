@@ -53,6 +53,9 @@
   --brand-secondary: #34d399;
   --brand-primary-hsl: 215 100% 60%;
   --brand-secondary-hsl: 158 64% 52%;
+  --brand-foreground: #09090b;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
   /* precision-lab-dark-tokens:end */
 
   --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
@@ -86,6 +89,9 @@
   --brand-secondary: #10b981;
   --brand-primary-hsl: 215 100% 50%;
   --brand-secondary-hsl: 160 84% 39%;
+  --brand-foreground: #ffffff;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
   /* precision-lab-light-tokens:end */
 
   --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
@@ -126,6 +132,7 @@
 
 .brand-gradient-surface {
   background-image: var(--brand-gradient);
+  color: var(--on-brand-gradient);
 }
 
 /* Vietnamese & Editorial Prose Rhythm */

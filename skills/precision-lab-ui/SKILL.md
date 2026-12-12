@@ -34,14 +34,16 @@ metadata:
 
 ---
 
-## Conditional Routing (9 References, 9 Recipes)
+## Conditional Routing (11 References, 9 Recipes)
 
 Load only the reference or asset that matches the current task:
 
 | Condition / Surface | Read or Use |
 | :--- | :--- |
 | Setting up tokens, CSS custom properties, brand presets, or `DESIGN.md` | [references/design-tokens-and-polarity.md](references/design-tokens-and-polarity.md) |
+| Choosing aesthetic archetypes, layout/motion grammars, or OKLCH palettes | [references/creative-aesthetic-grammar.md](references/creative-aesthetic-grammar.md) |
 | Building public marketing/editorial sections, parallax, or tactile motion | [references/public-editorial-and-motion.md](references/public-editorial-and-motion.md) |
+| Building an editorial monolith footer with `$ tree` sitemap and `/api/health` | [references/editorial-footer-architecture.md](references/editorial-footer-architecture.md) |
 | Building Zero-WebGL 3D Canvas 2D lattices, `useCanvasLoop`, or 3D card tilt | [references/tactical-3d-and-canvas.md](references/tactical-3d-and-canvas.md) |
 | Designing touch/tap ergonomics, focus/hover/press states, or IME-safe Enter | [references/touch-tap-and-interactions.md](references/touch-tap-and-interactions.md) |
 | Implementing `<dialog>` light-dismiss, `@starting-style`, View Transitions, or scroll-driven CSS | [references/modern-web-baseline.md](references/modern-web-baseline.md) |
@@ -82,20 +84,21 @@ Load only the reference or asset that matches the current task:
 
 ---
 
-## MCP Tool Routing (8 Tools)
+## MCP Tool Routing (9 Tools)
 
 When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, prefer its tools:
 
 | Tool | Purpose |
 | :--- | :--- |
-| `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, presets, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
+| `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, auto-contrast foregrounds, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
+| `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, and W3C DTCG JSON |
 | `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
-| `get_component_recipe` | Fetch any of the 9 TSX recipes or 9 reference guides |
-| `audit_ui_code` | Run 13 static WCAG 2.2 AA, iOS zoom, IME, reduced-motion, and token checks |
-| `audit_live_ui` | Run multi-device Playwright layout, overflow, `fixedOverlaps`, contrast, and tap-target checks |
+| `get_component_recipe` | Fetch any of the 9 TSX recipes or 11 reference guides |
+| `audit_ui_code` | Run 14 static WCAG 2.2 AA, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
+| `audit_live_ui` | Run multi-device/preset Playwright layout, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
 | `audit_ux_surface` | Run static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score |
 | `scaffold_mobile_qa` | Generate parameterized Playwright mobile UX config and multi-device spec |
-| `get_interaction_blueprint` | Return structured UX/3D/Baseline blueprints for key interactive surfaces |
+| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer blueprints for key interactive surfaces |
 
 ---
 

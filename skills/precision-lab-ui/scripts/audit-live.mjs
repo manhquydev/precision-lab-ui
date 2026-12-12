@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { PRESETS, resolveTokens } from './init-tokens.mjs';
 
 export const LIVE_RULE_SEVERITY = {
   'horizontal-overflow': 'error',
@@ -15,6 +16,7 @@ export const LIVE_RULE_SEVERITY = {
   'hydration-error': 'error',
   'broken-image': 'error',
   'fixed-overlap': 'error',
+  'accent-contrast-aa': 'error',
 };
 
 export const DEVICE_PRESETS = {
@@ -96,8 +98,21 @@ export function parseCssColorLuminance(cssColor) {
   const a = match[4] !== undefined ? Number(match[4]) : 1;
   if (a === 0) return null;
 
-  const toLinear = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+export function parseGradientStops(backgroundImage) {
+  if (!backgroundImage || typeof backgroundImage !== 'string') return [];
+  if (!/linear-gradient\s*\(/i.test(backgroundImage)) return [];
+  const matches = backgroundImage.match(/rgba?\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+(?:\s*,\s*[\d.]+)?\s*\)/gi);
+  return matches || [];
+}
+
+function contrastFromLuminances(l1, l2) {
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 function addLiveFinding(findings, rule, message, meta = {}) {
@@ -124,7 +139,12 @@ export function evaluatePageSnapshot(snapshot = {}) {
   const findings = [];
   const theme = snapshot.theme || 'dark';
   const viewport = snapshot.viewport || 'desktop';
-  const meta = snapshot.route ? { theme, viewport, route: snapshot.route } : { theme, viewport };
+  const meta = {
+    theme,
+    viewport,
+    ...(snapshot.route ? { route: snapshot.route } : {}),
+    ...(snapshot.preset ? { preset: snapshot.preset } : {}),
+  };
 
   // 1. Horizontal overflow (375px / 1440px / mobile devices)
   if (
@@ -276,6 +296,43 @@ export function evaluatePageSnapshot(snapshot = {}) {
     }
   }
 
+  // 10. Accent/gradient foreground contrast (WCAG AA)
+  if (Array.isArray(snapshot.accentContrastTargets)) {
+    for (const target of snapshot.accentContrastTargets) {
+      const fgLum = parseCssColorLuminance(target.color);
+      if (fgLum === null) continue;
+
+      const gradientStops = parseGradientStops(target.backgroundImage);
+      const stopLuminances = gradientStops
+        .map((stop) => parseCssColorLuminance(stop))
+        .filter((lum) => lum !== null);
+
+      if (stopLuminances.length === 0) {
+        const bgLum = parseCssColorLuminance(target.backgroundColor);
+        if (bgLum !== null) stopLuminances.push(bgLum);
+      }
+      if (stopLuminances.length === 0) continue;
+
+      const minRatio = Math.min(
+        ...stopLuminances.map((bgLum) => contrastFromLuminances(fgLum, bgLum))
+      );
+      const fontSize = Number(target.fontSize) || 14;
+      const fontWeight = Number(target.fontWeight) || 400;
+      const isLarge = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
+      const threshold = isLarge ? 3.0 : 4.5;
+
+      if (minRatio < threshold) {
+        const label = target.label ? ` "${target.label}"` : '';
+        addLiveFinding(
+          findings,
+          'accent-contrast-aa',
+          `Interactive <${target.tag || 'button'}>${label} has contrast ${minRatio.toFixed(2)}:1 (<${threshold.toFixed(1)}:1 WCAG AA) between ${target.color} and ${gradientStops.length > 0 ? target.backgroundImage : target.backgroundColor}.`,
+          { ...meta, selector: target.selector || target.tag || 'button' }
+        );
+      }
+    }
+  }
+
   return findings;
 }
 
@@ -290,6 +347,7 @@ Options:
   --viewports <mobile|desktop|both> Viewports to audit: 375px / 1440px (default: both)
   --devices <csv>                   Device presets: iphone-se,iphone-15,iphone-15-pro-max,pixel-7,mobile,desktop
   --routes <csv>                    Comma-separated routes to audit relative to <url> (e.g. /,/about,/contact)
+  --presets <csv>                   Token presets to sweep (e.g. a4-duo,monochrome-ink)
   --playwright-from <dir>           Directory containing package.json/node_modules with playwright
   --screenshot-dir <dir>            Save viewport/theme PNG screenshots to directory
   --timeout <ms>                    Navigation timeout in ms (default: 15000)
@@ -320,6 +378,7 @@ export function parseArgs(argv = []) {
     viewports: 'both',
     devices: null,
     routes: null,
+    presets: null,
     playwrightFrom: null,
     screenshotDir: null,
     timeout: 15000,
@@ -361,6 +420,17 @@ export function parseArgs(argv = []) {
       i += 1;
     } else if (arg === '--routes') {
       opts.routes = parseCsvList(argv[i + 1], '--routes');
+      i += 1;
+    } else if (arg === '--presets') {
+      const list = parseCsvList(argv[i + 1], '--presets');
+      for (const preset of list) {
+        if (!PRESETS[preset]) {
+          throw new Error(
+            `Unknown preset "${preset}". Valid presets: ${Object.keys(PRESETS).join(', ')}`
+          );
+        }
+      }
+      opts.presets = list;
       i += 1;
     } else if (arg === '--playwright-from') {
       const val = argv[i + 1];
@@ -428,7 +498,7 @@ export async function resolvePlaywright(playwrightFrom = null) {
   throw new Error("Cannot find package 'playwright'.");
 }
 
-async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {}, route = null) {
+async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {}, route = null, preset = null) {
   const viewportName = typeof viewportPreset === 'string' ? viewportPreset : viewportPreset.name;
   const baseSnapshot = await page.evaluate(() => {
     const docEl = document.documentElement;
@@ -489,6 +559,31 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
         };
       });
 
+    const accentContrastTargets = Array.from(
+      document.querySelectorAll('button, a[href], [role="tab"]')
+    )
+      .filter(isVisible)
+      .map((el) => {
+        const style = window.getComputedStyle(el);
+        const bgColor = style.backgroundColor || '';
+        const bgImage = style.backgroundImage || '';
+        const hasGradient = /linear-gradient\s*\(/i.test(bgImage);
+        const hasSolidBg =
+          bgColor && bgColor !== 'rgba(0, 0, 0, 0)' && bgColor !== 'transparent';
+        if (!hasGradient && !hasSolidBg) return null;
+        return {
+          tag: el.tagName.toLowerCase(),
+          label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40),
+          selector: buildSelector(el),
+          color: style.color,
+          backgroundColor: bgColor,
+          backgroundImage: bgImage,
+          fontSize: parseFloat(style.fontSize) || 14,
+          fontWeight: Number(style.fontWeight) || 400,
+        };
+      })
+      .filter(Boolean);
+
     const brokenImages = Array.from(document.querySelectorAll('img'))
       .filter(isVisible)
       .filter((img) => img.complete && img.naturalWidth === 0)
@@ -541,6 +636,7 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
       scrollWidth: docEl.scrollWidth,
       formControls,
       interactiveControls,
+      accentContrastTargets,
       brokenImages,
       fixedOverlaps,
       polarity: {
@@ -562,12 +658,14 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
     theme,
     viewport: viewportName,
     route: route || undefined,
+    preset: preset || undefined,
     isMobile: typeof viewportPreset === 'object' ? Boolean(viewportPreset.isMobile) : undefined,
     hasTouch: typeof viewportPreset === 'object' ? Boolean(viewportPreset.hasTouch) : undefined,
     innerWidth: baseSnapshot.innerWidth,
     scrollWidth: baseSnapshot.scrollWidth,
     formControls: baseSnapshot.formControls,
     interactiveControls: baseSnapshot.interactiveControls,
+    accentContrastTargets: baseSnapshot.accentContrastTargets || [],
     brokenImages: baseSnapshot.brokenImages || [],
     fixedOverlaps: baseSnapshot.fixedOverlaps || [],
     pageErrors: runtimeEvents.pageErrors || [],
@@ -613,6 +711,22 @@ function resolveRouteList(routes) {
   return [null];
 }
 
+function resolvePresetList(presets) {
+  let list = [];
+  if (Array.isArray(presets) && presets.length > 0) {
+    list = presets;
+  } else if (typeof presets === 'string' && presets.trim()) {
+    list = presets.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  if (list.length === 0) return [null];
+  for (const p of list) {
+    if (!PRESETS[p]) {
+      throw new Error(`Unknown preset "${p}". Valid presets: ${Object.keys(PRESETS).join(', ')}`);
+    }
+  }
+  return list;
+}
+
 function routeToSlug(route) {
   if (!route) return '';
   const cleaned = route.replace(/^\/+/, '').replace(/\//g, '-');
@@ -630,6 +744,7 @@ export async function runLiveAudit(options = {}) {
     viewports = 'both',
     devices = null,
     routes = null,
+    presets = null,
     playwrightFrom = null,
     screenshotDir = null,
     timeout = 15000,
@@ -674,6 +789,7 @@ export async function runLiveAudit(options = {}) {
   const themes = theme === 'both' ? ['dark', 'light'] : [theme];
   const viewportList = resolveViewportList(devices, viewports);
   const routeList = resolveRouteList(routes);
+  const presetList = resolvePresetList(presets);
 
   if (screenshotDir) {
     fs.mkdirSync(screenshotDir, { recursive: true });
@@ -721,22 +837,46 @@ export async function runLiveAudit(options = {}) {
             page.setDefaultTimeout(timeout);
             await page.goto(targetUrl, { waitUntil: 'load', timeout });
 
-            if (screenshotDir) {
-              const routeSuffix = currentRoute ? `-${routeToSlug(currentRoute)}` : '';
-              const shotPath = path.join(screenshotDir, `${vp.name}-${currentTheme}${routeSuffix}.png`);
-              await page.screenshot({ path: shotPath, fullPage: false });
-              screenshots.push(shotPath);
-            }
+            for (const currentPreset of presetList) {
+              if (currentPreset) {
+                const tokens = resolveTokens({ preset: currentPreset, brand: 'Audit', primary: null, secondary: null });
+                const isDark = currentTheme === 'dark';
+                await page.evaluate(
+                  (vars) => {
+                    const root = document.documentElement;
+                    for (const [k, v] of Object.entries(vars)) {
+                      root.style.setProperty(k, v);
+                    }
+                  },
+                  {
+                    '--brand-primary': (isDark ? tokens.primaryDark : tokens.primary).toLowerCase(),
+                    '--brand-secondary': (isDark ? tokens.secondaryDark : tokens.secondary).toLowerCase(),
+                    '--brand-foreground': (isDark ? tokens.primaryDarkForeground : tokens.primaryForeground).toLowerCase(),
+                    '--brand-secondary-foreground': (isDark ? tokens.secondaryDarkForeground : tokens.secondaryForeground).toLowerCase(),
+                    '--on-brand-gradient': (isDark ? tokens.onBrandGradientDark : tokens.onBrandGradient).toLowerCase(),
+                  }
+                );
+              }
 
-            const snapshot = await collectDomSnapshot(
-              page,
-              currentTheme,
-              vp,
-              { pageErrors, hydrationErrors },
-              currentRoute
-            );
-            findings.push(...evaluatePageSnapshot(snapshot));
-            checksRun += 1;
+              if (screenshotDir) {
+                const routeSuffix = currentRoute ? `-${routeToSlug(currentRoute)}` : '';
+                const presetSuffix = currentPreset ? `-${currentPreset}` : '';
+                const shotPath = path.join(screenshotDir, `${vp.name}-${currentTheme}${routeSuffix}${presetSuffix}.png`);
+                await page.screenshot({ path: shotPath, fullPage: false });
+                screenshots.push(shotPath);
+              }
+
+              const snapshot = await collectDomSnapshot(
+                page,
+                currentTheme,
+                vp,
+                { pageErrors, hydrationErrors },
+                currentRoute,
+                currentPreset
+              );
+              findings.push(...evaluatePageSnapshot(snapshot));
+              checksRun += 1;
+            }
 
             if (typeof page.close === 'function') {
               await page.close();

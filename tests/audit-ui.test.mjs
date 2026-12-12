@@ -105,7 +105,13 @@ test('CLI --ignore excludes matching directories and --strict fails on warnings'
 
 test('multi-line JSX tags report exact start lines and auditContent works inline', () => {
   const report = auditDirectory(FLAWED_DIR, {
-    ignore: ['bad-component.tsx', 'bad-motion.css', 'bad-v3-ux.tsx', 'bad-v3-entry.css'],
+    ignore: [
+      'bad-component.tsx',
+      'bad-motion.css',
+      'bad-v3-ux.tsx',
+      'bad-v3-entry.css',
+      'bad-accent-contrast.tsx',
+    ],
   });
   assert.equal(report.scannedFiles, 1);
   assert.deepEqual(
@@ -182,4 +188,19 @@ button, a { touch-action: manipulation; }
   );
   assert.equal(safeCss.errors, 0);
   assert.equal(safeCss.warnings, 0);
+});
+
+test('hardcoded-accent-foreground catches text-white/text-[#000] on accent surfaces and allows tokens', () => {
+  const bad = auditContent(
+    `<button className="brand-gradient-surface text-white">Go</button>\n<a href="/" className="bg-[var(--brand-primary)] text-[#000]">Home</a>`,
+    'BadAccent.tsx'
+  );
+  assert.equal(bad.errors, 2);
+  assert.ok(bad.findings.every((f) => f.rule === 'hardcoded-accent-foreground'));
+
+  const good = auditContent(
+    `<button className="brand-gradient-surface text-[var(--on-brand-gradient)]">Go</button>\n<a href="/" className="bg-[var(--brand-primary)] text-[var(--brand-foreground)]">Home</a>`,
+    'GoodAccent.tsx'
+  );
+  assert.equal(good.errors, 0);
 });

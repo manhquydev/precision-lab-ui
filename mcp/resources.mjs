@@ -28,7 +28,9 @@ export const RPC_ERRORS = {
 const REFERENCE_TITLES = {
   'admin-ux-law': 'Admin UX Law (Object-First Ops, 4-Rung Ladder, StickySaveBar)',
   'anti-patterns-and-scar-tissue': 'Anti-Patterns & Scar Tissue',
+  'creative-aesthetic-grammar': 'Creative Aesthetic Grammar (Archetypes, OKLCH & Anti-Cookie-Cutter)',
   'design-tokens-and-polarity': 'Design Tokens & Dual Polarity (Obsidian Dark / Crisp Light)',
+  'editorial-footer-architecture': 'Editorial Monolith Footer Architecture (Tree, Health Probe & Contrast)',
   'mobile-a11y-and-modern-css': 'Mobile Accessibility (WCAG 2.2 AA) & Modern CSS',
   'modern-web-baseline': 'Modern Web Baseline (2026 HTML/CSS Primitives & Zero-Hack UI)',
   'public-editorial-and-motion': 'Public Swiss Editorial & Tactile Motion',
@@ -311,6 +313,46 @@ const PROMPTS = [
               `1. Run \`audit_live_ui\` with \`devices: ["iphone-se", "iphone-15", "iphone-15-pro-max", "pixel-7"]\` and \`routes: "${routes}".split(",")\`.\n` +
               `2. Optionally call \`scaffold_mobile_qa\` (\`dryRun: true\` first) to generate \`playwright.mobile.config.ts\` and \`mobile-ux-audit.spec.ts\`.\n` +
               `3. Verify zero horizontal overflow, >=44px touch targets, >=16px inputs, zero broken images, and zero hydration or fixed-overlap errors.`,
+          },
+        },
+      ];
+    },
+  },
+  {
+    name: 'synthesize-creative-direction',
+    title: 'Synthesize Creative Design Direction',
+    description: 'Generate a bespoke aesthetic archetype, layout grammar, motion archetype, and OKLCH auto-contrast token system.',
+    arguments: [
+      {
+        name: 'brand',
+        description: 'Brand or product name (default: "Precision Lab")',
+        required: false,
+      },
+      {
+        name: 'domain',
+        description: 'Product domain (e.g., "developer-platform", "fintech", "editorial-media")',
+        required: false,
+      },
+      {
+        name: 'aesthetic',
+        description: 'Aesthetic archetype: swiss-editorial | neo-brutalist | warm-organic | spatial-bento | high-craft-monochrome | kinetic-typographic',
+        required: false,
+      },
+    ],
+    buildMessages(args = {}) {
+      const brand = args.brand || 'Precision Lab';
+      const domain = args.domain || 'developer-platform';
+      const aesthetic = args.aesthetic || 'swiss-editorial';
+      return [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              `Synthesize a bespoke creative design direction for "${brand}" (${domain}) using the "${aesthetic}" archetype.\n\n` +
+              `1. Call \`synthesize_design_direction\` with \`brand: "${brand}"\`, \`domain: "${domain}"\`, and \`aesthetic: "${aesthetic}"\`.\n` +
+              `2. Read \`precision-lab://references/creative-aesthetic-grammar\` to align typography, radii, shadows, and anti-cookie-cutter guardrails.\n` +
+              `3. Bind \`--brand-foreground\` and \`--on-brand-gradient\` on all solid/gradient interactive surfaces and verify AA contrast with \`audit_ui_code\`.`,
           },
         },
       ];

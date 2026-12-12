@@ -103,9 +103,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
     assert.equal(discoverRes.result.serverInfo.version, '3.0.0');
-    assert.equal(discoverRes.result.tools.length, 8);
-    assert.ok(discoverRes.result.resources.length >= 9);
-    assert.equal(discoverRes.result.prompts.length, 5);
+    assert.equal(discoverRes.result.tools.length, 9);
+    assert.ok(discoverRes.result.resources.length >= 14);
+    assert.equal(discoverRes.result.prompts.length, 6);
 
     // 3. tools/list
     const toolsListRes = await client.request('tools/list');
@@ -119,7 +119,10 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'audit_ux_surface',
       'scaffold_mobile_qa',
       'get_interaction_blueprint',
+      'synthesize_design_direction',
     ]);
+    const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
+    assert.ok(liveTool.inputSchema.properties.presets);
     for (const tool of toolsListRes.result.tools) {
       assert.equal(tool.inputSchema.type, 'object');
       assert.ok(tool.outputSchema);
@@ -329,6 +332,34 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(bpInvalid.result.isError, true);
 
+    const bpFooter = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'editorial-footer' },
+    });
+    assert.equal(bpFooter.result.isError, undefined);
+    assert.equal(bpFooter.result.structuredContent.surface, 'editorial-footer');
+
+    // 4i. synthesize_design_direction (valid & invalid)
+    const synthRes = await client.request('tools/call', {
+      name: 'synthesize_design_direction',
+      arguments: {
+        brand: 'Kinetix',
+        domain: 'fintech',
+        aesthetic: 'neo-brutalist',
+        polarity: 'dual-polarity',
+      },
+    });
+    assert.equal(synthRes.result.isError, undefined);
+    assert.equal(synthRes.result.structuredContent.direction.brand, 'Kinetix');
+    assert.equal(synthRes.result.structuredContent.direction.aesthetic, 'neo-brutalist');
+    assert.equal(synthRes.result.structuredContent.contrastReport.dark.bodyOnCanvas.aaPass, true);
+
+    const synthInvalid = await client.request('tools/call', {
+      name: 'synthesize_design_direction',
+      arguments: { aesthetic: 'unknown-aesthetic' },
+    });
+    assert.equal(synthInvalid.result.isError, true);
+
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');
     const uris = resList.result.resources.map((r) => r.uri);
@@ -348,7 +379,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const refSlugs = [
       'admin-ux-law',
       'anti-patterns-and-scar-tissue',
+      'creative-aesthetic-grammar',
       'design-tokens-and-polarity',
+      'editorial-footer-architecture',
       'mobile-a11y-and-modern-css',
       'public-editorial-and-motion',
       'vietnamese-conventions',
@@ -369,6 +402,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
         'build-admin-ops-view',
         'build-tactical-3d-hero',
         'run-mobile-ux-audit',
+        'synthesize-creative-direction',
       ]
     );
 

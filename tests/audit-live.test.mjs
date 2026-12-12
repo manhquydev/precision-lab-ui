@@ -22,6 +22,7 @@ test('parseArgs parses defaults, all flags, and rejects invalid values', () => {
     viewports: 'both',
     devices: null,
     routes: null,
+    presets: null,
     playwrightFrom: null,
     screenshotDir: null,
     timeout: 15000,
@@ -131,6 +132,58 @@ test('evaluatePageSnapshot catches overflow, iOS zoom, touch targets, polarity, 
     'broken-image',
     'fixed-overlap',
   ]));
+
+  const accentFindings = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'desktop',
+    innerWidth: 1440,
+    scrollWidth: 1440,
+    accentContrastTargets: [
+      {
+        tag: 'button',
+        label: 'Broken Monochrome CTA',
+        selector: 'button.cta',
+        color: 'rgb(255, 255, 255)',
+        backgroundColor: 'rgb(250, 250, 250)',
+        backgroundImage: 'none',
+        fontSize: 14,
+        fontWeight: 600,
+      },
+      {
+        tag: 'a',
+        label: 'Gradient CTA',
+        selector: 'a.grad',
+        color: 'rgb(255, 255, 255)',
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        backgroundImage: 'linear-gradient(135deg, rgb(0, 105, 255), rgb(16, 185, 129))',
+        fontSize: 14,
+        fontWeight: 600,
+      },
+    ],
+  });
+  assert.equal(accentFindings.length, 2);
+  assert.ok(accentFindings.every((f) => f.rule === 'accent-contrast-aa'));
+  assert.match(accentFindings[0].message, /1\.04:1/);
+
+  const passingAccent = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'desktop',
+    innerWidth: 1440,
+    scrollWidth: 1440,
+    accentContrastTargets: [
+      {
+        tag: 'button',
+        label: 'Safe Monochrome CTA',
+        selector: 'button.safe',
+        color: 'rgb(9, 9, 11)',
+        backgroundColor: 'rgb(250, 250, 250)',
+        backgroundImage: 'none',
+        fontSize: 14,
+        fontWeight: 600,
+      },
+    ],
+  });
+  assert.deepEqual(passingAccent, []);
 
   const lightFail = evaluatePageSnapshot({
     theme: 'light',
@@ -319,4 +372,61 @@ test('resolvePlaywright resolves playwright from --playwright-from directory via
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('parseArgs supports --presets and runLiveAudit sweeps presets', async () => {
+  const parsed = parseArgs(['https://example.com', '--presets', 'a4-duo,monochrome-ink']);
+  assert.deepEqual(parsed.presets, ['a4-duo', 'monochrome-ink']);
+  assert.throws(() => parseArgs(['https://example.com', '--presets', 'unknown-preset']), /Unknown preset/);
+
+  const appliedVars = [];
+  const mockPlaywright = {
+    chromium: {
+      launch: async () => ({
+        newContext: async () => ({
+          newPage: async () => ({
+            setDefaultTimeout: () => {},
+            on: () => {},
+            goto: async () => {},
+            emulateMedia: async () => {},
+            evaluate: async (fn, arg) => {
+              if (arg && typeof arg === 'object' && '--on-brand-gradient' in arg) {
+                appliedVars.push(arg);
+                return;
+              }
+              const src = fn.toString();
+              if (src.includes('getAnimations') && !src.includes('scrollWidth')) return 0;
+              return {
+                innerWidth: 1440,
+                scrollWidth: 1440,
+                formControls: [],
+                interactiveControls: [],
+                accentContrastTargets: [],
+                brokenImages: [],
+                fixedOverlaps: [],
+                polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+                runningBefore: 0,
+              };
+            },
+            close: async () => {},
+          }),
+          close: async () => {},
+        }),
+        close: async () => {},
+      }),
+    },
+  };
+
+  const res = await runLiveAudit({
+    url: 'http://127.0.0.1:3000',
+    theme: 'dark',
+    viewports: 'desktop',
+    presets: ['a4-duo', 'monochrome-ink'],
+    playwrightLoader: async () => mockPlaywright,
+  });
+
+  assert.equal(res.status, 'pass');
+  assert.equal(res.checksRun, 2);
+  assert.equal(appliedVars.length, 2);
+  assert.equal(appliedVars[1]['--on-brand-gradient'], '#09090b');
 });

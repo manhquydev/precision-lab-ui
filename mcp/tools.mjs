@@ -7,6 +7,12 @@ import {
   generateTokensCss,
   renderDesignDoc,
 } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
+import {
+  AESTHETIC_ARCHETYPES,
+  LAYOUT_GRAMMARS,
+  MOTION_ARCHETYPES,
+  synthesizeDesignDirection,
+} from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
 import * as auditUiModule from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,6 +24,9 @@ const REFERENCES_DIR = path.join(SKILL_ROOT, 'references');
 const AUDIT_LIVE_PATH = path.join(SKILL_ROOT, 'scripts', 'audit-live.mjs');
 
 const PRESET_NAMES = Object.keys(PRESETS);
+const AESTHETIC_NAMES = Object.keys(AESTHETIC_ARCHETYPES);
+const LAYOUT_NAMES = Object.keys(LAYOUT_GRAMMARS);
+const MOTION_NAMES = Object.keys(MOTION_ARCHETYPES);
 const DEVICE_NAMES = ['iphone-se', 'iphone-15', 'iphone-15-pro-max', 'pixel-7', 'mobile', 'desktop'];
 const BLUEPRINT_SURFACES = [
   'hero-3d',
@@ -26,6 +35,7 @@ const BLUEPRINT_SURFACES = [
   'mobile-drawer-nav',
   'theme-transition',
   'bilingual-form',
+  'editorial-footer',
 ];
 
 function hasPathTraversal(inputPath) {
@@ -348,6 +358,14 @@ export const TOOL_DEFINITIONS = [
           items: { type: 'string' },
           description: 'Optional list of relative routes to audit (e.g. ["/", "/about", "/contact"]).',
         },
+        presets: {
+          type: 'array',
+          items: {
+            type: 'string',
+            enum: PRESET_NAMES,
+          },
+          description: 'Optional list of token presets to sweep (e.g. ["a4-duo", "monochrome-ink"]).',
+        },
         playwrightFrom: {
           type: 'string',
           description: 'Optional directory containing package.json/node_modules with playwright installed.',
@@ -533,6 +551,90 @@ export const TOOL_DEFINITIONS = [
         a11yAndMotion: { type: 'array', items: { type: 'string' } },
         antiPatterns: { type: 'array', items: { type: 'string' } },
         verificationChecklist: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'synthesize_design_direction',
+    title: 'Synthesize Creative Design Direction',
+    description:
+      'Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, and W3C DTCG JSON).',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        brand: {
+          type: 'string',
+          default: 'Precision Lab',
+          description: 'Brand or product name.',
+        },
+        domain: {
+          type: 'string',
+          default: 'developer-platform',
+          description: 'Product domain (e.g. developer-platform, fintech, editorial-media, ai-workspace).',
+        },
+        aesthetic: {
+          type: 'string',
+          enum: AESTHETIC_NAMES,
+          default: 'swiss-editorial',
+          description: 'Aesthetic archetype.',
+        },
+        hue: {
+          type: 'number',
+          minimum: 0,
+          maximum: 360,
+          description: 'Optional primary OKLCH hue (0-360).',
+        },
+        secondaryHue: {
+          type: 'number',
+          minimum: 0,
+          maximum: 360,
+          description: 'Optional secondary OKLCH hue (0-360).',
+        },
+        polarity: {
+          type: 'string',
+          enum: ['dark-first', 'light-first', 'dual-polarity'],
+          default: 'dark-first',
+          description: 'Theme polarity strategy.',
+        },
+        layoutGrammar: {
+          type: 'string',
+          enum: LAYOUT_NAMES,
+          description: 'Optional layout grammar override.',
+        },
+        motionArchetype: {
+          type: 'string',
+          enum: MOTION_NAMES,
+          description: 'Optional motion archetype override.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: [
+        'direction',
+        'palette',
+        'contrastReport',
+        'cssTokens',
+        'dtcgTokens',
+        'invariantLaws',
+        'antiCookieCutterNotes',
+      ],
+      properties: {
+        direction: { type: 'object' },
+        palette: { type: 'object' },
+        contrastReport: { type: 'object' },
+        cssTokens: { type: 'string' },
+        dtcgTokens: { type: 'object' },
+        invariantLaws: { type: 'array', items: { type: 'string' } },
+        antiCookieCutterNotes: { type: 'array', items: { type: 'string' } },
       },
     },
     annotations: {
@@ -844,6 +946,14 @@ async function handleAuditLiveUi(rawArgs) {
     routes = args.routes;
   }
 
+  let presets = null;
+  if (args.presets !== undefined) {
+    if (!Array.isArray(args.presets) || args.presets.some((p) => !PRESET_NAMES.includes(p))) {
+      return toolError(`Invalid parameter "presets": expected array of ${PRESET_NAMES.join(', ')}.`);
+    }
+    presets = args.presets;
+  }
+
   let playwrightFrom = null;
   if (args.playwrightFrom !== undefined) {
     try {
@@ -870,6 +980,7 @@ async function handleAuditLiveUi(rawArgs) {
     viewports,
     devices,
     routes,
+    presets,
     playwrightFrom,
     screenshotDir,
     timeout,
@@ -897,6 +1008,7 @@ const UX_REMEDIATION = {
   'overflow-risk-layout': 'Wrap negative horizontal offsets in `overflow-hidden`/`overflow-x-clip` and add `overflow-x-auto` or `whitespace-pre-wrap` to `<pre>`.',
   'content-visibility-trap': 'Remove `content-visibility: auto` on dynamic sections to avoid scroll-jump glitches.',
   'missing-touch-action': 'Add `touch-action: manipulation` on base `button, a` rules to prevent 300ms double-tap zoom delay.',
+  'hardcoded-accent-foreground': 'Use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]` instead of hardcoded `text-white`/`text-black` on accent surfaces.',
   'raf-lifecycle-guard': 'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
   'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
   'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
@@ -1493,7 +1605,57 @@ const INTERACTION_BLUEPRINTS = {
       'audit_live_ui verifies >=16px computed font-size across all mobile viewports.',
     ],
   },
+  'editorial-footer': {
+    title: 'Editorial Monolith Footer',
+    summary: '4-column utility grid, optional CTA band, collapsible IME-safe `$ tree` route sitemap, `/api/health` probe pill, and bottom wordmark/legal bar.',
+    architecture: [
+      'Optional top CTA band using `brand-gradient-surface text-[var(--on-brand-gradient)]` for guaranteed AA contrast across all presets.',
+      '4-column utility grid (`grid-cols-2 sm:grid-cols-4`) with 1px hairline dividers (`--border-hairline`).',
+      'Collapsible `$ tree ./routes` sitemap with live filter input (`text-base md:text-sm`, IME-safe Enter guard) and `aria-expanded`.',
+      'Lightweight `/api/health` probe pill (`tabular-nums`, single fetch on mount + manual refresh button).',
+    ],
+    cssPrimitives: [
+      'min-h-[44px] on every footer link, refresh button, and tree toggle',
+      'tabular-nums on health latency pill',
+      'brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA button',
+    ],
+    a11yAndMotion: [
+      'Never auto-poll `/api/health` in a background timer; fetch once on mount and provide explicit manual refresh.',
+      'Use `aria-expanded` on `$ tree` toggle and `aria-label` on icon-only refresh button.',
+    ],
+    antiPatterns: [
+      'Hardcoding personal brand leaks or UI emojis in footer status badges.',
+      'Using `text-xs` or `text-sm` without `text-base md:text-sm` on the route filter input.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.',
+      'audit_live_ui passes `accent-contrast-aa` across all presets including `monochrome-ink`.',
+    ],
+  },
 };
+
+function handleSynthesizeDesignDirection(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  try {
+    const result = synthesizeDesignDirection({
+      brand: args.brand,
+      domain: args.domain,
+      aesthetic: args.aesthetic,
+      hue: args.hue,
+      secondaryHue: args.secondaryHue,
+      polarity: args.polarity,
+      layoutGrammar: args.layoutGrammar,
+      motionArchetype: args.motionArchetype,
+    });
+    const summary =
+      `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):\n` +
+      `- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})\n` +
+      `- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`;
+    return toolSuccess(summary, result);
+  } catch (err) {
+    return toolError(err.message);
+  }
+}
 
 function handleGetInteractionBlueprint(rawArgs) {
   const args = assertObjectArgs(rawArgs);
@@ -1527,6 +1689,8 @@ export async function callTool(name, args) {
       return handleScaffoldMobileQa(args);
     case 'get_interaction_blueprint':
       return handleGetInteractionBlueprint(args);
+    case 'synthesize_design_direction':
+      return handleSynthesizeDesignDirection(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }

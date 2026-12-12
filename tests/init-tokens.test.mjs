@@ -8,6 +8,11 @@ import {
   normalizeHex,
   hexToHsl,
   liftForDarkMode,
+  relativeLuminance,
+  contrastRatio,
+  apcaContrast,
+  pickReadableForeground,
+  pickGradientForeground,
   resolveTokens,
   generateTokensCss,
   renderDesignDoc,
@@ -150,4 +155,39 @@ test('CLI --help prints usage and invalid preset exits non-zero', () => {
     () => execFileSync(process.execPath, [SCRIPT_PATH, '--preset', 'invalid-preset'], { stdio: 'pipe' }),
     /Command failed/
   );
+});
+
+test('relativeLuminance, contrastRatio, apcaContrast, and auto-contrast foreground helpers work accurately', () => {
+  assert.equal(relativeLuminance('#000000'), 0);
+  assert.equal(Math.round(relativeLuminance('#FFFFFF') * 1000) / 1000, 1);
+  assert.equal(Math.round(contrastRatio('#000000', '#FFFFFF') * 10) / 10, 21);
+  assert.equal(Math.round(contrastRatio('#FFFFFF', '#FFFFFF') * 10) / 10, 1);
+
+  const lcDarkOnLight = apcaContrast('#09090B', '#FFFFFF');
+  const lcLightOnDark = apcaContrast('#FAFAFA', '#09090B');
+  assert.ok(lcDarkOnLight > 90, `Expected positive Lc > 90, got ${lcDarkOnLight}`);
+  assert.ok(lcLightOnDark < -90, `Expected negative Lc < -90, got ${lcLightOnDark}`);
+
+  assert.equal(pickReadableForeground('#FAFAFA'), '#09090B');
+  assert.equal(pickReadableForeground('#18181B'), '#FFFFFF');
+  assert.equal(pickReadableForeground('#0069FF'), '#FFFFFF');
+  assert.equal(pickGradientForeground('#3387FF', '#34D399'), '#09090B');
+  assert.equal(pickGradientForeground('#18181B', '#52525B'), '#FFFFFF');
+});
+
+test('resolveTokens and generateTokensCss include auto-contrast foreground tokens', () => {
+  const mono = resolveTokens({ brand: 'Mono', preset: 'monochrome-ink', primary: null, secondary: null });
+  assert.equal(mono.primaryForeground, '#FFFFFF');
+  assert.equal(mono.primaryDarkForeground, '#09090B');
+  assert.equal(mono.onBrandGradient, '#FFFFFF');
+  assert.equal(mono.onBrandGradientDark, '#09090B');
+
+  const baseCss = fs.readFileSync(TOKENS_CSS_PATH, 'utf8');
+  const css = generateTokensCss(baseCss, mono);
+  assert.match(css, /--brand-foreground:\s*#09090b;/);
+  assert.match(css, /--brand-foreground:\s*#ffffff;/);
+  assert.match(css, /--brand-secondary-foreground:\s*#ffffff;/);
+  assert.match(css, /--on-brand-gradient:\s*#09090b;/);
+  assert.match(css, /--on-brand-gradient:\s*#ffffff;/);
+  assert.match(baseCss, /\.brand-gradient-surface\s*\{[^}]*color:\s*var\(--on-brand-gradient\);/);
 });
