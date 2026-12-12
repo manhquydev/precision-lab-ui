@@ -22,7 +22,7 @@ export function SkipToContent({
   return (
     <a
       href={`#${targetId}`}
-      className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:inline-flex focus:min-h-[44px] focus:touch-manipulation focus:items-center focus:rounded-lg focus:px-4 focus:py-2 focus:text-sm focus:font-semibold brand-gradient-surface focus:text-[var(--on-brand-gradient)]"
+      className="fixed -top-24 left-4 z-50 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-lg px-4 py-2 text-sm font-semibold opacity-0 focus:top-4 focus:opacity-100 brand-gradient-surface focus:text-[var(--on-brand-gradient)]"
     >
       {label}
     </a>
