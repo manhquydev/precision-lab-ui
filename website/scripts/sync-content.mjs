@@ -170,11 +170,13 @@ function loadRegistryMap() {
     const parsed = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
     const entries = Array.isArray(parsed)
       ? parsed
-      : Array.isArray(parsed.recipes)
-        ? parsed.recipes
-        : parsed.recipes && typeof parsed.recipes === 'object'
-          ? Object.entries(parsed.recipes).map(([slug, val]) => ({ slug, ...val }))
-          : [];
+      : Array.isArray(parsed.items)
+        ? parsed.items
+        : Array.isArray(parsed.recipes)
+          ? parsed.recipes
+          : parsed.recipes && typeof parsed.recipes === 'object'
+            ? Object.entries(parsed.recipes).map(([slug, val]) => ({ slug, ...val }))
+            : [];
     const map = {};
     for (const item of entries) {
       if (item && item.slug) {
@@ -187,6 +189,221 @@ function loadRegistryMap() {
     return {};
   }
 }
+
+function readAssetRaw(relPath) {
+  const fullPath = path.join(repoRoot, relPath);
+  if (!fs.existsSync(fullPath)) return '';
+  return fs.readFileSync(fullPath, 'utf8');
+}
+
+const FALLBACK_INTERACTION_BLUEPRINTS = {
+  'hero-3d': {
+    title: 'Tactical 3D / Canvas Hero',
+    summary: 'GPU-budgeted interactive WebGL/Canvas hero with crisp Swiss typography and instant reduced-motion fallback.',
+    architecture: [
+      'Render static SVG/CSS fallback immediately for SSR/LCP; hydrate Canvas/WebGL layer asynchronously.',
+      'Cap DPR at `Math.min(window.devicePixelRatio, 2)` and pause `requestAnimationFrame` when off-screen or hidden.',
+      'Use `--spot-rgb`, `--beam-c1`, and `--beam-c2` tokens so dark/light polarity stays coherent.',
+    ],
+    cssPrimitives: [
+      'min-h-[100dvh] or min-h-[82dvh] (never static 100vh)',
+      'overflow-x-clip on hero wrapper for decorative radial/beam layers',
+      'pointer-events-none on background canvas layer',
+    ],
+    a11yAndMotion: [
+      'Check `window.matchMedia("(prefers-reduced-motion: reduce)")` before starting rAF loop.',
+      'Pause animation on `IntersectionObserver` exit and `document.visibilitychange`.',
+      'Keep hero CTA buttons >= 44x44px with high-contrast text.',
+    ],
+    antiPatterns: [
+      'Unbounded `devicePixelRatio` or continuous 60fps rAF when tab is backgrounded.',
+      'Blocking LCP on heavy 3D bundle before text renders.',
+    ],
+    verificationChecklist: [
+      'audit_ux_surface passes with 0 `raf-lifecycle-guard` warnings.',
+      'audit_live_ui passes `reduced-motion-guard` and `horizontal-overflow` at 375px.',
+    ],
+  },
+  'parallax-story': {
+    title: 'Scroll-Driven Parallax Story',
+    summary: 'Progressive-enhancement CSS `animation-timeline: view()` storytelling with compositor-only transforms.',
+    architecture: [
+      'Use CSS scroll-driven animations (`animation-timeline: view()`) with `@supports (animation-timeline: view())`.',
+      'Animate only `transform` and `opacity` (compositor-only, zero layout thrash).',
+    ],
+    cssPrimitives: [
+      'animation-timeline: view()',
+      'animation-range: entry 0% cover 35%',
+      'overflow-x: clip on story sections',
+    ],
+    a11yAndMotion: [
+      'Collapse all scroll-driven motion under `@media (prefers-reduced-motion: reduce)`.',
+      'Avoid `content-visibility: auto` on sections with scroll-linked measurements.',
+    ],
+    antiPatterns: [
+      'Scroll event listeners mutating `top`/`height`/`margin` on every frame.',
+      'Negative `-left-*`/`-right-*` offsets without `overflow-x-clip`.',
+    ],
+    verificationChecklist: [
+      'Zero `content-visibility-trap` or `overflow-risk-layout` findings.',
+      'Readable static layout when `prefers-reduced-motion: reduce` is active.',
+    ],
+  },
+  'admin-object-ops': {
+    title: 'Object-First Admin Ops Surface',
+    summary: 'High-density 1px hairline data table, detail lens drawer, and StickySaveBar 4-rung edit ladder.',
+    architecture: [
+      'Keep primary list in a 1px hairline table (`--border-hairline`), never gradient cards.',
+      'Open record inspection in a slide-over detail lens or `<dialog closedby="any">`.',
+      'Surface unsaved form edits via a bottom `StickySaveBar` with explicit Save/Discard.',
+    ],
+    cssPrimitives: [
+      'tabular-nums on numeric columns and timestamps',
+      'overscroll-contain on drawer/dialog scroll containers',
+      'text-base md:text-sm on all filter/edit inputs',
+    ],
+    a11yAndMotion: [
+      'Enforce >= 44px touch targets on row actions and pagination buttons.',
+      'Use `!e.nativeEvent.isComposing && e.keyCode !== 229` on inline search/edit Enter handlers.',
+    ],
+    antiPatterns: [
+      'Applying `linear-gradient` or `shadow-2xl` to tables, inputs, or sidebars.',
+      'Fixed bottom save bars overlapping form inputs on 375px mobile.',
+    ],
+    verificationChecklist: [
+      'audit_live_ui reports 0 `fixed-overlap` and 0 `ios-input-zoom` findings.',
+      'audit_ui_code passes with 0 `forbidden-surface-gradient` errors.',
+    ],
+  },
+  'mobile-drawer-nav': {
+    title: 'Mobile Drawer Navigation',
+    summary: 'Accessible `<dialog>` or ARIA drawer with focus management, scroll containment, and >=44px targets.',
+    architecture: [
+      'Use native `<dialog>` with `closedby="any"` (or Escape + backdrop click) and `aria-expanded` on trigger.',
+      'Place close button inside the drawer header with explicit `aria-label`.',
+    ],
+    cssPrimitives: [
+      'max-h-[100dvh] overscroll-y-contain',
+      'touch-action: manipulation on nav buttons and links',
+      'min-h-[44px] min-w-[44px] on menu toggle and close button',
+    ],
+    a11yAndMotion: [
+      'Trap or restore focus to the header toggle button on close.',
+      'Use `@starting-style` for entry transition with `prefers-reduced-motion: reduce` collapse.',
+    ],
+    antiPatterns: [
+      'Using `100vh` (clips behind iOS Safari bottom bar).',
+      'Icon-only hamburger/close button without `aria-label`.',
+    ],
+    verificationChecklist: [
+      'Interactive drawer open/close test passes on iPhone SE (375x667) and Pixel 7 (412x915).',
+      'Zero `icon-button-aria-label` or `dvh-viewport` findings.',
+    ],
+  },
+  'theme-transition': {
+    title: 'Dual-Polarity Theme Transition',
+    summary: 'Flicker-free Obsidian Dark / Crisp Light switching synced with `color-scheme` and `localStorage`.',
+    architecture: [
+      'Apply `.dark`/`.light` class, `data-theme`, `document.documentElement.style.colorScheme`, and `<meta name="color-scheme">` together.',
+      'Persist choice in `localStorage` and hydrate in an inline `<head>` script before first paint.',
+    ],
+    cssPrimitives: [
+      'color-scheme: dark / color-scheme: light on :root, .dark, .light',
+      '::view-transition-old(root) / ::view-transition-new(root) when supported',
+    ],
+    a11yAndMotion: [
+      'Skip View Transitions API circular reveal when `prefers-reduced-motion: reduce` is active.',
+      'Maintain WCAG 2.2 AA contrast in both Obsidian Dark (#09090B) and Crisp Light (#FFFFFF).',
+    ],
+    antiPatterns: [
+      'Toggling `classList.toggle("dark")` without updating `colorScheme` (breaks native scrollbars/inputs).',
+      'Hardcoding dark-only hex colors without light-mode token parity.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `color-scheme-meta-sync` warnings.',
+      'audit_live_ui passes `theme-polarity` in both `dark` and `light` modes.',
+    ],
+  },
+  'bilingual-form': {
+    title: 'Bilingual (EN/VI) IME-Safe Form',
+    summary: 'Vietnamese-diacritic-friendly form with >=16px mobile inputs, IME Enter safety, and clear validation.',
+    architecture: [
+      'Guard Enter-to-submit with `!e.nativeEvent.isComposing && e.keyCode !== 229` for Telex/VNI IME users.',
+      'Use `Be Vietnam Pro` / `Inter` with `line-height: 1.7+` for stacked Vietnamese diacritics.',
+    ],
+    cssPrimitives: [
+      'text-base md:text-sm on all <input>, <textarea>, <select>',
+      'min-h-[44px] on submit buttons and tab switches',
+    ],
+    a11yAndMotion: [
+      'Associate every control with visible `<label>` and `aria-describedby` for inline errors.',
+      'Never rely on placeholder text alone for field labels.',
+    ],
+    antiPatterns: [
+      'Submitting form on `e.key === "Enter"` during IME composition.',
+      'Using `text-sm` or `text-xs` on mobile inputs (triggers iOS Safari auto-zoom).',
+    ],
+    verificationChecklist: [
+      'audit_ui_code passes with 0 `ime-safe-enter-submit` and 0 `ios-input-zoom` errors.',
+      'audit_live_ui verifies >=16px computed font-size across all mobile viewports.',
+    ],
+  },
+  'editorial-footer': {
+    title: 'Editorial Monolith Footer',
+    summary: '4-column utility grid, optional CTA band, collapsible IME-safe `$ tree` route sitemap, `/api/health` probe pill, and bottom wordmark/legal bar.',
+    architecture: [
+      'Optional top CTA band using `brand-gradient-surface text-[var(--on-brand-gradient)]` for guaranteed AA contrast across all presets.',
+      '4-column utility grid (`grid-cols-2 sm:grid-cols-4`) with 1px hairline dividers (`--border-hairline`).',
+      'Collapsible `$ tree ./routes` sitemap with live filter input (`text-base md:text-sm`, IME-safe Enter guard) and `aria-expanded`.',
+      'Lightweight `/api/health` probe pill (`tabular-nums`, single fetch on mount + manual refresh button).',
+    ],
+    cssPrimitives: [
+      'min-h-[44px] on every footer link, refresh button, and tree toggle',
+      'tabular-nums on health latency pill',
+      'brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA button',
+    ],
+    a11yAndMotion: [
+      'Never auto-poll `/api/health` in a background timer; fetch once on mount and provide explicit manual refresh.',
+      'Use `aria-expanded` on `$ tree` toggle and `aria-label` on icon-only refresh button.',
+    ],
+    antiPatterns: [
+      'Hardcoding personal brand leaks or UI emojis in footer status badges.',
+      'Using `text-xs` or `text-sm` without `text-base md:text-sm` on the route filter input.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.',
+      'audit_live_ui passes `accent-contrast-aa` across all presets including `monochrome-ink`.',
+    ],
+  },
+  'sticky-docs-shell': {
+    title: 'Sticky Docs Shell & Overflow-Clip Layout',
+    summary: 'Two-column documentation shell with a pinned desktop left navigation rail, collapsible mobile disclosure, and overflow-x-clip ancestor containment.',
+    architecture: [
+      'Desktop sticky left rail (`md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain`) that stays pinned while reading long guides.',
+      'Ancestor `overflow-x-clip` law: never apply `overflow-hidden` or `overflow-x-hidden` on `html`, `body`, or layout/shell wrappers because they create a scroll container that silently breaks `position: sticky`.',
+      'Mobile collapsible disclosure (`<md`): render a `min-h-11` trigger button with `aria-expanded` and `aria-controls` above the reading column.',
+      'Reading column uses `min-w-0` so code blocks and tables never blow out the grid/flex track, plus `scroll-mt-24` on anchored headings.',
+    ],
+    cssPrimitives: [
+      'overflow-x-clip on html, body, and outer page shells (never overflow-x-hidden or overflow-hidden)',
+      'md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain',
+      'min-w-0 on the main reading column and scroll-mt-24 on section headings',
+      'min-h-11 on mobile disclosure trigger and all sidebar navigation links',
+    ],
+    a11yAndMotion: [
+      'Mark the active route/section link with `aria-current="page"` for screen readers and visual active styling.',
+      'Bind `aria-expanded` on the mobile `<md` disclosure trigger and close on route change.',
+    ],
+    antiPatterns: [
+      'Using `overflow-hidden` or `overflow-x-hidden` on `html`, `body`, or `<main>` wrappers around a sticky sidebar.',
+      'Omitting `md:self-start` or `md:max-h-[calc(100dvh-6rem)]` on the sticky rail, which prevents sticky pinning or clips long nav lists.',
+    ],
+    verificationChecklist: [
+      'audit_ux_surface reports 0 `sticky-ancestor-overflow` and 0 `flex-overflow-risk` warnings.',
+      'Scroll down a long docs page at >=1024px and verify the left rail remains pinned while `scroll-mt-24` clears the fixed header on anchor jumps.',
+    ],
+  },
+};
 
 const [toolsMod, resourcesMod, auditUiMod, auditLiveMod] = await Promise.all([
   safeDynamicImport('mcp/tools.mjs'),
@@ -263,6 +480,7 @@ const recipes = recipesRaw.map(({ filename, content }) => {
   const tags = Array.isArray(reg.tags) ? reg.tags : fb.tags ?? [slug];
   const aesthetics = Array.isArray(reg.aesthetics) ? reg.aesthetics : fb.aesthetics ?? ['Obsidian Dark', 'Crisp Light'];
   const dependencies = Array.isArray(reg.dependencies) ? reg.dependencies : fb.dependencies ?? ['react'];
+  const motionLevel = reg.motionLevel ?? fb.motionLevel ?? 'calm-zero-motion';
   const agentPrompt =
     reg.agentPrompt ??
     `Implement the "${name}" (${filename}) Precision Lab UI recipe with OKLCH polarity tokens, compositor-only motion, >=44px touch targets, and EN/VI copy parity.\n\nSource: skills/precision-lab-ui/assets/recipes/${filename}`;
@@ -275,11 +493,18 @@ const recipes = recipesRaw.map(({ filename, content }) => {
     category,
     tags,
     aesthetics,
+    motionLevel,
     agentPrompt,
     dependencies,
     code: cleanCode,
   };
 });
+
+const precisionTokensCss = readAssetRaw('skills/precision-lab-ui/assets/precision-tokens.css');
+const precisionModernUiCss = readAssetRaw('skills/precision-lab-ui/assets/precision-modern-ui.css');
+const designTemplateMd = readAssetRaw('skills/precision-lab-ui/assets/DESIGN.template.md');
+const registryJsonRaw = readAssetRaw('skills/precision-lab-ui/assets/registry.json');
+const interactionBlueprintsData = toolsMod?.INTERACTION_BLUEPRINTS ?? FALLBACK_INTERACTION_BLUEPRINTS;
 
 const cleanFixtures = readFilesInDir(path.join(repoRoot, 'tests', 'fixtures', 'clean')).map(
   ({ filename, content }) => ({
@@ -346,9 +571,20 @@ export interface ComponentRecipe {
   category: string;
   tags: string[];
   aesthetics: string[];
+  motionLevel?: string;
   agentPrompt: string;
   dependencies: string[];
   code: string;
+}
+
+export interface InteractionBlueprint {
+  title: string;
+  summary: string;
+  architecture: string[];
+  cssPrimitives: string[];
+  a11yAndMotion: string[];
+  antiPatterns: string[];
+  verificationChecklist: string[];
 }
 
 export interface AuditFixture {
@@ -421,6 +657,16 @@ export const README_CONTENT: string = ${JSON.stringify(readmeContent)};
 export const PHILOSOPHY_DOC: OptionalDoc | null = ${JSON.stringify(philosophyDoc, null, 2)};
 
 export const ROADMAP_DOC: OptionalDoc | null = ${JSON.stringify(roadmapDoc, null, 2)};
+
+export const PRECISION_TOKENS_CSS: string = ${JSON.stringify(precisionTokensCss)};
+
+export const PRECISION_MODERN_UI_CSS: string = ${JSON.stringify(precisionModernUiCss)};
+
+export const DESIGN_TEMPLATE_MD: string = ${JSON.stringify(designTemplateMd)};
+
+export const REGISTRY_JSON_RAW: string = ${JSON.stringify(registryJsonRaw)};
+
+export const INTERACTION_BLUEPRINTS_DATA: Record<string, InteractionBlueprint> = ${JSON.stringify(interactionBlueprintsData, null, 2)};
 `;
 
 const referenceMeta = references.map(({ slug, title, summary }) => ({
