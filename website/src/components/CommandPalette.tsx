@@ -92,12 +92,28 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
     return [...localMatches, ...remoteItems];
   }, [items, remoteItems, query]);
 
+  const runAfterClose = (onSelect: () => void) => {
+    dialogRef.current?.close();
+    setOpen(false);
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+      document.documentElement.dataset.motion !== 'full'
+    ) {
+      onSelect();
+      return;
+    }
+    window.requestAnimationFrame(() => {
+      onSelect();
+    });
+  };
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 font-mono text-xs text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 font-mono text-xs text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20"
         aria-label={t.actions.search}
       >
         <Command className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -140,8 +156,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
                 const selected = filtered[activeIndex];
                 if (selected) {
                   e.preventDefault();
-                  selected.onSelect();
-                  setOpen(false);
+                  runAfterClose(selected.onSelect);
                 }
               }
             }}
@@ -174,15 +189,28 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
             <ul className="space-y-1">
               {filtered.map((item, idx) => {
                 const isActive = idx === activeIndex;
-                return (
+                const runAfterClose = (onSelect: () => void) => {
+    dialogRef.current?.close();
+    setOpen(false);
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
+      document.documentElement.dataset.motion !== 'full'
+    ) {
+      onSelect();
+      return;
+    }
+    window.requestAnimationFrame(() => {
+      onSelect();
+    });
+  };
+
+  return (
                   <li key={item.id}>
                     <button
                       type="button"
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => {
-                        item.onSelect();
-                        setOpen(false);
-                      }}
+                      onClick={() => runAfterClose(item.onSelect)}
                       className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-neutral-900 transition-colors dark:text-neutral-100 ${
                         isActive
                           ? 'bg-neutral-100 dark:bg-white/10'

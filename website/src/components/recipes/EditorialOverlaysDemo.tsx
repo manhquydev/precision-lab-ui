@@ -19,9 +19,9 @@ export function EditorialOverlaysDemo() {
 
   const treeNodes = [
     { label: '/ (Overview)', href: '/' },
-    { label: '/recipes (9)', href: '/recipes' },
-    { label: '/audit (13)', href: '/audit' },
-    { label: '/docs (9)', href: '/docs' },
+    { label: '/recipes (12)', href: '/recipes' },
+    { label: '/audit (14)', href: '/audit' },
+    { label: '/docs (11)', href: '/docs' },
   ];
 
   return (

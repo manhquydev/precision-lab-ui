@@ -119,14 +119,14 @@ export function LayoutShell({
       <div aria-hidden="true" className="reading-progress-bar" />
       <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <Link
               to="/"
-              className="inline-flex min-h-11 items-center gap-2.5 font-site-display text-sm font-semibold tracking-tight text-[var(--text-primary)]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap font-site-display text-sm font-semibold tracking-tight text-[var(--text-primary)]"
             >
               <span
                 aria-hidden="true"
-                className="brand-gradient-surface h-3 w-3 rounded-xs"
+                className="brand-gradient-surface h-3 w-3 shrink-0 rounded-xs"
               />
               <span>{t.brand}</span>
               <span className="hidden rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] sm:inline">
@@ -134,7 +134,7 @@ export function LayoutShell({
               </span>
             </Link>
 
-            <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
               {navLinks.map((item) => (
                 <Link
                   key={item.to}
@@ -143,7 +143,7 @@ export function LayoutShell({
                     className:
                       'text-[var(--text-primary)] bg-[var(--surface-muted)]',
                   }}
-                  className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+                  className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
                 >
                   {item.label}
                 </Link>
@@ -151,7 +151,7 @@ export function LayoutShell({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <CommandPalette items={commandItems} />
 
             <label className="sr-only" htmlFor="preset-switcher">
@@ -166,7 +166,7 @@ export function LayoutShell({
                 }
               }}
               aria-label={t.actions.presetLabel}
-              className="hidden min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-base md:text-sm text-[var(--text-primary)] sm:inline-block"
+              className="hidden min-h-11 min-w-[9.5rem] shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-base md:text-sm text-[var(--text-primary)] sm:inline-block"
             >
               {PRESET_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -179,7 +179,7 @@ export function LayoutShell({
               type="button"
               onClick={toggleLocale}
               aria-label={t.actions.languageLabel}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs uppercase text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs uppercase text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
             >
               <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
               <span>{locale.toUpperCase()}</span>
@@ -236,7 +236,7 @@ export function LayoutShell({
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={t.actions.openMenu}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] md:hidden"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] lg:hidden"
             >
               <Menu className="h-4 w-4" strokeWidth={1.75} />
             </button>

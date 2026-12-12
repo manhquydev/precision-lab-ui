@@ -11,7 +11,16 @@ const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
 export function MonographHero() {
   const { locale } = useI18n();
   const copy = HOME_COPY[locale].hero;
-  const { mounted, theme, preset, setThemeWithTransition, setPreset } = useSyncedTheme();
+  const {
+    mounted,
+    theme,
+    preset,
+    setThemeWithTransition,
+    setPreset,
+    motionPreference,
+    systemReducedMotion,
+    setMotionPreference,
+  } = useSyncedTheme();
 
   const activePreset =
     PRESET_OPTIONS.find((item) => item.id === preset) ?? PRESET_OPTIONS[0];
@@ -38,13 +47,13 @@ export function MonographHero() {
       <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 right-0 h-[340px] w-full opacity-75 sm:h-[420px] lg:h-full lg:w-3/4 dark:opacity-90"
+        className="pointer-events-none absolute inset-0 opacity-85 dark:opacity-95"
       >
         <Tactical3DCanvas />
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/95 via-[var(--surface-elevated)]/45 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/75 via-[var(--surface-elevated)]/20 to-transparent"
       />
 
       <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start">
@@ -112,7 +121,7 @@ export function MonographHero() {
 
         <aside
           aria-label={copy.studioTitle}
-          className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 lg:col-span-5"
+          className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)]/92 md:bg-[var(--surface-canvas)]/88 p-5 lg:col-span-5"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div>
@@ -211,6 +220,56 @@ export function MonographHero() {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {locale === 'vi' ? 'Chuyển động' : 'Motion'}
+              </span>
+              <div
+                className="grid grid-cols-3 gap-1.5"
+                role="group"
+                aria-label={locale === 'vi' ? 'Chuyển động' : 'Motion'}
+              >
+                {(
+                  [
+                    { id: 'system', en: 'System', vi: 'Hệ thống' },
+                    { id: 'full', en: 'Full FX', vi: 'Đầy đủ' },
+                    { id: 'reduced', en: 'Reduced', vi: 'Giảm' },
+                  ] as const
+                ).map((item) => {
+                  const selected = motionPreference === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setMotionPreference(item.id);
+                        emitTelemetryPulse({
+                          source: 'motion-studio',
+                          tone: item.id === 'full' ? 'secondary' : 'primary',
+                          intensity: 1.15,
+                        });
+                      }}
+                      aria-pressed={selected}
+                      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 font-mono text-[11px] transition-colors ${
+                        selected
+                          ? 'border-[var(--brand-primary)] bg-[var(--surface-elevated)] text-[var(--text-primary)]'
+                          : 'border-[var(--border-hairline)] bg-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {locale === 'vi' ? item.vi : item.en}
+                    </button>
+                  );
+                })}
+              </div>
+              {systemReducedMotion && motionPreference === 'system' && (
+                <p className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 py-2 text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  {locale === 'vi'
+                    ? 'Trình duyệt đang bật giảm chuyển động — nhấn Đầy đủ để bật 3D & View Transitions.'
+                    : 'Browser/OS reduced-motion is active — click Full FX to enable 3D & View Transitions.'}
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-hairline)] pt-4 font-mono text-xs">

@@ -37,7 +37,7 @@ function RootComponent() {
   const { mounted, theme, toggleTheme, preset, setPreset } = themeState;
 
   return (
-    <html lang="en" className="dark" data-preset="a4-duo" suppressHydrationWarning>
+    <html lang="en" className="dark" data-preset="a4-duo" data-motion="system" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

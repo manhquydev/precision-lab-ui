@@ -6,6 +6,18 @@
   initial-value: 0deg;
 }
 
+@property --spot-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+
+@property --spot-y {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+
 :root {
   --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
@@ -438,23 +450,39 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .border-beam-card:hover::before,
-  .border-beam-card[data-active='true']::before {
+  :root:not([data-motion='reduced']) .border-beam-card:hover::before,
+  :root:not([data-motion='reduced']) .border-beam-card[data-active='true']::before {
     opacity: 1;
     animation: pl-border-beam-spin 4.5s linear infinite;
   }
 }
 
+:root[data-motion='full'] .border-beam-card:hover::before,
+:root[data-motion='full'] .border-beam-card[data-active='true']::before {
+  opacity: 1;
+  animation: pl-border-beam-spin 4.5s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .border-beam-card::before {
+  :root:not([data-motion='full']) .border-beam-card::before {
     animation: none !important;
     background: linear-gradient(135deg, var(--beam-c1), var(--beam-c2));
   }
 
-  .border-beam-card:hover::before,
-  .border-beam-card[data-active='true']::before {
+  :root:not([data-motion='full']) .border-beam-card:hover::before,
+  :root:not([data-motion='full']) .border-beam-card[data-active='true']::before {
     opacity: 0.6;
   }
+}
+
+:root[data-motion='reduced'] .border-beam-card::before {
+  animation: none !important;
+  background: linear-gradient(135deg, var(--beam-c1), var(--beam-c2));
+}
+
+:root[data-motion='reduced'] .border-beam-card:hover::before,
+:root[data-motion='reduced'] .border-beam-card[data-active='true']::before {
+  opacity: 0.6;
 }
 
 .tilt-3d-root {
@@ -498,7 +526,22 @@ dialog::backdrop {
   );
 }
 
-@media (prefers-reduced-motion: reduce), (hover: none) {
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) .tilt-3d-root,
+  :root:not([data-motion='full']) .tilt-3d-layer-sm,
+  :root:not([data-motion='full']) .tilt-3d-layer-md {
+    transform: none !important;
+    transform-style: flat !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  :root:not([data-motion='full']) .tilt-3d-glare {
+    display: none !important;
+  }
+}
+
+@media (hover: none) {
   .tilt-3d-root,
   .tilt-3d-layer-sm,
   .tilt-3d-layer-md {
@@ -511,6 +554,19 @@ dialog::backdrop {
   .tilt-3d-glare {
     display: none !important;
   }
+}
+
+:root[data-motion='reduced'] .tilt-3d-root,
+:root[data-motion='reduced'] .tilt-3d-layer-sm,
+:root[data-motion='reduced'] .tilt-3d-layer-md {
+  transform: none !important;
+  transform-style: flat !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+:root[data-motion='reduced'] .tilt-3d-glare {
+  display: none !important;
 }
 
 /* 6. Theme Morph SVG, View Transitions & Command Scanline */
@@ -604,71 +660,111 @@ dialog::backdrop {
     navigation: auto;
   }
 
-  ::view-transition-image-pair(root) {
-    isolation: auto;
-  }
-
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 180ms;
     animation-timing-function: ease-out;
   }
+}
 
-  :root[data-theme-transition]::view-transition-old(root),
-  html[data-theme-transition]::view-transition-old(root) {
-    animation: none;
-    mix-blend-mode: normal;
-    z-index: 1;
-  }
+:root[data-theme-transition]::view-transition-image-pair(root),
+html[data-theme-transition]::view-transition-image-pair(root),
+:active-view-transition-type(theme-switch)::view-transition-image-pair(root) {
+  isolation: auto;
+}
 
-  :root[data-theme-transition]::view-transition-new(root),
-  html[data-theme-transition]::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-    z-index: 9999;
-  }
+:root[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-old(root),
+:active-view-transition-type(theme-switch)::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  z-index: 1;
+}
 
-  .theme-transition-fallback,
-  .theme-transition-fallback body {
-    transition:
-      background-color 240ms ease-out,
-      color 240ms ease-out,
-      border-color 240ms ease-out;
-  }
+:root[data-theme-transition]::view-transition-new(root),
+html[data-theme-transition]::view-transition-new(root),
+:active-view-transition-type(theme-switch)::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  z-index: 9999;
+}
+
+.theme-transition-fallback,
+.theme-transition-fallback * {
+  transition:
+    background-color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    fill 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    stroke 320ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion='full']) *,
+  :root:not([data-motion='full']) *::before,
+  :root:not([data-motion='full']) *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }
 
-  .lab-card {
+  :root:not([data-motion='full']) .lab-card {
     transition:
       border-color 120ms ease-out,
       box-shadow 120ms ease-out;
   }
 
-  .theme-morph-sun,
-  .theme-morph-moon,
-  .theme-morph-core,
-  .theme-morph-rays,
-  .theme-morph-cutout {
+  :root:not([data-motion='full']) .theme-morph-sun,
+  :root:not([data-motion='full']) .theme-morph-moon,
+  :root:not([data-motion='full']) .theme-morph-core,
+  :root:not([data-motion='full']) .theme-morph-rays,
+  :root:not([data-motion='full']) .theme-morph-cutout {
     transition: none !important;
   }
 
-  .cmd-scanline {
+  :root:not([data-motion='full']) .cmd-scanline {
     animation: none !important;
     width: 100%;
     opacity: 0.7;
   }
 
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  :root:not([data-motion='full'])::view-transition-group(*),
+  :root:not([data-motion='full'])::view-transition-old(*),
+  :root:not([data-motion='full'])::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion='reduced'] .lab-card {
+  transition:
+    border-color 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+
+:root[data-motion='reduced'] .theme-morph-sun,
+:root[data-motion='reduced'] .theme-morph-moon,
+:root[data-motion='reduced'] .theme-morph-core,
+:root[data-motion='reduced'] .theme-morph-rays,
+:root[data-motion='reduced'] .theme-morph-cutout {
+  transition: none !important;
+}
+
+:root[data-motion='reduced'] .cmd-scanline {
+  animation: none !important;
+  width: 100%;
+  opacity: 0.7;
+}
+
+:root[data-motion='reduced']::view-transition-group(*),
+:root[data-motion='reduced']::view-transition-old(*),
+:root[data-motion='reduced']::view-transition-new(*) {
+  animation: none !important;
 }
