@@ -22,7 +22,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     })) as { result: { protocolVersion: string; serverInfo: { name: string }; instructions: string } };
     expect(init2026.result.protocolVersion).toBe('2026-07-28');
     expect(init2026.result.serverInfo.name).toBe('precision-lab-ui');
-    expect(init2026.result.instructions).toContain('11 tools');
+    expect(init2026.result.instructions).toContain('12 tools');
 
     const init2025 = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -53,7 +53,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       };
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
-    expect(discover.result.tools).toHaveLength(11);
+    expect(discover.result.tools).toHaveLength(12);
     expect(discover.result.resources).toHaveLength(15);
     expect(discover.result.prompts).toHaveLength(6);
   });
@@ -74,16 +74,17 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(batch).toHaveLength(2);
     expect(batch[0]).toEqual({ jsonrpc: '2.0', id: 10, result: {} });
     expect(batch[1].id).toBe(11);
-    expect(batch[1].result.tools).toHaveLength(11);
+    expect(batch[1].result.tools).toHaveLength(12);
   });
 
-  it('lists all 11 tools and executes synthesize_design_direction on the edge', async () => {
+  it('lists all 12 tools including lookup_ui_terminology and executes synthesize_design_direction on the edge', async () => {
     const listRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
       id: 20,
       method: 'tools/list',
     })) as { result: { tools: Array<{ name: string }> } };
-    expect(listRes.result.tools).toHaveLength(11);
+    expect(listRes.result.tools).toHaveLength(12);
+    expect(listRes.result.tools.some((t) => t.name === 'lookup_ui_terminology')).toBe(true);
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -276,7 +277,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(12);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(15);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -304,11 +305,11 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     const meta = getEdgeDiscoveryMetadata();
     expect(meta.endpoint).toBe('/mcp');
     expect(meta.registry.index).toBe('/r/registry.json');
-    expect(meta.tools).toHaveLength(11);
+    expect(meta.tools).toHaveLength(12);
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(12);
+    expect(index.items).toHaveLength(15);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();

@@ -147,6 +147,8 @@ const MCP_TOOL_DESC_VI: Record<string, string> = {
     'Tìm kiếm 12 mẫu thành phần trong registry.json theo từ khóa, danh mục hoặc phong cách thẩm mỹ kèm prompt cho AI Agent.',
   compile_dtcg_tokens:
     'Biên dịch hai chiều giữa W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS và DESIGN.md kèm kiểm chứng tương phản WCAG AA & APCA Lc.',
+  lookup_ui_terminology:
+    'Tra cứu ngược thuật ngữ UI chuẩn, bảng phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh.',
 };
 
 const MCP_TOOL_DESC_ZH: Record<string, string> = {
@@ -172,6 +174,8 @@ const MCP_TOOL_DESC_ZH: Record<string, string> = {
     '按关键词、分类或美学原型检索 registry.json 中的 12 个组件配方及智能体提示词。',
   compile_dtcg_tokens:
     '在 W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS 与 DESIGN.md 之间双向编译，并校验 WCAG AA 与 APCA Lc 对比度。',
+  lookup_ui_terminology:
+    '按日常描述反向检索规范 UI 术语、易混淆辨析矩阵与 13 门设计学科。',
 };
 
 const MCP_TOOL_DESC_JA: Record<string, string> = {
@@ -197,6 +201,8 @@ const MCP_TOOL_DESC_JA: Record<string, string> = {
     'キーワード、カテゴリ、美学アーキタイプで registry.json の 12 レシピとエージェント用プロンプトを検索します。',
   compile_dtcg_tokens:
     'W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS、DESIGN.md を双方向コンパイルし、WCAG AA と APCA Lc コントラストを検証します。',
+  lookup_ui_terminology:
+    '日常的な説明から正規 UI 用語、類似コンポーネント比較、13 の専門領域を逆引き検索します。',
 };
 
 const MCP_TOOL_DESC_KO: Record<string, string> = {
@@ -222,6 +228,8 @@ const MCP_TOOL_DESC_KO: Record<string, string> = {
     '키워드, 카테고리 또는 미학 아키타입으로 registry.json의 12개 레시피와 에이전트 프롬프트를 검색합니다.',
   compile_dtcg_tokens:
     'W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, DESIGN.md 간 양방향 컴파일 및 WCAG AA / APCA Lc 대비 검증을 수행합니다.',
+  lookup_ui_terminology:
+    '일상적 설명으로 표준 UI 용어, 유사 컴포넌트 비교 및 13개 전문 영역을 역방향 검색합니다.',
 };
 
 const MCP_TOOL_DESC_ES: Record<string, string> = {
@@ -247,6 +255,8 @@ const MCP_TOOL_DESC_ES: Record<string, string> = {
     'Busca en las 12 recetas de registry.json por palabra clave, categoría o arquetipo estético con prompts para agentes.',
   compile_dtcg_tokens:
     'Compila bidireccionalmente entre W3C DTCG 2025.10 JSON, @theme CSS de Tailwind v4 y DESIGN.md con verificación WCAG AA y APCA Lc.',
+  lookup_ui_terminology:
+    'Búsqueda inversa de terminología UI canónica, matrices de desambiguación y 13 disciplinas de diseño.',
 };
 
 export const MCP_TOOLS: McpToolDoc[] = MCP_TOOLS_META.map((tool) => ({
@@ -523,6 +533,34 @@ export const REFERENCE_LOCALIZED: Record<string, LocalizedReferenceEntry> = {
     titleEs: 'Arquitectura de pie de página editorial',
     summaryEs:
       'Pie de página bipolar accesible con banda CTA, sonda /api/health, cuadrícula de 4 columnas e índice $ tree.',
+  },
+  'navigation-and-feedback-chrome': {
+    titleVi: 'Điều hướng & Phản hồi Hệ thống (Chrome)',
+    summaryVi:
+      'Quy chuẩn SkipToContent, Breadcrumbs, ScrollSpyToc, BackToTop, Toast, Banner, EmptyState và StatusPill đạt WCAG 2.2 AA.',
+    titleZh: '导航与系统反馈组件规范',
+    summaryZh: '符合 WCAG 2.2 AA 的 SkipToContent、面包屑、ScrollSpyToc、返回顶部、Toast、Banner、空状态与 StatusPill 规范。',
+    titleJa: 'ナビゲーション・システムフィードバック基盤',
+    summaryJa: 'WCAG 2.2 AA 準拠の SkipToContent、パンくず、ScrollSpyToc、BackToTop、Toast、Banner、StatusPill 仕様。',
+    titleKo: '탐색 및 시스템 피드백 크롬 규격',
+    summaryKo: 'WCAG 2.2 AA 준수 SkipToContent, 브레드크럼, ScrollSpyToc, BackToTop, Toast, Banner, StatusPill 명세.',
+    titleEs: 'Navegación y retroalimentación del sistema',
+    summaryEs:
+      'Contrato WCAG 2.2 AA para SkipToContent, Breadcrumbs, ScrollSpyToc, BackToTop, Toast, Banner, EmptyState y StatusPill.',
+  },
+  'ui-terminology-and-disciplines': {
+    titleVi: 'Thuật ngữ UI & Bản đồ 13 Bộ môn',
+    summaryVi:
+      'Từ điển tra cứu ngược song ngữ, ma trận phân biệt thành phần dễ nhầm và 13 bộ môn từ IA, IxD đến AX.',
+    titleZh: 'UI 术语与 13 门设计学科图谱',
+    summaryZh: '双向反向检索词典、易混淆组件辨析矩阵，以及从 IA、IxD 到 AX 的 13 门设计学科。',
+    titleJa: 'UI 用語集と 13 の専門領域アトラス',
+    summaryJa: '用語の逆引き辞典、類似コンポーネント比較マトリクス、IA・IxD から AX まで 13 の専門領域を整理。',
+    titleKo: 'UI 용어집 및 13개 전문 영역 아틀라스',
+    summaryKo: '역방향 용어 사전, 유사 컴포넌트 구분 매트릭스, IA·IxD부터 AX까지 13개 전문 영역 안내.',
+    titleEs: 'Terminología UI y 13 disciplinas de diseño',
+    summaryEs:
+      'Diccionario de búsqueda inversa, matriz de desambiguación de componentes y 13 disciplinas desde IA e IxD hasta AX.',
   },
 };
 
