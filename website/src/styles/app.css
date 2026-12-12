@@ -166,10 +166,28 @@
     sans-serif;
 }
 
+:lang(ko) {
+  font-family:
+    var(--font-sans),
+    "Noto Sans KR",
+    "Apple SD Gothic Neo",
+    "Malgun Gothic",
+    sans-serif;
+  word-break: keep-all;
+  line-height: 1.8;
+}
+
 :lang(zh) .prose,
 :lang(ja) .prose,
 :lang(zh) p,
 :lang(ja) p {
   line-height: 1.85;
+  text-wrap: pretty;
+}
+
+:lang(ko) .prose,
+:lang(ko) p {
+  line-height: 1.8;
+  word-break: keep-all;
   text-wrap: pretty;
 }

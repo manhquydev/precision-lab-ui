@@ -28,18 +28,24 @@ const INITIAL_CUSTOMERS: Record<string, Record<Locale, string>> = {
     vi: 'Công ty Cổ phần Sao Bắc',
     zh: '北极星系统有限公司',
     ja: 'ノーススターシステムズ株式会社',
+    ko: '노스스타 시스템즈 주식회사',
+    es: 'Northstar Systems S.A.',
   },
   'ORD-4092': {
     en: 'Meridian Digital Labs',
     vi: 'Kiến Trúc Số Phương Nam',
     zh: '子午线数字实验室',
     ja: 'メリディアン・デジタルラボ',
+    ko: '메리디안 디지털 랩스',
+    es: 'Meridian Digital Labs',
   },
   'ORD-4093': {
     en: 'Vanguard Studio',
     vi: 'Studio Minh Khai',
     zh: '先锋设计工作室',
     ja: 'ヴァンガードスタジオ',
+    ko: '뱅가드 스튜디오',
+    es: 'Estudio Vanguard',
   },
 };
 
@@ -66,6 +72,16 @@ const ADMIN_DEMO_LABELS: Record<
     closeModal: 'ダイアログを閉じる',
     closePopover: '設定を閉じる',
     placeholder: 'ノーススターシステムズ株式会社',
+  },
+  ko: {
+    closeModal: '모달 닫기',
+    closePopover: '팝오버 닫기',
+    placeholder: '노스스타 시스템즈 주식회사',
+  },
+  es: {
+    closeModal: 'Cerrar modal',
+    closePopover: 'Cerrar popover',
+    placeholder: 'Northstar Systems S.A.',
   },
 };
 
