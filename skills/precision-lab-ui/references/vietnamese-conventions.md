@@ -37,3 +37,13 @@ Rules for natural Vietnamese rendering, bilingual locale isolation, payment/supp
 
 - **No Emojis Anywhere:** Never use emojis in UI badges, buttons, status pills, empty states, toast notifications, or documentation (`README.vi.md`, `CHANGELOG.md`).
 - **Replacement:** Use Lucide stroke icons (`strokeWidth={1.6}`–`2`) for visual anchors and `font-mono` badges (`[PASS]`, `LIVE`, `⌘K`) for status indicators.
+
+---
+
+## 5. CJK (zh, ja) & Paraglide Compile-Time i18n Contract
+
+- **Font Fallbacks:** Pair `--font-sans` with `'Noto Sans SC'` / `'PingFang SC'` / `'Microsoft YaHei'` for `zh` and `'Noto Sans JP'` / `'Hiragino Sans'` / `'Yu Gothic'` for `ja` so mixed Latin/CJK glyphs share consistent baseline weight.
+- **Line Height & Wrapping:** Set `line-height: 1.8`+ (`1.8`–`1.9`) on CJK prose (`:lang(zh)`, `:lang(ja)`) and avoid `word-break: break-all` on mixed technical identifiers; prefer `overflow-wrap: anywhere`.
+- **IME-Safe Enter Guards:** All search inputs, `⌘K` command palettes, and form submit handlers MUST guard `Enter` with `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` so Chinese/Japanese/Vietnamese IME candidate confirmation never triggers premature submission.
+- **Paraglide Compile-Time JSON Key Parity:** Author all 4 locales (`en`, `vi`, `zh`, `ja`) as flat/structured JSON message catalogs compiled via Paraglide JS (`m.*()`), enforcing 100% key parity across `en.json`, `vi.json`, `zh.json`, and `ja.json` at build time with zero runtime translation overhead.
+- **Zero UI Emojis Across All Locales:** Flag emojis and pictographs are forbidden in locale switchers and localized copy; use crisp ISO codes (`EN`, `VI`, `ZH`, `JA`) in `font-mono` pills.

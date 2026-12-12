@@ -1,6 +1,14 @@
 # Precision Lab UI — Roadmap
 
-## `v3.2.0` — Philosophy, Single Source of Truth Registry & Pattern Discovery (Current)
+## `v3.3.0` — Remote MCP, Public shadcn Registry & 4-Locale Paraglide i18n (Current)
+
+- **Remote Streamable HTTP MCP:** Expose the full 10-tool, 15-resource, 6-prompt MCP server over Streamable HTTP at `https://precision-lab-ui.manhquydev.workers.dev/mcp` alongside local stdio `mcp/server.mjs`.
+- **Public shadcn-compatible Registry:** Serve `/r/registry.json` and `/r/{slug}.json` endpoints generated from the single-source-of-truth `registry.json` and `INTERACTION_BLUEPRINTS` export in `mcp/tools.mjs`.
+- **Paraglide JS 4-Locale i18n (`en`, `vi`, `zh`, `ja`):** Compile-time message catalogs with 100% JSON key parity, CJK font fallbacks (`Noto Sans SC` / `Noto Sans JP`), `line-height: 1.8+`, IME-safe Enter guards (`isComposing || keyCode === 229`), and zero UI emojis.
+
+---
+
+## `v3.2.0` — Philosophy, Single Source of Truth Registry & Pattern Discovery
 
 - **Product Philosophy & Anti-Scope:** Publish `docs/PHILOSOPHY.md` and `docs/ROADMAP.md` locking the 3-pillar AI Design Operating System for Web direction.
 - **Single Source of Truth (`registry.json`):** Introduce `skills/precision-lab-ui/assets/registry.json` unifying live counts, categories (`ai-agent`, `controls`, `motion-3d`, `editorial-ops`), tags, aesthetic compatibility, and stack-agnostic `agentPrompt` blocks across all 12 recipes.
@@ -16,7 +24,7 @@
 
 ---
 
-## `v3.3.0` — Interactive Workbench, Visual Diffing & Multi-Framework Adapters
+## `v3.4.0` — Interactive Workbench, Visual Diffing & Multi-Framework Adapters
 
 - **Framework Prompt Adapters:** Expand `search_pattern_registry` and `registry.json` metadata with targeted adaptation hints for Vue 3, Svelte 5, and vanilla Web Components alongside React 19 + Tailwind v4.
 - **APCA + OKLCH Palette Auditor:** Extend `audit-ui.mjs` to cross-check custom CSS variable definitions against WCAG 2.2 AA and APCA Lc thresholds directly in CSS/TSX files.
