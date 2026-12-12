@@ -26,7 +26,7 @@ export interface SystemCounts {
   liveChecks: number;
 }
 
-export const SKILL_VERSION = "3.2.0";
+export const SKILL_VERSION = "3.3.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
   "recipes": 12,
