@@ -9,7 +9,7 @@
  */
 'use client';
 
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 type LayerKey = 'scene' | 'mid' | 'near';
 
@@ -68,6 +68,36 @@ export function ParallaxDepthStage({
   });
   const rafRef = useRef(0);
 
+  const applyTransforms = useCallback(() => {
+    const { progress, pointerX, pointerY, reducedMotion } = stateRef.current;
+    if (sectionRef.current) {
+      sectionRef.current.dataset.progress = progress.toFixed(3);
+      sectionRef.current.dataset.reducedMotion = reducedMotion ? 'true' : 'false';
+    }
+
+    if (reducedMotion) {
+      if (sceneRef.current) sceneRef.current.style.transform = 'translate3d(0,0,0) scale(1.06)';
+      if (titleRef.current) titleRef.current.style.transform = 'translate3d(0,0,0)';
+      if (midRef.current) midRef.current.style.transform = 'translate3d(0,0,0) scale(1.08)';
+      if (nearRef.current) nearRef.current.style.transform = 'translate3d(0,0,0) scale(1.10)';
+      return;
+    }
+
+    const c = progress - 0.5;
+    if (sceneRef.current) {
+      sceneRef.current.style.transform = `translate3d(${(pointerX * 6).toFixed(2)}px, ${(c * 24 + pointerY * 4).toFixed(2)}px, 0) scale(1.08)`;
+    }
+    if (titleRef.current) {
+      titleRef.current.style.transform = `translate3d(${(pointerX * 3).toFixed(2)}px, ${(c * 48).toFixed(2)}px, 0)`;
+    }
+    if (midRef.current) {
+      midRef.current.style.transform = `translate3d(${(pointerX * -12).toFixed(2)}px, ${(c * -42 + pointerY * -7).toFixed(2)}px, 0) scale(1.10)`;
+    }
+    if (nearRef.current) {
+      nearRef.current.style.transform = `translate3d(${(pointerX * -22).toFixed(2)}px, ${(c * -80 + pointerY * -12).toFixed(2)}px, 0) scale(1.12)`;
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const { forcedProgress, forcedReduced } = readQaOverrides();
@@ -75,36 +105,6 @@ export function ParallaxDepthStage({
 
     const hoverMq = window.matchMedia?.('(hover: hover) and (pointer: fine)');
     const reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-
-    const applyTransforms = () => {
-      const { progress, pointerX, pointerY, reducedMotion } = stateRef.current;
-      if (sectionRef.current) {
-        sectionRef.current.dataset.progress = progress.toFixed(3);
-        sectionRef.current.dataset.reducedMotion = reducedMotion ? 'true' : 'false';
-      }
-
-      if (reducedMotion) {
-        if (sceneRef.current) sceneRef.current.style.transform = 'translate3d(0,0,0) scale(1.06)';
-        if (titleRef.current) titleRef.current.style.transform = 'translate3d(0,0,0)';
-        if (midRef.current) midRef.current.style.transform = 'translate3d(0,0,0) scale(1.08)';
-        if (nearRef.current) nearRef.current.style.transform = 'translate3d(0,0,0) scale(1.10)';
-        return;
-      }
-
-      const c = progress - 0.5;
-      if (sceneRef.current) {
-        sceneRef.current.style.transform = `translate3d(${(pointerX * 6).toFixed(2)}px, ${(c * 24 + pointerY * 4).toFixed(2)}px, 0) scale(1.08)`;
-      }
-      if (titleRef.current) {
-        titleRef.current.style.transform = `translate3d(${(pointerX * 3).toFixed(2)}px, ${(c * 48).toFixed(2)}px, 0)`;
-      }
-      if (midRef.current) {
-        midRef.current.style.transform = `translate3d(${(pointerX * -12).toFixed(2)}px, ${(c * -42 + pointerY * -7).toFixed(2)}px, 0) scale(1.10)`;
-      }
-      if (nearRef.current) {
-        nearRef.current.style.transform = `translate3d(${(pointerX * -22).toFixed(2)}px, ${(c * -80 + pointerY * -12).toFixed(2)}px, 0) scale(1.12)`;
-      }
-    };
 
     const updateProgress = () => {
       if (stateRef.current.forcedProgress !== null) {
@@ -152,24 +152,30 @@ export function ParallaxDepthStage({
       hoverMq?.removeEventListener?.('change', syncCapabilities);
       reducedMq?.removeEventListener?.('change', syncCapabilities);
     };
-  }, []);
+  }, [applyTransforms]);
+
+  const scheduleTransformSync = () => {
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        applyTransforms();
+      });
+    }
+  };
 
   const onPointerMove = (e: PointerEvent<HTMLElement>) => {
     if (!stateRef.current.pointerEnabled || !sectionRef.current) return;
     const rect = sectionRef.current.getBoundingClientRect();
     stateRef.current.pointerX = clamp(((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2, -1, 1);
     stateRef.current.pointerY = clamp(((e.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2, -1, 1);
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = 0;
-        const s = stateRef.current;
-        if (s.reducedMotion) return;
-        const c = s.progress - 0.5;
-        if (sceneRef.current) sceneRef.current.style.transform = `translate3d(${(s.pointerX * 6).toFixed(2)}px, ${(c * 24 + s.pointerY * 4).toFixed(2)}px, 0) scale(1.08)`;
-        if (midRef.current) midRef.current.style.transform = `translate3d(${(s.pointerX * -12).toFixed(2)}px, ${(c * -42 + s.pointerY * -7).toFixed(2)}px, 0) scale(1.10)`;
-        if (nearRef.current) nearRef.current.style.transform = `translate3d(${(s.pointerX * -22).toFixed(2)}px, ${(c * -80 + s.pointerY * -12).toFixed(2)}px, 0) scale(1.12)`;
-      });
-    }
+    scheduleTransformSync();
+  };
+
+  const handlePointerLeave = () => {
+    stateRef.current.pointerX = 0;
+    stateRef.current.pointerY = 0;
+    if (stateRef.current.reducedMotion) return;
+    scheduleTransformSync();
   };
 
   const markFailed = (key: LayerKey) =>
@@ -179,10 +185,7 @@ export function ParallaxDepthStage({
     <section
       ref={sectionRef}
       onPointerMove={onPointerMove}
-      onPointerLeave={() => {
-        stateRef.current.pointerX = 0;
-        stateRef.current.pointerY = 0;
-      }}
+      onPointerLeave={handlePointerLeave}
       className={`relative min-h-[72dvh] overflow-hidden border-b border-[#E4E4E7] bg-[#FAFAFA] dark:border-white/10 dark:bg-[#09090B] ${className}`}
     >
       <div ref={sceneRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">

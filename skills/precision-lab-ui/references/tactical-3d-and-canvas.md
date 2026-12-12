@@ -8,7 +8,8 @@ Zero-WebGL 3D perspective projection, GPU CSS 3D card tilt, and 2.5D multi-layer
 
 When a hero or telemetry surface needs spatial depth without shipping a 500KB+ WebGL runtime:
 
-- **Typed-Array Geometry:** Pre-allocate `Float32Array` buffers (`nodeX`, `nodeY`, `nodeZ`, `projX`, `projY`, `projZ`) and `Uint16Array` edge indices (`edgeA`, `edgeB`) once on mount. Zero per-frame object allocations.
+- **Typed-Array Geometry:** Pre-allocate `Float32Array` buffers (`nodeX`, `nodeY`, `nodeZ`, `projX`, `projY`, `projZ`, `packetT`, `packetSpeed`) and `Uint16Array` edge indices (`edgeA`, `edgeB`, `packetEdge`) once on mount. Zero per-frame object allocations.
+- **Dual Orbital Rings, 7 Packets & Sonar Waves:** Project dual tilted 3D orbital equatorial rings, 7 live glowing data packets travelling along edges, top-3 fine-pointer node tethers, and expanding double-ring sonar waves on click/tap or telemetry pulse.
 - **Insertion-Sorted Depth:** Sort the 26-node `depthOrder` `Uint8Array` in-place each frame so back nodes render before front nodes cleanly.
 - **Brand Color Sync:** Read `--brand-primary` and `--brand-secondary` from `getComputedStyle(document.documentElement)` and re-sync via `MutationObserver` watching `class`, `data-preset`, and `data-theme`.
 - **Telemetry Pulse Bus:** Dispatch `emitTelemetryPulse({ source, tone, intensity })` (`pl:telemetry-pulse` custom event) from interactive controls to temporarily accelerate lattice rotation and emit ring pulses.
@@ -22,7 +23,7 @@ Every Canvas 2D animation MUST use `useCanvasLoop` (or equivalent lifecycle guar
 1. **Offscreen Pause:** `IntersectionObserver` (`threshold: 0.05`) stops `requestAnimationFrame` when scrolled out of view.
 2. **Tab Pause:** `document.visibilitychange` stops the loop when `document.hidden` is true.
 3. **Reduced Motion Static Frame:** Under `(prefers-reduced-motion: reduce)`, render exactly one crisp static frame and never schedule `rAF`.
-4. **Coarse-Pointer Static Frame & DPR Cap:** On `(pointer: coarse)` (mobile/touch), cap DPR at `1.25`, render 1 crisp static frame (running only a short 650ms burst on telemetry pulse), clamp backing dimensions (`<= 1280x720`), and zero `canvas.width/height` on unmount to prevent iOS WebKit GPU/VRAM crashes.
+4. **Bounded 30fps Mobile Canvas & Backing Cap:** On `(pointer: coarse)` (mobile/touch), cap DPR at `1.25`, run a smooth throttled 30fps loop with strict `<= 640x400` (`< 1 MB` VRAM) backing cap (desktop `<= 1280x720`), and zero `canvas.width/height` on unmount to prevent iOS WebKit GPU/VRAM crashes.
 5. **Delta Clamping:** Clamp `dt` to `[0, 0.05]` seconds so tab-switch resume never causes a giant physics jump.
 
 ---
