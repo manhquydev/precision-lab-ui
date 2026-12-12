@@ -226,12 +226,17 @@ function checkCssPaletteContrast(filePath: string, content: string, findings: Au
       vars.set(name, { value, line });
     }
 
-    const pairs: Array<{ bgKey: string; fgKey: string; minApca: number }> = [
-      { bgKey: '--brand-primary', fgKey: '--brand-foreground', minApca: 40 },
-      { bgKey: '--surface-canvas', fgKey: '--text-primary', minApca: 60 },
+function rgbToHexUpper(rgb: RgbColor): string {
+  const toHex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+}
+
+const pairs: Array<{ bgKey: string; fgKey: string }> = [
+      { bgKey: '--brand-primary', fgKey: '--brand-foreground' },
+      { bgKey: '--surface-canvas', fgKey: '--text-primary' },
     ];
 
-    for (const { bgKey, fgKey, minApca } of pairs) {
+    for (const { bgKey, fgKey } of pairs) {
       const bgDecl = vars.get(bgKey);
       const fgDecl = vars.get(fgKey);
       if (!bgDecl || !fgDecl) continue;
@@ -240,14 +245,16 @@ function checkCssPaletteContrast(filePath: string, content: string, findings: Au
       if (!bgRgb || !fgRgb) continue;
 
       const wcag = wcagContrastRgb(fgRgb, bgRgb);
-      const apca = Math.abs(apcaContrastRgb(fgRgb, bgRgb));
-      if (wcag < 4.5 || apca < minApca) {
+      if (wcag < 4.5) {
+        const lc = Math.round(Math.abs(apcaContrastRgb(fgRgb, bgRgb)));
+        const fgHex = rgbToHexUpper(fgRgb);
+        const bgHex = rgbToHexUpper(bgRgb);
         addFinding(
           findings,
           filePath,
           fgDecl.line,
           'oklch-apca-palette-contrast',
-          `Low palette contrast between \`${fgKey}\` (${fgDecl.value}) and \`${bgKey}\` (${bgDecl.value}): WCAG ${wcag.toFixed(2)}:1 (min 4.5:1), APCA |Lc| ${apca.toFixed(1)} (min ${minApca}).`
+          `Palette pair ${fgKey} (${fgHex}) on ${bgKey} (${bgHex}) fails WCAG AA (${wcag.toFixed(2)}:1 < 4.5:1, APCA Lc ${lc}).`
         );
       }
     }

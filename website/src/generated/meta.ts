@@ -26,16 +26,16 @@ export interface SystemCounts {
   liveChecks: number;
 }
 
-export const SKILL_VERSION = "3.3.0";
+export const SKILL_VERSION = "4.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
   "recipes": 12,
   "references": 11,
-  "mcpTools": 10,
+  "mcpTools": 11,
   "mcpResources": 15,
   "mcpPrompts": 6,
-  "staticRules": 14,
-  "liveChecks": 11
+  "staticRules": 15,
+  "liveChecks": 13
 };
 
 export const REFERENCE_META: ReferenceMeta[] = [
