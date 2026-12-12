@@ -102,11 +102,12 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Adaptive Bento Grid",
     "filename": "adaptive-bento-grid.tsx",
     "description": "Precision Lab Recipe: Adaptive Bento Grid",
-    "category": "Editorial & Ops",
+    "category": "editorial-ops",
     "tags": [
       "bento",
       "grid",
-      "asymmetric",
+      "layout",
+      "css-variables",
       "responsive"
     ]
   },
@@ -115,13 +116,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Admin Surface Patterns",
     "filename": "admin-surface-patterns.tsx",
     "description": "Precision Lab Recipe: Object-First Admin Ops Surface Patterns",
-    "category": "Editorial & Ops",
+    "category": "editorial-ops",
     "tags": [
       "admin",
-      "ops",
       "table",
-      "drawer",
-      "sticky-save-bar"
+      "inspector",
+      "save-bar",
+      "object-first"
     ]
   },
   {
@@ -129,13 +130,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Ai Agent Surface",
     "filename": "ai-agent-surface.tsx",
     "description": "Precision Lab Recipe: AI Agent Surface",
-    "category": "AI & Agent",
+    "category": "ai-agent",
     "tags": [
-      "ai",
       "streaming",
-      "thinking-trace",
-      "tool-calls",
-      "citations"
+      "thinking",
+      "tool-trace",
+      "citations",
+      "ai-ui"
     ]
   },
   {
@@ -143,12 +144,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Cinematic Wordmark",
     "filename": "cinematic-wordmark.tsx",
     "description": "Precision Lab Recipe: Viewport-Gated 4-Layer Cinematic Wordmark",
-    "category": "Motion & 3D",
+    "category": "motion-3d",
     "tags": [
-      "wordmark",
       "typography",
-      "reveal",
-      "compositor"
+      "hero",
+      "wordmark",
+      "gradient",
+      "kinetic"
     ]
   },
   {
@@ -156,12 +158,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Command Palette",
     "filename": "command-palette.tsx",
     "description": "Precision Lab Recipe: Native <dialog> Command Palette (Cmd/Ctrl+K)",
-    "category": "Controls",
+    "category": "controls",
     "tags": [
       "command-k",
+      "dialog",
       "search",
-      "ime-safe",
-      "keyboard"
+      "keyboard",
+      "ime"
     ]
   },
   {
@@ -169,12 +172,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Editorial Overlays",
     "filename": "editorial-overlays.tsx",
     "description": "Precision Lab Recipe: Editorial Overlays & Monolith Footer",
-    "category": "Editorial & Ops",
+    "category": "editorial-ops",
     "tags": [
-      "dialog",
-      "popover",
-      "overlay",
-      "backdrop"
+      "drawer",
+      "modal",
+      "navigation",
+      "mobile",
+      "dialog"
     ]
   },
   {
@@ -182,11 +186,12 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Loading System",
     "filename": "loading-system.tsx",
     "description": "Precision Lab Recipe: Compositor-Only 3-Tier Loading System",
-    "category": "Controls",
+    "category": "ai-agent",
     "tags": [
+      "skeleton",
       "loading",
       "progress",
-      "skeleton",
+      "reduced-motion",
       "shimmer"
     ]
   },
@@ -195,12 +200,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Motion Primitives",
     "filename": "motion-primitives.tsx",
     "description": "Precision Lab Recipe: Tactile Motion Primitives",
-    "category": "Motion & 3D",
+    "category": "motion-3d",
     "tags": [
-      "motion",
-      "spring",
-      "reveal",
-      "reduced-motion"
+      "spotlight",
+      "tilt-3d",
+      "border-beam",
+      "magnetic",
+      "copy-morph"
     ]
   },
   {
@@ -208,12 +214,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Parallax Depth Stage",
     "filename": "parallax-depth-stage.tsx",
     "description": "Precision Lab Recipe: 2.5D Multi-Layer Parallax Depth Stage",
-    "category": "Motion & 3D",
+    "category": "motion-3d",
     "tags": [
       "parallax",
       "2.5d",
       "scroll",
-      "depth"
+      "depth",
+      "storytelling"
     ]
   },
   {
@@ -221,12 +228,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Tactical 3d Canvas",
     "filename": "tactical-3d-canvas.tsx",
     "description": "Precision Lab Recipe: Zero-WebGL 3D Fibonacci Perspective Lattice + Canvas Loop",
-    "category": "Motion & 3D",
+    "category": "motion-3d",
     "tags": [
-      "3d",
-      "canvas",
-      "fibonacci",
-      "gpu-budget"
+      "canvas-2d",
+      "zero-webgl",
+      "lattice",
+      "dpr",
+      "raf"
     ]
   },
   {
@@ -234,12 +242,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Tactile Controls",
     "filename": "tactile-controls.tsx",
     "description": "Precision Lab Recipe: Tactile Controls",
-    "category": "Controls",
+    "category": "controls",
     "tags": [
       "segmented-control",
       "switch",
-      "confidence",
-      "tabular-nums"
+      "meter",
+      "copy-pill",
+      "micro-interaction"
     ]
   },
   {
@@ -247,12 +256,13 @@ export const RECIPE_META: RecipeMeta[] = [
     "name": "Theme View Transition",
     "filename": "theme-view-transition.tsx",
     "description": "Precision Lab Recipe: Theme View Transition & Sun-Moon Morph Toggle",
-    "category": "Controls",
+    "category": "controls",
     "tags": [
-      "theme",
+      "theme-toggle",
       "view-transition",
-      "polarity",
-      "oklch"
+      "color-scheme",
+      "dark-mode",
+      "light-mode"
     ]
   }
 ];
