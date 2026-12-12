@@ -22,12 +22,17 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const [remoteItems, setRemoteItems] = useState<CommandItem[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -112,7 +117,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
           if (e.target === dialogRef.current) setOpen(false);
         }}
         aria-label={t.actions.search}
-        className="command-palette-dialog m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-[#E4E4E7] bg-white p-0 text-neutral-950 backdrop:bg-black/60 backdrop:backdrop-blur-xs sm:mt-[15dvh] dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
+        className="command-palette-dialog m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-[#E4E4E7] bg-white p-0 text-neutral-950 backdrop:bg-black/60 md:backdrop:backdrop-blur-xs sm:mt-[15dvh] dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
       >
         <div className="flex items-center gap-2 border-b border-[#E4E4E7] px-3 py-2 dark:border-white/10">
           <Search className="h-4 w-4 shrink-0 text-neutral-400" strokeWidth={1.75} />
@@ -120,6 +125,26 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setActiveIndex((prev) =>
+                  filtered.length > 0 ? (prev + 1) % filtered.length : 0
+                );
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setActiveIndex((prev) =>
+                  filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
+                );
+              } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                const selected = filtered[activeIndex];
+                if (selected) {
+                  e.preventDefault();
+                  selected.onSelect();
+                  setOpen(false);
+                }
+              }
+            }}
             placeholder={t.actions.searchPlaceholder}
             autoFocus
             className="w-full bg-transparent py-2 text-base md:text-sm text-neutral-950 outline-none placeholder:text-neutral-500 dark:text-neutral-50 dark:placeholder:text-neutral-400"
@@ -147,30 +172,38 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
             </p>
           ) : (
             <ul className="space-y-1">
-              {filtered.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      item.onSelect();
-                      setOpen(false);
-                    }}
-                    className="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-neutral-900 transition-colors hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-white/5"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                        {item.section}
+              {filtered.map((item, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => {
+                        item.onSelect();
+                        setOpen(false);
+                      }}
+                      className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-neutral-900 transition-colors dark:text-neutral-100 ${
+                        isActive
+                          ? 'bg-neutral-100 dark:bg-white/10'
+                          : 'hover:bg-neutral-100 dark:hover:bg-white/5'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                          {item.section}
+                        </span>
+                        <span>{item.label}</span>
                       </span>
-                      <span>{item.label}</span>
-                    </span>
-                    {item.shortcut && (
-                      <kbd className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
-                        {item.shortcut}
-                      </kbd>
-                    )}
-                  </button>
-                </li>
-              ))}
+                      {item.shortcut && (
+                        <kbd className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                          {item.shortcut}
+                        </kbd>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>

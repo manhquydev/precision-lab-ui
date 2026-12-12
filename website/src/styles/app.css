@@ -10,33 +10,57 @@
 :root[data-theme="dark"][data-preset="a4-duo"] {
   --brand-primary: #3387ff;
   --brand-secondary: #34d399;
+  --brand-foreground: #09090b;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
   --brand-primary-hsl: 215 100% 60%;
   --brand-secondary-hsl: 158 64% 52%;
+  --spot-rgb: 51 135 255;
+  --beam-c1: rgba(51, 135, 255, 0.68);
+  --beam-c2: rgba(52, 211, 153, 0.55);
 }
 
 :root.light[data-preset="a4-duo"],
 :root[data-theme="light"][data-preset="a4-duo"] {
   --brand-primary: #0069ff;
-  --brand-secondary: #10b981;
+  --brand-secondary: #047857;
+  --brand-foreground: #ffffff;
+  --brand-secondary-foreground: #ffffff;
+  --on-brand-gradient: #ffffff;
   --brand-primary-hsl: 215 100% 50%;
-  --brand-secondary-hsl: 160 84% 39%;
+  --brand-secondary-hsl: 163 94% 24%;
+  --spot-rgb: 0 105 255;
+  --beam-c1: rgba(0, 105, 255, 0.55);
+  --beam-c2: rgba(4, 120, 87, 0.45);
 }
 
 :root[data-preset="indigo-cyan"],
 :root.dark[data-preset="indigo-cyan"],
 :root[data-theme="dark"][data-preset="indigo-cyan"] {
-  --brand-primary: #6366f1;
+  --brand-primary: #818cf8;
   --brand-secondary: #22d3ee;
-  --brand-primary-hsl: 239 84% 67%;
+  --brand-foreground: #09090b;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
+  --brand-primary-hsl: 234 89% 74%;
   --brand-secondary-hsl: 188 86% 53%;
+  --spot-rgb: 129 140 248;
+  --beam-c1: rgba(129, 140, 248, 0.68);
+  --beam-c2: rgba(34, 211, 238, 0.55);
 }
 
 :root.light[data-preset="indigo-cyan"],
 :root[data-theme="light"][data-preset="indigo-cyan"] {
   --brand-primary: #4f46e5;
-  --brand-secondary: #06b6d4;
+  --brand-secondary: #0e7490;
+  --brand-foreground: #ffffff;
+  --brand-secondary-foreground: #ffffff;
+  --on-brand-gradient: #ffffff;
   --brand-primary-hsl: 243 75% 59%;
-  --brand-secondary-hsl: 189 94% 43%;
+  --brand-secondary-hsl: 193 82% 31%;
+  --spot-rgb: 79 70 229;
+  --beam-c1: rgba(79, 70, 229, 0.55);
+  --beam-c2: rgba(14, 116, 144, 0.45);
 }
 
 :root[data-preset="amber-rose"],
@@ -44,16 +68,28 @@
 :root[data-theme="dark"][data-preset="amber-rose"] {
   --brand-primary: #f59e0b;
   --brand-secondary: #fb7185;
+  --brand-foreground: #09090b;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
   --brand-primary-hsl: 38 92% 50%;
   --brand-secondary-hsl: 351 95% 71%;
+  --spot-rgb: 245 158 11;
+  --beam-c1: rgba(245, 158, 11, 0.68);
+  --beam-c2: rgba(251, 113, 133, 0.55);
 }
 
 :root.light[data-preset="amber-rose"],
 :root[data-theme="light"][data-preset="amber-rose"] {
-  --brand-primary: #d97706;
+  --brand-primary: #b45309;
   --brand-secondary: #e11d48;
-  --brand-primary-hsl: 32 95% 44%;
+  --brand-foreground: #ffffff;
+  --brand-secondary-foreground: #ffffff;
+  --on-brand-gradient: #ffffff;
+  --brand-primary-hsl: 26 90% 37%;
   --brand-secondary-hsl: 347 77% 50%;
+  --spot-rgb: 180 83 9;
+  --beam-c1: rgba(180, 83, 9, 0.55);
+  --beam-c2: rgba(225, 29, 72, 0.45);
 }
 
 :root[data-preset="monochrome-ink"],
@@ -61,16 +97,28 @@
 :root[data-theme="dark"][data-preset="monochrome-ink"] {
   --brand-primary: #fafafa;
   --brand-secondary: #a1a1aa;
+  --brand-foreground: #09090b;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
   --brand-primary-hsl: 0 0% 98%;
   --brand-secondary-hsl: 240 5% 65%;
+  --spot-rgb: 250 250 250;
+  --beam-c1: rgba(250, 250, 250, 0.68);
+  --beam-c2: rgba(161, 161, 170, 0.55);
 }
 
 :root.light[data-preset="monochrome-ink"],
 :root[data-theme="light"][data-preset="monochrome-ink"] {
   --brand-primary: #18181b;
   --brand-secondary: #52525b;
+  --brand-foreground: #ffffff;
+  --brand-secondary-foreground: #ffffff;
+  --on-brand-gradient: #ffffff;
   --brand-primary-hsl: 240 6% 10%;
   --brand-secondary-hsl: 240 5% 34%;
+  --spot-rgb: 24 24 27;
+  --beam-c1: rgba(24, 24, 27, 0.55);
+  --beam-c2: rgba(82, 82, 91, 0.45);
 }
 
 @keyframes pl-progress-sweep {

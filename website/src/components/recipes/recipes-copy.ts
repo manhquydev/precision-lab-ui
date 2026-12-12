@@ -5,7 +5,21 @@ export type RecipeSlug =
   | 'cinematic-wordmark'
   | 'motion-primitives'
   | 'admin-surface-patterns'
-  | 'loading-system';
+  | 'loading-system'
+  | 'tactical-3d-canvas'
+  | 'parallax-depth-stage'
+  | 'theme-view-transition'
+  | 'editorial-overlays'
+  | 'ai-agent-surface'
+  | 'tactile-controls'
+  | 'adaptive-bento-grid';
+
+export type RecipeCategory =
+  | 'All'
+  | 'AI & Agent'
+  | 'Controls'
+  | 'Motion & 3D'
+  | 'Editorial & Ops';
 
 export interface RecipesCopy {
   page: {
@@ -17,8 +31,15 @@ export interface RecipesCopy {
     hideSource: string;
     copySource: string;
     copiedSource: string;
+    copyPrompt: string;
+    copiedPrompt: string;
     sourceFileLabel: string;
     interactiveLabel: string;
+    searchPlaceholder: string;
+    allCategory: string;
+    emptyFilter: string;
+    clearFilters: string;
+    showingLabel: string;
   };
   sections: Record<
     RecipeSlug,
@@ -56,6 +77,40 @@ export interface RecipesCopy {
     magneticClicks: string;
     copySnippetLabel: string;
     copySnippetButton: string;
+    borderBeamBody: string;
+    borderBeamOn: string;
+    borderBeamOff: string;
+  };
+  tactical3d: {
+    pulsePrimary: string;
+    pulseSecondary: string;
+    nodesLabel: string;
+    pulsesLabel: string;
+    runtimeNote: string;
+  };
+  parallaxStage: {
+    progressLabel: string;
+    reducedOn: string;
+    reducedOff: string;
+    resetLabel: string;
+    stageEyebrow: string;
+    stageTitle: string;
+    stageBody: string;
+  };
+  themeTransition: {
+    toggleLabel: string;
+    darkLabel: string;
+    lightLabel: string;
+    previewTitle: string;
+    previewBody: string;
+  };
+  editorialOverlays: {
+    openPreviewLabel: string;
+    dismissHint: string;
+    dialogTitle: string;
+    dialogSubtitle: string;
+    dialogBody: string;
+    closeLabel: string;
   };
   adminSurface: {
     headerTitle: string;
@@ -131,17 +186,24 @@ export interface RecipesCopy {
 export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
   en: {
     page: {
-      eyebrow: 'Interactive Workbench',
+      eyebrow: 'AI Design Workbench',
       title: 'Component Recipes',
       subtitle:
-        'Live, production-grade reference primitives for Precision Lab UI. Inspect behavior, test keyboard and pointer ergonomics, and copy the canonical TSX source.',
+        'Live, production-grade reference primitives for Precision Lab UI. Filter by category, test keyboard and pointer ergonomics, and copy TSX or agent prompts.',
       jumpLabel: 'Jump to recipe',
       viewSource: 'View source',
       hideSource: 'Hide source',
       copySource: 'Copy TSX',
       copiedSource: 'Copied',
+      copyPrompt: 'Copy for Claude / Codex',
+      copiedPrompt: 'Prompt copied',
       sourceFileLabel: 'Source',
       interactiveLabel: 'Live Demo',
+      searchPlaceholder: 'Search recipes (e.g. bento, streaming, vietnamese)...',
+      allCategory: 'All',
+      emptyFilter: 'No recipes match the current filter.',
+      clearFilters: 'Reset filters',
+      showingLabel: 'Showing',
     },
     sections: {
       'command-palette': {
@@ -178,6 +240,55 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Compositor-Only 3-Tier Loading System',
         summary:
           'BrandLogoSplash, BrandTopProgress, BrandSpinner, AiThinkingLoader, and ContextualSkeletons animated exclusively with transform and opacity.',
+      },
+      'tactical-3d-canvas': {
+        index: '06',
+        tabLabel: 'Tactical 3D Canvas',
+        title: 'Zero-WebGL 3D Fibonacci Lattice',
+        summary:
+          'Typed-array 26-node 3D projection on Canvas 2D with useCanvasLoop (IntersectionObserver, tab visibility, coarse-pointer DPR cap) and telemetry pulses.',
+      },
+      'parallax-depth-stage': {
+        index: '07',
+        tabLabel: '2.5D Parallax',
+        title: 'Multi-Layer 2.5D Parallax Depth Stage',
+        summary:
+          'Three compositor-only depth planes driven by scroll progress and fine-pointer parallax, with deterministic QA overrides and reduced-motion static lock.',
+      },
+      'theme-view-transition': {
+        index: '08',
+        tabLabel: 'Theme Transition',
+        title: 'Circular View Transition & Morph Toggle',
+        summary:
+          'Single-SVG sun-to-moon morph button triggering document.startViewTransition circular clipPath ripple while syncing <meta name="color-scheme">.',
+      },
+      'editorial-overlays': {
+        index: '09',
+        tabLabel: 'Editorial Overlays',
+        title: 'Light-Dismiss <dialog> & Monolith Footer',
+        summary:
+          'Native top-layer QuickPreviewDialog with closedby="any" + pointerdown fallback, @starting-style transitions, and collapsible $ tree sitemap.',
+      },
+      'ai-agent-surface': {
+        index: '10',
+        tabLabel: 'AI Agent Surface',
+        title: 'Streaming AI Agent & Citation Surface',
+        summary:
+          'Streaming response toggle, collapsible thinking trace with tabular-nums latency, MCP tool-call status pills, and interactive citation chips.',
+      },
+      'tactile-controls': {
+        index: '11',
+        tabLabel: 'Tactile Controls',
+        title: 'Compositor Segmented Control & Switch',
+        summary:
+          '44px-safe segmented control, tabular-nums confidence meter, accessible role="switch", and one-click token copy feedback pill.',
+      },
+      'adaptive-bento-grid': {
+        index: '12',
+        tabLabel: 'Adaptive Bento',
+        title: 'Asymmetric Responsive Bento Matrix',
+        summary:
+          'Mobile-safe asymmetric Bento grid collapsing cleanly to single-column at 375px with interactive cell inspection.',
       },
     },
     commandPalette: {
@@ -219,6 +330,42 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       magneticClicks: 'Activations:',
       copySnippetLabel: 'CopyMorphButton',
       copySnippetButton: 'Copy CLI',
+      borderBeamBody:
+        'GPU-animated @property --beam-angle conic-gradient 1px border spin; collapses to static gradient under reduced motion.',
+      borderBeamOn: 'Beam: Active',
+      borderBeamOff: 'Beam: Paused',
+    },
+    tactical3d: {
+      pulsePrimary: 'Emit Primary Pulse',
+      pulseSecondary: 'Emit Secondary Pulse',
+      nodesLabel: '26 Fibonacci Nodes (TypedArray)',
+      pulsesLabel: 'Pulses',
+      runtimeNote: 'useCanvasLoop: IO + visibility + DPR <= 1.5 coarse',
+    },
+    parallaxStage: {
+      progressLabel: 'Scroll Progress',
+      reducedOn: 'Reduced Motion: ON',
+      reducedOff: 'Reduced Motion: OFF',
+      resetLabel: 'Reset',
+      stageEyebrow: '2.5D DEPTH STAGE',
+      stageTitle: 'Compositor Parallax',
+      stageBody: 'Scene, midground, title, and near planes translate3d independently.',
+    },
+    themeTransition: {
+      toggleLabel: 'Toggle Polarity Ripple',
+      darkLabel: 'Obsidian Dark (#09090B)',
+      lightLabel: 'Crisp Light (#FFFFFF)',
+      previewTitle: 'Synchronized Polarity Surface',
+      previewBody: 'Updates root.style.colorScheme and <meta name="color-scheme"> inside startViewTransition.',
+    },
+    editorialOverlays: {
+      openPreviewLabel: 'Open QuickPreview <dialog>',
+      dismissHint: 'Esc or tap backdrop to light-dismiss',
+      dialogTitle: 'QuickPreviewDialog (Top-Layer)',
+      dialogSubtitle: 'Native <dialog> with overscroll-behavior: contain',
+      dialogBody:
+        'Uses showModal(), closedby="any" for Chromium/Firefox, and an onPointerDown backdrop check for Safari without mutating body overflow.',
+      closeLabel: 'Close preview',
     },
     adminSurface: {
       headerTitle: 'Order & Deployment Ops',
@@ -296,17 +443,24 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
   },
   vi: {
     page: {
-      eyebrow: 'Bàn thử nghiệm tương tác',
+      eyebrow: 'Bàn thử nghiệm thiết kế AI',
       title: 'Mẫu thành phần (Recipes)',
       subtitle:
-        'Các thành phần chuẩn sản xuất của Precision Lab UI. Kiểm tra hành vi, thao tác bàn phím/con trỏ và sao chép mã nguồn TSX chuẩn.',
+        'Các thành phần chuẩn sản xuất của Precision Lab UI. Lọc theo nhóm, kiểm tra thao tác bàn phím/con trỏ và sao chép mã TSX hoặc prompt cho AI.',
       jumpLabel: 'Chuyển nhanh tới mẫu',
       viewSource: 'Xem mã nguồn',
       hideSource: 'Ẩn mã nguồn',
       copySource: 'Sao chép TSX',
       copiedSource: 'Đã sao chép',
+      copyPrompt: 'Chép cho Claude / Codex',
+      copiedPrompt: 'Đã chép prompt',
       sourceFileLabel: 'Tệp nguồn',
       interactiveLabel: 'Thử nghiệm trực tiếp',
+      searchPlaceholder: 'Tìm mẫu thành phần (ví dụ: bento, streaming, bảng lệnh)...',
+      allCategory: 'Tất cả',
+      emptyFilter: 'Không có mẫu nào khớp với bộ lọc hiện tại.',
+      clearFilters: 'Đặt lại bộ lọc',
+      showingLabel: 'Đang hiển thị',
     },
     sections: {
       'command-palette': {
@@ -343,6 +497,55 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Hệ thống tải 3 tầng chỉ dùng Compositor',
         summary:
           'BrandLogoSplash, BrandTopProgress, BrandSpinner, AiThinkingLoader và ContextualSkeletons chỉ dùng transform và opacity.',
+      },
+      'tactical-3d-canvas': {
+        index: '06',
+        tabLabel: 'Canvas 3D',
+        title: 'Lưới Fibonacci 3D không cần WebGL',
+        summary:
+          'Chiếu 3D 26 nút bằng TypedArray trên Canvas 2D với useCanvasLoop (IntersectionObserver, tab ẩn, giới hạn DPR) và xung telemetry.',
+      },
+      'parallax-depth-stage': {
+        index: '07',
+        tabLabel: 'Chiều sâu 2.5D',
+        title: 'Sân khấu Parallax 2.5D đa tầng',
+        summary:
+          'Ba tầng chiều sâu chỉ dùng compositor theo tiến trình cuộn và con trỏ, hỗ trợ ghi đè QA và khóa tĩnh khi giảm chuyển động.',
+      },
+      'theme-view-transition': {
+        index: '08',
+        tabLabel: 'Chuyển giao diện',
+        title: 'Chuyển giao diện gợn sóng & Nút biến hình',
+        summary:
+          'Nút SVG đơn biến hình mặt trời/mặt trăng kích hoạt document.startViewTransition clipPath tròn và đồng bộ <meta name="color-scheme">.',
+      },
+      'editorial-overlays': {
+        index: '09',
+        tabLabel: 'Hộp thoại lớp trên',
+        title: 'Hộp thoại <dialog> & Chân trang Monolith',
+        summary:
+          'QuickPreviewDialog lớp trên cùng với closedby="any" + pointerdown, hiệu ứng @starting-style và cây tuyến đường $ tree thu gọn.',
+      },
+      'ai-agent-surface': {
+        index: '10',
+        tabLabel: 'Giao diện AI Agent',
+        title: 'Bề mặt AI Streaming & Trích dẫn nguồn',
+        summary:
+          'Nút bật/tắt streaming, nhật ký suy luận thu gọn với thời gian tabular-nums, thẻ trạng thái tool MCP và nút trích dẫn tương tác.',
+      },
+      'tactile-controls': {
+        index: '11',
+        tabLabel: 'Điều khiển xúc giác',
+        title: 'Segmented Control & Công tắc chuẩn Compositor',
+        summary:
+          'Bộ chọn phân đoạn 44px, thước đo độ tin cậy tabular-nums, công tắc role="switch" và nút chép token phản hồi tức thì.',
+      },
+      'adaptive-bento-grid': {
+        index: '12',
+        tabLabel: 'Lưới Bento thích ứng',
+        title: 'Ma trận Bento bất đối xứng đa thiết bị',
+        summary:
+          'Lưới Bento bất đối xứng tự động thu gọn về 1 cột ở 375px với thanh xem chi tiết từng ô.',
       },
     },
     commandPalette: {
@@ -384,6 +587,42 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       magneticClicks: 'Số lần nhấn:',
       copySnippetLabel: 'CopyMorphButton',
       copySnippetButton: 'Chép lệnh CLI',
+      borderBeamBody:
+        'Viền 1px conic-gradient xoay trên GPU qua @property --beam-angle; tự chuyển tĩnh khi bật giảm chuyển động.',
+      borderBeamOn: 'Viền sáng: Bật',
+      borderBeamOff: 'Viền sáng: Tạm dừng',
+    },
+    tactical3d: {
+      pulsePrimary: 'Phát xung chính',
+      pulseSecondary: 'Phát xung phụ',
+      nodesLabel: '26 nút Fibonacci (TypedArray)',
+      pulsesLabel: 'Số xung',
+      runtimeNote: 'useCanvasLoop: IO + tab ẩn + DPR <= 1.5 cảm ứng',
+    },
+    parallaxStage: {
+      progressLabel: 'Tiến trình cuộn',
+      reducedOn: 'Giảm chuyển động: BẬT',
+      reducedOff: 'Giảm chuyển động: TẮT',
+      resetLabel: 'Đặt lại',
+      stageEyebrow: 'SÂN KHẤU CHIỀU SÂU 2.5D',
+      stageTitle: 'Parallax Compositor',
+      stageBody: 'Các tầng nền, trung cảnh, tiêu đề và tiền cảnh dịch chuyển translate3d độc lập.',
+    },
+    themeTransition: {
+      toggleLabel: 'Chuyển cực sáng/tối gợn sóng',
+      darkLabel: 'Tối Obsidian (#09090B)',
+      lightLabel: 'Sáng Crisp (#FFFFFF)',
+      previewTitle: 'Bề mặt đồng bộ cực sáng/tối',
+      previewBody: 'Cập nhật root.style.colorScheme và <meta name="color-scheme"> bên trong startViewTransition.',
+    },
+    editorialOverlays: {
+      openPreviewLabel: 'Mở hộp thoại QuickPreview',
+      dismissHint: 'Nhấn Esc hoặc vùng nền để đóng nhanh',
+      dialogTitle: 'QuickPreviewDialog (Lớp trên cùng)',
+      dialogSubtitle: '<dialog> gốc với overscroll-behavior: contain',
+      dialogBody:
+        'Dùng showModal(), closedby="any" cho Chromium/Firefox và kiểm tra onPointerDown cho Safari mà không khóa overflow của body.',
+      closeLabel: 'Đóng xem trước',
     },
     adminSurface: {
       headerTitle: 'Quản lý Đơn hàng & Triển khai',

@@ -8,6 +8,11 @@ import {
   normalizeHex,
   hexToHsl,
   liftForDarkMode,
+  relativeLuminance,
+  contrastRatio,
+  apcaContrast,
+  pickReadableForeground,
+  pickGradientForeground,
   resolveTokens,
   generateTokensCss,
   renderDesignDoc,
@@ -64,8 +69,11 @@ test('generateTokensCss updates brand and theme token blocks without leaving tem
   });
   const out = generateTokensCss(baseCss, tokens);
   assert.match(out, /--color-brand-primary:\s*#4f46e5;/);
-  assert.match(out, /--color-brand-secondary:\s*#06b6d4;/);
-  assert.match(out, /--brand-primary:\s*#6366f1;/);
+  assert.match(out, /--color-brand-secondary:\s*#0e7490;/);
+  assert.match(out, /--brand-primary:\s*#818cf8;/);
+  assert.match(out, /--spot-rgb:\s*129 140 248;/);
+  assert.match(out, /--beam-c1:\s*rgba\(129, 140, 248, 0\.68\);/);
+  assert.match(out, /--beam-c2:\s*rgba\(34, 211, 238, 0\.55\);/);
   assert.equal(/\{\{.*?\}\}/.test(out), false);
 });
 
@@ -147,4 +155,39 @@ test('CLI --help prints usage and invalid preset exits non-zero', () => {
     () => execFileSync(process.execPath, [SCRIPT_PATH, '--preset', 'invalid-preset'], { stdio: 'pipe' }),
     /Command failed/
   );
+});
+
+test('relativeLuminance, contrastRatio, apcaContrast, and auto-contrast foreground helpers work accurately', () => {
+  assert.equal(relativeLuminance('#000000'), 0);
+  assert.equal(Math.round(relativeLuminance('#FFFFFF') * 1000) / 1000, 1);
+  assert.equal(Math.round(contrastRatio('#000000', '#FFFFFF') * 10) / 10, 21);
+  assert.equal(Math.round(contrastRatio('#FFFFFF', '#FFFFFF') * 10) / 10, 1);
+
+  const lcDarkOnLight = apcaContrast('#09090B', '#FFFFFF');
+  const lcLightOnDark = apcaContrast('#FAFAFA', '#09090B');
+  assert.ok(lcDarkOnLight > 90, `Expected positive Lc > 90, got ${lcDarkOnLight}`);
+  assert.ok(lcLightOnDark < -90, `Expected negative Lc < -90, got ${lcLightOnDark}`);
+
+  assert.equal(pickReadableForeground('#FAFAFA'), '#09090B');
+  assert.equal(pickReadableForeground('#18181B'), '#FFFFFF');
+  assert.equal(pickReadableForeground('#0069FF'), '#FFFFFF');
+  assert.equal(pickGradientForeground('#3387FF', '#34D399'), '#09090B');
+  assert.equal(pickGradientForeground('#18181B', '#52525B'), '#FFFFFF');
+});
+
+test('resolveTokens and generateTokensCss include auto-contrast foreground tokens', () => {
+  const mono = resolveTokens({ brand: 'Mono', preset: 'monochrome-ink', primary: null, secondary: null });
+  assert.equal(mono.primaryForeground, '#FFFFFF');
+  assert.equal(mono.primaryDarkForeground, '#09090B');
+  assert.equal(mono.onBrandGradient, '#FFFFFF');
+  assert.equal(mono.onBrandGradientDark, '#09090B');
+
+  const baseCss = fs.readFileSync(TOKENS_CSS_PATH, 'utf8');
+  const css = generateTokensCss(baseCss, mono);
+  assert.match(css, /--brand-foreground:\s*#09090b;/);
+  assert.match(css, /--brand-foreground:\s*#ffffff;/);
+  assert.match(css, /--brand-secondary-foreground:\s*#ffffff;/);
+  assert.match(css, /--on-brand-gradient:\s*#09090b;/);
+  assert.match(css, /--on-brand-gradient:\s*#ffffff;/);
+  assert.match(baseCss, /\.brand-gradient-surface\s*\{[^}]*color:\s*var\(--on-brand-gradient\);/);
 });

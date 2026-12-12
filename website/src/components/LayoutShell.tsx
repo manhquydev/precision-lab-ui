@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Globe, Menu, Moon, Sun, X } from 'lucide-react';
+import { Globe, Menu, X } from 'lucide-react';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
-import { RECIPES, REFERENCES, SKILL_VERSION } from '@/generated/content';
+import { EditorialFooter } from '@/components/EditorialFooter';
+import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { useI18n } from '@/lib/i18n';
 import {
   PRESET_OPTIONS,
@@ -16,7 +17,7 @@ interface LayoutShellProps {
   theme: ThemePolarity;
   preset: PresetId;
   themeMounted: boolean;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin?: { x?: number; y?: number }) => void;
   onChangePreset: (preset: PresetId) => void;
 }
 
@@ -67,7 +68,7 @@ export function LayoutShell({
       id: 'toggle-theme',
       label: theme === 'dark' ? t.actions.switchThemeToLight : t.actions.switchThemeToDark,
       section: t.commandSections.theme,
-      onSelect: onToggleTheme,
+      onSelect: () => onToggleTheme(),
     };
 
     const presetCommands: CommandItem[] = PRESET_OPTIONS.map((opt) => ({
@@ -78,7 +79,7 @@ export function LayoutShell({
       onSelect: () => onChangePreset(opt.id),
     }));
 
-    const docCommands: CommandItem[] = REFERENCES.map((doc) => ({
+    const docCommands: CommandItem[] = REFERENCE_META.map((doc) => ({
       id: `doc-${doc.slug}`,
       label: doc.title,
       section: t.commandSections.docs,
@@ -88,7 +89,7 @@ export function LayoutShell({
       },
     }));
 
-    const recipeCommands: CommandItem[] = RECIPES.map((recipe) => ({
+    const recipeCommands: CommandItem[] = RECIPE_META.map((recipe) => ({
       id: `recipe-${recipe.slug}`,
       label: recipe.name,
       section: t.commandSections.recipes,
@@ -115,7 +116,7 @@ export function LayoutShell({
 
   return (
     <div className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-4">
             <Link
@@ -185,15 +186,48 @@ export function LayoutShell({
 
             <button
               type="button"
-              onClick={onToggleTheme}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = e.clientX || rect.left + rect.width / 2;
+                const y = e.clientY || rect.top + rect.height / 2;
+                onToggleTheme({ x, y });
+              }}
               aria-label={themeLabel}
+              title={themeLabel}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
             >
-              {themeMounted && theme === 'light' ? (
-                <Moon className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Sun className="h-4 w-4" strokeWidth={1.75} />
-              )}
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+                className="overflow-visible"
+              >
+                {themeMounted && theme === 'light' ? (
+                  <g
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="4" fill="currentColor" />
+                    <line x1="12" y1="2" x2="12" y2="4" />
+                    <line x1="12" y1="20" x2="12" y2="22" />
+                    <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+                    <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+                    <line x1="2" y1="12" x2="4" y2="12" />
+                    <line x1="20" y1="12" x2="22" y2="12" />
+                    <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+                    <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+                  </g>
+                ) : (
+                  <path
+                    d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"
+                    fill="currentColor"
+                  />
+                )}
+              </svg>
             </button>
 
             <button
@@ -210,12 +244,13 @@ export function LayoutShell({
 
       <dialog
         ref={drawerRef}
+        {...({ closedby: 'any' } as Record<string, string>)}
         onClose={() => setDrawerOpen(false)}
-        onClick={(e) => {
+        onPointerDown={(e) => {
           if (e.target === drawerRef.current) setDrawerOpen(false);
         }}
         aria-label={t.actions.openMenu}
-        className="ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
+        className="mobile-nav-drawer overscroll-contain ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
       >
         <div className="flex h-full flex-col justify-between p-4">
           <div className="space-y-4">
@@ -280,14 +315,7 @@ export function LayoutShell({
         {children}
       </main>
 
-      <footer className="border-t border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:px-6">
-          <p>{t.footer.tagline}</p>
-          <p className="font-mono tabular-nums">
-            {t.brand} v{SKILL_VERSION} - {t.footer.license}
-          </p>
-        </div>
-      </footer>
+      <EditorialFooter />
     </div>
   );
 }

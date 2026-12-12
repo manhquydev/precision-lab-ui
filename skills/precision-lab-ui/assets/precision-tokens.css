@@ -1,7 +1,7 @@
 /* Precision Lab UI — Design Tokens & Theme Polarity
  * Default: Obsidian Dark (#09090B canvas, #111115 surface)
  * Alternate: Crisp Light (#FFFFFF canvas, #FAFAFA surface)
- * Brand Accent: A4 Duo (#0069FF -> #10B981 light; #3387FF -> #34D399 dark)
+ * Brand Accent: A4 Duo (#0069FF -> #047857 light; #3387FF -> #34D399 dark)
  */
 
 @theme {
@@ -13,7 +13,7 @@
 
   /* precision-lab-brand:start */
   --color-brand-primary: #0069ff;
-  --color-brand-secondary: #10b981;
+  --color-brand-secondary: #047857;
   --color-brand-primary-dark: #3387ff;
   --color-brand-secondary-dark: #34d399;
   /* precision-lab-brand:end */
@@ -53,6 +53,9 @@
   --brand-secondary: #34d399;
   --brand-primary-hsl: 215 100% 60%;
   --brand-secondary-hsl: 158 64% 52%;
+  --brand-foreground: #09090b;
+  --brand-secondary-foreground: #09090b;
+  --on-brand-gradient: #09090b;
   /* precision-lab-dark-tokens:end */
 
   --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
@@ -83,9 +86,12 @@
 
   /* precision-lab-light-tokens:start */
   --brand-primary: #0069ff;
-  --brand-secondary: #10b981;
+  --brand-secondary: #047857;
   --brand-primary-hsl: 215 100% 50%;
-  --brand-secondary-hsl: 160 84% 39%;
+  --brand-secondary-hsl: 163 94% 24%;
+  --brand-foreground: #ffffff;
+  --brand-secondary-foreground: #ffffff;
+  --on-brand-gradient: #ffffff;
   /* precision-lab-light-tokens:end */
 
   --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
@@ -126,6 +132,7 @@
 
 .brand-gradient-surface {
   background-image: var(--brand-gradient);
+  color: var(--on-brand-gradient);
 }
 
 /* Vietnamese & Editorial Prose Rhythm */

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, BookOpen, Check, Copy, Terminal, Wrench } from 'lucide-react';
-import { REFERENCES } from '@/generated/content';
+import { REFERENCES, SKILL_VERSION } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 import {
   getDocsCopy,
@@ -15,8 +15,8 @@ import {
 const MCP_CONFIG_SNIPPET = `{
   "mcpServers": {
     "precision-lab-ui": {
-      "command": "node",
-      "args": ["mcp/server.mjs"]
+      "command": "npx",
+      "args": ["-y", "precision-lab-mcp"]
     }
   }
 }`;
@@ -58,9 +58,14 @@ export function DocsOverview() {
   return (
     <div className="space-y-10">
       <header className="space-y-3 border-b border-[var(--border-hairline)] pb-6">
-        <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
-          {copy.eyebrow}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            {copy.eyebrow}
+          </p>
+          <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--brand-primary)]">
+            v{SKILL_VERSION}
+          </span>
+        </div>
         <h1 className="font-site-display text-2xl font-bold tracking-tight sm:text-4xl">
           {copy.title}
         </h1>
@@ -68,6 +73,34 @@ export function DocsOverview() {
           {copy.subtitle}
         </p>
       </header>
+
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-site-display text-xl font-semibold tracking-tight">
+            {copy.philosophyHeading}
+          </h2>
+          <p className="text-sm text-[var(--text-muted)]">{copy.philosophyDesc}</p>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          {copy.philosophyPillars.map((pillar) => (
+            <div
+              key={pillar.index}
+              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
+            >
+              <span className="font-mono text-xs font-semibold text-[var(--brand-primary)] tabular-nums">
+                {pillar.index}
+              </span>
+              <h3 className="mt-1.5 font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                {pillar.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
+                {pillar.summary}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="space-y-4">
         <div className="space-y-1">
@@ -129,6 +162,11 @@ export function DocsOverview() {
           <pre className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
             <code>{MCP_CONFIG_SNIPPET}</code>
           </pre>
+          <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+            {locale === 'vi'
+              ? 'Dùng từ bản clone cục bộ: đặt "command": "node" và "args": ["<path-to-repo>/mcp/server.mjs"].'
+              : 'For a local repo checkout, set "command": "node" and "args": ["<path-to-repo>/mcp/server.mjs"].'}
+          </p>
         </div>
 
         <div className="space-y-3">
@@ -189,7 +227,7 @@ export function DocsOverview() {
                   key={prompt.name}
                   className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                     <code className="font-mono text-xs font-semibold text-[var(--text-primary)]">
                       {prompt.name}
                     </code>

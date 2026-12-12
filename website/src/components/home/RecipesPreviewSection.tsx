@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Check, Code2, Layers } from 'lucide-react';
+import { RECIPES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 import { CopyMorphButton, SectionHeader } from './HomePrimitives';
 import { HOME_COPY } from './home-copy';
@@ -12,6 +13,8 @@ export function RecipesPreviewSection() {
 
   const activeItem =
     copy.items.find((item) => item.id === activeId) ?? copy.items[0];
+  const activeRecipe = RECIPES.find((recipe) => recipe.slug === activeItem.id);
+  const agentPrompt = activeRecipe?.agentPrompt ?? activeItem.snippet;
 
   return (
     <section aria-labelledby="recipes-heading" className="space-y-6">
@@ -117,16 +120,24 @@ export function RecipesPreviewSection() {
           </div>
 
           <div className="mt-6 space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                 <Code2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 {copy.previewLabel}
               </span>
-              <CopyMorphButton
-                value={activeItem.snippet}
-                label={locale === 'vi' ? 'Chép mã' : 'Copy'}
-                copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <CopyMorphButton
+                  value={agentPrompt}
+                  label={locale === 'vi' ? 'Chép cho Claude / Codex' : 'Copy for Claude / Codex'}
+                  copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+                  className="min-h-[44px]"
+                />
+                <CopyMorphButton
+                  value={activeItem.snippet}
+                  label={locale === 'vi' ? 'Chép mã' : 'Copy'}
+                  copiedLabel={locale === 'vi' ? 'Đã chép' : 'Copied'}
+                />
+              </div>
             </div>
             <pre className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               <code>{activeItem.snippet}</code>

@@ -7,7 +7,7 @@
  */
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface CinematicWordmarkProps {
   wordmark?: string;
@@ -19,6 +19,7 @@ export function CinematicWordmark({
   className = '',
 }: CinematicWordmarkProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [finePointerCapable, setFinePointerCapable] = useState(false);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -26,42 +27,59 @@ export function CinematicWordmark({
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    if (reducedMotion.matches) {
-      el.style.setProperty('--spot-x', '50%');
-      el.style.setProperty('--spot-y', '50%');
+    if (reducedMotion.matches || !finePointer.matches) {
+      setFinePointerCapable(false);
       return;
     }
+    setFinePointerCapable(true);
 
     let rafId = 0;
     let isVisible = false;
+    let isPageVisible = !document.hidden;
     let isHovering = false;
     let angle = 0;
+    let lastDraw = 0;
 
-    const tick = () => {
-      if (!isVisible) return;
-      if (!isHovering) {
-        angle += 0.012;
+    const tick = (now: number) => {
+      if (!isVisible || !isPageVisible) {
+        rafId = 0;
+        return;
+      }
+      if (!isHovering && now - lastDraw >= 40) {
+        lastDraw = now;
+        angle += 0.028;
         const x = 50 + Math.cos(angle) * 34;
         const y = 50 + Math.sin(angle * 0.7) * 20;
-        el.style.setProperty('--spot-x', `${x.toFixed(2)}%`);
-        el.style.setProperty('--spot-y', `${y.toFixed(2)}%`);
+        el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+        el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
       }
       rafId = window.requestAnimationFrame(tick);
+    };
+
+    const syncLoop = () => {
+      const shouldRun = isVisible && isPageVisible;
+      if (shouldRun && !rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      } else if (!shouldRun && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     };
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = Boolean(entry?.isIntersecting);
-        if (isVisible && !rafId) {
-          rafId = window.requestAnimationFrame(tick);
-        } else if (!isVisible && rafId) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        syncLoop();
       },
       { threshold: 0.05 }
     );
     observer.observe(el);
+
+    const onVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onPointerMove = (event: PointerEvent) => {
       if (!finePointer.matches) return;
@@ -85,6 +103,7 @@ export function CinematicWordmark({
 
     return () => {
       observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerenter', onPointerEnter);
@@ -109,8 +128,9 @@ export function CinematicWordmark({
       <div
         className={`${baseTextClass} pointer-events-none absolute inset-x-0 top-6 bg-clip-text text-transparent`}
         style={{
-          backgroundImage:
-            'radial-gradient(28rem circle at var(--spot-x) var(--spot-y), var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 42%, transparent 72%)',
+          backgroundImage: finePointerCapable
+            ? 'radial-gradient(28rem circle at var(--spot-x) var(--spot-y), var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 42%, transparent 72%)'
+            : 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
         }}
       >
         {wordmark}

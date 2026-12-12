@@ -1,3 +1,4 @@
+import { SKILL_VERSION, SYSTEM_COUNTS } from '@/generated/meta';
 import type { Locale } from '@/lib/i18n';
 
 export interface HomeCopy {
@@ -108,12 +109,12 @@ export interface HomeCopy {
 export const HOME_COPY: Record<Locale, HomeCopy> = {
   en: {
     hero: {
-      versionBadge: 'v2.0.1',
+      versionBadge: `v${SKILL_VERSION}`,
       mcpBadge: 'MCP 2026-07-28',
       headlinePrefix: 'Obsidian Dark & Crisp Light',
       headlineAccent: 'Swiss Editorial System',
       subtitle:
-        'Production-hardened UI tokens, viewport-gated motion primitives, object-first Admin Ops patterns, and an 8-rule static + Playwright live auditor.',
+        `Production-hardened UI tokens, zero-WebGL 3D & viewport-gated motion primitives, object-first Admin Ops patterns, and a ${SYSTEM_COUNTS.staticRules}-rule static + ${SYSTEM_COUNTS.liveChecks}-check multi-device Playwright live auditor.`,
       exploreRecipes: 'Explore Recipes',
       tryAudit: 'Try Audit Sandbox',
       installLabel: 'Universal Skill Install',
@@ -135,7 +136,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       index: '02',
       title: 'Interactive Recipes',
       subtitle:
-        'Five copy-ready React 19 + Tailwind CSS v4 primitives engineered for zero hydration mismatch and 0% offscreen CPU.',
+        'Nine copy-ready React 19 + Tailwind CSS v4 primitives engineered for zero hydration mismatch, ViewTransition polarity ripples, and 0% offscreen CPU.',
       cta: 'Open Recipes Lab',
       previewLabel: 'Contract & Snippet',
       items: [
@@ -227,13 +228,83 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
 <AiThinkingLoader label="Auditing tokens" />
 <ContextualCardSkeleton />`,
         },
+        {
+          id: 'tactical-3d-canvas',
+          slug: 'tactical-3d-canvas',
+          name: 'Tactical3DCanvas',
+          filename: 'tactical-3d-canvas.tsx',
+          tag: 'Zero-WebGL 3D',
+          summary:
+            '26-node Fibonacci perspective lattice in Float32Array buffers with useCanvasLoop, preset-reactive palette sync, and telemetry pulse events.',
+          highlights: [
+            '0% offscreen CPU via IntersectionObserver, document.hidden, and reduced-motion',
+            'Coarse-pointer DPR cap (1.5) and MutationObserver token sync',
+            'Event-driven emitTelemetryPulse() for preset and polarity bursts',
+          ],
+          snippet: `<Tactical3DCanvas className="opacity-75" />
+emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
+        },
+        {
+          id: 'theme-view-transition',
+          slug: 'theme-view-transition',
+          name: 'ThemeViewTransition',
+          filename: 'theme-view-transition.tsx',
+          tag: 'ViewTransition',
+          summary:
+            'Circular clipPath ViewTransition ripple (triggerThemeTransition) paired with Single-SVG Sun-Moon morph toggle and color-scheme meta sync.',
+          highlights: [
+            'Syncs <meta name="color-scheme"> and root.style.colorScheme atomically',
+            'Circular clipPath ripple anchored to pointer click coordinates',
+            'Clean fallback when prefers-reduced-motion or API is unavailable',
+          ],
+          snippet: `triggerThemeTransition({
+  x: e.clientX,
+  y: e.clientY,
+  nextTheme,
+  setTheme,
+});`,
+        },
+        {
+          id: 'editorial-overlays',
+          slug: 'editorial-overlays',
+          name: 'EditorialOverlays',
+          filename: 'editorial-overlays.tsx',
+          tag: 'Top-Layer UI',
+          summary:
+            'ScrollProgressRail, MobileNavDrawer (<dialog closedby="any">), and PrecisionTooltip using native HTML Top Layer and popover/anchor patterns.',
+          highlights: [
+            'Native <dialog closedby="any"> with backdrop pointerdown light-dismiss',
+            'ScrollProgressRail driven by CSS scroll-timeline with rAF fallback',
+            'Safe-area-inset padding and 100dvh mobile drawer containment',
+          ],
+          snippet: `<MobileNavDrawer open={open} onClose={() => setOpen(false)}>
+  {navLinks}
+</MobileNavDrawer>`,
+        },
+        {
+          id: 'parallax-depth-stage',
+          slug: 'parallax-depth-stage',
+          name: 'ParallaxDepthStage',
+          filename: 'parallax-depth-stage.tsx',
+          tag: 'Scroll-Driven',
+          summary:
+            'Multi-plane depth stage with CSS animation-timeline: view() parallax layers, sticky editorial framing, and reduced-motion static collapse.',
+          highlights: [
+            'Pure CSS scroll-driven transforms with zero main-thread scroll listeners',
+            'Automatic flat-plane collapse under prefers-reduced-motion: reduce',
+            'Compositor-only translate3d/opacity layers without layout thrashing',
+          ],
+          snippet: `<ParallaxDepthStage layers={depthLayers}>
+  <MonographSection />
+</ParallaxDepthStage>`,
+        },
       ],
     },
     guardrails: {
       index: '03',
       title: 'Automated Guardrails',
       subtitle:
-        '8 static AST/regex rules (audit-ui) plus 3 live Playwright runtime checks (audit-live) enforce accessibility, polarity, and motion discipline.',
+        `${SYSTEM_COUNTS.staticRules} static AST/regex rules (audit-ui) plus ${SYSTEM_COUNTS.liveChecks} live multi-device Playwright UX guardrails (audit-live) enforce accessibility, polarity, IME, and motion discipline.`,
       cta: 'Launch Audit Sandbox',
       colRule: 'Rule ID',
       colMode: 'Engine',
@@ -270,7 +341,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           id: 'dvh-viewport',
           mode: 'static',
           severity: 'warn',
-          catches: 'Raw 100vh or h-screen classes instead of dynamic viewport units (100dvh / h-dvh).',
+          catches: 'Raw static vh or h-screen classes instead of dynamic viewport units (100dvh / h-dvh).',
         },
         {
           id: 'reduced-motion-guard',
@@ -288,25 +359,79 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           id: 'no-raw-template-leak',
           mode: 'static',
           severity: 'warn',
-          catches: 'Unreplaced {{TOKEN}} template placeholders or internal prompt jargon leaking into UI copy.',
+          catches: 'Unreplaced double-brace template placeholders or internal prompt jargon leaking into UI copy.',
+        },
+        {
+          id: 'ime-safe-enter-submit',
+          mode: 'static',
+          severity: 'error',
+          catches: 'Enter keydown handlers missing !e.nativeEvent.isComposing && e.keyCode !== 229, breaking Vietnamese/CJK IME input.',
+        },
+        {
+          id: 'color-scheme-meta-sync',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Theme toggles persisting to localStorage without syncing root.style.colorScheme and meta[name="color-scheme"].',
+        },
+        {
+          id: 'overflow-risk-layout',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Preformatted code blocks missing overflow-x-auto/whitespace-pre-wrap or negative -left/-right offsets without overflow clipping.',
+        },
+        {
+          id: 'content-visibility-trap',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'CSS content-visibility: auto without contain-intrinsic-size, causing scroll-jump and measurement glitches.',
+        },
+        {
+          id: 'missing-touch-action',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Global CSS entry defining :root and button/a rules without touch-action: manipulation.',
         },
         {
           id: 'horizontal-overflow',
           mode: 'live',
           severity: 'error',
-          catches: 'Runtime scrollWidth > innerWidth horizontal overflow at 375px mobile and 1440px desktop.',
+          catches: 'Runtime scrollWidth > innerWidth horizontal overflow across iPhone SE (375px), iPhone 15, Pixel 7, and 1440px desktop.',
         },
         {
-          id: 'computed-mobile-ergonomics',
+          id: 'live-ios-input-zoom',
           mode: 'live',
           severity: 'error',
-          catches: 'Live computed input font-size < 16px and clickable bounding boxes under 44x44px.',
+          catches: 'Live computed mobile <input>/<textarea>/<select> font-size below 16px on coarse-pointer viewports.',
         },
         {
-          id: 'theme-polarity-and-motion',
+          id: 'touch-target-40',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Interactive controls below 40x40px on mobile/touch viewports (or 40-43px warnings).',
+        },
+        {
+          id: 'theme-polarity',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Broken Obsidian Dark (lum > 0.25) or Crisp Light (lum < 0.50) surface luminance.',
+        },
+        {
+          id: 'live-reduced-motion',
           mode: 'live',
           severity: 'warn',
-          catches: 'Broken Obsidian Dark / Crisp Light surface contrast or uncollapsed animations under reduced motion.',
+          catches: 'Active CSS animations or transitions failing to collapse under prefers-reduced-motion: reduce.',
+        },
+        {
+          id: 'runtime-errors-and-images',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Uncaught pageerror exceptions, React hydration mismatches, or broken visible <img> elements.',
+        },
+        {
+          id: 'fixed-overlap',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Fixed headers/bars overlapping interactive controls or occluding focused mobile elements.',
         },
       ],
     },
@@ -388,7 +513,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           name: 'audit_ui_code',
           args: 'targetPath | content + filename, strict',
-          summary: 'Run all 8 static Precision Lab UI rules against files or inline source.',
+          summary: 'Run all 14 static Precision Lab UI rules against files or inline source.',
         },
         {
           name: 'get_component_recipe',
@@ -398,7 +523,22 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           name: 'audit_live_ui',
           args: 'url, theme, viewports, screenshotDir, timeout',
-          summary: 'Run opt-in Playwright DOM & computed-style audit at 375px and 1440px.',
+          summary: 'Run opt-in Playwright DOM & computed-style audit across mobile devices and 1440px desktop.',
+        },
+        {
+          name: 'audit_ux_surface',
+          args: 'targetPath | content + filename, strict',
+          summary: 'Score static UX ergonomics, touch targets, IME safety, and layout overflow risk.',
+        },
+        {
+          name: 'scaffold_mobile_qa',
+          args: 'baseUrl, routes, devices',
+          summary: 'Generate a multi-device Playwright mobile QA matrix for iPhone SE, iPhone 15, and Pixel 7.',
+        },
+        {
+          name: 'get_interaction_blueprint',
+          args: 'pattern, framework',
+          summary: 'Return interaction contracts for dialogs, ViewTransitions, IME inputs, and 3D canvas loops.',
         },
       ],
       resources: [
@@ -438,9 +578,24 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           summary: 'WCAG 2.2 AA touch targets, dvh viewports, and safe-area helpers.',
         },
         {
+          uri: 'precision-lab://references/modern-web-baseline',
+          mime: 'text/markdown',
+          summary: 'Modern Web Baseline 2025/2026: ViewTransitions, <dialog closedby>, and CSS linear().',
+        },
+        {
           uri: 'precision-lab://references/public-editorial-and-motion',
           mime: 'text/markdown',
           summary: 'Swiss grid contracts, linear() springs, and 3-tier loading system.',
+        },
+        {
+          uri: 'precision-lab://references/tactical-3d-and-canvas',
+          mime: 'text/markdown',
+          summary: 'Zero-WebGL 3D Fibonacci lattice, useCanvasLoop gating, and telemetry pulses.',
+        },
+        {
+          uri: 'precision-lab://references/touch-tap-and-interactions',
+          mime: 'text/markdown',
+          summary: 'Touch-action ergonomics, pointer-coarse targets, and IME-safe Enter handlers.',
         },
         {
           uri: 'precision-lab://references/vietnamese-conventions',
@@ -463,6 +618,16 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           name: 'build-admin-ops-view',
           args: 'entityName, locale',
           summary: 'Design an object-first Admin Ops detail view with StickySaveBar.',
+        },
+        {
+          name: 'build-tactical-3d-hero',
+          args: 'brand, surface',
+          summary: 'Compose a Swiss editorial hero with Tactical3DCanvas and preset telemetry.',
+        },
+        {
+          name: 'run-mobile-ux-audit',
+          args: 'baseUrl, routes',
+          summary: 'Run multi-device Playwright mobile UX verification across iPhone and Pixel presets.',
         },
       ],
     },
@@ -508,12 +673,12 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
   },
   vi: {
     hero: {
-      versionBadge: 'v2.0.1',
+      versionBadge: `v${SKILL_VERSION}`,
       mcpBadge: 'MCP 2026-07-28',
       headlinePrefix: 'Obsidian Dark & Crisp Light',
       headlineAccent: 'Hệ Thống Swiss Editorial',
       subtitle:
-        'Bộ token giao diện chuẩn hóa, motion primitive tối ưu compositor, mẫu Admin Ops lấy đối tượng làm trung tâm và bộ kiểm định tĩnh + Playwright.',
+        `Bộ token giao diện chuẩn hóa, 3D không WebGL & motion primitive tối ưu compositor, mẫu Admin Ops lấy đối tượng làm trung tâm và bộ kiểm định ${SYSTEM_COUNTS.staticRules} quy tắc tĩnh + ${SYSTEM_COUNTS.liveChecks} kiểm tra Playwright đa thiết bị.`,
       exploreRecipes: 'Xem Mẫu Thành Phần',
       tryAudit: 'Mở Audit Sandbox',
       installLabel: 'Cài Đặt Toàn Cầu',
@@ -535,7 +700,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       index: '02',
       title: 'Mẫu Thành Phần Tương Tác',
       subtitle:
-        'Năm thành phần React 19 + Tailwind CSS v4 sẵn sàng sao chép, tránh lệch hydration và 0% CPU khi nằm ngoài khung nhìn.',
+        'Chín thành phần React 19 + Tailwind CSS v4 sẵn sàng sao chép, hiệu ứng chuyển cực ViewTransition, tránh lệch hydration và 0% CPU khi nằm ngoài khung nhìn.',
       cta: 'Mở Phòng Mẫu',
       previewLabel: 'Đặc tả & Mã nguồn',
       items: [
@@ -627,13 +792,83 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
 <AiThinkingLoader label="Đang kiểm định" />
 <ContextualCardSkeleton />`,
         },
+        {
+          id: 'tactical-3d-canvas',
+          slug: 'tactical-3d-canvas',
+          name: 'Tactical3DCanvas',
+          filename: 'tactical-3d-canvas.tsx',
+          tag: '3D Không WebGL',
+          summary:
+            'Lưới cầu Fibonacci 26 nút trong bộ đệm Float32Array với useCanvasLoop, tự đồng bộ màu preset và xung telemetry theo sự kiện.',
+          highlights: [
+            '0% CPU ngoài khung nhìn qua IntersectionObserver, document.hidden và reduced-motion',
+            'Giới hạn DPR 1.5 trên màn hình cảm ứng và MutationObserver đồng bộ token',
+            'Phát xung emitTelemetryPulse() khi đổi preset hoặc cực sáng/tối',
+          ],
+          snippet: `<Tactical3DCanvas className="opacity-75" />
+emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
+        },
+        {
+          id: 'theme-view-transition',
+          slug: 'theme-view-transition',
+          name: 'ThemeViewTransition',
+          filename: 'theme-view-transition.tsx',
+          tag: 'ViewTransition',
+          summary:
+            'Hiệu ứng gợn sóng tròn clipPath ViewTransition (triggerThemeTransition) kết hợp nút Mặt Trời/Mặt Trăng SVG đơn và đồng bộ meta color-scheme.',
+          highlights: [
+            'Đồng bộ đồng thời <meta name="color-scheme"> và root.style.colorScheme',
+            'Gợn sóng clipPath tỏa ra từ tọa độ click chuột',
+            'Fallback tức thì khi bật prefers-reduced-motion hoặc trình duyệt chưa hỗ trợ',
+          ],
+          snippet: `triggerThemeTransition({
+  x: e.clientX,
+  y: e.clientY,
+  nextTheme,
+  setTheme,
+});`,
+        },
+        {
+          id: 'editorial-overlays',
+          slug: 'editorial-overlays',
+          name: 'EditorialOverlays',
+          filename: 'editorial-overlays.tsx',
+          tag: 'Top-Layer UI',
+          summary:
+            'ScrollProgressRail, MobileNavDrawer (<dialog closedby="any">) và PrecisionTooltip dùng HTML Top Layer gốc và light-dismiss.',
+          highlights: [
+            'Thẻ <dialog closedby="any"> gốc hỗ trợ pointerdown đóng khi chạm nền mờ',
+            'ScrollProgressRail dùng CSS scroll-timeline kèm fallback rAF',
+            'Đệm vùng an toàn tai thỏ và chiều cao 100dvh cho ngăn kéo di động',
+          ],
+          snippet: `<MobileNavDrawer open={open} onClose={() => setOpen(false)}>
+  {navLinks}
+</MobileNavDrawer>`,
+        },
+        {
+          id: 'parallax-depth-stage',
+          slug: 'parallax-depth-stage',
+          name: 'ParallaxDepthStage',
+          filename: 'parallax-depth-stage.tsx',
+          tag: 'Scroll-Driven',
+          summary:
+            'Sân khấu chiều sâu đa lớp với CSS animation-timeline: view(), khung editorial dính và tự thu phẳng khi bật giảm chuyển động.',
+          highlights: [
+            'Chuyển động theo cuộn thuần CSS không dùng scroll listener trên main thread',
+            'Tự động thu về mặt phẳng tĩnh khi prefers-reduced-motion: reduce',
+            'Chỉ dùng translate3d/opacity trên compositor, không gây giật bố cục',
+          ],
+          snippet: `<ParallaxDepthStage layers={depthLayers}>
+  <MonographSection />
+</ParallaxDepthStage>`,
+        },
       ],
     },
     guardrails: {
       index: '03',
       title: 'Hàng Rào Kiểm Định Tự Động',
       subtitle:
-        '8 quy tắc tĩnh (audit-ui) và 3 kiểm tra trình duyệt thực tế (audit-live) bảo vệ khả năng truy cập, cực màu và chuyển động.',
+        `${SYSTEM_COUNTS.staticRules} quy tắc tĩnh (audit-ui) và ${SYSTEM_COUNTS.liveChecks} kiểm tra trình duyệt đa thiết bị (audit-live) bảo vệ khả năng truy cập, cực màu, bộ gõ IME và chuyển động.`,
       cta: 'Thử Audit Sandbox',
       colRule: 'Mã quy tắc',
       colMode: 'Chế độ',
@@ -670,7 +905,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           id: 'dvh-viewport',
           mode: 'static',
           severity: 'warn',
-          catches: 'Dùng 100vh hoặc h-screen thay cho đơn vị động 100dvh (h-dvh).',
+          catches: 'Dùng đơn vị vh tĩnh hoặc h-screen thay cho đơn vị động 100dvh (h-dvh).',
         },
         {
           id: 'reduced-motion-guard',
@@ -688,25 +923,79 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           id: 'no-raw-template-leak',
           mode: 'static',
           severity: 'warn',
-          catches: 'Sót biến mẫu {{TOKEN}} hoặc thuật ngữ nội bộ lọt ra giao diện người dùng.',
+          catches: 'Sót biến mẫu ngoặc nhọn kép hoặc thuật ngữ nội bộ lọt ra giao diện người dùng.',
+        },
+        {
+          id: 'ime-safe-enter-submit',
+          mode: 'static',
+          severity: 'error',
+          catches: 'Bắt sự kiện Enter thiếu kiểm tra IME (!e.nativeEvent.isComposing && e.keyCode !== 229), làm hỏng bộ gõ tiếng Việt.',
+        },
+        {
+          id: 'color-scheme-meta-sync',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Đổi theme lưu localStorage nhưng quên đồng bộ root.style.colorScheme và meta[name="color-scheme"].',
+        },
+        {
+          id: 'overflow-risk-layout',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Khối mã định dạng sẵn thiếu overflow-x-auto/whitespace-pre-wrap hoặc dùng -left/-right âm mà thiếu overflow-hidden.',
+        },
+        {
+          id: 'content-visibility-trap',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Dùng CSS content-visibility: auto thiếu contain-intrinsic-size gây nhảy thanh cuộn.',
+        },
+        {
+          id: 'missing-touch-action',
+          mode: 'static',
+          severity: 'warn',
+          catches: 'Tệp CSS gốc định nghĩa :root và button/a nhưng thiếu touch-action: manipulation.',
         },
         {
           id: 'horizontal-overflow',
           mode: 'live',
           severity: 'error',
-          catches: 'Tràn ngang (scrollWidth > innerWidth) tại 375px mobile và 1440px desktop.',
+          catches: 'Tràn ngang (scrollWidth > innerWidth) trên iPhone SE (375px), iPhone 15, Pixel 7 và desktop 1440px.',
         },
         {
-          id: 'computed-mobile-ergonomics',
+          id: 'live-ios-input-zoom',
           mode: 'live',
           severity: 'error',
-          catches: 'Kích thước chữ thực tế của ô nhập < 16px và vùng chạm < 44x44px.',
+          catches: 'Kích thước chữ thực tế của ô nhập liệu < 16px trên thiết bị cảm ứng gây tự zoom iOS.',
         },
         {
-          id: 'theme-polarity-and-motion',
+          id: 'touch-target-40',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Vùng chạm thực tế dưới 40x40px trên mobile (hoặc cảnh báo ở ngưỡng 40-43px).',
+        },
+        {
+          id: 'theme-polarity',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Sai độ sáng nền Obsidian Dark (lum > 0.25) hoặc Crisp Light (lum < 0.50).',
+        },
+        {
+          id: 'live-reduced-motion',
           mode: 'live',
           severity: 'warn',
-          catches: 'Sai tương phản Obsidian Dark / Crisp Light hoặc chuyển động chưa tắt khi reduced-motion.',
+          catches: 'Chuyển động CSS không tự tắt khi trình duyệt bật prefers-reduced-motion: reduce.',
+        },
+        {
+          id: 'runtime-errors-and-images',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Lỗi runtime pageerror, lệch hydration React hoặc ảnh <img> hiển thị bị gãy.',
+        },
+        {
+          id: 'fixed-overlap',
+          mode: 'live',
+          severity: 'error',
+          catches: 'Thanh cố định (fixed/sticky) đè lên nút tương tác hoặc che phần tử đang focus trên di động.',
         },
       ],
     },
@@ -788,7 +1077,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           name: 'audit_ui_code',
           args: 'targetPath | content + filename, strict',
-          summary: 'Chạy 8 quy tắc kiểm định tĩnh trên thư mục hoặc mã nguồn trực tiếp.',
+          summary: 'Chạy toàn bộ 14 quy tắc kiểm định tĩnh trên thư mục hoặc mã nguồn trực tiếp.',
         },
         {
           name: 'get_component_recipe',
@@ -798,7 +1087,22 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
         {
           name: 'audit_live_ui',
           args: 'url, theme, viewports, screenshotDir, timeout',
-          summary: 'Chạy kiểm tra Playwright DOM & computed-style ở 375px và 1440px.',
+          summary: 'Chạy kiểm tra Playwright DOM & computed-style trên đa thiết bị mobile và desktop 1440px.',
+        },
+        {
+          name: 'audit_ux_surface',
+          args: 'targetPath | content + filename, strict',
+          summary: 'Chấm điểm công thái học UX tĩnh, vùng chạm, an toàn bộ gõ IME và rủi ro tràn ngang.',
+        },
+        {
+          name: 'scaffold_mobile_qa',
+          args: 'baseUrl, routes, devices',
+          summary: 'Tạo ma trận kiểm thử Playwright đa thiết bị cho iPhone SE, iPhone 15 và Pixel 7.',
+        },
+        {
+          name: 'get_interaction_blueprint',
+          args: 'pattern, framework',
+          summary: 'Trả về đặc tả tương tác cho dialog, ViewTransition, bộ gõ IME và vòng lặp 3D canvas.',
         },
       ],
       resources: [
@@ -838,9 +1142,24 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           summary: 'Chuẩn chạm WCAG 2.2 AA, đơn vị dvh và vùng an toàn tai thỏ.',
         },
         {
+          uri: 'precision-lab://references/modern-web-baseline',
+          mime: 'text/markdown',
+          summary: 'Chuẩn Web Hiện Đại 2025/2026: ViewTransition, <dialog closedby> và CSS linear().',
+        },
+        {
           uri: 'precision-lab://references/public-editorial-and-motion',
           mime: 'text/markdown',
           summary: 'Bố cục Swiss editorial, lò xo linear() và hệ thống tải 3 tầng.',
+        },
+        {
+          uri: 'precision-lab://references/tactical-3d-and-canvas',
+          mime: 'text/markdown',
+          summary: 'Lưới cầu 3D không WebGL, giới hạn vòng lặp useCanvasLoop và xung telemetry.',
+        },
+        {
+          uri: 'precision-lab://references/touch-tap-and-interactions',
+          mime: 'text/markdown',
+          summary: 'Công thái học touch-action, vùng chạm cảm ứng và xử lý Enter an toàn IME.',
         },
         {
           uri: 'precision-lab://references/vietnamese-conventions',
@@ -863,6 +1182,16 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
           name: 'build-admin-ops-view',
           args: 'entityName, locale',
           summary: 'Thiết kế trang chi tiết Admin Ops với StickySaveBar.',
+        },
+        {
+          name: 'build-tactical-3d-hero',
+          args: 'brand, surface',
+          summary: 'Xây dựng Hero Swiss editorial với Tactical3DCanvas và xung telemetry preset.',
+        },
+        {
+          name: 'run-mobile-ux-audit',
+          args: 'baseUrl, routes',
+          summary: 'Chạy kiểm định UX di động đa thiết bị trên iPhone và Pixel.',
         },
       ],
     },

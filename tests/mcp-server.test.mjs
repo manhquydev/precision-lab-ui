@@ -92,6 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
+    assert.equal(initRes.result.serverInfo.version, '3.2.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -101,9 +102,10 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.tools.length, 5);
-    assert.equal(discoverRes.result.resources.length, 9);
-    assert.equal(discoverRes.result.prompts.length, 3);
+    assert.equal(discoverRes.result.serverInfo.version, '3.2.0');
+    assert.equal(discoverRes.result.tools.length, 10);
+    assert.ok(discoverRes.result.resources.length >= 15);
+    assert.equal(discoverRes.result.prompts.length, 6);
 
     // 3. tools/list
     const toolsListRes = await client.request('tools/list');
@@ -114,7 +116,14 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'audit_ui_code',
       'get_component_recipe',
       'audit_live_ui',
+      'audit_ux_surface',
+      'scaffold_mobile_qa',
+      'get_interaction_blueprint',
+      'synthesize_design_direction',
+      'search_pattern_registry',
     ]);
+    const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
+    assert.ok(liveTool.inputSchema.properties.presets);
     for (const tool of toolsListRes.result.tools) {
       assert.equal(tool.inputSchema.type, 'object');
       assert.ok(tool.outputSchema);
@@ -201,7 +210,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 5);
+    assert.equal(listRecipes.result.structuredContent.items.length, 12);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -226,7 +235,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 4e. audit_live_ui (graceful playwright_unavailable or clean failure on closed port, + invalid URL)
     const liveRes = await client.request('tools/call', {
       name: 'audit_live_ui',
-      arguments: { url: 'http://127.0.0.1:41999', timeout: 2000 },
+      arguments: {
+        url: 'http://127.0.0.1:41999',
+        devices: ['iphone-se'],
+        routes: ['/'],
+        timeout: 2000,
+      },
     });
     if (liveRes.result.isError) {
       assert.equal(liveRes.result.isError, true);
@@ -242,14 +256,165 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(liveInvalidUrl.result.isError, true);
 
+    // 4f. audit_ux_surface (deep UX/3D/interaction heuristics)
+    const uxBad = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: {
+        content: `export function HeroCanvas() {
+  const tick = () => requestAnimationFrame(tick);
+  return (
+    <div className="flex">
+      <pre>longCode</pre>
+      <dialog>Modal</dialog>
+      <button type="button"><svg /></button>
+    </div>
+  );
+}`,
+        filename: 'HeroCanvas.tsx',
+        strict: true,
+      },
+    });
+    assert.equal(uxBad.result.isError, undefined);
+    assert.equal(uxBad.result.structuredContent.passed, false);
+    assert.ok(uxBad.result.structuredContent.uxScore < 100);
+    assert.ok(uxBad.result.structuredContent.remediation.length >= 3);
+    const uxRules = new Set(uxBad.result.structuredContent.findings.map((f) => f.rule));
+    assert.ok(uxRules.has('raf-lifecycle-guard'));
+    assert.ok(uxRules.has('dialog-dismiss-guard'));
+    assert.ok(uxRules.has('icon-button-aria-label'));
+    assert.ok(uxRules.has('flex-overflow-risk'));
+
+    // 4g. scaffold_mobile_qa (dryRun=true and dryRun=false)
+    const qaTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-qa-scaffold-'));
+    try {
+      const qaDry = await client.request('tools/call', {
+        name: 'scaffold_mobile_qa',
+        arguments: {
+          baseUrl: 'http://127.0.0.1:4000',
+          routes: ['/', '/pricing'],
+          outDir: qaTmpDir,
+          dryRun: true,
+        },
+      });
+      assert.equal(qaDry.result.structuredContent.dryRun, true);
+      assert.equal(qaDry.result.structuredContent.files.length, 2);
+      assert.match(qaDry.result.structuredContent.previews.config, /http:\/\/127\.0\.0\.1:4000/);
+      assert.equal(fs.existsSync(path.join(qaTmpDir, 'playwright.mobile.config.ts')), false);
+
+      const qaWrite = await client.request('tools/call', {
+        name: 'scaffold_mobile_qa',
+        arguments: {
+          baseUrl: 'http://127.0.0.1:4000',
+          routes: ['/', '/pricing'],
+          outDir: qaTmpDir,
+          dryRun: false,
+        },
+      });
+      assert.equal(qaWrite.result.structuredContent.dryRun, false);
+      assert.equal(fs.existsSync(path.join(qaTmpDir, 'playwright.mobile.config.ts')), true);
+      assert.equal(fs.existsSync(path.join(qaTmpDir, 'e2e', 'mobile-ux-audit.spec.ts')), true);
+
+      const specialBaseUrl = "http://127.0.0.1:4000/'; process.exit(1); //";
+      const qaEscaped = await client.request('tools/call', {
+        name: 'scaffold_mobile_qa',
+        arguments: {
+          baseUrl: specialBaseUrl,
+          routes: ['/'],
+          outDir: qaTmpDir,
+          dryRun: true,
+        },
+      });
+      assert.equal(qaEscaped.result.isError, undefined);
+      assert.ok(
+        qaEscaped.result.structuredContent.previews.config.includes(
+          `baseURL: process.env.PLAYWRIGHT_BASE_URL || ${JSON.stringify(specialBaseUrl)},`
+        ),
+        'Expected scaffold_mobile_qa to safely JSON-stringify baseUrl'
+      );
+    } finally {
+      fs.rmSync(qaTmpDir, { recursive: true, force: true });
+    }
+
+    // 4h. get_interaction_blueprint (valid & invalid)
+    const bpHero = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'hero-3d' },
+    });
+    assert.equal(bpHero.result.isError, undefined);
+    assert.equal(bpHero.result.structuredContent.surface, 'hero-3d');
+    assert.ok(bpHero.result.structuredContent.architecture.length >= 2);
+    assert.ok(bpHero.result.structuredContent.verificationChecklist.length >= 1);
+
+    const bpInvalid = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'unknown-surface' },
+    });
+    assert.equal(bpInvalid.result.isError, true);
+
+    const bpFooter = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'editorial-footer' },
+    });
+    assert.equal(bpFooter.result.isError, undefined);
+    assert.equal(bpFooter.result.structuredContent.surface, 'editorial-footer');
+
+    // 4i. synthesize_design_direction (valid & invalid)
+    const synthRes = await client.request('tools/call', {
+      name: 'synthesize_design_direction',
+      arguments: {
+        brand: 'Kinetix',
+        domain: 'fintech',
+        aesthetic: 'neo-brutalist',
+        polarity: 'dual-polarity',
+      },
+    });
+    assert.equal(synthRes.result.isError, undefined);
+    assert.equal(synthRes.result.structuredContent.direction.brand, 'Kinetix');
+    assert.equal(synthRes.result.structuredContent.direction.aesthetic, 'neo-brutalist');
+    assert.equal(synthRes.result.structuredContent.contrastReport.dark.bodyOnCanvas.aaPass, true);
+    assert.match(synthRes.result.structuredContent.designMd, /# Kinetix — DESIGN\.md/);
+
+    const synthInvalid = await client.request('tools/call', {
+      name: 'synthesize_design_direction',
+      arguments: { aesthetic: 'unknown-aesthetic' },
+    });
+    assert.equal(synthInvalid.result.isError, true);
+
+    // 4j. search_pattern_registry (filter, targetAgent formatting, includeCode)
+    const searchRes = await client.request('tools/call', {
+      name: 'search_pattern_registry',
+      arguments: {
+        category: 'ai-agent',
+        targetAgent: 'claude',
+        includeCode: true,
+      },
+    });
+    assert.equal(searchRes.result.isError, undefined);
+    assert.equal(searchRes.result.structuredContent.version, '3.2.0');
+    assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
+    assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
+    const aiSurfaceItem = searchRes.result.structuredContent.items.find(
+      (i) => i.slug === 'ai-agent-surface'
+    );
+    assert.ok(aiSurfaceItem);
+    assert.match(aiSurfaceItem.agentPrompt, /<precision_lab_pattern slug="ai-agent-surface"/);
+    assert.match(aiSurfaceItem.code, /AiStreamingMessageCard/);
+
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');
     const uris = resList.result.resources.map((r) => r.uri);
     assert.ok(uris.includes('precision-lab://tokens/css'));
     assert.ok(uris.includes('precision-lab://modern-ui/css'));
     assert.ok(uris.includes('precision-lab://design-template/md'));
+    assert.ok(uris.includes('precision-lab://registry/json'));
     assert.ok(uris.includes('precision-lab://references/admin-ux-law'));
-    assert.equal(uris.length, 9);
+    assert.ok(uris.length >= 15);
+
+    const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
+    assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
+    const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
+    assert.equal(parsedRegistry.version, '3.2.0');
+    assert.equal(parsedRegistry.items.length, 12);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
     assert.equal(resRead.result.contents[0].mimeType, 'text/css');
@@ -261,7 +426,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const refSlugs = [
       'admin-ux-law',
       'anti-patterns-and-scar-tissue',
+      'creative-aesthetic-grammar',
       'design-tokens-and-polarity',
+      'editorial-footer-architecture',
       'mobile-a11y-and-modern-css',
       'public-editorial-and-motion',
       'vietnamese-conventions',
@@ -276,7 +443,14 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const promptsList = await client.request('prompts/list');
     assert.deepEqual(
       promptsList.result.prompts.map((p) => p.name),
-      ['init-precision-ui', 'audit-ui-surface', 'build-admin-ops-view']
+      [
+        'init-precision-ui',
+        'audit-ui-surface',
+        'build-admin-ops-view',
+        'build-tactical-3d-hero',
+        'run-mobile-ux-audit',
+        'synthesize-creative-direction',
+      ]
     );
 
     const promptGet = await client.request('prompts/get', {

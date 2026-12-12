@@ -2,7 +2,7 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-r
 import { BrandTopProgress } from '@/components/BrandTopProgress';
 import { LayoutShell } from '@/components/LayoutShell';
 import { I18nContext, useI18nState } from '@/lib/i18n';
-import { THEME_INIT_SCRIPT, useThemeState } from '@/lib/theme';
+import { THEME_INIT_SCRIPT, ThemeContext, useThemeState } from '@/lib/theme';
 import appCss from '@/styles/app.css?url';
 
 const GOOGLE_FONTS_URL =
@@ -13,6 +13,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { name: 'color-scheme', content: 'dark light' },
       { title: 'Precision Lab UI — Design System & Static UI Auditor' },
       {
         name: 'description',
@@ -32,7 +33,8 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const i18n = useI18nState();
-  const { mounted, theme, toggleTheme, preset, setPreset } = useThemeState();
+  const themeState = useThemeState();
+  const { mounted, theme, toggleTheme, preset, setPreset } = themeState;
 
   return (
     <html lang="en" className="dark" data-preset="a4-duo" suppressHydrationWarning>
@@ -41,18 +43,20 @@ function RootComponent() {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <I18nContext.Provider value={i18n}>
-          <BrandTopProgress />
-          <LayoutShell
-            theme={theme}
-            preset={preset}
-            themeMounted={mounted}
-            onToggleTheme={toggleTheme}
-            onChangePreset={setPreset}
-          >
-            <Outlet />
-          </LayoutShell>
-        </I18nContext.Provider>
+        <ThemeContext.Provider value={themeState}>
+          <I18nContext.Provider value={i18n}>
+            <BrandTopProgress />
+            <LayoutShell
+              theme={theme}
+              preset={preset}
+              themeMounted={mounted}
+              onToggleTheme={toggleTheme}
+              onChangePreset={setPreset}
+            >
+              <Outlet />
+            </LayoutShell>
+          </I18nContext.Provider>
+        </ThemeContext.Provider>
         <Scripts />
       </body>
     </html>

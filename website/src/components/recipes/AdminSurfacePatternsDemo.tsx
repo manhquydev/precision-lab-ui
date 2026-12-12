@@ -420,7 +420,7 @@ export function AdminSurfacePatternsDemo() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-white hover:opacity-90"
+              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] hover:opacity-90"
             >
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               <span>{copy.newDeployment}</span>
@@ -470,7 +470,7 @@ export function AdminSurfacePatternsDemo() {
             <button
               type="button"
               onClick={handleRestoreDefaults}
-              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-white hover:opacity-90"
+              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] hover:opacity-90"
             >
               <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
               <span>{copy.emptyRestore}</span>
@@ -515,7 +515,10 @@ export function AdminSurfacePatternsDemo() {
                           onChange={(e) => setEditingDraft(e.target.value)}
                           onBlur={() => commitInlineEdit(row.id)}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') commitInlineEdit(row.id);
+                            if (e.key === 'Enter') {
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                              commitInlineEdit(row.id);
+                            }
                             if (e.key === 'Escape') setEditingId(null);
                           }}
                           className="min-h-11 w-full rounded-md border border-[var(--brand-primary)] bg-[var(--surface-elevated)] px-2.5 text-base md:text-sm text-[var(--text-primary)] outline-none"
@@ -605,7 +608,7 @@ export function AdminSurfacePatternsDemo() {
                                 }
                                 className={`min-h-11 min-w-11 rounded-md border px-2.5 font-mono text-xs ${
                                   row.region === reg
-                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
+                                    ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
                                     : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)]'
                                 }`}
                               >
@@ -627,7 +630,7 @@ export function AdminSurfacePatternsDemo() {
                                 }
                                 className={`min-h-11 flex-1 rounded-md border px-2.5 font-mono text-xs ${
                                   row.slaPriority === sla
-                                    ? 'border-[var(--brand-secondary)] bg-[var(--brand-secondary)] text-white'
+                                    ? 'border-[var(--brand-secondary)] bg-[var(--brand-secondary)] text-[var(--brand-secondary-foreground)]'
                                     : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)]'
                                 }`}
                               >
@@ -785,7 +788,7 @@ export function AdminSurfacePatternsDemo() {
             </button>
             <button
               type="submit"
-              className="min-h-11 min-w-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-white hover:opacity-90"
+              className="min-h-11 min-w-11 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] hover:opacity-90"
             >
               {copy.createAction}
             </button>

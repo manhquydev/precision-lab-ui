@@ -5,6 +5,29 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-11
+
+### Added
+- **5 New Static UI Audit Rules (`audit-ui.mjs`, 8 -> 13 rules):**
+  - `ime-safe-enter-submit` (`error`): Detects `key === 'Enter'` / `code === 'Enter'` inside `onKeyDown`/`keydown` handlers lacking `isComposing` / `keyCode === 229` IME composition guards.
+  - `color-scheme-meta-sync` (`warn`): Detects JS/TS theme toggles persisting to `localStorage` without syncing `colorScheme` or `meta[name="color-scheme"]`.
+  - `overflow-risk-layout` (`warn`): Detects negative horizontal Tailwind offsets (`-left-*`/`-right-*`) without `overflow-hidden`/`overflow-x-clip`, and `<pre>` elements missing `overflow-x-auto`/`overflow-auto`/`whitespace-pre-wrap`.
+  - `content-visibility-trap` (`warn`): Flags `content-visibility: auto` in CSS.
+  - `missing-touch-action` (`warn`): Flags global CSS entry files defining `:root` + `button`/`a` rules without `touch-action: manipulation`.
+- **Multi-Device & Multi-Route Live Mobile UX Engine (`audit-live.mjs`):**
+  - Added device presets: `iphone-se` (`375x667`, dpr `2`), `iphone-15` (`390x844`, dpr `3`), `iphone-15-pro-max` (`430x932`, dpr `3`), `pixel-7` (`412x915`, dpr `2.625`), `mobile` (`375x812`), and `desktop` (`1440x900`).
+  - Added `--devices <csv>`, `--routes <csv>`, and `--playwright-from <dir>` with automatic Playwright resolution (`import('playwright')` then `createRequire` across `[playwrightFrom, cwd, cwd/website]`).
+  - Added 4 runtime checks: `page-error`, `hydration-error`, `broken-image`, and `fixed-overlap`.
+  - Refined touch-target evaluation: skips inline `<a>` inside `<p>`/`<li>`, flags `<40px` as `touch-target-40` (`error`) on mobile/touch viewports, and `40-43px` as `touch-target-44` (`warn`).
+- **MCP Server v3.0 (`mcp/server.mjs`, `mcp/tools.mjs`, `mcp/resources.mjs`):**
+  - Bumped server version to `3.0.0` with 8 tools, 12+ resources (added titles for `tactical-3d-and-canvas`, `touch-tap-and-interactions`, `modern-web-baseline`), and 5 prompts (added `build-tactical-3d-hero`, `run-mobile-ux-audit`).
+  - Added 3 new tools: `audit_ux_surface`, `scaffold_mobile_qa`, and `get_interaction_blueprint`.
+- **Token Emitter (`init-tokens.mjs`):** Emits `--spot-rgb`, `--beam-c1`, and `--beam-c2` RGB triplets in `generateTokensCss()`.
+
+### Changed
+- **Provider Manifests (`3.0.0`):** Bumped `package.json` (0 deps/devDeps) and all 6 provider manifests (`.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.codex-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, `.agents/plugins/marketplace.json`, `gemini-extension.json`) to `3.0.0`.
+- **Documentation & Tests:** Updated `README.md`, `README.vi.md`, `tests/fixtures/*`, and `tests/*.test.mjs` for all 13 static rules, multi-device live UX checks, and all 8 MCP tools.
+
 ## [2.0.1] - 2026-12-11
 
 ### Added

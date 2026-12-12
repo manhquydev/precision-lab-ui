@@ -3,6 +3,7 @@ import { ArrowRight, Moon, ShieldCheck, Sun, Terminal } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { PRESET_OPTIONS } from '@/lib/theme';
 import { CinematicWordmark, CopyMorphButton, useSyncedTheme } from './HomePrimitives';
+import { Tactical3DCanvas, emitTelemetryPulse } from './Tactical3DCanvas';
 import { HOME_COPY } from './home-copy';
 
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
@@ -36,10 +37,14 @@ export function MonographHero() {
     >
       <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
       <div
-        className="pointer-events-none absolute top-0 right-0 h-56 w-56 rounded-full opacity-15 blur-3xl"
-        style={{
-          backgroundImage: 'var(--brand-gradient)',
-        }}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 right-0 h-[340px] w-full opacity-55 sm:h-[420px] lg:h-full lg:w-3/4 dark:opacity-70"
+      >
+        <Tactical3DCanvas />
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)] via-[var(--surface-elevated)]/70 to-transparent"
       />
 
       <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start">
@@ -71,7 +76,7 @@ export function MonographHero() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/recipes"
-              className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-5 text-sm font-medium text-white transition-opacity hover:opacity-95"
+              className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-5 text-sm font-medium text-[var(--on-brand-gradient)] transition-opacity hover:opacity-95"
             >
               <span>{copy.exploreRecipes}</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
@@ -131,7 +136,10 @@ export function MonographHero() {
               <div className="grid grid-cols-2 gap-2" role="group" aria-label={copy.polarityLabel}>
                 <button
                   type="button"
-                  onClick={() => setTheme('dark')}
+                  onClick={() => {
+                    setTheme('dark');
+                    emitTelemetryPulse({ source: 'polarity-studio', tone: 'primary', intensity: 1.1 });
+                  }}
                   aria-pressed={isDark}
                   className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors ${
                     isDark
@@ -144,7 +152,10 @@ export function MonographHero() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTheme('light')}
+                  onClick={() => {
+                    setTheme('light');
+                    emitTelemetryPulse({ source: 'polarity-studio', tone: 'secondary', intensity: 1.1 });
+                  }}
                   aria-pressed={!isDark}
                   className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors ${
                     !isDark
@@ -171,7 +182,10 @@ export function MonographHero() {
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setPreset(opt.id)}
+                      onClick={() => {
+                        setPreset(opt.id);
+                        emitTelemetryPulse({ source: 'preset-studio', tone: 'primary', intensity: 1.35 });
+                      }}
                       aria-pressed={selected}
                       className={`flex min-h-11 min-w-11 items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs transition-colors ${
                         selected

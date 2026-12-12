@@ -17,27 +17,27 @@ const DEMO_COMMANDS: DemoCommandItem[] = [
   {
     id: 'audit-strict',
     sectionEn: 'Audit',
-    sectionVi: 'Kiem dinh',
+    sectionVi: 'Kiểm định',
     labelEn: 'Run Strict UI Audit (WCAG 2.2 AA)',
-    labelVi: 'Chay kiem dinh giao dien nghiem ngat',
+    labelVi: 'Chạy kiểm định giao diện nghiêm ngặt',
     keywords: 'audit kiem dinh wcag strict 44px',
     shortcut: 'A',
   },
   {
     id: 'preset-a4',
     sectionEn: 'Preset',
-    sectionVi: 'Bang mau',
+    sectionVi: 'Bảng màu',
     labelEn: 'Switch Brand Preset: A4 Duo',
-    labelVi: 'Doi bang mau thuong hieu: A4 Duo',
+    labelVi: 'Đổi bảng màu thương hiệu: A4 Duo',
     keywords: 'preset bang mau a4 duo blue emerald',
     shortcut: 'P',
   },
   {
     id: 'polarity-dark',
     sectionEn: 'Theme',
-    sectionVi: 'Che do',
+    sectionVi: 'Chế độ',
     labelEn: 'Toggle Obsidian Dark / Crisp Light',
-    labelVi: 'Chuyen che do toi Obsidian / sang Crisp',
+    labelVi: 'Chuyển chế độ tối Obsidian / sáng Crisp',
     keywords: 'dark light theme polarity toi sang che do',
     shortcut: 'T',
   },
@@ -46,16 +46,16 @@ const DEMO_COMMANDS: DemoCommandItem[] = [
     sectionEn: 'Tokens',
     sectionVi: 'Token',
     labelEn: 'Inspect Design Tokens & Typography',
-    labelVi: 'Xem token thiet ke va kieu chu',
+    labelVi: 'Xem token thiết kế và kiểu chữ',
     keywords: 'tokens design typography font vietnamese',
     shortcut: 'D',
   },
   {
     id: 'admin-ops',
     sectionEn: 'Recipe',
-    sectionVi: 'Mau UI',
+    sectionVi: 'Mẫu UI',
     labelEn: 'Jump to Admin Surface Workspace',
-    labelVi: 'Den khong gian van hanh Admin',
+    labelVi: 'Đến không gian vận hành Admin',
     keywords: 'admin ops order table sticky save bar',
     shortcut: 'G',
   },
@@ -108,11 +108,11 @@ export function CommandPaletteDemo() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex min-h-11 min-w-11 items-center gap-2.5 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 min-w-11 items-center gap-2.5 rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] transition-opacity hover:opacity-90"
           >
             <Command className="h-4 w-4" strokeWidth={1.75} />
             <span>{copy.triggerLabel}</span>
-            <kbd className="rounded bg-black/20 px-1.5 py-0.5 font-mono text-[11px]">
+            <kbd className="rounded border border-current/25 bg-current/10 px-1.5 py-0.5 font-mono text-[11px] text-current">
               {mounted ? '⌘K' : 'Ctrl+K'}
             </kbd>
           </button>

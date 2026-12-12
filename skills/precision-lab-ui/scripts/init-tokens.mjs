@@ -10,18 +10,18 @@ const ASSETS_DIR = path.resolve(__dirname, '..', 'assets');
 export const PRESETS = {
   'a4-duo': {
     primary: '#0069FF',
-    secondary: '#10B981',
+    secondary: '#047857',
     primaryDark: '#3387FF',
     secondaryDark: '#34D399',
   },
   'indigo-cyan': {
     primary: '#4F46E5',
-    secondary: '#06B6D4',
-    primaryDark: '#6366F1',
+    secondary: '#0E7490',
+    primaryDark: '#818CF8',
     secondaryDark: '#22D3EE',
   },
   'amber-rose': {
-    primary: '#D97706',
+    primary: '#B45309',
     secondary: '#E11D48',
     primaryDark: '#F59E0B',
     secondaryDark: '#FB7185',
@@ -157,6 +157,134 @@ export function formatHslTriplet(hex) {
   return `${h} ${s}% ${l}%`;
 }
 
+export function formatRgbTriplet(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  return `${r} ${g} ${b}`;
+}
+
+export function formatRgba(hex, alpha) {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Compute WCAG 2.2 relative luminance for an sRGB hex color.
+ * @param {string} hex
+ * @returns {number}
+ */
+export function relativeLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex);
+  const toLinear = (channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+/**
+ * Compute WCAG 2.2 contrast ratio between two hex colors (1 to 21).
+ * @param {string} hexA
+ * @param {string} hexB
+ * @returns {number}
+ */
+export function contrastRatio(hexA, hexB) {
+  const lA = relativeLuminance(hexA);
+  const lB = relativeLuminance(hexB);
+  const lighter = Math.max(lA, lB);
+  const darker = Math.min(lA, lB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Compute APCA-W3 Lc contrast between textHex and bgHex.
+ * Positive Lc indicates dark text on light background; negative indicates light text on dark background.
+ * @param {string} textHex
+ * @param {string} bgHex
+ * @returns {number}
+ */
+export function apcaContrast(textHex, bgHex) {
+  const sRco = 0.2126729;
+  const sGco = 0.7151522;
+  const sBco = 0.0721750;
+  const blkThrs = 0.022;
+  const blkClmp = 1.414;
+  const normBG = 0.56;
+  const normTXT = 0.57;
+  const revTXT = 0.62;
+  const revBG = 0.65;
+  const scaleBoW = 1.14;
+  const scaleWoB = 1.14;
+  const loBoWoffset = 0.027;
+  const loWoBoffset = 0.027;
+  const loClip = 0.1;
+  const deltaYmin = 0.0005;
+
+  const toY = (hex) => {
+    const { r, g, b } = hexToRgb(hex);
+    const y =
+      (r / 255) ** 2.4 * sRco +
+      (g / 255) ** 2.4 * sGco +
+      (b / 255) ** 2.4 * sBco;
+    return y > blkThrs ? y : y + (blkThrs - y) ** blkClmp;
+  };
+
+  const yTxt = toY(textHex);
+  const yBg = toY(bgHex);
+  if (Math.abs(yBg - yTxt) < deltaYmin) return 0;
+
+  let outputContrast = 0;
+  if (yBg > yTxt) {
+    const sapc = (yBg ** normBG - yTxt ** normTXT) * scaleBoW;
+    outputContrast = sapc < loClip ? 0 : sapc - loBoWoffset;
+  } else {
+    const sapc = (yBg ** revBG - yTxt ** revTXT) * scaleWoB;
+    outputContrast = sapc > -loClip ? 0 : sapc + loWoBoffset;
+  }
+  return Math.round(outputContrast * 1000) / 10;
+}
+
+/**
+ * Pick the higher-contrast foreground ink (#09090B or #FFFFFF by default) for a solid background.
+ * @param {string} bgHex
+ * @param {string} [darkInk='#09090B']
+ * @param {string} [lightInk='#FFFFFF']
+ * @returns {string}
+ */
+export function pickReadableForeground(bgHex, darkInk = '#09090B', lightInk = '#FFFFFF') {
+  const normDark = normalizeHex(darkInk);
+  const normLight = normalizeHex(lightInk);
+  const darkRatio = contrastRatio(bgHex, normDark);
+  const lightRatio = contrastRatio(bgHex, normLight);
+  return darkRatio >= lightRatio ? normDark : normLight;
+}
+
+/**
+ * Pick the foreground ink that maximizes the worst-case minimum contrast across both gradient endpoints.
+ * @param {string} primaryHex
+ * @param {string} secondaryHex
+ * @param {string} [darkInk='#09090B']
+ * @param {string} [lightInk='#FFFFFF']
+ * @returns {string}
+ */
+export function pickGradientForeground(
+  primaryHex,
+  secondaryHex,
+  darkInk = '#09090B',
+  lightInk = '#FFFFFF'
+) {
+  const normDark = normalizeHex(darkInk);
+  const normLight = normalizeHex(lightInk);
+  const darkMin = Math.min(
+    contrastRatio(primaryHex, normDark),
+    contrastRatio(secondaryHex, normDark)
+  );
+  const lightMin = Math.min(
+    contrastRatio(primaryHex, normLight),
+    contrastRatio(secondaryHex, normLight)
+  );
+  return darkMin >= lightMin ? normDark : normLight;
+}
+
 export function liftForDarkMode(hex) {
   const { h, s, l } = hexToHsl(hex);
   if (s <= 10 && l < 30) {
@@ -195,12 +323,24 @@ export function generateTokensCss(baseCss, tokens) {
     `--brand-secondary: ${tokens.secondaryDark.toLowerCase()};`,
     `--brand-primary-hsl: ${formatHslTriplet(tokens.primaryDark)};`,
     `--brand-secondary-hsl: ${formatHslTriplet(tokens.secondaryDark)};`,
+    `--brand-foreground: ${tokens.primaryDarkForeground.toLowerCase()};`,
+    `--brand-secondary-foreground: ${tokens.secondaryDarkForeground.toLowerCase()};`,
+    `--on-brand-gradient: ${tokens.onBrandGradientDark.toLowerCase()};`,
+    `--spot-rgb: ${formatRgbTriplet(tokens.primaryDark)};`,
+    `--beam-c1: ${formatRgba(tokens.primaryDark, 0.68)};`,
+    `--beam-c2: ${formatRgba(tokens.secondaryDark, 0.55)};`,
   ]);
   out = replaceMarkedBlock(out, 'precision-lab-light-tokens', [
     `--brand-primary: ${tokens.primary.toLowerCase()};`,
     `--brand-secondary: ${tokens.secondary.toLowerCase()};`,
     `--brand-primary-hsl: ${formatHslTriplet(tokens.primary)};`,
     `--brand-secondary-hsl: ${formatHslTriplet(tokens.secondary)};`,
+    `--brand-foreground: ${tokens.primaryForeground.toLowerCase()};`,
+    `--brand-secondary-foreground: ${tokens.secondaryForeground.toLowerCase()};`,
+    `--on-brand-gradient: ${tokens.onBrandGradient.toLowerCase()};`,
+    `--spot-rgb: ${formatRgbTriplet(tokens.primary)};`,
+    `--beam-c1: ${formatRgba(tokens.primary, 0.55)};`,
+    `--beam-c2: ${formatRgba(tokens.secondary, 0.45)};`,
   ]);
   return out;
 }
@@ -291,6 +431,12 @@ export function resolveTokens(opts) {
     secondary,
     primaryDark,
     secondaryDark,
+    primaryForeground: pickReadableForeground(primary),
+    secondaryForeground: pickReadableForeground(secondary),
+    onBrandGradient: pickGradientForeground(primary, secondary),
+    primaryDarkForeground: pickReadableForeground(primaryDark),
+    secondaryDarkForeground: pickReadableForeground(secondaryDark),
+    onBrandGradientDark: pickGradientForeground(primaryDark, secondaryDark),
   };
 }
 

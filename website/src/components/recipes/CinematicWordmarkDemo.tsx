@@ -7,6 +7,7 @@ export function CinematicWordmarkDemo() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].cinematicWordmark;
   const [wordmark, setWordmark] = useState('PRECISION');
+  const [finePointerCapable, setFinePointerCapable] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -15,42 +16,59 @@ export function CinematicWordmarkDemo() {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    if (reducedMotion.matches) {
-      el.style.setProperty('--spot-x', '50%');
-      el.style.setProperty('--spot-y', '50%');
+    if (reducedMotion.matches || !finePointer.matches) {
+      setFinePointerCapable(false);
       return;
     }
+    setFinePointerCapable(true);
 
     let rafId = 0;
     let isVisible = false;
+    let isPageVisible = !document.hidden;
     let isHovering = false;
     let angle = 0;
+    let lastDraw = 0;
 
-    const tick = () => {
-      if (!isVisible) return;
-      if (!isHovering) {
-        angle += 0.014;
+    const tick = (now: number) => {
+      if (!isVisible || !isPageVisible) {
+        rafId = 0;
+        return;
+      }
+      if (!isHovering && now - lastDraw >= 40) {
+        lastDraw = now;
+        angle += 0.028;
         const x = 50 + Math.cos(angle) * 34;
         const y = 50 + Math.sin(angle * 0.7) * 20;
-        el.style.setProperty('--spot-x', `${x.toFixed(2)}%`);
-        el.style.setProperty('--spot-y', `${y.toFixed(2)}%`);
+        el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+        el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
       }
       rafId = window.requestAnimationFrame(tick);
+    };
+
+    const syncLoop = () => {
+      const shouldRun = isVisible && isPageVisible;
+      if (shouldRun && !rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      } else if (!shouldRun && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     };
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = Boolean(entry?.isIntersecting);
-        if (isVisible && !rafId) {
-          rafId = window.requestAnimationFrame(tick);
-        } else if (!isVisible && rafId) {
-          window.cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
+        syncLoop();
       },
       { threshold: 0.05 }
     );
     observer.observe(el);
+
+    const onVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onPointerMove = (event: PointerEvent) => {
       if (!finePointer.matches) return;
@@ -74,6 +92,7 @@ export function CinematicWordmarkDemo() {
 
     return () => {
       observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerenter', onPointerEnter);
@@ -133,27 +152,30 @@ export function CinematicWordmarkDemo() {
             {displayText}
           </div>
 
-          {/* Layer 3: Optical torchlight following pointer / rAF sweep */}
+          {/* Layer 3: Optical torchlight following pointer / rAF sweep (desktop) or static gradient (mobile) */}
           <div
             className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent`}
             style={{
-              backgroundImage:
-                'radial-gradient(22rem circle at var(--spot-x) var(--spot-y), var(--brand-primary), var(--brand-secondary) 45%, transparent 74%)',
+              backgroundImage: finePointerCapable
+                ? 'radial-gradient(22rem circle at var(--spot-x) var(--spot-y), var(--brand-primary), var(--brand-secondary) 45%, transparent 74%)'
+                : 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
             }}
           >
             {displayText}
           </div>
 
-          {/* Layer 4: Specular edge highlight */}
-          <div
-            className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent opacity-80`}
-            style={{
-              backgroundImage:
-                'radial-gradient(9rem circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.72), transparent 70%)',
-            }}
-          >
-            {displayText}
-          </div>
+          {/* Layer 4: Specular edge highlight (fine pointer only) */}
+          {finePointerCapable && (
+            <div
+              className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent opacity-80`}
+              style={{
+                backgroundImage:
+                  'radial-gradient(9rem circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.72), transparent 70%)',
+              }}
+            >
+              {displayText}
+            </div>
+          )}
         </div>
       </div>
 

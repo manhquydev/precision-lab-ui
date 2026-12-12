@@ -1,0 +1,53 @@
+# Precision Lab UI — Product Philosophy & North Star
+
+## North Star: AI Design Operating System for Web
+
+Precision Lab UI is not a generic component library and not a passive style guide. It is an **AI Design Operating System for Web** that closes the loop between **creative taste**, **agent-executable patterns**, and **objective engineering verification**.
+
+Every AI coding agent can emit working JSX, yet most AI-generated interfaces collapse into the same rounded-card, low-contrast, desktop-only boilerplate. Precision Lab UI prevents that failure mode by separating **Layer 2 Creative Design Axes** (what makes a product feel authored and memorable) from **Layer 1 Invariant Engineering Laws** (what keeps it accessible, fast, and regression-free on real mobile hardware).
+
+---
+
+## The Three Pillars
+
+### Pillar 1: Creative Taste Engine
+- **6 Aesthetic Archetypes:** `swiss-editorial`, `neo-brutalist`, `warm-organic`, `spatial-bento`, `high-craft-monochrome`, and `kinetic-typographic`.
+- **5 Layout Grammars:** `editorial-monograph`, `bento-modular`, `asymmetric-split`, `dashboard-workbench`, and `narrative-scroll`.
+- **5 Motion Archetypes:** `calm-zero-motion`, `tactical-canvas-2d`, `css-3d-micro-tilt`, `parallax-depth-2_5d`, and `kinetic-type-choreography`.
+- **OKLCH + W3C DTCG Tokens:** Gamut-clamped OKLCH color synthesis for Obsidian Dark and Crisp Light polarities, exported simultaneously as CSS custom properties and W3C Design Tokens Community Group (`dtcgTokens`) JSON.
+- **Dynamic Multi-Aesthetic `DESIGN.md`:** `synthesizeDesignDirection()` emits a bespoke, portable `DESIGN.md` tailored to the brand, domain, archetype, layout grammar, and motion tier—actively countering AI-slop cookie-cutter defaults.
+
+### Pillar 2: Agent-First Pattern Registry
+Adapted from the best ideas in **DesignBookmark Motion** (visual behavior recipes) and **shadcn Registry** (single-source machine-readable catalog):
+- **Single Source of Truth (`registry.json`):** One canonical manifest drives the MCP server (`search_pattern_registry`, `precision-lab://registry/json`), skill documentation, and web workbench.
+- **Stack-Agnostic Behavior Prompts:** Every pattern ships with a concise `Copy for Claude / Codex / Agent` behavior prompt describing layout invariants, compositor-only motion, and accessibility constraints—usable in React, Next.js, Vue, Svelte, or vanilla HTML/CSS.
+- **Executable React 19 + Tailwind v4 References:** 12 production-tested `.tsx` reference recipes that pass `--strict` static auditing out of the box.
+
+### Pillar 3: Objective Engineering Critic
+- **Non-Negotiable Contrast:** WCAG 2.2 AA (>= 4.5:1 normal, >= 3.0:1 large) and APCA-W3 Lc verification with automatic `--brand-foreground` and `--on-brand-gradient` ink selection.
+- **Mobile & Touch Ergonomics:** >= 44x44px coarse-pointer touch targets, `touch-action: manipulation`, >= 16px inputs (`text-base md:text-sm`) to prevent iOS Safari auto-zoom, and `dvh` viewport discipline.
+- **Vietnamese & IME Safety:** `isComposing || keyCode === 229` Enter-submit guards and diacritic-safe line-height/font stacks (`Be Vietnam Pro` / `Space Grotesk` / `Inter`).
+- **iOS `WKWebView` GPU/VRAM Budgets:** Zero mobile `backdrop-blur` on large/stacked surfaces, compositor-only animations (`transform`, `opacity`), and strict `prefers-reduced-motion` fallbacks.
+- **Automated Enforcement:** **14 static rules** (`audit-ui.mjs`) + **11 multi-device Playwright checks** (`audit-live.mjs`) exposed over CLI and MCP.
+
+---
+
+## Explicit Anti-Scope: What We Deliberately Never Build
+
+Precision Lab UI is **Web-First** and **framework-agnostic** at the token, prompt, and audit layers:
+1. **No Native Mobile SDKs:** No SwiftUI, UIKit, Jetpack Compose, or React Native runtime wrappers.
+2. **No Heavy WebGL / Three.js Game Engines:** No shader graphs, physics engines, or multi-megabyte 3D asset pipelines; depth is achieved with Zero-WebGL Canvas 2D and CSS 3D transforms.
+3. **No Root npm Runtime Dependencies:** Root `package.json` strictly maintains **0 runtime and 0 dev dependencies** (pure Node >= 20 ESM) so the CLI, token engine, static auditor, and MCP server install and boot instantaneously anywhere.
+
+---
+
+## Benchmark Matrix (`ak-xia` Competitive Positioning)
+
+| System / Reference | Core Strength | Gap Closed by `precision-lab-ui` |
+| :--- | :--- | :--- |
+| **DesignBookmark Motion** | Curated tactile micro-interaction inspiration & motion feel | Adds machine-readable `registry.json`, stack-agnostic agent prompts, and automated reduced-motion/compositor enforcement |
+| **shadcn MCP / Registry** | Canonical JSON registry & copy-paste React/Tailwind primitives | Adds 6 aesthetic archetypes beyond one default look, OKLCH dual-polarity auto-contrast, and built-in static + Playwright QA |
+| **21st.dev** | Broad community component marketplace | Replaces inconsistent third-party quality with strict 14-rule static audit, 44px mobile ergonomics, and zero-dependency MCP delivery |
+| **`DESIGN.md` / getdesign** | Human/agent-readable design direction documents | Upgrades static templates into dynamic OKLCH-synthesized `DESIGN.md` paired with W3C DTCG JSON and contrast proofs |
+| **Motion Primitives** | Focused React motion building blocks | Adds compositor-only / `WKWebView` VRAM budgets, `(hover: hover)` gating, and non-React prompt portability |
+| **Shopify Polaris** | Mature enterprise admin ergonomics & accessibility rigor | Generalizes object-first Admin Ops + editorial/spatial archetypes without locking teams into a single commerce React package |

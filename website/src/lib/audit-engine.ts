@@ -11,7 +11,13 @@ export type AuditRuleId =
   | 'reduced-motion-guard'
   | 'forbidden-surface-gradient'
   | 'shadow-stacking'
-  | 'no-raw-template-leak';
+  | 'no-raw-template-leak'
+  | 'ime-safe-enter-submit'
+  | 'color-scheme-meta-sync'
+  | 'overflow-risk-layout'
+  | 'content-visibility-trap'
+  | 'missing-touch-action'
+  | 'hardcoded-accent-foreground';
 
 export type AuditSeverity = 'error' | 'warn';
 
@@ -47,6 +53,12 @@ export const RULE_SEVERITY: Record<AuditRuleId, AuditSeverity> = {
   'forbidden-surface-gradient': 'error',
   'shadow-stacking': 'warn',
   'no-raw-template-leak': 'warn',
+  'ime-safe-enter-submit': 'error',
+  'color-scheme-meta-sync': 'warn',
+  'overflow-risk-layout': 'warn',
+  'content-visibility-trap': 'warn',
+  'missing-touch-action': 'warn',
+  'hardcoded-accent-foreground': 'error',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -204,7 +216,23 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
         'CSS animations/transitions found without a `@media (prefers-reduced-motion: reduce)` guard.'
       );
     }
-  } else if (['.jsx', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
+    // 13. missing-touch-action (CSS entry file check)
+    if (
+      /:root\b/.test(content) &&
+      /(?:^|[\n,])\s*(?:button|a)\s*(?:,|\{)/m.test(content) &&
+      !/touch-action\s*:\s*manipulation/i.test(content)
+    ) {
+      const targetLine =
+        lines.findIndex((l) => /^\s*(?:button|a)\b/.test(l)) + 1 || 1;
+      addFinding(
+        findings,
+        filePath,
+        targetLine,
+        'missing-touch-action',
+        'Global CSS entry defines `:root` and `button`/`a` rules without `touch-action: manipulation`.'
+      );
+    }
+  } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
     if (hasRaf && !hasGuard) {
@@ -215,6 +243,24 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
         rafLine || 1,
         'reduced-motion-guard',
         '`requestAnimationFrame` loop found without a `prefers-reduced-motion` check.'
+      );
+    }
+
+    // 10. color-scheme-meta-sync (file-level check)
+    const themeToggleRe =
+      /classList\.(?:add|remove|toggle)\(\s*['"]dark['"]\s*\)|setAttribute\(\s*['"]data-theme['"]/;
+    if (
+      /\blocalStorage\b/.test(content) &&
+      themeToggleRe.test(content) &&
+      !/\bcolorScheme\b|meta\[name=["']color-scheme["']\]/i.test(content)
+    ) {
+      const toggleLine = lines.findIndex((l) => themeToggleRe.test(l)) + 1;
+      addFinding(
+        findings,
+        filePath,
+        toggleLine || 1,
+        'color-scheme-meta-sync',
+        'Theme toggle persists to `localStorage` without syncing `document.documentElement.style.colorScheme` or `meta[name="color-scheme"]`.'
       );
     }
   }
@@ -311,7 +357,42 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
           filePath,
           lineNum,
           'no-raw-template-leak',
-          'Raw `{{...}}` template placeholder detected in UI source.'
+          'Raw `' + '{' + '{...}' + '}' + '` template placeholder detected in UI source.'
+        );
+      }
+
+      // 9. ime-safe-enter-submit
+      if (/\b(?:key|code)\s*===\s*['"]Enter['"]/.test(line)) {
+        const ctxStart = Math.max(0, i - 10);
+        const ctxEnd = Math.min(lines.length, i + 10);
+        const ctx = lines.slice(ctxStart, ctxEnd).join('\n');
+        const nearLine = lines.slice(Math.max(0, i - 2), Math.min(lines.length, i + 3)).join('\n');
+        const inKeyDownHandler = /\b(?:onKeyDown|keydown|handleKeyDown)\b/i.test(ctx);
+        const isShortcut = /\b(?:ctrlKey|metaKey)\b/.test(nearLine);
+        const isGlobalWindowHandler =
+          /\b(?:window|document)\.addEventListener\s*\(\s*['"]keydown['"]/.test(ctx) &&
+          !/<(?:input|textarea)|HTML(?:Input|TextArea)Element/i.test(ctx);
+        const hasImeGuard = /\bisComposing\b|\bkeyCode\s*(?:===|!==)\s*229\b/.test(ctx);
+        if (inKeyDownHandler && !isShortcut && !isGlobalWindowHandler && !hasImeGuard) {
+          addFinding(
+            findings,
+            filePath,
+            lineNum,
+            'ime-safe-enter-submit',
+            'Enter key handler lacks IME composition guard (`!e.nativeEvent.isComposing && e.keyCode !== 229`), breaking Vietnamese/CJK IME input.'
+          );
+        }
+      }
+    } else if (/content-visibility\s*:\s*auto\b/i.test(line.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\*.*$/, ''))) {
+      // 12. content-visibility-trap
+      const block = lines.slice(i, Math.min(lines.length, i + 4)).join(' ');
+      if (!/contain-intrinsic-size\s*:/i.test(block)) {
+        addFinding(
+          findings,
+          filePath,
+          lineNum,
+          'content-visibility-trap',
+          'Avoid `content-visibility: auto` without `contain-intrinsic-size`; it can cause scroll-jump and measurement glitches.'
         );
       }
     }
@@ -371,6 +452,43 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
             'Gradients are forbidden on tables, form inputs, and sidebars. Reserve gradients for hero/action surfaces.'
           );
         }
+      }
+
+      // 11. overflow-risk-layout
+      if (tag.tagName === 'pre') {
+        if (!/\b(overflow-x-auto|overflow-auto|whitespace-pre-wrap)\b/.test(tag.text)) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'overflow-risk-layout',
+            '`<' + 'pre>` block lacks `overflow-x-auto`, `overflow-auto`, or `whitespace-pre-wrap`, risking mobile horizontal overflow.'
+          );
+        }
+      } else if (/(?:^|[\s"'`])-(?:right|left)-\d+\b/.test(tag.text)) {
+        if (!/\b(overflow-hidden|overflow-x-clip|overflow-clip)\b/.test(content)) {
+          addFinding(
+            findings,
+            filePath,
+            tag.startLine,
+            'overflow-risk-layout',
+            'Negative horizontal offset (`-left-*`/`-right-*`) without `overflow-hidden` or `overflow-x-clip` container guard.'
+          );
+        }
+      }
+
+      // 14. hardcoded-accent-foreground
+      if (
+        /\bbrand-gradient-surface\b|bg-\[var\(--brand-(?:primary|secondary)\)\]/.test(tag.text) &&
+        /\btext-(?:(?:white|black)\b|\[#(?:fff(?:fff)?|000(?:000)?)\])/i.test(tag.text)
+      ) {
+        addFinding(
+          findings,
+          filePath,
+          tag.startLine,
+          'hardcoded-accent-foreground',
+          'Accent/gradient surface pairs with hardcoded `text-white`/`text-black`/`text-[#fff|#000]`; use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.'
+        );
       }
     }
   }
