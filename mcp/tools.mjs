@@ -412,7 +412,7 @@ export const TOOL_DEFINITIONS = [
     name: 'audit_ux_surface',
     title: 'Audit UX & 3D Interaction Surface',
     description:
-      'Run all 13 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation.',
+      'Run all 14 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',

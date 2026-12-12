@@ -8,18 +8,28 @@ const REFS = path.resolve('skills/precision-lab-ui/references');
 
 test('precision-modern-ui.css includes view-transition isolation, fallback, and mask-free morph rules', () => {
   const css = fs.readFileSync(path.join(ASSETS, 'precision-modern-ui.css'), 'utf8');
-  assert.match(css, /::view-transition-image-pair\(root\)\s*\{\s*isolation:\s*auto;\s*\}/);
+  assert.match(css, /@property --spot-x/);
+  assert.match(css, /@property --spot-y/);
+  assert.match(css, /:active-view-transition-type\(theme-switch\)::view-transition-image-pair\(root\)\s*\{\s*isolation:\s*auto;\s*\}/);
   assert.match(css, /:root\[data-theme-transition\]::view-transition-old\(root\)/);
   assert.match(css, /html\[data-theme-transition\]::view-transition-old\(root\)/);
   assert.match(css, /:root\[data-theme-transition\]::view-transition-new\(root\)/);
   assert.match(css, /html\[data-theme-transition\]::view-transition-new\(root\)/);
+  assert.match(css, /:root:not\(\[data-motion='full'\]\)/);
+  assert.match(css, /:root\[data-motion='reduced'\]/);
   assert.match(css, /\.theme-transition-fallback/);
+  assert.match(css, /transform-box:\s*view-box;\s*transform-origin:\s*12px 12px;/);
   assert.match(css, /\.theme-morph-sun/);
   assert.match(css, /\.theme-morph-moon/);
 });
 
 test('theme-view-transition.tsx uses .theme-transition-fallback and mask-free Sun/Moon <g> morph', () => {
   const tsx = fs.readFileSync(path.join(ASSETS, 'recipes', 'theme-view-transition.tsx'), 'utf8');
+  assert.match(tsx, /duration = 500/);
+  assert.match(tsx, /cubic-bezier\(0\.4, 0, 0\.2, 1\)/);
+  assert.match(tsx, /activeTransitionId/);
+  assert.match(tsx, /querySelectorAll<HTMLMetaElement>\('meta\[name="color-scheme"\]'\)/);
+  assert.match(tsx, /types: \['theme-switch'\]/);
   assert.match(tsx, /theme-transition-fallback/);
   assert.match(tsx, /data-theme-icon=\{iconState\}/);
   assert.match(tsx, /className="theme-morph-sun"/);
@@ -33,6 +43,8 @@ test('tactical-3d-canvas.tsx restores rings, 7 packets, sonar waves, tethers, an
   assert.match(tsx, /drawOrbitalRing/);
   assert.match(tsx, /sonars/);
   assert.match(tsx, /drawTether/);
+  assert.match(tsx, /window\.addEventListener\('pointermove'/);
+  assert.match(tsx, /window\.addEventListener\('pointerdown'/);
   assert.match(tsx, /isCoarsePointer\s*\?\s*640\s*:\s*1280/);
   assert.match(tsx, /isCoarsePointer\s*\?\s*400\s*:\s*720/);
   assert.match(tsx, /now - lastTs < 32/);
@@ -42,12 +54,15 @@ test('tactical-3d-canvas.tsx restores rings, 7 packets, sonar waves, tethers, an
 test('cinematic-wordmark.tsx implements 4-layer masked spotlight monolith with desktop-only bloom', () => {
   const tsx = fs.readFileSync(path.join(ASSETS, 'recipes', 'cinematic-wordmark.tsx'), 'utf8');
   assert.match(tsx, /wordmark = 'PRECISION LAB'/);
-  assert.match(tsx, /hidden select-none bg-clip-text text-transparent opacity-55 blur-\[18px\] md:block/);
+  assert.match(tsx, /hidden select-none opacity-55 blur-\[18px\] md:block/);
+  assert.match(tsx, /bg-clip-text text-transparent/);
+  assert.match(tsx, /ellipse 30% 135% at var\(--spot-x, 50%\) var\(--spot-y, 50%\)/);
+  assert.match(tsx, /variant === 'monolith'/);
   assert.match(tsx, /\[-webkit-text-stroke:1px_/);
   assert.match(tsx, /IntersectionObserver/);
   assert.match(tsx, /document\.hidden/);
   assert.match(tsx, /prefers-reduced-motion: reduce/);
-  assert.match(tsx, /minInterval = isFine \? 16 : 50/);
+  assert.match(tsx, /minInterval = isFine \? 0 : 50/);
 });
 
 test('parallax-depth-stage.tsx resets pointer targets and schedules DOM transform sync on leave', () => {

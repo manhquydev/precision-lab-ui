@@ -20,31 +20,45 @@ export interface TriggerThemeTransitionOptions {
   duration?: number;
 }
 
+type ViewTransitionResult = {
+  ready: Promise<void>;
+  finished: Promise<void>;
+};
+
+type StartViewTransitionArg =
+  | (() => void)
+  | {
+      update: () => void;
+      types?: string[];
+    };
+
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => {
-    ready: Promise<void>;
-    finished: Promise<void>;
-  };
+  startViewTransition?: (arg: StartViewTransitionArg) => ViewTransitionResult;
 };
 
 function syncColorSchemeMeta(nextTheme: string): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="color-scheme"]');
 
   if (nextTheme === 'dark' || nextTheme === 'light') {
     root.classList.toggle('dark', nextTheme === 'dark');
     root.classList.toggle('light', nextTheme === 'light');
     root.dataset.theme = nextTheme;
     root.style.colorScheme = nextTheme;
-    if (meta) meta.content = nextTheme;
+    metas.forEach((meta) => {
+      meta.content = nextTheme;
+    });
   } else {
     root.style.colorScheme = 'light dark';
-    if (meta) meta.content = 'light dark';
+    metas.forEach((meta) => {
+      meta.content = 'light dark';
+    });
   }
 }
 
 let fallbackTimer = 0;
+let activeTransitionId = 0;
 
 function applyThemeFallback(nextTheme: string, setTheme: (theme: string) => void): void {
   const root = document.documentElement;
@@ -65,16 +79,19 @@ export function triggerThemeTransition({
   y,
   nextTheme,
   setTheme,
-  duration = 380,
+  duration = 500,
 }: TriggerThemeTransitionOptions): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     setTheme(nextTheme);
     return;
   }
 
+  const motionPref = document.documentElement.dataset.motion;
   const prefersReducedMotion =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    motionPref === 'reduced' ||
+    (motionPref !== 'full' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   if (prefersReducedMotion) {
     setTheme(nextTheme);
@@ -100,16 +117,24 @@ export function triggerThemeTransition({
     Math.max(originY, window.innerHeight - originY)
   );
 
+  const transitionId = ++activeTransitionId;
   const root = document.documentElement;
   root.dataset.themeTransition = 'true';
 
-  try {
-    const transition = doc.startViewTransition(() => {
-      flushSync(() => {
-        setTheme(nextTheme);
-      });
-      syncColorSchemeMeta(nextTheme);
+  const update = () => {
+    flushSync(() => {
+      setTheme(nextTheme);
     });
+    syncColorSchemeMeta(nextTheme);
+  };
+
+  try {
+    let transition: ViewTransitionResult;
+    try {
+      transition = doc.startViewTransition({ update, types: ['theme-switch'] });
+    } catch {
+      transition = doc.startViewTransition(update);
+    }
 
     transition.ready
       .then(() => {
@@ -123,7 +148,7 @@ export function triggerThemeTransition({
             },
             {
               duration,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
           );
@@ -133,11 +158,15 @@ export function triggerThemeTransition({
 
     transition.finished
       .finally(() => {
-        delete root.dataset.themeTransition;
+        if (activeTransitionId === transitionId) {
+          delete root.dataset.themeTransition;
+        }
       })
       .catch(() => {});
   } catch {
-    delete root.dataset.themeTransition;
+    if (activeTransitionId === transitionId) {
+      delete root.dataset.themeTransition;
+    }
     setTheme(nextTheme);
     syncColorSchemeMeta(nextTheme);
   }
