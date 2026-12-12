@@ -26,13 +26,13 @@ export interface SystemCounts {
   liveChecks: number;
 }
 
-export const SKILL_VERSION = "3.0.0";
+export const SKILL_VERSION = "3.2.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 9,
+  "recipes": 12,
   "references": 11,
-  "mcpTools": 9,
-  "mcpResources": 14,
+  "mcpTools": 10,
+  "mcpResources": 15,
   "mcpPrompts": 6,
   "staticRules": 14,
   "liveChecks": 11
@@ -52,7 +52,7 @@ export const REFERENCE_META: ReferenceMeta[] = [
   {
     "slug": "creative-aesthetic-grammar",
     "title": "Creative Aesthetic Grammar & Anti-Cookie-Cutter Engine",
-    "summary": "Precision Lab UI separates **Layer 1 Invariant Laws** (contrast, 44px touch targets, IME safety, reduced-motion, zero UI emojis) from **Layer 2 Creative Design Axes** so products l"
+    "summary": "Precision Lab UI separates **Layer 1 Invariant Laws** (WCAG 2.2 AA / APCA contrast, 44px touch targets, IME safety, reduced-motion, zero UI emojis) from **Layer 2 Creative Design A"
   },
   {
     "slug": "design-tokens-and-polarity",
@@ -98,6 +98,19 @@ export const REFERENCE_META: ReferenceMeta[] = [
 
 export const RECIPE_META: RecipeMeta[] = [
   {
+    "slug": "adaptive-bento-grid",
+    "name": "Adaptive Bento Grid",
+    "filename": "adaptive-bento-grid.tsx",
+    "description": "Precision Lab Recipe: Adaptive Bento Grid",
+    "category": "Editorial & Ops",
+    "tags": [
+      "bento",
+      "grid",
+      "asymmetric",
+      "responsive"
+    ]
+  },
+  {
     "slug": "admin-surface-patterns",
     "name": "Admin Surface Patterns",
     "filename": "admin-surface-patterns.tsx",
@@ -109,6 +122,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "table",
       "drawer",
       "sticky-save-bar"
+    ]
+  },
+  {
+    "slug": "ai-agent-surface",
+    "name": "Ai Agent Surface",
+    "filename": "ai-agent-surface.tsx",
+    "description": "Precision Lab Recipe: AI Agent Surface",
+    "category": "AI & Agent",
+    "tags": [
+      "ai",
+      "streaming",
+      "thinking-trace",
+      "tool-calls",
+      "citations"
     ]
   },
   {
@@ -200,6 +227,19 @@ export const RECIPE_META: RecipeMeta[] = [
       "canvas",
       "fibonacci",
       "gpu-budget"
+    ]
+  },
+  {
+    "slug": "tactile-controls",
+    "name": "Tactile Controls",
+    "filename": "tactile-controls.tsx",
+    "description": "Precision Lab Recipe: Tactile Controls",
+    "category": "Controls",
+    "tags": [
+      "segmented-control",
+      "switch",
+      "confidence",
+      "tabular-nums"
     ]
   },
   {
