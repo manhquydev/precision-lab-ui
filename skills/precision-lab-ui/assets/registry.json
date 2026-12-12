@@ -1,13 +1,13 @@
 {
-  "version": "4.1.0",
+  "version": "5.0.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 15,
-    "references": 13,
+    "recipes": 20,
+    "references": 14,
     "mcpTools": 12,
-    "mcpResources": 18,
+    "mcpResources": 19,
     "mcpPrompts": 6,
-    "staticRules": 15,
+    "staticRules": 18,
     "liveChecks": 13
   },
   "categories": [
@@ -260,6 +260,87 @@
       "description": "Non-blocking feedback and micro-overlay kit: ToastProvider, ToastRegion, useToast, Tooltip, Popover, EmptyState, and CopyCodeButton.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build non-blocking feedback primitives using ToastProvider/ToastRegion (aria-live='polite'), Tooltip (aria-describedby), Popover (aria-expanded + outside pointerdown/Escape dismiss), EmptyState (1.6px stroke icon, zero emojis), and CopyCodeButton.\nEnforce >= 44px touch targets, touch-manipulation, safe-area bottom insets on ToastRegion, and motion-reduce:transition-none."
+    },
+    {
+      "slug": "accessible-combobox",
+      "name": "Accessible Combobox",
+      "filename": "accessible-combobox.tsx",
+      "category": "controls",
+      "tags": ["combobox", "select", "autocomplete", "ime", "a11y"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "WAI-ARIA 1.2 Combobox with ArrowUp/ArrowDown keyboard navigation, IME-safe Enter/Escape search, order-preserving clear, and 44px option rows.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Implement a token-pure Combobox with role='combobox', aria-autocomplete='list', aria-activedescendant, and aria-controls.\nUse text-base md:text-sm on the input to prevent iOS Safari zoom and guard Enter/Escape with !e.nativeEvent.isComposing && e.keyCode !== 229.\nSupport ArrowUp/ArrowDown navigation skipping disabled items and an order-preserving clear button (>= 44x44px, touch-manipulation) that resets selection without mutating options.\nBind all surfaces and borders to --surface-canvas, --surface-elevated, --border-hairline, --text-primary, and --text-muted with data-slot and data-state hooks."
+    },
+    {
+      "slug": "admin-data-table",
+      "name": "Admin Data Table",
+      "filename": "admin-data-table.tsx",
+      "category": "editorial-ops",
+      "tags": ["data-table", "sorting", "selection", "responsive", "admin"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Token-pure AdminDataTable with 1px hairlines, sortable columns (aria-sort), IME-safe filter input, indeterminate row selection, and md:hidden mobile card-stack.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build AdminDataTable using 1px --border-hairline separators and zero surface gradients on table, thead, tbody, tr, td, th, or inputs.\nProvide sortable column headers with aria-sort and >= 44px touch-manipulation triggers, tabular-nums numeric cells, and an IME-safe text-base md:text-sm filter input.\nSupport optional row selection with an indeterminate select-all checkbox inside a 44x44px hit wrapper.\nPair the hidden md:block overflow-x-auto desktop table with a md:hidden stacked mobile card view and data-slot/data-state attributes."
+    },
+    {
+      "slug": "tabs-and-accordion",
+      "name": "Tabs & Accordion",
+      "filename": "tabs-and-accordion.tsx",
+      "category": "controls",
+      "tags": ["tabs", "accordion", "roving-tabindex", "disclosure", "a11y"],
+      "aesthetics": [
+        "swiss-editorial",
+        "high-craft-monochrome",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "WAI-ARIA Tabs with role='tablist' and arrow-key roving tabindex, paired with reduced-motion-guarded Accordion disclosure panels.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Implement Tabs with role='tablist', role='tab' (aria-selected, aria-controls, 2px --brand-primary indicator), and role='tabpanel'.\nEnforce roving tabindex (0 / -1) with ArrowLeft/ArrowRight (or ArrowUp/ArrowDown for vertical) and Home/End keyboard navigation skipping disabled tabs.\nImplement Accordion supporting single/multiple mode with native <button aria-expanded>, invisible collapsed focus-skip, and motion-reduce:transition-none.\nUse >= 44px touch-manipulation targets and semantic CSS variables with data-slot and data-state attributes."
+    },
+    {
+      "slug": "bottom-sheet",
+      "name": "Mobile Bottom Sheet",
+      "filename": "bottom-sheet.tsx",
+      "category": "controls",
+      "tags": ["bottom-sheet", "dialog", "mobile", "visual-viewport", "overscroll"],
+      "aesthetics": [
+        "swiss-editorial",
+        "warm-organic",
+        "high-craft-monochrome",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Mobile-first BottomSheet on native <dialog closedby='any'> with overscroll-contain, dvh bounds, safe-area insets, and visualViewport keyboard-aware padding.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build BottomSheet on native <dialog closedby='any'> with backdrop onPointerDown light-dismiss and overscroll-contain.\nConstrain height with max-h-[85dvh] (never vh), use solid --surface-elevated without mobile backdrop-blur, and apply env(safe-area-inset-bottom) on the footer.\nListen to window.visualViewport resize/scroll while open to apply keyboard-aware bottom padding above mobile software keyboards.\nEnforce >= 44x44px touch-manipulation close button and data-slot/data-state hooks."
+    },
+    {
+      "slug": "form-validation-kit",
+      "name": "Form Validation & Alert Kit",
+      "filename": "form-validation-kit.tsx",
+      "category": "controls",
+      "tags": ["form", "validation", "checkbox", "radio-group", "alert-dialog", "banner"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Accessible FormField, Checkbox, RadioGroup, AlertBanner, and ConfirmAlertDialog with aria-describedby inline errors, >= 44px hit rows, and AA contrast.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build FormField (explicit label, aria-invalid, aria-describedby, role='alert' inline errors, text-base md:text-sm, IME-safe Enter), Checkbox (44px touch row, indeterminate support), and RadioGroup (fieldset/legend, 44px rows).\nInclude AlertBanner (persistent info/success/warning/error strip with role='alert' or 'status') and ConfirmAlertDialog (native <dialog role='alertdialog'>, closedby='none' while loading, AA destructive action contrast).\nUse semantic CSS variables, zero UI emojis, and data-slot/data-state attributes."
     }
   ]
 }

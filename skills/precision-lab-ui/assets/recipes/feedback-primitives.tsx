@@ -83,18 +83,22 @@ export function ToastRegion() {
     <div
       role="status"
       aria-live="polite"
+      data-slot="toast-region"
       className="fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
       style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       {ctx.toasts.map((toast) => (
         <div
           key={toast.id}
-          className="flex items-start justify-between gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-950 shadow-lg transition-all dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50 motion-reduce:transition-none"
+          data-slot="toast"
+          data-state="open"
+          data-tone={toast.tone ?? 'info'}
+          className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)] shadow-lg transition-all motion-reduce:transition-none"
         >
           <div className="min-w-0">
             <p className="text-sm font-semibold">{toast.title}</p>
             {toast.description && (
-              <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                 {toast.description}
               </p>
             )}
@@ -103,7 +107,7 @@ export function ToastRegion() {
             type="button"
             onClick={() => ctx.dismissToast(toast.id)}
             aria-label="Dismiss notification"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] motion-reduce:transition-none"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -125,6 +129,8 @@ export function Tooltip({
 
   return (
     <span
+      data-slot="tooltip"
+      data-state={open ? 'open' : 'closed'}
       className="relative inline-flex"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
@@ -141,7 +147,9 @@ export function Tooltip({
         <span
           id={tooltipId}
           role="tooltip"
-          className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-neutral-950 px-2.5 py-1.5 font-mono text-xs text-neutral-50 shadow-md dark:border-white/10 dark:bg-neutral-900"
+          data-slot="tooltip-content"
+          data-state="open"
+          className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--text-primary)] px-2.5 py-1.5 font-mono text-xs text-[var(--surface-canvas)] shadow-md"
         >
           {content}
         </span>
@@ -182,13 +190,20 @@ export function Popover({
   }, [open]);
 
   return (
-    <div ref={containerRef} className="relative inline-block">
+    <div
+      ref={containerRef}
+      data-slot="popover"
+      data-state={open ? 'open' : 'closed'}
+      className="relative inline-block"
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100 dark:hover:bg-white/5"
+        data-slot="popover-trigger"
+        data-state={open ? 'open' : 'closed'}
+        className="inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] motion-reduce:transition-none"
       >
         {triggerLabel}
       </button>
@@ -196,7 +211,9 @@ export function Popover({
       {open && (
         <div
           id={panelId}
-          className={`absolute top-full z-40 mt-2 w-72 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-900 shadow-lg dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100 ${
+          data-slot="popover-content"
+          data-state="open"
+          className={`absolute top-full z-40 mt-2 w-72 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)] shadow-lg ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -221,14 +238,17 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-6 py-12 text-center dark:border-white/15 dark:bg-[#111115]">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-neutral-600 dark:border-white/10 dark:bg-[#09090B] dark:text-neutral-300">
+    <div
+      data-slot="empty-state"
+      className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-6 py-12 text-center"
+    >
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-muted)]">
         {icon ?? <Inbox className="h-5 w-5" strokeWidth={1.6} />}
       </div>
-      <h3 className="font-site-display text-base font-semibold text-neutral-950 [text-wrap:balance] dark:text-neutral-50">
+      <h3 className="font-site-display text-base font-semibold text-[var(--text-primary)] [text-wrap:balance]">
         {title}
       </h3>
-      <p className="mt-1.5 max-w-md text-sm text-neutral-600 [text-wrap:pretty] dark:text-neutral-400">
+      <p className="mt-1.5 max-w-md text-sm text-[var(--text-muted)] [text-wrap:pretty]">
         {description}
       </p>
       {actionLabel && onAction && (
@@ -270,7 +290,9 @@ export function CopyCodeButton({
       type="button"
       onClick={() => void handleCopy()}
       aria-live="polite"
-      className="inline-flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2 font-mono text-xs text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-200 dark:hover:bg-white/5 motion-reduce:transition-none"
+      data-slot="copy-code-button"
+      data-state={copied ? 'copied' : 'idle'}
+      className="inline-flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 py-2 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] motion-reduce:transition-none"
     >
       {copied ? (
         <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={1.75} />

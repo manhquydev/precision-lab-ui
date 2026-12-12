@@ -1,6 +1,6 @@
 {
   "skill": "precision-lab-ui",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "cases": [
     {
       "id": "pos-01",
@@ -94,6 +94,34 @@
       "rationale": "Directly invokes lookup_ui_terminology and terminology.json reverse lookup & disambiguation."
     },
     {
+      "id": "pos-14",
+      "category": "positive",
+      "prompt": "Build an accessible Combobox with IME-safe Vietnamese search, keyboard navigation, and order-preserving clear alongside FormField, Checkbox, RadioGroup, and ConfirmAlertDialog.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to accessible-combobox.tsx, form-validation-kit.tsx, and core-interactive-primitives.md."
+    },
+    {
+      "id": "pos-15",
+      "category": "positive",
+      "prompt": "Create a token-pure AdminDataTable with 1px --border-hairline borders, sortable aria-sort columns, indeterminate row selection, and a mobile card-stack fallback.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to admin-data-table.tsx and Precision Lab Admin Ops standards."
+    },
+    {
+      "id": "pos-16",
+      "category": "positive",
+      "prompt": "Implement WAI-ARIA Tabs with roving tabindex, a reduced-motion Accordion, and a mobile BottomSheet on native <dialog closedby='any'> with visualViewport keyboard-aware padding.",
+      "shouldTrigger": true,
+      "rationale": "Directly maps to tabs-and-accordion.tsx, bottom-sheet.tsx, and core-interactive-primitives.md."
+    },
+    {
+      "id": "pos-17",
+      "category": "positive",
+      "prompt": "Refactor our shared React recipes to strip hardcoded #E4E4E7, bg-white, and neutral-* classes in favor of --surface-canvas, --surface-elevated, --border-hairline, and data-slot/data-state hooks.",
+      "shouldTrigger": true,
+      "rationale": "Directly invokes Precision Lab v5.0.0 token-pure CSS variable architecture and slot/state contract."
+    },
+    {
       "id": "near-01",
       "category": "near_miss",
       "prompt": "Refactor our React modal to use native <dialog> instead of a div portal, keeping our existing Material UI theme.",
@@ -120,6 +148,13 @@
       "prompt": "Write a Playwright test that checks whether our login button is clickable on mobile viewports.",
       "shouldTrigger": false,
       "rationale": "E2E test authoring belongs to a web-testing skill, not UI design/token authoring."
+    },
+    {
+      "id": "near-05",
+      "category": "near_miss",
+      "prompt": "Add a sortable column to our existing Ant Design table component without changing our theme or CSS.",
+      "shouldTrigger": false,
+      "rationale": "Third-party Ant Design table tweaking without Precision Lab tokens, mobile card-stack, or WCAG audit does not trigger precision-lab-ui."
     },
     {
       "id": "adj-01",

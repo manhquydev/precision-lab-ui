@@ -11,7 +11,7 @@
  */
 'use client';
 
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Inbox, Send } from 'lucide-react';
 
 export function AdminCard({
@@ -25,9 +25,11 @@ export function AdminCard({
 }) {
   return (
     <div
-      className={`rounded-xl border border-[#E4E4E7] bg-white p-5 dark:border-white/10 dark:bg-[#111115] ${
+      data-slot="admin-card"
+      data-state={interactive ? 'interactive' : 'static'}
+      className={`rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 ${
         interactive
-          ? 'transition-colors hover:border-[var(--brand-primary,#0069FF)] dark:hover:border-[var(--brand-primary-dark,#3387FF)]'
+          ? 'transition-colors hover:border-[var(--brand-primary)] motion-reduce:transition-none'
           : ''
       } ${className}`}
     >
@@ -48,20 +50,23 @@ export function AdminPageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-col gap-4 border-b border-[#E4E4E7] pb-6 sm:flex-row sm:items-end sm:justify-between dark:border-white/10">
+    <header
+      data-slot="admin-page-header"
+      className="mb-6 flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between"
+    >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-site-display text-2xl font-bold tracking-tight text-neutral-950 dark:text-neutral-50">
+          <h1 className="font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             {title}
           </h1>
           {badge && (
-            <span className="rounded-md border border-[#E4E4E7] bg-neutral-50 px-2 py-0.5 font-mono text-xs text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300">
+            <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-muted)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]">
               {badge}
             </span>
           )}
         </div>
         {subtitle && (
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
             {subtitle}
           </p>
         )}
@@ -84,16 +89,20 @@ export function AdminStatCard({
 }) {
   const toneClass =
     deltaTone === 'pass'
-      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-      : 'bg-red-500/10 text-red-600 dark:text-red-400';
+      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+      : 'bg-red-500/10 text-red-700 dark:text-red-400';
 
   return (
     <AdminCard>
-      <div className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+      <div
+        data-slot="admin-stat-card"
+        data-state={deltaTone}
+        className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]"
+      >
         {label}
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-2">
-        <span className="font-mono text-2xl font-semibold tabular-nums text-neutral-950 dark:text-neutral-50">
+        <span className="font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
           {value}
         </span>
         {delta && (
@@ -120,16 +129,20 @@ export function StickySaveBar({
   if (!dirty) return null;
 
   return (
-    <div className="sticky bottom-4 z-30 mt-6 overflow-hidden rounded-xl border border-[#E4E4E7] bg-white shadow-sm dark:border-white/10 dark:bg-[#111115]">
+    <div
+      data-slot="sticky-save-bar"
+      data-state={saving ? 'saving' : 'dirty'}
+      className="sticky bottom-4 z-30 mt-6 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] shadow-sm"
+    >
       <div
         className="h-1 w-full"
         style={{
           backgroundImage:
-            'linear-gradient(135deg, var(--brand-primary, #0069FF), var(--brand-secondary, #10B981))',
+            'linear-gradient(135deg, var(--brand-primary), var(--brand-secondary))',
         }}
       />
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <span className="text-sm text-neutral-600 dark:text-neutral-300">
+        <span className="text-sm text-[var(--text-muted)]">
           Unsaved changes
         </span>
         <div className="flex items-center gap-2">
@@ -137,7 +150,7 @@ export function StickySaveBar({
             type="button"
             onClick={onReset}
             disabled={saving}
-            className="min-h-11 rounded-lg border border-[#E4E4E7] px-4 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/5"
+            className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] disabled:opacity-50 motion-reduce:transition-none"
           >
             Discard
           </button>
@@ -145,7 +158,7 @@ export function StickySaveBar({
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="min-h-11 rounded-lg bg-[#09090B] px-4 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-[#09090B] dark:hover:bg-neutral-200"
+            className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] transition-opacity hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
           >
             {saving ? 'Saving...' : 'Save changes'}
           </button>
@@ -167,6 +180,7 @@ export function AdminQuickInput({
   onSubmit: (value: string) => void;
 }) {
   const [value, setValue] = useState('');
+  const inputId = useId();
 
   const commit = () => {
     const trimmed = value.trim();
@@ -185,6 +199,8 @@ export function AdminQuickInput({
 
   return (
     <form
+      data-slot="admin-quick-input"
+      data-state={value.trim() ? 'filled' : 'empty'}
       onSubmit={(e) => {
         e.preventDefault();
         commit();
@@ -192,21 +208,25 @@ export function AdminQuickInput({
       className="flex flex-col gap-2 sm:flex-row sm:items-end"
     >
       <div className="min-w-0 flex-1">
-        <label className="mb-1.5 block text-xs font-medium text-neutral-600 dark:text-neutral-400">
+        <label
+          htmlFor={inputId}
+          className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
+        >
           {label}
         </label>
         <input
+          id={inputId}
           type="text"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="min-h-11 w-full rounded-lg border border-[#E4E4E7] bg-white px-3 text-base md:text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus-visible:border-[var(--brand-primary,#0069FF)] dark:border-white/10 dark:bg-[#09090B] dark:text-neutral-50"
+          className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:border-[var(--brand-primary)] md:text-sm"
         />
       </div>
       <button
         type="submit"
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#09090B] px-4 text-sm font-medium text-white hover:bg-neutral-800 dark:border-white/10 dark:bg-white dark:text-[#09090B] dark:hover:bg-neutral-200"
+        className="inline-flex min-h-11 touch-manipulation items-center justify-center gap-2 rounded-lg border border-transparent bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] transition-opacity hover:opacity-90 motion-reduce:transition-none"
       >
         <Send className="h-4 w-4" strokeWidth={1.75} />
         <span>{submitLabel}</span>
@@ -225,14 +245,17 @@ export function AdminEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E4E7] bg-neutral-50/50 px-6 py-12 text-center dark:border-white/10 dark:bg-white/[0.02]">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-neutral-500 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-400">
+    <div
+      data-slot="admin-empty-state"
+      className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-6 py-12 text-center"
+    >
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-muted)]">
         <Inbox className="h-5 w-5" strokeWidth={1.6} />
       </div>
-      <h2 className="font-site-display text-base font-semibold text-neutral-950 dark:text-neutral-50">
+      <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
         {title}
       </h2>
-      <p className="mt-1 max-w-sm text-sm text-neutral-600 dark:text-neutral-400">
+      <p className="mt-1 max-w-sm text-sm text-[var(--text-muted)]">
         {description}
       </p>
       {action && <div className="mt-4">{action}</div>}

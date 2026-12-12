@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "4.1.0"
+  version: "5.0.0"
 ---
 
 # Precision Lab UI
@@ -34,7 +34,7 @@ metadata:
 
 ---
 
-## Conditional Routing (13 References, 15 Recipes)
+## Conditional Routing (14 References, 20 Recipes)
 
 Load only the reference or asset that matches the current task:
 
@@ -42,6 +42,7 @@ Load only the reference or asset that matches the current task:
 | :--- | :--- |
 | Setting up tokens, CSS custom properties, brand presets, or `DESIGN.md` | [references/design-tokens-and-polarity.md](references/design-tokens-and-polarity.md) |
 | Choosing aesthetic archetypes, layout/motion grammars, or OKLCH palettes | [references/creative-aesthetic-grammar.md](references/creative-aesthetic-grammar.md) |
+| Building `Combobox`, `AdminDataTable`, `Tabs`, `Accordion`, `BottomSheet`, or `FormField` validation | [references/core-interactive-primitives.md](references/core-interactive-primitives.md) |
 | Building public marketing/editorial sections, parallax, or tactile motion | [references/public-editorial-and-motion.md](references/public-editorial-and-motion.md) |
 | Building 5-archetype footers, `StatusPill`, `$ tree` sitemap, or `/api/health` | [references/editorial-footer-architecture.md](references/editorial-footer-architecture.md) |
 | Building `SkipToContent`, `BackToTop`, `Breadcrumbs`, `ScrollSpyToc`, `Toast`, `Popover`, `EmptyState` | [references/navigation-and-feedback-chrome.md](references/navigation-and-feedback-chrome.md) |
@@ -56,8 +57,8 @@ Load only the reference or asset that matches the current task:
 | Generating project `DESIGN.md` from brand parameters | [assets/DESIGN.template.md](assets/DESIGN.template.md) |
 | Modern CSS primitives (`@starting-style`, 3D tilt, border-beam, touch guards) | [assets/precision-modern-ui.css](assets/precision-modern-ui.css) |
 | UI Terminology, 13 Disciplines & 12 Disambiguations SSOT | [assets/terminology.json](assets/terminology.json) |
-| Pattern Registry JSON (15 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
-| Copy-ready React + Tailwind v4 recipes (15 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx), [footer-architectures.tsx](assets/recipes/footer-architectures.tsx), [navigation-chrome.tsx](assets/recipes/navigation-chrome.tsx), [feedback-primitives.tsx](assets/recipes/feedback-primitives.tsx) |
+| Pattern Registry JSON (20 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
+| Copy-ready React + Tailwind v4 recipes (20 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx), [footer-architectures.tsx](assets/recipes/footer-architectures.tsx), [navigation-chrome.tsx](assets/recipes/navigation-chrome.tsx), [feedback-primitives.tsx](assets/recipes/feedback-primitives.tsx), [accessible-combobox.tsx](assets/recipes/accessible-combobox.tsx), [admin-data-table.tsx](assets/recipes/admin-data-table.tsx), [tabs-and-accordion.tsx](assets/recipes/tabs-and-accordion.tsx), [bottom-sheet.tsx](assets/recipes/bottom-sheet.tsx), [form-validation-kit.tsx](assets/recipes/form-validation-kit.tsx) |
 
 ---
 
@@ -97,13 +98,13 @@ When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, pre
 | `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, auto-contrast foregrounds, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
 | `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` |
 | `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA verification |
-| `search_pattern_registry` | Search all 15 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
+| `search_pattern_registry` | Search all 20 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
 | `lookup_ui_terminology` | Reverse-lookup casual English/Vietnamese UI descriptions to canonical terms, 13 disciplines, 12 disambiguations, recipes, and blueprints |
 | `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
-| `get_component_recipe` | Fetch any of the 15 TSX recipes or 13 reference guides |
-| `audit_ui_code` | Run 15 static WCAG 2.2 AA, OKLCH/APCA contrast, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
+| `get_component_recipe` | Fetch any of the 20 TSX recipes or 14 reference guides |
+| `audit_ui_code` | Run 18 static WCAG 2.2 AA, OKLCH/APCA contrast, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
 | `audit_live_ui` | Run 13 multi-device/preset Playwright layout, CLS, visual regression, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
-| `audit_ux_surface` | Run 15 static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score with `suggestedPatches` |
+| `audit_ux_surface` | Run 18 static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score with `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized Playwright mobile UX config and multi-device spec |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer blueprints for key interactive surfaces |
 

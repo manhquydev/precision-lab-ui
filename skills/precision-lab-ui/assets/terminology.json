@@ -1,5 +1,5 @@
 {
-  "version": "4.1.0",
+  "version": "5.0.0",
   "disciplines": [
     {
       "id": "ui",
@@ -773,8 +773,8 @@
       "whenToUse": "Object detail views separating Overview, Activity, and Settings.",
       "avoidWhen": "Toggling a compact list/grid display mode (use SegmentedControl) or primary site routes.",
       "a11yNotes": "Use role='tablist', role='tab' with aria-selected, and role='tabpanel' with arrow-key support.",
-      "aiPrompt": "Implement an accessible tablist for ObjectDetailLens with 44px tab triggers and hairline active indicator.",
-      "recipeSlug": "admin-surface-patterns",
+      "aiPrompt": "Use Tabs from tabs-and-accordion with role='tablist', roving tabindex, arrow-key navigation, 44px tab triggers, and hairline active indicator.",
+      "recipeSlug": "tabs-and-accordion",
       "blueprintSurface": "admin-object-ops"
     },
     {
@@ -905,8 +905,8 @@
       "whenToUse": "Service degradation, read-only mode notices, or account-level warnings.",
       "avoidWhen": "Transient confirmations like 'Copied to clipboard'.",
       "a11yNotes": "Use clear semantic contrast and avoid auto-dismissing critical banners.",
-      "aiPrompt": "Build an inline alert banner using semantic surface tokens, crisp stroke icon, and 44px action link.",
-      "recipeSlug": "feedback-primitives",
+      "aiPrompt": "Build AlertBanner from form-validation-kit using semantic surface tokens, crisp stroke icon, and 44px action/dismiss buttons.",
+      "recipeSlug": "form-validation-kit",
       "blueprintSurface": "admin-object-ops"
     },
     {
@@ -937,8 +937,8 @@
       "whenToUse": "Invalid email formats, missing required fields, or range violations.",
       "avoidWhen": "Server-wide 500 errors unrelated to a specific field.",
       "a11yNotes": "Connect the error element to the input via aria-describedby and set aria-invalid='true'.",
-      "aiPrompt": "Bind field validation errors with aria-invalid and aria-describedby using clear, actionable copy.",
-      "recipeSlug": "admin-surface-patterns",
+      "aiPrompt": "Use FormField from form-validation-kit binding field validation errors with aria-invalid and aria-describedby using clear, actionable copy.",
+      "recipeSlug": "form-validation-kit",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -1132,8 +1132,8 @@
       "whenToUse": "Mobile filter pickers, share sheets, and contextual action lists.",
       "avoidWhen": "Desktop-only dense multi-column forms.",
       "a11yNotes": "Include env(safe-area-inset-bottom) padding, 44px action rows, and Escape/backdrop dismissal.",
-      "aiPrompt": "Anchor mobile action sheets to bottom with safe-area-inset-bottom and native <dialog> top-layer focus.",
-      "recipeSlug": "editorial-overlays",
+      "aiPrompt": "Use BottomSheet on native <dialog closedby='any'> with overscroll-contain, visualViewport keyboard-aware padding, and safe-area-inset-bottom.",
+      "recipeSlug": "bottom-sheet",
       "blueprintSurface": "mobile-drawer-nav"
     },
     {
@@ -1452,8 +1452,8 @@
       "whenToUse": "Multi-select filters, bulk table selection, and explicit consent forms.",
       "avoidWhen": "Immediate live system toggles (use Toggle Switch).",
       "a11yNotes": "Ensure clickable label + box wrapper reaches >= 44px height on coarse pointers.",
-      "aiPrompt": "Wrap checkbox and label in a >= 44px touch-manipulation row with clear focus-visible ring.",
-      "recipeSlug": "tactile-controls",
+      "aiPrompt": "Use Checkbox from form-validation-kit with >= 44px touch-manipulation row, indeterminate support, and clear focus-visible ring.",
+      "recipeSlug": "form-validation-kit",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -1517,8 +1517,8 @@
       "whenToUse": "When all 2-5 choices should be compared side by side without opening a dropdown.",
       "avoidWhen": "More than 6 options (use Select or Combobox).",
       "a11yNotes": "Group inside <fieldset><legend> or role='radiogroup' with 44px row targets.",
-      "aiPrompt": "Build a radiogroup inside <fieldset> with 44px clickable option rows and clear checked state.",
-      "recipeSlug": "tactile-controls",
+      "aiPrompt": "Use RadioGroup from form-validation-kit inside <fieldset> with 44px clickable option rows and clear checked state.",
+      "recipeSlug": "form-validation-kit",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -1550,8 +1550,8 @@
       "whenToUse": "Compact form fields with 5-15 well-known options.",
       "avoidWhen": "Large searchable datasets > 20 items (use Combobox) or 2-3 options (use Radio/SegmentedControl).",
       "a11yNotes": "Use text-base md:text-sm and min-h-[44px] to prevent iOS Safari auto-zoom.",
-      "aiPrompt": "Render a min-h-[44px] text-base md:text-sm select control with explicit <label> association.",
-      "recipeSlug": "admin-surface-patterns",
+      "aiPrompt": "Render a min-h-[44px] text-base md:text-sm picker via accessible-combobox with explicit <label> association.",
+      "recipeSlug": "accessible-combobox",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -1583,8 +1583,8 @@
       "whenToUse": "Selecting from > 15 items, async user search, or multi-tag assignment.",
       "avoidWhen": "Fixed 3-option pickers where typing adds unnecessary friction.",
       "a11yNotes": "Use text-base md:text-sm, IME isComposing Enter guard, and 44px listbox rows.",
-      "aiPrompt": "Implement a searchable combobox with text-base md:text-sm, IME-safe Enter, and 44px option rows.",
-      "recipeSlug": "command-palette",
+      "aiPrompt": "Use Combobox from accessible-combobox with text-base md:text-sm, IME-safe Enter, order-preserving clear, and 44px option rows.",
+      "recipeSlug": "accessible-combobox",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -1618,8 +1618,8 @@
       "whenToUse": "Showing a brief format example (e.g., 'name@company.com') alongside a visible <label>.",
       "avoidWhen": "Replacing a visible <label>, holding essential validation rules, or explaining complex field requirements.",
       "a11yNotes": "Never rely on placeholder alone for field identification; ensure placeholder contrast meets >= 4.5:1 or pair with a persistent <label> and helper text via aria-describedby.",
-      "aiPrompt": "Render inputs with an explicit visible <label>, a concise format-example placeholder, and persistent helper text linked via aria-describedby.",
-      "recipeSlug": "admin-surface-patterns",
+      "aiPrompt": "Use FormField from form-validation-kit with an explicit visible <label>, concise format-example placeholder, and persistent helper text linked via aria-describedby.",
+      "recipeSlug": "form-validation-kit",
       "blueprintSurface": "bilingual-form"
     },
     {
@@ -1775,8 +1775,8 @@
       "whenToUse": "FAQs, collapsible footer route trees, and secondary form sections.",
       "avoidWhen": "Primary content users must scan immediately without extra clicks.",
       "a11yNotes": "Use a native <button> with aria-expanded and >= 44px height.",
-      "aiPrompt": "Implement collapsible disclosure via a 44px <button aria-expanded> and motion-reduce chevron.",
-      "recipeSlug": "footer-architectures",
+      "aiPrompt": "Use Accordion from tabs-and-accordion with 44px <button aria-expanded>, invisible collapsed focus-skip, and motion-reduce:transition-none.",
+      "recipeSlug": "tabs-and-accordion",
       "blueprintSurface": "editorial-footer"
     },
     {
@@ -1874,6 +1874,73 @@
       "a11yNotes": "Never use UI emojis inside badges; if removable, make the remove button >= 44px or provide an accessible hit area.",
       "aiPrompt": "Render crisp monospace badges with semantic tokens, tabular-nums counts, and zero UI emojis.",
       "recipeSlug": "ai-agent-surface",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "data-table",
+      "canonicalName": "Admin Data Table",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "ux",
+        "ia",
+        "a11y",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "sortable admin table with checkboxes",
+        "filterable data grid with mobile cards",
+        "tabular records table with 1px borders"
+      ],
+      "casualPhrasesVi": [
+        "bảng dữ liệu quản trị có sắp xếp và lọc",
+        "bảng có chọn nhiều dòng và thẻ trên di động",
+        "bảng danh sách bản ghi với đường kẻ 1px"
+      ],
+      "summary": "A structured hairline-bordered table with sortable columns, IME-safe filtering, row selection, and a mobile card-stack fallback.",
+      "summaryVi": "Bảng dữ liệu viền 1px hỗ trợ sắp xếp cột, lọc an toàn IME, chọn nhiều dòng và chuyển thành thẻ xếp chồng trên di động.",
+      "confusedWith": [
+        "bento-grid",
+        "pagination"
+      ],
+      "whenToUse": "Managing multi-column domain records in Admin Ops workspaces.",
+      "avoidWhen": "Marketing feature showcases (use Adaptive Bento Grid).",
+      "a11yNotes": "Expose aria-sort on sortable headers, tabular-nums on numeric cells, 44px sort/checkbox targets, and zero table surface gradients.",
+      "aiPrompt": "Use AdminDataTable from admin-data-table with 1px --border-hairline borders, aria-sort headers, indeterminate select-all, and md:hidden mobile cards.",
+      "recipeSlug": "admin-data-table",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "alert-dialog",
+      "canonicalName": "Confirm Alert Dialog",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "destructive delete confirmation popup",
+        "Are you sure modal before deleting",
+        "critical action alert dialog"
+      ],
+      "casualPhrasesVi": [
+        "hộp thoại xác nhận xóa dữ liệu",
+        "cảnh báo xác nhận hành động không thể hoàn tác",
+        "hộp thoại xác nhận nguy hiểm"
+      ],
+      "summary": "An alertdialog modal interrupting flow to confirm destructive or irreversible actions.",
+      "summaryVi": "Hộp thoại cảnh báo (role='alertdialog') yêu cầu người dùng xác nhận trước các thao tác nguy hiểm hoặc không thể hoàn tác.",
+      "confusedWith": [
+        "modal-dialog",
+        "bottom-sheet",
+        "banner"
+      ],
+      "whenToUse": "Confirming deletions, revoking API keys, or irreversible workspace actions.",
+      "avoidWhen": "Non-blocking feedback (use Toast) or routine previews (use QuickPreviewDialog).",
+      "a11yNotes": "Use native <dialog role='alertdialog'>, aria-labelledby, aria-describedby, closedby='none' while pending, and AA destructive button contrast.",
+      "aiPrompt": "Use ConfirmAlertDialog from form-validation-kit with role='alertdialog', aria-describedby, and WCAG AA destructive confirmation.",
+      "recipeSlug": "form-validation-kit",
       "blueprintSurface": "admin-object-ops"
     }
   ]
