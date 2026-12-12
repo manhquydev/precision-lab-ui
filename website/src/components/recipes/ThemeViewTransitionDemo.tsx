@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
@@ -14,7 +14,6 @@ type DocumentWithViewTransition = Document & {
 export function ThemeViewTransitionDemo() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].themeTransition;
-  const maskId = useId();
   const [mounted, setMounted] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<'dark' | 'light'>('dark');
   const [lastMethod, setLastMethod] = useState<'view-transition' | 'instant'>('view-transition');
@@ -47,6 +46,9 @@ export function ThemeViewTransitionDemo() {
       Math.max(y, window.innerHeight - y)
     );
 
+    const root = document.documentElement;
+    root.dataset.themeTransition = 'true';
+
     try {
       const transition = doc.startViewTransition(() => {
         flushSync(() => {
@@ -56,7 +58,7 @@ export function ThemeViewTransitionDemo() {
 
       transition.ready
         .then(() => {
-          document.documentElement.animate(
+          root.animate(
             {
               clipPath: [
                 `circle(0px at ${x}px ${y}px)`,
@@ -71,7 +73,14 @@ export function ThemeViewTransitionDemo() {
           );
         })
         .catch(() => {});
+
+      transition.finished
+        .finally(() => {
+          delete root.dataset.themeTransition;
+        })
+        .catch(() => {});
     } catch {
+      delete root.dataset.themeTransition;
       setPreviewTheme(nextTheme);
     }
   };
@@ -97,26 +106,14 @@ export function ThemeViewTransitionDemo() {
             data-theme-icon={iconState}
             className="theme-morph-svg overflow-visible"
           >
-            <defs>
-              <mask id={maskId}>
-                <rect x="0" y="0" width="24" height="24" fill="white" />
-                <circle cx="24" cy="10" r="6" fill="black" className="theme-morph-cutout" />
-              </mask>
-            </defs>
-            <circle
-              cx="12"
-              cy="12"
-              r="5"
-              fill="currentColor"
-              mask={`url(#${maskId})`}
-              className="theme-morph-core"
-            />
             <g
+              className="theme-morph-sun"
               stroke="currentColor"
               strokeWidth="1.8"
               strokeLinecap="round"
-              className="theme-morph-rays"
+              strokeLinejoin="round"
             >
+              <circle cx="12" cy="12" r="4" fill="currentColor" />
               <line x1="12" y1="1.5" x2="12" y2="3.5" />
               <line x1="12" y1="20.5" x2="12" y2="22.5" />
               <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
@@ -125,6 +122,12 @@ export function ThemeViewTransitionDemo() {
               <line x1="20.5" y1="12" x2="22.5" y2="12" />
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </g>
+            <g className="theme-morph-moon">
+              <path
+                d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"
+                fill="currentColor"
+              />
             </g>
           </svg>
           <span>{copy.toggleLabel}</span>
