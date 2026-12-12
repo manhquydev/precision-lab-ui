@@ -6,7 +6,7 @@ export function SkipToContent({ targetId = 'main-content' }: { targetId?: string
   return (
     <a
       href={`#${targetId}`}
-      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:inline-flex focus:min-h-11 focus:touch-manipulation focus:items-center focus:rounded-lg focus:px-4 focus:text-sm focus:font-semibold focus:shadow-lg brand-gradient-surface text-[var(--on-brand-gradient)]"
+      className="fixed -top-24 left-3 z-[60] inline-flex min-h-11 min-w-11 touch-manipulation items-center rounded-lg px-4 text-sm font-semibold opacity-0 focus:top-3 focus:opacity-100 focus:shadow-lg brand-gradient-surface text-[var(--on-brand-gradient)]"
     >
       {t.chrome.skipToContent}
     </a>

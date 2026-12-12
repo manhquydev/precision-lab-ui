@@ -438,7 +438,7 @@ export function GlossaryExplorer() {
                       onClick={() =>
                         setSelectedDiscipline((prev) => (prev === disc.id ? null : disc.id))
                       }
-                      className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs font-medium text-[var(--foreground)] hover:border-[var(--foreground)]/40 touch-manipulation"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs font-medium text-[var(--foreground)] hover:border-[var(--foreground)]/40 touch-manipulation"
                     >
                       {disc.shortName}
                     </button>

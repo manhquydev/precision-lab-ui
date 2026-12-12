@@ -108,7 +108,7 @@ export function NavigationChromeDemo() {
                   aria-current={isActive ? 'location' : undefined}
                   className={`flex min-h-11 w-full touch-manipulation items-center rounded-lg px-3 text-left text-xs transition-colors ${
                     isActive
-                      ? 'bg-[var(--surface-muted)] font-semibold text-[var(--brand-primary)]'
+                      ? 'bg-[var(--surface-muted)] font-semibold text-[var(--text-primary)] border-l-2 border-[var(--brand-primary)]'
                       : 'text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
