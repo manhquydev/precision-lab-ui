@@ -9,6 +9,8 @@ import {
   REFERENCES,
   REGISTRY_JSON_RAW,
   SKILL_VERSION,
+  TERMINOLOGY_DATA,
+  type InteractionBlueprint,
 } from '@/generated/content';
 import { auditContent } from '@/lib/audit-engine';
 
@@ -39,8 +41,8 @@ export const SERVER_INFO = {
 };
 
 export const SERVER_INSTRUCTIONS =
-  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (11 tools): recommended workflow: ` +
-  'synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
+  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (12 tools): recommended workflow: ` +
+  'lookup_ui_terminology -> synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
   'get_interaction_blueprint -> get_component_recipe -> audit_ui_code(content) / audit_ux_surface(content).';
 
 const PRESETS = {
@@ -322,6 +324,8 @@ const BLUEPRINT_SURFACES = [
   'bilingual-form',
   'editorial-footer',
   'sticky-docs-shell',
+  'navigation-chrome',
+  'feedback-primitives',
 ];
 const TARGET_AGENTS = ['generic', 'claude', 'codex', 'cursor', 'antigravity'] as const;
 export const SUPPORTED_FRAMEWORKS = ['react', 'vue', 'svelte', 'web-components'] as const;
@@ -438,7 +442,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
     description:
-      'List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.',
+      'List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -624,7 +628,7 @@ export const EDGE_TOOL_DEFINITIONS = [
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
     description:
-      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional framework-adapted code (react, vue, svelte, web-components).',
+      'Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional framework-adapted code (react, vue, svelte, web-components).',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -750,6 +754,106 @@ export const EDGE_TOOL_DEFINITIONS = [
           },
         },
         tokenCount: { type: 'integer' },
+      },
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
+  },
+  {
+    name: 'lookup_ui_terminology',
+    title: 'Lookup UI Terminology & Discipline Atlas',
+    description:
+      'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX component names from casual English or Vietnamese descriptions (diacritic-insensitive), filter by category or discipline, and inspect disambiguation matrices.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        query: {
+          type: 'string',
+          description:
+            'Casual English or Vietnamese description, slug, or canonical name (diacritic-insensitive, e.g. "nut bam quay lai dau trang" or "small popup that fades away").',
+        },
+        category: {
+          type: 'string',
+          description:
+            'Optional term category filter (e.g. navigation, feedback, overlays, actions, inputs, layout, disclosure, data-display).',
+        },
+        discipline: {
+          type: 'string',
+          description:
+            'Optional discipline ID filter (e.g. ui, ux, ia, ixd, a11y, ax, design-tokens, visual-hierarchy, laws-of-ux, motion, content-design, performance-ux, dx).',
+        },
+        comparePair: {
+          type: 'string',
+          description:
+            'Optional disambiguation pair ID or slug (e.g. "toast-vs-snackbar-vs-banner" or "tooltip-vs-popover-vs-dialog").',
+        },
+        slug: {
+          type: 'string',
+          description: 'Exact term slug to retrieve (e.g. "toast", "scroll-spy-toc", "status-pill").',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 50,
+          default: 8,
+          description: 'Maximum number of matched terms to return (default: 8).',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
+      properties: {
+        query: { type: 'string' },
+        version: { type: 'string' },
+        totalTerms: { type: 'integer' },
+        totalMatches: { type: 'integer' },
+        matches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: [
+              'canonicalName',
+              'slug',
+              'category',
+              'disciplines',
+              'casualPhrases',
+              'casualPhrasesVi',
+              'summary',
+              'summaryVi',
+              'confusedWith',
+              'whenToUse',
+              'avoidWhen',
+              'a11yNotes',
+              'aiPrompt',
+              'recipeSlug',
+              'blueprintSurface',
+              'matchScore',
+            ],
+            properties: {
+              canonicalName: { type: 'string' },
+              slug: { type: 'string' },
+              category: { type: 'string' },
+              disciplines: { type: 'array', items: { type: 'string' } },
+              casualPhrases: { type: 'array', items: { type: 'string' } },
+              casualPhrasesVi: { type: 'array', items: { type: 'string' } },
+              summary: { type: 'string' },
+              summaryVi: { type: 'string' },
+              confusedWith: { type: 'array', items: { type: 'string' } },
+              whenToUse: { type: 'string' },
+              avoidWhen: { type: 'string' },
+              a11yNotes: { type: 'string' },
+              aiPrompt: { type: 'string' },
+              recipeSlug: { type: 'string' },
+              blueprintSurface: { type: 'string' },
+              matchScore: { type: 'number' },
+            },
+          },
+        },
+        disambiguations: { type: 'array' },
+        disciplines: { type: 'array' },
       },
     },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
@@ -1929,13 +2033,100 @@ function handleGetComponentRecipe(rawArgs: unknown) {
   });
 }
 
+const EDGE_BLUEPRINT_OVERRIDES: Record<string, InteractionBlueprint> = {
+  'editorial-footer': {
+    title: '5-Archetype Footer System & StatusPill',
+    summary:
+      'Five purpose-matched footer archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) paired with a single-mount StatusPill in the Legal bar.',
+    architecture: [
+      'Select the footer archetype matching site intent: editorial-monolith (wordmark + 4-col utility + $ tree), dev-platform-docs (SDK/MCP/Registry + tree), saas-multi-column (CTA + 4-col), minimal-app-utility (compact bar), or commerce-trust (payments/returns).',
+      'Replace ad-hoc footer health columns with a compact StatusPill in the bottom Legal bar that fetches `/api/health` once on mount (`cache: "no-store"`), never via `setInterval`.',
+      'Click-triggered StatusPill popover shows latency (`tabular-nums`), runtime region, and a >=44px manual refresh button with Escape and outside-pointerdown dismiss.',
+      'Collapsible `$ tree ./routes` sitemap with IME-safe live filter (`text-base md:text-sm`) and `aria-expanded`.',
+    ],
+    cssPrimitives: [
+      'min-h-[44px] on every footer link, StatusPill trigger, refresh button, and tree toggle',
+      'tabular-nums on health latency readout and route counts',
+      'brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA buttons',
+    ],
+    a11yAndMotion: [
+      'Never auto-poll `/api/health` in a background timer; fetch once on mount and provide explicit manual refresh.',
+      'Use `aria-expanded` and `aria-controls` on StatusPill popover and `$ tree` toggle.',
+    ],
+    antiPatterns: [
+      'Placing a dedicated health-check card inside a footer navigation column.',
+      'Hardcoding personal brand leaks or UI emojis in footer status badges.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.',
+      'audit_live_ui passes `accent-contrast-aa` across all presets in both light and dark modes.',
+    ],
+  },
+  'navigation-chrome': {
+    title: 'Accessible Navigation & Recovery Chrome',
+    summary:
+      'WCAG 2.2 AA navigation landmarks and recovery primitives: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination.',
+    architecture: [
+      'SkipToContent is the first focusable element in the DOM, `sr-only` until `:focus`, linking to `#main-content`.',
+      'BackToTop appears after `scrollY > 400`, sits at `bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30`, and respects `prefers-reduced-motion`.',
+      'Breadcrumbs render `<nav aria-label>` with `<ol>` semantic trail and `aria-current="page"` on the current segment.',
+      'ScrollSpyToc uses `IntersectionObserver` with `aria-current="location"`, sticky desktop rail, and mobile `<md` disclosure.',
+    ],
+    cssPrimitives: [
+      'min-h-[44px] min-w-[44px] and touch-manipulation on all interactive chrome',
+      'scroll-mt-24 on anchored headings to clear the fixed top header',
+      'tabular-nums on Pagination page numbers',
+    ],
+    a11yAndMotion: [
+      'Honor `window.matchMedia("(prefers-reduced-motion: reduce)")` before calling `window.scrollTo({ behavior: "smooth" })`.',
+      'Zero UI emojis in chrome; use crisp 1.75px stroke icons.',
+    ],
+    antiPatterns: [
+      'Using `overflow-hidden` on `html` or `body`, which breaks sticky ScrollSpyToc.',
+      'Auto-scrolling without checking `prefers-reduced-motion`.',
+    ],
+    verificationChecklist: [
+      'Tabbing from page load reveals SkipToContent and jumps focus to `#main-content`.',
+      'audit_live_ui passes `touch-target-44` and `horizontal-overflow` at 375px.',
+    ],
+  },
+  'feedback-primitives': {
+    title: 'Non-Blocking Feedback & Micro-Overlay Kit',
+    summary:
+      'ToastProvider/ToastRegion/useToast, Tooltip, Popover, EmptyState, and CopyCodeButton with aria-live politeness and zero emojis.',
+    architecture: [
+      'ToastRegion renders at `bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-50` with `role="status"` and `aria-live="polite"`.',
+      'Tooltip binds `aria-describedby` on focus/hover and dismisses on Escape.',
+      'Popover uses `aria-expanded` + `aria-controls` and closes on Escape or outside `pointerdown`.',
+      'EmptyState pairs a 1.6px stroke icon with concise copy and a `min-h-11` recovery CTA.',
+    ],
+    cssPrimitives: [
+      'min-h-[44px] min-w-[44px] on toast dismiss, copy button, and empty-state reset CTA',
+      'motion-reduce:transition-none on toast and popover entry transitions',
+      '1px hairline borders (--border-hairline) instead of heavy drop shadows',
+    ],
+    a11yAndMotion: [
+      'Never use `aria-live="assertive"` for routine copy/save confirmations.',
+      'Never render UI emojis inside toast badges or empty-state illustrations.',
+    ],
+    antiPatterns: [
+      'Blocking modal `alert()` or full-screen overlay for a routine clipboard copy.',
+      'Toast dismiss button smaller than 44x44px.',
+    ],
+    verificationChecklist: [
+      'CopyCodeButton triggers a polite toast announcement and resets its label after timeout.',
+      'audit_ui_code reports 0 `emoji-in-ui` and 0 `touch-target-44` findings.',
+    ],
+  },
+};
+
 function handleGetInteractionBlueprint(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const surface = args.surface;
   if (typeof surface !== 'string' || !BLUEPRINT_SURFACES.includes(surface)) {
     return toolError(`Invalid parameter "surface": expected one of ${BLUEPRINT_SURFACES.join(', ')}.`);
   }
-  const bp = INTERACTION_BLUEPRINTS_DATA[surface];
+  const bp = EDGE_BLUEPRINT_OVERRIDES[surface] ?? INTERACTION_BLUEPRINTS_DATA[surface];
   if (!bp) {
     return toolError(`Blueprint not found for surface "${surface}".`);
   }
@@ -2764,6 +2955,226 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   });
 }
 
+function normalizeVietnamese(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, (ch) => (ch === 'đ' ? 'd' : 'D'))
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function handleLookupUiTerminology(rawArgs: unknown) {
+  let args: Record<string, unknown>;
+  try {
+    args = assertObjectArgs(rawArgs);
+  } catch (err) {
+    return toolError(err instanceof Error ? err.message : String(err));
+  }
+
+  const query = args.query ?? '';
+  const category = args.category;
+  const discipline = args.discipline;
+  const comparePair = args.comparePair;
+  const slug = args.slug;
+  const limit = args.limit ?? 8;
+
+  if (typeof query !== 'string') {
+    return toolError('Invalid parameter "query": expected string.');
+  }
+  if (category !== undefined && typeof category !== 'string') {
+    return toolError('Invalid parameter "category": expected string.');
+  }
+  if (discipline !== undefined && typeof discipline !== 'string') {
+    return toolError('Invalid parameter "discipline": expected string.');
+  }
+  if (comparePair !== undefined && typeof comparePair !== 'string') {
+    return toolError('Invalid parameter "comparePair": expected string.');
+  }
+  if (slug !== undefined && typeof slug !== 'string') {
+    return toolError('Invalid parameter "slug": expected string.');
+  }
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+    return toolError('Invalid parameter "limit": expected integer between 1 and 50.');
+  }
+
+  const allTerms = Array.isArray(TERMINOLOGY_DATA?.terms) ? TERMINOLOGY_DATA.terms : [];
+  const allDisambiguations = Array.isArray(TERMINOLOGY_DATA?.disambiguations) ? TERMINOLOGY_DATA.disambiguations : [];
+  const allDisciplines = Array.isArray(TERMINOLOGY_DATA?.disciplines) ? TERMINOLOGY_DATA.disciplines : [];
+
+  const normCategory = category ? normalizeVietnamese(category) : '';
+  const normDiscipline = discipline ? normalizeVietnamese(discipline) : '';
+  const normPair = comparePair ? normalizeVietnamese(comparePair) : '';
+  const normSlug = slug ? normalizeVietnamese(slug) : '';
+  const normQuery = normalizeVietnamese(query);
+  const queryTokens = normQuery ? normQuery.split(/\s+/).filter((t) => t.length >= 2) : [];
+
+  let matchedDisambiguations: typeof allDisambiguations = [];
+  if (normPair) {
+    matchedDisambiguations = allDisambiguations.filter((d) => {
+      const idNorm = normalizeVietnamese(d.id);
+      const titleNorm = normalizeVietnamese(d.title);
+      const termList = Array.isArray(d.terms) ? d.terms.map((t) => normalizeVietnamese(t)) : [];
+      return (
+        idNorm === normPair ||
+        idNorm.includes(normPair) ||
+        titleNorm.includes(normPair) ||
+        termList.includes(normPair)
+      );
+    });
+  }
+
+  const pairTermSlugs = new Set(
+    matchedDisambiguations.flatMap((d) => (Array.isArray(d.terms) ? d.terms : []))
+  );
+
+  const scored: Array<Record<string, unknown> & { matchScore: number; canonicalName: string; slug: string; confusedWith: string[]; disciplines: string[] }> = [];
+  for (const term of allTerms) {
+    if (normSlug && normalizeVietnamese(term.slug) !== normSlug) continue;
+    if (normCategory && normalizeVietnamese(term.category) !== normCategory) continue;
+    if (
+      normDiscipline &&
+      (!Array.isArray(term.disciplines) ||
+        !term.disciplines.some((d) => normalizeVietnamese(d) === normDiscipline))
+    ) {
+      continue;
+    }
+    if (normPair && !normQuery && !pairTermSlugs.has(term.slug)) {
+      continue;
+    }
+
+    let matchScore = 0;
+    if (!normQuery) {
+      matchScore = 1;
+    } else {
+      const slugNorm = normalizeVietnamese(term.slug);
+      const nameNorm = normalizeVietnamese(term.canonicalName);
+      const phrasesEn = (term.casualPhrases || []).map(normalizeVietnamese);
+      const phrasesVi = (term.casualPhrasesVi || []).map(normalizeVietnamese);
+      const allPhrases = [...phrasesEn, ...phrasesVi];
+      const summaryEn = normalizeVietnamese(term.summary);
+      const summaryVi = normalizeVietnamese(term.summaryVi);
+      const whenToUseNorm = normalizeVietnamese(term.whenToUse);
+
+      if (slugNorm === normQuery || nameNorm === normQuery) {
+        matchScore += 100;
+      } else if (slugNorm.includes(normQuery) || nameNorm.includes(normQuery)) {
+        matchScore += 60;
+      }
+
+      if (allPhrases.some((p) => p === normQuery)) {
+        matchScore += 80;
+      } else if (allPhrases.some((p) => p.includes(normQuery) || normQuery.includes(p))) {
+        matchScore += 50;
+      }
+
+      if (
+        summaryEn.includes(normQuery) ||
+        summaryVi.includes(normQuery) ||
+        whenToUseNorm.includes(normQuery)
+      ) {
+        matchScore += 30;
+      }
+
+      if (queryTokens.length > 0) {
+        let tokenHits = 0;
+        const fullHaystack = [
+          slugNorm,
+          nameNorm,
+          ...allPhrases,
+          summaryEn,
+          summaryVi,
+          whenToUseNorm,
+        ].join(' ');
+        for (const token of queryTokens) {
+          if (slugNorm.includes(token) || nameNorm.includes(token)) {
+            matchScore += 12;
+            tokenHits += 1;
+          } else if (allPhrases.some((p) => p.includes(token))) {
+            matchScore += 10;
+            tokenHits += 1;
+          } else if (fullHaystack.includes(token)) {
+            matchScore += 5;
+            tokenHits += 1;
+          }
+        }
+        if (tokenHits === queryTokens.length) {
+          matchScore += 25;
+        }
+      }
+
+      if (matchScore === 0) continue;
+    }
+
+    scored.push({
+      canonicalName: term.canonicalName,
+      slug: term.slug,
+      category: term.category,
+      disciplines: term.disciplines || [],
+      casualPhrases: term.casualPhrases || [],
+      casualPhrasesVi: term.casualPhrasesVi || [],
+      summary: term.summary,
+      summaryVi: term.summaryVi,
+      confusedWith: term.confusedWith || [],
+      whenToUse: term.whenToUse,
+      avoidWhen: term.avoidWhen,
+      a11yNotes: term.a11yNotes,
+      aiPrompt: term.aiPrompt,
+      recipeSlug: term.recipeSlug,
+      blueprintSurface: term.blueprintSurface,
+      matchScore,
+    });
+  }
+
+  scored.sort((a, b) => b.matchScore - a.matchScore || a.canonicalName.localeCompare(b.canonicalName));
+
+  const totalMatches = scored.length;
+  const matches = scored.slice(0, limit);
+
+  let disambiguations = matchedDisambiguations;
+  if (!normPair) {
+    if (matches.length > 0) {
+      const matchedSlugs = new Set(matches.map((m) => m.slug));
+      for (const m of matches) {
+        for (const c of m.confusedWith || []) matchedSlugs.add(c);
+      }
+      disambiguations = allDisambiguations.filter(
+        (d) => Array.isArray(d.terms) && d.terms.some((t) => matchedSlugs.has(t))
+      );
+    } else if (!normQuery && !normCategory && !normDiscipline && !normSlug) {
+      disambiguations = allDisambiguations;
+    }
+  }
+
+  let disciplines: typeof allDisciplines = [];
+  if (normDiscipline) {
+    disciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
+  } else if (matches.length > 0) {
+    const referencedIds = new Set(matches.flatMap((m) => m.disciplines || []));
+    disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
+  } else if (!normQuery && !normCategory && !normPair && !normSlug) {
+    disciplines = allDisciplines;
+  }
+
+  const result = {
+    query: query.trim(),
+    version: TERMINOLOGY_DATA?.version ?? '4.1.0',
+    totalTerms: allTerms.length,
+    totalMatches,
+    matches,
+    disambiguations,
+    disciplines,
+  };
+
+  const summary =
+    result.totalMatches === 0
+      ? `No UI terminology matched (query="${result.query}").`
+      : `Found ${result.totalMatches} UI term(s) (showing ${result.matches.length}): ${result.matches.map((m) => m.canonicalName).join(', ')}`;
+
+  return toolSuccess(summary, result);
+}
+
 async function callEdgeTool(name: string, args: unknown) {
   switch (name) {
     case 'get_design_tokens':
@@ -2791,6 +3202,8 @@ async function callEdgeTool(name: string, args: unknown) {
       return handleSearchPatternRegistry(args);
     case 'compile_dtcg_tokens':
       return handleCompileDtcgTokens(args);
+    case 'lookup_ui_terminology':
+      return handleLookupUiTerminology(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -2798,8 +3211,20 @@ async function callEdgeTool(name: string, args: unknown) {
 
 // --- Resources & Prompts ---
 
+const TERMINOLOGY_RESOURCE_META = {
+  uri: 'precision-lab://terminology',
+  name: 'terminology.json',
+  title: 'Precision Lab UI Terminology & Discipline Atlas',
+  description:
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.',
+  mimeType: 'application/json',
+};
+
 export function listEdgeResources() {
-  return MCP_RESOURCES_META;
+  if (MCP_RESOURCES_META.some((r) => r.uri === TERMINOLOGY_RESOURCE_META.uri)) {
+    return MCP_RESOURCES_META;
+  }
+  return [...MCP_RESOURCES_META, TERMINOLOGY_RESOURCE_META];
 }
 
 export function readEdgeResource(uri: unknown) {
@@ -2818,6 +3243,9 @@ export function readEdgeResource(uri: unknown) {
   }
   if (uri === 'precision-lab://registry/json') {
     return { contents: [{ uri, mimeType: 'application/json', text: REGISTRY_JSON_RAW }] };
+  }
+  if (uri === 'precision-lab://terminology') {
+    return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(TERMINOLOGY_DATA, null, 2) }] };
   }
   if (uri.startsWith('precision-lab://references/')) {
     const slug = uri.slice('precision-lab://references/'.length);

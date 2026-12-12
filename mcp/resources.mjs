@@ -33,9 +33,11 @@ const REFERENCE_TITLES = {
   'editorial-footer-architecture': 'Editorial Monolith Footer Architecture (Tree, Health Probe & Contrast)',
   'mobile-a11y-and-modern-css': 'Mobile Accessibility (WCAG 2.2 AA) & Modern CSS',
   'modern-web-baseline': 'Modern Web Baseline (2026 HTML/CSS Primitives & Zero-Hack UI)',
+  'navigation-and-feedback-chrome': 'Navigation Chrome & Feedback Primitives (SkipToContent, Toast, Popover)',
   'public-editorial-and-motion': 'Public Swiss Editorial & Tactile Motion',
   'tactical-3d-and-canvas': 'Tactical 3D, WebGL/Canvas & GPU Budget Discipline',
   'touch-tap-and-interactions': 'Touch, Tap Targets, IME Safety & Micro-Interactions',
+  'ui-terminology-and-disciplines': 'UI Terminology & Beyond-UI/UX Discipline Atlas (EN/VI)',
   'vietnamese-conventions': 'Vietnamese Typography & Bilingual UX Conventions',
 };
 
@@ -75,7 +77,14 @@ export function listResources() {
       uri: 'precision-lab://registry/json',
       name: 'registry.json',
       title: 'Precision Lab Pattern Registry',
-      description: 'Single Source of Truth JSON registry for all 12 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
+      description: 'Single Source of Truth JSON registry for all 15 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
+      mimeType: 'application/json',
+    },
+    {
+      uri: 'precision-lab://terminology',
+      name: 'terminology.json',
+      title: 'Precision Lab UI Terminology & Discipline Atlas',
+      description: 'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.',
       mimeType: 'application/json',
     },
   ];
@@ -110,6 +119,9 @@ export function readResource(uri) {
     mimeType = 'text/markdown';
   } else if (uri === 'precision-lab://registry/json') {
     filePath = path.join(ASSETS_DIR, 'registry.json');
+    mimeType = 'application/json';
+  } else if (uri === 'precision-lab://terminology') {
+    filePath = path.join(ASSETS_DIR, 'terminology.json');
     mimeType = 'application/json';
   } else if (uri.startsWith('precision-lab://references/')) {
     const slug = uri.slice('precision-lab://references/'.length);

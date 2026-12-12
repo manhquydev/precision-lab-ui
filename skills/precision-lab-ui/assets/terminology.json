@@ -1,0 +1,1880 @@
+{
+  "version": "4.1.0",
+  "disciplines": [
+    {
+      "id": "ui",
+      "name": "User Interface Design",
+      "shortName": "UI",
+      "summary": "Visual craft, component anatomy, typography, borders, spacing, and dual-polarity surface contrast.",
+      "summaryVi": "Thiết kế giao diện trực quan: cấu trúc component, chữ viết, viền, khoảng cách và tương phản hai cực sáng/tối.",
+      "keyPrinciples": [
+        "1px structural hairlines instead of heavy drop shadows",
+        "Consistent 4px/8px spacing rhythm and tabular numerals",
+        "Zero UI emojis in chrome; crisp 1.75px stroke icons only"
+      ],
+      "precisionLabTouchpoints": [
+        "Obsidian Dark & Crisp Light polarity",
+        "Swiss editorial typography & hairline borders"
+      ]
+    },
+    {
+      "id": "ux",
+      "name": "User Experience Design",
+      "shortName": "UX",
+      "summary": "End-to-end task flow, cognitive load reduction, error prevention, and predictable recovery paths.",
+      "summaryVi": "Trải nghiệm người dùng xuyên suốt: giảm tải nhận thức, ngăn ngừa lỗi và cung cấp đường khôi phục rõ ràng.",
+      "keyPrinciples": [
+        "Object-first clarity before exposing secondary settings",
+        "Progressive disclosure over dense form walls",
+        "Clear system status and reversible actions"
+      ],
+      "precisionLabTouchpoints": [
+        "Admin Ops 4-rung edit ladder",
+        "Single-mount health probe with manual refresh"
+      ]
+    },
+    {
+      "id": "ia",
+      "name": "Information Architecture",
+      "shortName": "IA",
+      "summary": "Structuring, labeling, and grouping routes, navigation hierarchies, and mental models so users always know where they are.",
+      "summaryVi": "Kiến trúc thông tin: tổ chức, đặt nhãn và phân cấp điều hướng để người dùng luôn biết mình đang ở đâu.",
+      "keyPrinciples": [
+        "Clear parent-child hierarchy via breadcrumbs and TOC",
+        "Predictable footer archetypes matched to site purpose",
+        "Scannable route trees for documentation and editorial hubs"
+      ],
+      "precisionLabTouchpoints": [
+        "5-archetype FooterSystem",
+        "Breadcrumbs & ScrollSpyToc"
+      ]
+    },
+    {
+      "id": "ixd",
+      "name": "Interaction Design",
+      "shortName": "IxD",
+      "summary": "Micro-interactions, state transitions, pointer/touch feedback, and keyboard/IME input ergonomics.",
+      "summaryVi": "Thiết kế tương tác: phản hồi vi mô, chuyển trạng thái, cảm ứng và xử lý bàn phím/IME.",
+      "keyPrinciples": [
+        "Immediate visual feedback on press, hover, and focus",
+        "IME-safe Enter guards for Vietnamese/Japanese/Chinese input",
+        "Light-dismiss top-layer dialogs with Escape and backdrop tap"
+      ],
+      "precisionLabTouchpoints": [
+        "TactileSwitch, SegmentedControl, CommandPalette",
+        "Native <dialog closedby='any'>"
+      ]
+    },
+    {
+      "id": "a11y",
+      "name": "Accessibility",
+      "shortName": "A11y",
+      "summary": "WCAG 2.2 AA compliance across keyboard navigation, screen-reader semantics, focus management, contrast, and touch targets.",
+      "summaryVi": "Khả năng tiếp cận WCAG 2.2 AA: điều hướng bàn phím, ngữ nghĩa screen reader, quản lý focus, tương phản và vùng chạm.",
+      "keyPrinciples": [
+        "Minimum 44x44px coarse-pointer tap targets",
+        "WCAG AA contrast (>= 4.5:1 body, >= 3:1 large/UI)",
+        "Proper ARIA roles, live regions, and reduced-motion fallbacks"
+      ],
+      "precisionLabTouchpoints": [
+        "SkipToContent & ScrollSpyToc aria-current",
+        "audit-ui.mjs static & audit-live.mjs WCAG gates"
+      ]
+    },
+    {
+      "id": "ax",
+      "name": "Agent Experience",
+      "shortName": "AX",
+      "summary": "Designing machine-readable registries, deterministic schemas, structured traces, and copyable outputs for AI agents and developers.",
+      "summaryVi": "Trải nghiệm cho AI Agent: schema nhất quán, dấu vết gọi công cụ minh bạch và dữ liệu dễ trích xuất.",
+      "keyPrinciples": [
+        "Deterministic JSON SSOTs for patterns and terminology",
+        "Transparent tool-call traces and citation chips",
+        "Zero engine jargon in human-facing surfaces"
+      ],
+      "precisionLabTouchpoints": [
+        "registry.json & terminology.json",
+        "ai-agent-surface.tsx tool traces & citations"
+      ]
+    },
+    {
+      "id": "design-tokens",
+      "name": "Design Tokens",
+      "shortName": "Tokens",
+      "summary": "Platform-agnostic semantic variables for color, typography, spacing, and motion compiled into Tailwind v4 and W3C DTCG.",
+      "summaryVi": "Biến thiết kế ngữ nghĩa cho màu sắc, chữ, khoảng cách và chuyển động biên dịch sang Tailwind v4 và W3C DTCG.",
+      "keyPrinciples": [
+        "Parameterize brand accents instead of hardcoding hex values",
+        "Bind gradient foregrounds to --on-brand-gradient",
+        "Sync color-scheme metadata across light and dark modes"
+      ],
+      "precisionLabTouchpoints": [
+        "init-tokens.mjs & dtcg-compiler.mjs",
+        "precision-modern-ui.css"
+      ]
+    },
+    {
+      "id": "visual-hierarchy",
+      "name": "Visual Hierarchy",
+      "shortName": "Hierarchy",
+      "summary": "Guiding attention through scale, weight, contrast, whitespace, and asymmetric grid proportions.",
+      "summaryVi": "Dẫn dắt sự chú ý qua tỷ lệ, độ đậm, tương phản, khoảng trắng và bố cục lưới bất đối xứng.",
+      "keyPrinciples": [
+        "Text-wrap balance on headings, pretty on prose",
+        "Monospace tabular-nums reserved for metrics and identifiers",
+        "Asymmetric Bento spans for clear focal anchors"
+      ],
+      "precisionLabTouchpoints": [
+        "AdaptiveBentoGrid & CinematicWordmark",
+        "Swiss editorial typography scale"
+      ]
+    },
+    {
+      "id": "laws-of-ux",
+      "name": "Laws of UX",
+      "shortName": "Laws",
+      "summary": "Applied cognitive psychology principles including Fitts's Law, Hick's Law, Jakob's Law, and Miller's Law.",
+      "summaryVi": "Các quy luật tâm lý học UX: Fitts, Hick, Jakob và Miller áp dụng vào kích thước nút và mật độ lựa chọn.",
+      "keyPrinciples": [
+        "Fitts's Law: >= 44px hit targets with touch-manipulation",
+        "Hick's Law: <= 6 visible form fields before progressive disclosure",
+        "Miller's Law: chunked navigation columns and concise lists"
+      ],
+      "precisionLabTouchpoints": [
+        "44px mobile touch rule",
+        "Admin Ops progressive disclosure"
+      ]
+    },
+    {
+      "id": "motion",
+      "name": "Motion & Choreography",
+      "shortName": "Motion",
+      "summary": "Compositor-only transform/opacity animations, View Transitions, and strict prefers-reduced-motion fallbacks.",
+      "summaryVi": "Chuyển động chỉ dùng transform/opacity trên GPU compositor, View Transitions và hỗ trợ giảm chuyển động.",
+      "keyPrinciples": [
+        "Animate only transform, opacity, and clip-path",
+        "Gate pointer tilt and rAF loops behind hover:hover & no-preference",
+        "Respect prefers-reduced-motion on every scroll and transition"
+      ],
+      "precisionLabTouchpoints": [
+        "motion-primitives.tsx & theme-view-transition.tsx",
+        "tactical-3d-canvas.tsx & parallax-depth-stage.tsx"
+      ]
+    },
+    {
+      "id": "content-design",
+      "name": "Content Design & UX Writing",
+      "shortName": "Content",
+      "summary": "Clear, concise, jargon-free microcopy, bilingual Vietnamese/English parity, and action-oriented empty/error states.",
+      "summaryVi": "Viết microcopy ngắn gọn, không thuật ngữ nội bộ, song ngữ Việt-Anh chuẩn xác và thông báo lỗi hữu ích.",
+      "keyPrinciples": [
+        "Never leak internal engine terms (cron, webhook, prompt) to end users",
+        "State what happened and the next recovery action in errors",
+        "Use proper Vietnamese diacritics and VND formatting"
+      ],
+      "precisionLabTouchpoints": [
+        "vietnamese-conventions.md",
+        "EmptyState & Toast microcopy"
+      ]
+    },
+    {
+      "id": "performance-ux",
+      "name": "Performance UX",
+      "shortName": "Perf UX",
+      "summary": "Perceived speed and layout stability: zero CLS skeletons, capped canvas DPR, and avoiding mobile GPU traps.",
+      "summaryVi": "Tốc độ cảm nhận và ổn định bố cục: skeleton không nhảy layout (CLS=0), giới hạn DPR và tránh nghẽn GPU di động.",
+      "keyPrinciples": [
+        "Reserve exact skeleton dimensions to maintain CLS = 0",
+        "Avoid backdrop-blur on full-screen mobile sheets",
+        "Pause offscreen rAF loops with IntersectionObserver"
+      ],
+      "precisionLabTouchpoints": [
+        "loading-system.tsx",
+        "tactical-3d-canvas.tsx DPR cap"
+      ]
+    },
+    {
+      "id": "dx",
+      "name": "Developer Experience",
+      "shortName": "DX",
+      "summary": "Ergonomic copy-ready recipes, strict static/live linters, and clear MCP tool routing for engineering teams.",
+      "summaryVi": "Trải nghiệm lập trình viên: recipe sẵn sàng sao chép, công cụ kiểm tra tự động và hướng dẫn rõ ràng.",
+      "keyPrinciples": [
+        "Self-contained, typed TSX recipes with zero hidden globals",
+        "Automated static audit (--strict) and Playwright multi-device QA",
+        "Consistent naming and single-source-of-truth registries"
+      ],
+      "precisionLabTouchpoints": [
+        "audit-ui.mjs & audit-live.mjs",
+        "MCP server tools & pattern registry"
+      ]
+    }
+  ],
+  "disambiguations": [
+    {
+      "id": "toast-vs-snackbar-vs-banner",
+      "title": "Toast vs Snackbar vs Banner",
+      "terms": [
+        "toast",
+        "snackbar",
+        "banner"
+      ],
+      "summary": "Toasts and snackbars are transient floating feedback; banners are persistent inline or top-of-surface notices.",
+      "summaryVi": "Toast và snackbar là thông báo nổi tạm thời; banner là thông báo cố định trên giao diện cho đến khi được xử lý.",
+      "differences": [
+        {
+          "term": "toast",
+          "persistence": "Auto-dismisses after 3-5 seconds; dismissible manually",
+          "interaction": "Non-blocking floating status; optional quick link",
+          "whenToUse": "Confirming background saves, exports, or copy actions"
+        },
+        {
+          "term": "snackbar",
+          "persistence": "Short transient bar (4-6s) anchored at bottom edge",
+          "interaction": "Supports a single Undo/Retry action button",
+          "whenToUse": "Reversible actions like archive or delete with Undo"
+        },
+        {
+          "term": "banner",
+          "persistence": "Persistent until dismissed or resolved",
+          "interaction": "Inline page/section strip with clear call to action",
+          "whenToUse": "System-wide outages, billing warnings, or trial expiry"
+        }
+      ]
+    },
+    {
+      "id": "tooltip-vs-popover-vs-dialog",
+      "title": "Tooltip vs Popover vs Dialog",
+      "terms": [
+        "tooltip",
+        "popover",
+        "modal-dialog"
+      ],
+      "summary": "Tooltips label on hover/focus; popovers hold lightweight interactive controls; dialogs isolate a focused task.",
+      "summaryVi": "Tooltip giải thích ngắn khi hover/focus; popover chứa điều khiển tương tác nhẹ; dialog cô lập tác vụ quan trọng.",
+      "differences": [
+        {
+          "term": "tooltip",
+          "persistence": "Opens on hover/focus, closes on blur/leave/Escape",
+          "interaction": "Non-interactive short text label only",
+          "whenToUse": "Clarifying icon-only buttons or keyboard shortcuts"
+        },
+        {
+          "term": "popover",
+          "persistence": "Opens on click, closes on outside tap or Escape",
+          "interaction": "Contains links, telemetry details, or compact filters",
+          "whenToUse": "StatusPill telemetry or compact contextual menus"
+        },
+        {
+          "term": "modal-dialog",
+          "persistence": "Remains open until explicit close or light-dismiss",
+          "interaction": "Top-layer <dialog> trapping focus over dimmed backdrop",
+          "whenToUse": "Destructive confirmations, previews, or Command-K"
+        }
+      ]
+    },
+    {
+      "id": "drawer-vs-sheet-vs-modal",
+      "title": "Drawer vs Sheet vs Modal",
+      "terms": [
+        "drawer",
+        "bottom-sheet",
+        "modal-dialog"
+      ],
+      "summary": "Drawers slide from side edges for navigation; bottom sheets anchor to the thumb zone; modals center for focused decisions.",
+      "summaryVi": "Drawer trượt từ cạnh bên cho điều hướng; bottom sheet neo ở đáy màn hình cho ngón tay cái; modal nằm giữa cho quyết định tập trung.",
+      "differences": [
+        {
+          "term": "drawer",
+          "persistence": "Full-height side panel using 100dvh",
+          "interaction": "Primary mobile navigation or secondary inspector",
+          "whenToUse": "MobileNavDrawer or detail side-panel"
+        },
+        {
+          "term": "bottom-sheet",
+          "persistence": "Anchored to bottom with safe-area-inset-bottom",
+          "interaction": "Thumb-friendly mobile action list or filter picker",
+          "whenToUse": "Mobile quick actions or share menus"
+        },
+        {
+          "term": "modal-dialog",
+          "persistence": "Centered top-layer overlay",
+          "interaction": "Focused confirmation or preview blocking background",
+          "whenToUse": "Confirming irreversible actions or quick previews"
+        }
+      ]
+    },
+    {
+      "id": "skip-to-content-vs-back-to-top",
+      "title": "Skip to Content vs Back to Top",
+      "terms": [
+        "skip-to-content",
+        "back-to-top"
+      ],
+      "summary": "Skip to Content is a keyboard-first entry bypass at page start; Back to Top is a scroll-recovery button at page end.",
+      "summaryVi": "Skip to Content giúp bàn phím bỏ qua header ở đầu trang; Back to Top giúp cuộn nhanh về đầu trang khi ở cuối trang.",
+      "differences": [
+        {
+          "term": "skip-to-content",
+          "persistence": "Visually hidden until first Tab focus",
+          "interaction": "Jumps focus directly to #main-content",
+          "whenToUse": "Every multi-link header layout for WCAG 2.4.1"
+        },
+        {
+          "term": "back-to-top",
+          "persistence": "Appears only after scrolling past threshold",
+          "interaction": "Scrolls viewport to top respecting reduced motion",
+          "whenToUse": "Long editorial articles, docs, and catalog pages"
+        }
+      ]
+    },
+    {
+      "id": "checkbox-vs-switch-vs-radio",
+      "title": "Checkbox vs Toggle Switch vs Radio",
+      "terms": [
+        "checkbox",
+        "toggle-switch",
+        "radio-group"
+      ],
+      "summary": "Checkboxes select multiple options in a form; switches toggle immediate system state; radios pick one mutually exclusive option.",
+      "summaryVi": "Checkbox chọn nhiều mục trong form; switch bật/tắt trạng thái ngay lập tức; radio chọn duy nhất một phương án.",
+      "differences": [
+        {
+          "term": "checkbox",
+          "persistence": "Usually submitted with a form or save bar",
+          "interaction": "Zero, one, or many independent selections",
+          "whenToUse": "Bulk row selection, multi-filter, or terms consent"
+        },
+        {
+          "term": "toggle-switch",
+          "persistence": "Applies immediately without a Save button",
+          "interaction": "Binary ON/OFF state (role='switch')",
+          "whenToUse": "Live settings like notifications or feature flags"
+        },
+        {
+          "term": "radio-group",
+          "persistence": "Submitted with form or instant single-choice",
+          "interaction": "Exactly one option from 2-5 visible choices",
+          "whenToUse": "Billing cycle, shipping tier, or polarity choice"
+        }
+      ]
+    },
+    {
+      "id": "tabs-vs-segmented-control",
+      "title": "Tabs vs Segmented Control",
+      "terms": [
+        "tabs",
+        "segmented-control"
+      ],
+      "summary": "Tabs switch between distinct content panels; segmented controls toggle compact view modes or filters in place.",
+      "summaryVi": "Tabs chuyển đổi các vùng nội dung riêng biệt; segmented control đổi chế độ hiển thị hoặc bộ lọc gọn trong một nhóm.",
+      "differences": [
+        {
+          "term": "tabs",
+          "persistence": "Underline or surface indicator over panel region",
+          "interaction": "Navigates sub-views of an object (Overview, Logs)",
+          "whenToUse": "ObjectDetailLens sections with distinct content"
+        },
+        {
+          "term": "segmented-control",
+          "persistence": "Pill container with sliding compositor thumb",
+          "interaction": "Switches 2-4 mutually exclusive modes (List/Grid)",
+          "whenToUse": "Timeframe toggles (7d/30d) or view switchers"
+        }
+      ]
+    },
+    {
+      "id": "select-vs-combobox-vs-dropdown",
+      "title": "Select vs Combobox vs Dropdown Menu",
+      "terms": [
+        "select-menu",
+        "combobox",
+        "dropdown-menu"
+      ],
+      "summary": "Select picks a form value; combobox adds type-ahead filtering; dropdown menu triggers commands or navigation.",
+      "summaryVi": "Select chọn giá trị cho form; combobox cho phép gõ tìm kiếm; dropdown menu kích hoạt lệnh hoặc điều hướng.",
+      "differences": [
+        {
+          "term": "select-menu",
+          "persistence": "Displays chosen value in form field",
+          "interaction": "Fixed list of 5-15 options without typing",
+          "whenToUse": "Country, role, or status field in a form"
+        },
+        {
+          "term": "combobox",
+          "persistence": "Editable input + filtered listbox",
+          "interaction": "IME-safe type-ahead search across large option sets",
+          "whenToUse": "Assigning users, tags, or Command-K search"
+        },
+        {
+          "term": "dropdown-menu",
+          "persistence": "Closes immediately after action selection",
+          "interaction": "List of commands or links (role='menu')",
+          "whenToUse": "Row overflow actions or account menu"
+        }
+      ]
+    },
+    {
+      "id": "kebab-vs-meatball-vs-hamburger",
+      "title": "Kebab vs Meatball vs Hamburger Menu",
+      "terms": [
+        "kebab-menu",
+        "hamburger-menu"
+      ],
+      "summary": "Kebab (vertical 3-dots) and meatball (horizontal 3-dots) open local contextual actions; hamburger (3-lines) opens global navigation.",
+      "summaryVi": "Kebab (3 chấm dọc) và meatball (3 chấm ngang) mở hành động cục bộ; hamburger (3 gạch ngang) mở điều hướng toàn trang.",
+      "differences": [
+        {
+          "term": "kebab-menu",
+          "persistence": "Inline trigger inside table rows or cards",
+          "interaction": "Opens contextual DropdownMenu for one item",
+          "whenToUse": "Secondary row actions in dense Admin tables"
+        },
+        {
+          "term": "hamburger-menu",
+          "persistence": "Header trigger on mobile viewports",
+          "interaction": "Opens MobileNavDrawer with primary routes",
+          "whenToUse": "Responsive mobile top bar navigation"
+        }
+      ]
+    },
+    {
+      "id": "badge-vs-tag-vs-pill",
+      "title": "Badge vs Tag vs Status Pill",
+      "terms": [
+        "badge-and-tag",
+        "status-pill"
+      ],
+      "summary": "Badges show counts or status labels; tags categorize items (often removable); status pills surface live telemetry with an interactive popover.",
+      "summaryVi": "Badge hiển thị số lượng hoặc nhãn trạng thái; tag phân loại mục; status pill hiển thị chỉ số hệ thống kèm popover chi tiết.",
+      "differences": [
+        {
+          "term": "badge-and-tag",
+          "persistence": "Static or removable chip attached to a record",
+          "interaction": "Non-interactive label or removable filter token",
+          "whenToUse": "Unread counts, category labels, or filter chips"
+        },
+        {
+          "term": "status-pill",
+          "persistence": "Always-visible capsule in footer or header",
+          "interaction": "Clickable trigger opening telemetry popover",
+          "whenToUse": "Live /api/health status with latency and refresh"
+        }
+      ]
+    },
+    {
+      "id": "skeleton-vs-spinner-vs-progress",
+      "title": "Skeleton vs Spinner vs Progress Bar",
+      "terms": [
+        "skeleton",
+        "progress-indicator"
+      ],
+      "summary": "Skeletons preserve layout dimensions before data arrives; spinners indicate brief indeterminate waits; progress bars show measurable completion.",
+      "summaryVi": "Skeleton giữ nguyên khung bố cục khi chờ dữ liệu; spinner báo chờ ngắn không rõ thời gian; progress bar hiển thị phần trăm tiến độ.",
+      "differences": [
+        {
+          "term": "skeleton",
+          "persistence": "Matches final card/row geometry (CLS = 0)",
+          "interaction": "Non-interactive placeholder with reduced-motion fallback",
+          "whenToUse": "Initial page or list load (> 300ms)"
+        },
+        {
+          "term": "progress-indicator",
+          "persistence": "Determinate bar or stepped indicator",
+          "interaction": "Updates tabular-nums percentage or step count",
+          "whenToUse": "File uploads, builds, or multi-step pipelines"
+        }
+      ]
+    },
+    {
+      "id": "breadcrumbs-vs-stepper-vs-pagination",
+      "title": "Breadcrumbs vs Stepper vs Pagination",
+      "terms": [
+        "breadcrumbs",
+        "stepper",
+        "pagination"
+      ],
+      "summary": "Breadcrumbs show hierarchy depth; steppers track sequential workflow stages; pagination splits long collections into pages.",
+      "summaryVi": "Breadcrumbs chỉ độ sâu phân cấp; stepper theo dõi các bước tuần tự; pagination chia danh sách dài thành từng trang.",
+      "differences": [
+        {
+          "term": "breadcrumbs",
+          "persistence": "Always visible at top of detail/docs page",
+          "interaction": "Jump back to any ancestor route",
+          "whenToUse": "Nested docs, categories, or admin object detail"
+        },
+        {
+          "term": "stepper",
+          "persistence": "Tracks current stage in a multi-step flow",
+          "interaction": "Shows completed, active, and upcoming steps",
+          "whenToUse": "Checkout, onboarding, or multi-step wizards"
+        },
+        {
+          "term": "pagination",
+          "persistence": "Anchored below tables or search results",
+          "interaction": "Switches page index with tabular-nums controls",
+          "whenToUse": "Paginated admin tables or article archives"
+        }
+      ]
+    },
+    {
+      "id": "inline-error-vs-banner-vs-empty-state",
+      "title": "Inline Error vs Banner vs Empty State",
+      "terms": [
+        "inline-error",
+        "banner",
+        "empty-state"
+      ],
+      "summary": "Inline errors pinpoint a specific field; banners alert at page/section scope; empty states explain why a container has no items yet.",
+      "summaryVi": "Inline error chỉ đích danh trường nhập sai; banner cảnh báo ở cấp trang/vùng; empty state giải thích vì sao danh sách đang trống.",
+      "differences": [
+        {
+          "term": "inline-error",
+          "persistence": "Anchored directly below invalid input",
+          "interaction": "Linked via aria-describedby until fixed",
+          "whenToUse": "Form field validation failures"
+        },
+        {
+          "term": "banner",
+          "persistence": "Top of page or form section",
+          "interaction": "Surface-level warning or action prompt",
+          "whenToUse": "API outage, permission notice, or form-level error"
+        },
+        {
+          "term": "empty-state",
+          "persistence": "Replaces empty table or list body",
+          "interaction": "Offers primary CTA to create or reset filters",
+          "whenToUse": "Zero search results or first-time blank workspace"
+        }
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "slug": "skip-to-content",
+      "canonicalName": "Skip to Content",
+      "category": "navigation",
+      "disciplines": [
+        "a11y",
+        "ia",
+        "ux"
+      ],
+      "casualPhrases": [
+        "hidden link for keyboard users to jump past navbar",
+        "skip navigation link at top of page",
+        "tab focus link that jumps to main content"
+      ],
+      "casualPhrasesVi": [
+        "nút ẩn dành cho người dùng bàn phím bỏ qua menu",
+        "liên kết nhảy thẳng tới nội dung chính khi bấm Tab",
+        "nút bỏ qua thanh điều hướng đầu trang"
+      ],
+      "summary": "A visually hidden anchor at the start of the DOM that becomes visible on focus to bypass repeated header navigation.",
+      "summaryVi": "Liên kết ẩn ở đầu trang chỉ hiện khi được focus bằng bàn phím để bỏ qua thanh điều hướng lặp lại.",
+      "confusedWith": [
+        "back-to-top"
+      ],
+      "whenToUse": "Every web page with a multi-link top header or sidebar.",
+      "avoidWhen": "Single-screen dialogs or kiosk views with zero header navigation.",
+      "a11yNotes": "Must be the first focusable element, point to a valid #main-content target, and meet 44px height when visible.",
+      "aiPrompt": "Add a SkipToContent anchor using sr-only focus:not-sr-only with min-h-[44px] and brand-gradient-surface.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "back-to-top",
+      "canonicalName": "Back to Top",
+      "category": "navigation",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "motion",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "floating up arrow button at bottom right",
+        "scroll to top button",
+        "button that takes you back to the top of the page"
+      ],
+      "casualPhrasesVi": [
+        "nút quay lên đầu trang",
+        "nút mũi tên trỏ lên ở góc dưới màn hình",
+        "nút cuộn về đầu trang",
+        "nút trở về đầu bài viết khi cuộn xuống"
+      ],
+      "summary": "A floating recovery button that appears after scrolling down and returns the viewport to the top.",
+      "summaryVi": "Nút nổi xuất hiện sau khi người dùng cuộn xuống sâu và đưa trang về lại vị trí đầu.",
+      "confusedWith": [
+        "skip-to-content"
+      ],
+      "whenToUse": "Long-form documentation, editorial articles, and multi-screen landing pages.",
+      "avoidWhen": "Short single-viewport dashboards where scrolling is minimal.",
+      "a11yNotes": "Enforce 44x44px hit target, safe-area-inset-bottom margin, and instant scroll when prefers-reduced-motion is reduce.",
+      "aiPrompt": "Implement BackToTop with a passive scroll threshold, 44x44px touch-manipulation button, and reduced-motion scroll behavior.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "breadcrumbs",
+      "canonicalName": "Breadcrumbs",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "path trail like Home / Docs / Guide",
+        "hierarchical navigation trail at top of page",
+        "clickable folder path showing where I am"
+      ],
+      "casualPhrasesVi": [
+        "thanh điều hướng phân cấp",
+        "đường dẫn phân cấp dạng Trang chủ / Tài liệu",
+        "thanh chỉ vị trí trang hiện tại",
+        "chuỗi liên kết quay lại trang cha"
+      ],
+      "summary": "A horizontal trail of ancestor links showing the current page's location in the site hierarchy.",
+      "summaryVi": "Chuỗi liên kết ngang thể hiện vị trí trang hiện tại trong cây phân cấp thông tin.",
+      "confusedWith": [
+        "stepper",
+        "pagination"
+      ],
+      "whenToUse": "Nested documentation, e-commerce categories, and admin object detail views.",
+      "avoidWhen": "Flat single-level apps or linear step-by-step wizards.",
+      "a11yNotes": "Wrap in <nav aria-label='Breadcrumb'> with an <ol> and aria-current='page' on the final segment.",
+      "aiPrompt": "Render Breadcrumbs inside <nav aria-label='Breadcrumb'> with 44px link height and ChevronRight stroke separators.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "scroll-spy-toc",
+      "canonicalName": "ScrollSpy Table of Contents",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "right sidebar outline that highlights while scrolling",
+        "on this page sticky table of contents",
+        "auto-highlighting section list"
+      ],
+      "casualPhrasesVi": [
+        "mục lục bên phải tự động đánh dấu khi cuộn",
+        "danh sách đầu mục bài viết đính kèm bên cạnh",
+        "mục lục theo dõi vị trí đọc"
+      ],
+      "summary": "A sticky table of contents that tracks viewport scroll via IntersectionObserver and highlights the active heading.",
+      "summaryVi": "Mục lục đính kèm bên cạnh theo dõi vị trí cuộn bằng IntersectionObserver và làm nổi bật mục đang đọc.",
+      "confusedWith": [
+        "breadcrumbs",
+        "tabs"
+      ],
+      "whenToUse": "Long technical documentation, API references, and multi-section guides.",
+      "avoidWhen": "Short pages with fewer than 3 headings or narrow mobile viewports without collapse.",
+      "a11yNotes": "Set aria-current='location' on the active link and ensure 44px vertical tap targets.",
+      "aiPrompt": "Build ScrollSpyToc using IntersectionObserver with aria-current='location' and 44px link targets.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "pagination",
+      "canonicalName": "Pagination",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ui",
+        "performance-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "page numbers 1 2 3 next previous at bottom",
+        "page switcher for tables and search results",
+        "prev next page buttons"
+      ],
+      "casualPhrasesVi": [
+        "phân trang 1 2 3 trước sau ở cuối bảng",
+        "nút chuyển trang danh sách",
+        "thanh chọn số trang dữ liệu"
+      ],
+      "summary": "Navigation controls for stepping through discrete pages of a large dataset or collection.",
+      "summaryVi": "Bộ điều khiển chuyển đổi giữa các trang rời rạc của một tập dữ liệu hoặc danh sách lớn.",
+      "confusedWith": [
+        "stepper",
+        "breadcrumbs"
+      ],
+      "whenToUse": "Admin tables, search result lists, and content archives where users jump to specific pages.",
+      "avoidWhen": "Real-time chronological feeds where infinite scroll or cursor loading fits better.",
+      "a11yNotes": "Use <nav aria-label='Pagination'>, aria-current='page' on the active button, and 44x44px hit targets.",
+      "aiPrompt": "Create Pagination with tabular-nums page buttons, 44x44px touch targets, and disabled boundary states.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "stepper",
+      "canonicalName": "Stepper",
+      "category": "navigation",
+      "disciplines": [
+        "ux",
+        "ia",
+        "ui"
+      ],
+      "casualPhrases": [
+        "step 1 step 2 step 3 progress header",
+        "wizard steps indicator",
+        "multi-step form progress tracker"
+      ],
+      "casualPhrasesVi": [
+        "thanh tiến trình bước 1 bước 2 bước 3",
+        "chỉ báo các bước đăng ký hoặc thanh toán",
+        "tiến trình form nhiều bước"
+      ],
+      "summary": "A sequential progress indicator showing completed, active, and remaining steps in a linear workflow.",
+      "summaryVi": "Chỉ báo tiến trình tuần tự hiển thị bước đã xong, bước hiện tại và bước tiếp theo.",
+      "confusedWith": [
+        "breadcrumbs",
+        "pagination",
+        "progress-indicator"
+      ],
+      "whenToUse": "Multi-step onboarding, checkout, or configuration wizards.",
+      "avoidWhen": "Non-linear navigation where users jump freely between unrelated pages.",
+      "a11yNotes": "Indicate current step with aria-current='step' and avoid relying on color alone for completion.",
+      "aiPrompt": "Build a linear Stepper using tabular-nums step indices and clear completed/active/upcoming states.",
+      "recipeSlug": "loading-system",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "tabs",
+      "canonicalName": "Tabs",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "horizontal tab bar switching content panels",
+        "tabbed sections like Overview Logs Settings",
+        "underline tabs on a detail page"
+      ],
+      "casualPhrasesVi": [
+        "thanh tab chuyển đổi các vùng nội dung",
+        "các thẻ Tổng quan Nhật ký Cài đặt",
+        "tab gạch chân trong trang chi tiết"
+      ],
+      "summary": "A set of layered sections where only one panel is visible at a time, switched via a tablist.",
+      "summaryVi": "Tập hợp các vùng nội dung xếp chồng, mỗi lúc chỉ hiển thị một vùng khi chọn trên thanh tab.",
+      "confusedWith": [
+        "segmented-control",
+        "scroll-spy-toc"
+      ],
+      "whenToUse": "Object detail views separating Overview, Activity, and Settings.",
+      "avoidWhen": "Toggling a compact list/grid display mode (use SegmentedControl) or primary site routes.",
+      "a11yNotes": "Use role='tablist', role='tab' with aria-selected, and role='tabpanel' with arrow-key support.",
+      "aiPrompt": "Implement an accessible tablist for ObjectDetailLens with 44px tab triggers and hairline active indicator.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "segmented-control",
+      "canonicalName": "Segmented Control",
+      "category": "navigation",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "motion",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "pill toggle between 2 or 3 modes",
+        "sliding switch bar like Day Week Month",
+        "compact toggle group with sliding background"
+      ],
+      "casualPhrasesVi": [
+        "cụm nút chuyển chế độ dạng viên thuốc trượt",
+        "nút chọn nhanh Ngày Tuần Tháng",
+        "bộ chuyển chế độ hiển thị nhỏ gọn"
+      ],
+      "summary": "A compact linear pill group for switching between 2-4 mutually exclusive views or filter modes.",
+      "summaryVi": "Nhóm nút viên thuốc nhỏ gọn cho phép chuyển nhanh giữa 2-4 chế độ hiển thị loại trừ nhau.",
+      "confusedWith": [
+        "tabs",
+        "radio-group"
+      ],
+      "whenToUse": "Switching timeframe (7d/30d), polarity, or view mode (Grid/List) within one region.",
+      "avoidWhen": "More than 5 options or long labels that wrap awkwardly on 375px mobile.",
+      "a11yNotes": "Animate thumb strictly via transform: translateX with motion-reduce:transition-none and 44px height.",
+      "aiPrompt": "Use SegmentedControl with compositor-only translateX thumb and 44px touch-manipulation segments.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "toast",
+      "canonicalName": "Toast Notification",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "small popup message in corner that disappears",
+        "floating Saved notification",
+        "brief corner alert after an action"
+      ],
+      "casualPhrasesVi": [
+        "ô hiện tạm báo đã lưu",
+        "thông báo nhỏ nổi ở góc màn hình rồi tự tắt",
+        "thông báo Đã lưu hiện lên tạm thời",
+        "hộp thông báo ngắn sau khi thực hiện thao tác"
+      ],
+      "summary": "A transient, non-blocking notification surfaced in a corner live region to confirm background or user actions.",
+      "summaryVi": "Thông báo tạm thời không chặn thao tác, hiện ở góc màn hình để xác nhận hành động vừa thực hiện.",
+      "confusedWith": [
+        "snackbar",
+        "banner",
+        "modal-dialog"
+      ],
+      "whenToUse": "Confirming saves, exports, or background completions without interrupting flow.",
+      "avoidWhen": "Critical errors requiring user acknowledgement or long multi-line instructions.",
+      "a11yNotes": "Render inside a single aria-live='polite' ToastRegion with a 44x44px manual dismiss button.",
+      "aiPrompt": "Use ToastProvider and ToastRegion with aria-live='polite', safe-area bottom offset, and 44px dismiss buttons.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "snackbar",
+      "canonicalName": "Snackbar",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "bottom bar notification with an Undo button",
+        "temporary bottom message after deleting something",
+        "toast with quick undo action"
+      ],
+      "casualPhrasesVi": [
+        "thanh thông báo ở đáy màn hình có nút Hoàn tác",
+        "thông báo tạm thời sau khi xóa mục",
+        "thông báo kèm hành động khôi phục nhanh"
+      ],
+      "summary": "A brief bottom-anchored feedback bar paired with a single recovery action such as Undo or Retry.",
+      "summaryVi": "Thanh thông báo ngắn neo ở đáy màn hình đi kèm một hành động khôi phục duy nhất như Hoàn tác.",
+      "confusedWith": [
+        "toast",
+        "banner"
+      ],
+      "whenToUse": "Reversible destructive actions like archiving or removing a list item.",
+      "avoidWhen": "Multi-action prompts or persistent system-wide warnings.",
+      "a11yNotes": "Keep auto-dismiss >= 5 seconds when an Undo button is present and ensure 44px action height.",
+      "aiPrompt": "Render a bottom-anchored feedback bar via ToastProvider supporting an accessible Undo action.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "banner",
+      "canonicalName": "Banner",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "visual-hierarchy"
+      ],
+      "casualPhrases": [
+        "full-width alert bar at top of page",
+        "persistent warning strip about billing or maintenance",
+        "announcement bar above content"
+      ],
+      "casualPhrasesVi": [
+        "thanh cảnh báo kéo dài ở đầu trang",
+        "dải thông báo bảo trì hoặc hết hạn gói cước",
+        "thanh thông báo cố định phía trên nội dung"
+      ],
+      "summary": "A persistent inline or top-of-page notice communicating system status, warnings, or required actions.",
+      "summaryVi": "Dải thông báo cố định ở đầu trang hoặc vùng nội dung để báo trạng thái hệ thống hoặc cảnh báo.",
+      "confusedWith": [
+        "toast",
+        "snackbar",
+        "inline-error"
+      ],
+      "whenToUse": "Service degradation, read-only mode notices, or account-level warnings.",
+      "avoidWhen": "Transient confirmations like 'Copied to clipboard'.",
+      "a11yNotes": "Use clear semantic contrast and avoid auto-dismissing critical banners.",
+      "aiPrompt": "Build an inline alert banner using semantic surface tokens, crisp stroke icon, and 44px action link.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "inline-error",
+      "canonicalName": "Inline Error",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "red error text right under a text box",
+        "field validation message",
+        "input error hint below field"
+      ],
+      "casualPhrasesVi": [
+        "dòng báo lỗi màu đỏ ngay dưới ô nhập",
+        "thông báo kiểm tra hợp lệ của trường dữ liệu",
+        "gợi ý sửa lỗi ngay bên dưới ô nhập"
+      ],
+      "summary": "Contextual validation feedback anchored directly beneath an invalid form control.",
+      "summaryVi": "Thông báo kiểm tra hợp lệ đặt ngay bên dưới ô nhập liệu bị sai.",
+      "confusedWith": [
+        "banner",
+        "toast"
+      ],
+      "whenToUse": "Invalid email formats, missing required fields, or range violations.",
+      "avoidWhen": "Server-wide 500 errors unrelated to a specific field.",
+      "a11yNotes": "Connect the error element to the input via aria-describedby and set aria-invalid='true'.",
+      "aiPrompt": "Bind field validation errors with aria-invalid and aria-describedby using clear, actionable copy.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "empty-state",
+      "canonicalName": "Empty State",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "ui"
+      ],
+      "casualPhrases": [
+        "no results found screen with a button",
+        "blank list placeholder with icon and CTA",
+        "first time user zero data view"
+      ],
+      "casualPhrasesVi": [
+        "màn hình không có kết quả kèm nút tạo mới",
+        "khung chờ khi danh sách chưa có dữ liệu",
+        "giao diện hướng dẫn khi danh sách trống"
+      ],
+      "summary": "A structured placeholder explaining why a view has no items and offering the clearest next action.",
+      "summaryVi": "Khung hiển thị giải thích vì sao danh sách chưa có dữ liệu và gợi ý hành động tiếp theo rõ ràng.",
+      "confusedWith": [
+        "skeleton",
+        "banner"
+      ],
+      "whenToUse": "Empty tables, zero search matches, or unconfigured integrations.",
+      "avoidWhen": "Data is still loading (use Skeleton instead).",
+      "a11yNotes": "Use a crisp stroke icon (zero emojis), balanced heading, and a 44px primary CTA.",
+      "aiPrompt": "Render EmptyState with a 1.6px stroke icon, concise guidance, and a brand-gradient-surface CTA.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "skeleton",
+      "canonicalName": "Skeleton Placeholder",
+      "category": "feedback",
+      "disciplines": [
+        "performance-ux",
+        "ui",
+        "motion"
+      ],
+      "casualPhrases": [
+        "gray pulsing boxes while page loads",
+        "loading shimmer blocks",
+        "content placeholder shapes before data arrives"
+      ],
+      "casualPhrasesVi": [
+        "các khối xám nhấp nháy khi đang tải trang",
+        "khung xương chờ dữ liệu tải về",
+        "hình dạng giả lập nội dung lúc đang tải"
+      ],
+      "summary": "Dimension-matched loading placeholders that prevent Cumulative Layout Shift (CLS) while content fetches.",
+      "summaryVi": "Khung chờ khớp kích thước thật giúp ngăn nhảy bố cục (CLS = 0) trong lúc chờ tải nội dung.",
+      "confusedWith": [
+        "progress-indicator",
+        "empty-state"
+      ],
+      "whenToUse": "Asynchronous card grids, tables, and detail views taking > 300ms.",
+      "avoidWhen": "Instant cached transitions or indeterminate file uploads.",
+      "a11yNotes": "Mark decorative skeleton blocks aria-hidden='true' and disable pulse under motion-reduce:animate-none.",
+      "aiPrompt": "Use LoadingSystem skeletons reserving exact final heights with motion-reduce:animate-none.",
+      "recipeSlug": "loading-system",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "progress-indicator",
+      "canonicalName": "Progress Indicator",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "performance-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "percentage loading bar",
+        "progress bar showing upload percent",
+        "determinate completion meter"
+      ],
+      "casualPhrasesVi": [
+        "thanh tiến độ hiển thị phần trăm",
+        "thanh tải lên dữ liệu theo phần trăm",
+        "thước đo mức độ hoàn thành tác vụ"
+      ],
+      "summary": "A determinate bar or meter communicating measurable completion progress using compositor scaleX.",
+      "summaryVi": "Thanh hoặc thước đo xác định mức độ hoàn thành tác vụ bằng chuyển động scaleX.",
+      "confusedWith": [
+        "skeleton",
+        "stepper"
+      ],
+      "whenToUse": "Uploads, exports, quota meters, and multi-stage builds.",
+      "avoidWhen": "Unknown duration waits under 1 second.",
+      "a11yNotes": "Use role='progressbar' with aria-valuenow, aria-valuemin, aria-valuemax, and tabular-nums labels.",
+      "aiPrompt": "Animate progress bars via transform: scaleX(...) with tabular-nums percentage readouts.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "modal-dialog",
+      "canonicalName": "Modal Dialog",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ux"
+      ],
+      "casualPhrases": [
+        "popup box in middle of screen that dims background",
+        "confirmation popup asking Are you sure",
+        "centered overlay window"
+      ],
+      "casualPhrasesVi": [
+        "hộp thoại bật lên giữa màn hình làm tối nền",
+        "hộp xác nhận trước khi xóa dữ liệu",
+        "cửa sổ phụ nằm giữa màn hình"
+      ],
+      "summary": "A top-layer native <dialog> that focuses user attention on a critical decision or preview.",
+      "summaryVi": "Hộp thoại native <dialog> ở tầng trên cùng tập trung sự chú ý vào quyết định hoặc xem nhanh.",
+      "confusedWith": [
+        "drawer",
+        "popover",
+        "bottom-sheet"
+      ],
+      "whenToUse": "Destructive confirmations, QuickPreviewDialog, and focused forms.",
+      "avoidWhen": "Simple non-blocking notifications (use Toast) or lightweight hints (use Tooltip).",
+      "a11yNotes": "Use native <dialog> with closedby='any', backdrop pointerdown fallback, and overscroll-behavior: contain.",
+      "aiPrompt": "Build dialogs on native <dialog> with closedby='any', aria-labelledby, and 44x44px close button.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "drawer",
+      "canonicalName": "Navigation / Inspector Drawer",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ia",
+        "a11y",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "slide out side menu on mobile",
+        "side panel that slides in from right or left",
+        "off-canvas sidebar drawer"
+      ],
+      "casualPhrasesVi": [
+        "menu trượt ra từ cạnh bên trên điện thoại",
+        "bảng trượt bên phải hoặc bên trái",
+        "ngăn kéo điều hướng trượt ngang"
+      ],
+      "summary": "A full-height edge-anchored panel using 100dvh for mobile navigation or object inspection.",
+      "summaryVi": "Bảng trượt cao toàn màn hình (100dvh) neo ở cạnh bên dùng cho điều hướng di động hoặc xem chi tiết.",
+      "confusedWith": [
+        "bottom-sheet",
+        "modal-dialog"
+      ],
+      "whenToUse": "Mobile navigation menus and secondary admin detail lenses.",
+      "avoidWhen": "Quick 1-sentence confirmations.",
+      "a11yNotes": "Use 100dvh (never 100vh), safe-area-inset-bottom, and solid surfaces without mobile backdrop-blur.",
+      "aiPrompt": "Implement MobileNavDrawer on native <dialog> with 100dvh, safe-bottom padding, and 44px links.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "mobile-drawer-nav"
+    },
+    {
+      "slug": "bottom-sheet",
+      "canonicalName": "Bottom Sheet",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "laws-of-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "panel that slides up from bottom on mobile",
+        "thumb-friendly bottom popup menu",
+        "mobile action sheet"
+      ],
+      "casualPhrasesVi": [
+        "bảng trượt từ đáy màn hình trên điện thoại",
+        "menu tác vụ nằm trong tầm với ngón tay cái",
+        "hộp chọn trượt từ dưới lên"
+      ],
+      "summary": "A mobile-first overlay anchored to the bottom viewport edge within natural thumb reach.",
+      "summaryVi": "Lớp phủ ưu tiên di động neo ở cạnh dưới màn hình trong tầm với tự nhiên của ngón tay cái.",
+      "confusedWith": [
+        "drawer",
+        "modal-dialog",
+        "popover"
+      ],
+      "whenToUse": "Mobile filter pickers, share sheets, and contextual action lists.",
+      "avoidWhen": "Desktop-only dense multi-column forms.",
+      "a11yNotes": "Include env(safe-area-inset-bottom) padding, 44px action rows, and Escape/backdrop dismissal.",
+      "aiPrompt": "Anchor mobile action sheets to bottom with safe-area-inset-bottom and native <dialog> top-layer focus.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "mobile-drawer-nav"
+    },
+    {
+      "slug": "popover",
+      "canonicalName": "Popover",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "floating card that opens when clicking a button",
+        "small interactive box anchored to a trigger",
+        "click popup showing details or filters"
+      ],
+      "casualPhrasesVi": [
+        "hộp nổi nhỏ mở ra khi bấm vào nút",
+        "bảng thông tin nhỏ gắn liền với nút bấm",
+        "hộp tương tác nhỏ mở bằng cú click"
+      ],
+      "summary": "A click-triggered floating panel anchored to its trigger that can hold interactive controls or telemetry.",
+      "summaryVi": "Hộp nổi mở bằng cú click, neo vào nút kích hoạt và có thể chứa liên kết hoặc chỉ số tương tác.",
+      "confusedWith": [
+        "tooltip",
+        "modal-dialog",
+        "dropdown-menu"
+      ],
+      "whenToUse": "StatusPill service telemetry, date pickers, or compact filter panels.",
+      "avoidWhen": "Plain text-only hints (use Tooltip) or critical full-focus tasks (use Modal Dialog).",
+      "a11yNotes": "Bind aria-expanded and aria-controls on the trigger and dismiss on Escape or outside pointerdown.",
+      "aiPrompt": "Use Popover with aria-expanded, aria-controls, outside pointerdown dismiss, and Escape support.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "tooltip",
+      "canonicalName": "Tooltip",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "tiny text label that appears on hover",
+        "hover hint explaining an icon button",
+        "small dark bubble above a button"
+      ],
+      "casualPhrasesVi": [
+        "nhãn chữ nhỏ hiện ra khi rê chuột",
+        "gợi ý ngắn giải thích nút chỉ có biểu tượng",
+        "bong bóng chữ nhỏ phía trên nút bấm"
+      ],
+      "summary": "A non-interactive floating label revealed on hover or keyboard focus to clarify an icon or term.",
+      "summaryVi": "Nhãn nổi không tương tác hiện ra khi rê chuột hoặc focus bàn phím để giải thích biểu tượng.",
+      "confusedWith": [
+        "popover",
+        "toast"
+      ],
+      "whenToUse": "Icon-only buttons, truncated labels, or keyboard shortcut hints.",
+      "avoidWhen": "Essential form instructions or clickable links (touch devices lack hover).",
+      "a11yNotes": "Link trigger via aria-describedby, use role='tooltip', and dismiss on Escape.",
+      "aiPrompt": "Wrap icon controls in Tooltip with role='tooltip', aria-describedby, and Escape dismissal.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "command-palette",
+      "canonicalName": "Command Palette",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "dx",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "Cmd+K quick search popup",
+        "spotlight-style command launcher",
+        "keyboard jump menu"
+      ],
+      "casualPhrasesVi": [
+        "hộp tìm kiếm nhanh mở bằng Cmd+K",
+        "bảng gõ lệnh nhanh giống Spotlight",
+        "menu tìm kiếm và điều hướng bằng bàn phím"
+      ],
+      "summary": "A keyboard-first Cmd+K search and action launcher built on native <dialog> with IME-safe Enter handling.",
+      "summaryVi": "Hộp tìm kiếm và gọi lệnh nhanh Cmd+K xây trên native <dialog> có chặn lỗi gõ tiếng Việt IME.",
+      "confusedWith": [
+        "combobox",
+        "modal-dialog"
+      ],
+      "whenToUse": "Power-user navigation, global search, and multi-action app launchers.",
+      "avoidWhen": "Simple 3-item mobile menus.",
+      "a11yNotes": "Use text-base md:text-sm input, IME isComposing guard, ArrowUp/Down support, and 44px result rows.",
+      "aiPrompt": "Use CommandPalette on native <dialog> with IME-safe Enter, Arrow navigation, and 44px touch rows.",
+      "recipeSlug": "command-palette",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "dropdown-menu",
+      "canonicalName": "Dropdown Menu",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "menu list that drops down from a button",
+        "action menu under More or Account button",
+        "popup list of clickable commands"
+      ],
+      "casualPhrasesVi": [
+        "danh sách lệnh xổ xuống từ một nút bấm",
+        "menu hành động dưới nút Thêm hoặc Tài khoản",
+        "hộp danh sách các lệnh chọn nhanh"
+      ],
+      "summary": "A floating list of commands or navigation links revealed by clicking a menu trigger.",
+      "summaryVi": "Danh sách lệnh hoặc liên kết xổ xuống khi bấm vào nút mở menu.",
+      "confusedWith": [
+        "select-menu",
+        "popover",
+        "combobox"
+      ],
+      "whenToUse": "Account menus, export actions, and row overflow commands.",
+      "avoidWhen": "Selecting a persistent form value (use Select or Combobox).",
+      "a11yNotes": "Close on Escape, outside click, and item selection; enforce 44px row height.",
+      "aiPrompt": "Build DropdownMenu with Popover click-dismiss semantics and 44px touch-manipulation action items.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "sticky-save-bar",
+      "canonicalName": "Sticky Save Bar",
+      "category": "actions",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "bottom bar that pops up when form has unsaved changes",
+        "floating Save / Discard bar",
+        "dirty state action bar"
+      ],
+      "casualPhrasesVi": [
+        "thanh lưu thay đổi nổi ở đáy khi sửa form",
+        "thanh nút Lưu / Hủy bỏ xuất hiện khi có thay đổi",
+        "thanh xác nhận lưu cấu hình"
+      ],
+      "summary": "A conditional action bar anchored cleanly at the bottom when a form enters a dirty state.",
+      "summaryVi": "Thanh hành động xuất hiện có điều kiện ở cạnh dưới khi biểu mẫu có thay đổi chưa lưu.",
+      "confusedWith": [
+        "banner",
+        "snackbar"
+      ],
+      "whenToUse": "Settings pages and object editors where changes are batched before saving.",
+      "avoidWhen": "Instant-apply toggle switches or 1-field search bars.",
+      "a11yNotes": "Include safe-area padding, disable submit while saving, and bind CTA text to --brand-foreground.",
+      "aiPrompt": "Render StickySaveBar only when dirty, with safe-area padding and 44px Discard/Save buttons.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "copy-code-button",
+      "canonicalName": "Copy Code Button",
+      "category": "actions",
+      "disciplines": [
+        "dx",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "copy snippet button with checkmark feedback",
+        "copy to clipboard button on code blocks",
+        "one-click copy pill"
+      ],
+      "casualPhrasesVi": [
+        "nút sao chép mã nguồn có dấu tích xác nhận",
+        "nút copy nhanh trên khung code",
+        "nút sao chép vào clipboard một chạm"
+      ],
+      "summary": "A clipboard action button that copies text or code and announces confirmation via aria-live.",
+      "summaryVi": "Nút sao chép nội dung vào clipboard và phản hồi trạng thái đã chép qua aria-live.",
+      "confusedWith": [
+        "toast"
+      ],
+      "whenToUse": "Code blocks, API keys, CLI commands, and shareable links.",
+      "avoidWhen": "Form submissions or destructive actions.",
+      "a11yNotes": "Use aria-live='polite', 44px min-height, touch-manipulation, and motion-reduce:transition-none.",
+      "aiPrompt": "Use CopyCodeButton with navigator.clipboard.writeText, aria-live='polite', and 44px touch target.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "kebab-menu",
+      "canonicalName": "Kebab / Overflow Menu",
+      "category": "actions",
+      "disciplines": [
+        "ui",
+        "ixd",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "three vertical dots button on a table row",
+        "more options dots icon",
+        "overflow action button"
+      ],
+      "casualPhrasesVi": [
+        "nút ba chấm dọc ở cuối dòng bảng",
+        "nút tùy chọn mở rộng hành động",
+        "biểu tượng ba chấm cho các lệnh phụ"
+      ],
+      "summary": "A compact 3-dot trigger grouping secondary per-item actions into a single overflow menu.",
+      "summaryVi": "Nút ba chấm nhỏ gọn gom các hành động phụ của từng dòng dữ liệu vào một menu mở rộng.",
+      "confusedWith": [
+        "hamburger-menu",
+        "dropdown-menu"
+      ],
+      "whenToUse": "Dense Admin Ops tables and cards with > 2 secondary actions.",
+      "avoidWhen": "A single primary action that can sit directly inline.",
+      "a11yNotes": "Enforce 44x44px hit target and descriptive aria-label (e.g. 'Row actions for Acme').",
+      "aiPrompt": "Render a 44x44px overflow trigger with crisp MoreVertical icon and accessible action menu.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "hamburger-menu",
+      "canonicalName": "Hamburger Menu",
+      "category": "actions",
+      "disciplines": [
+        "ia",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "three horizontal lines mobile menu button",
+        "mobile navbar toggle icon",
+        "top corner menu button on phone"
+      ],
+      "casualPhrasesVi": [
+        "nút ba gạch ngang mở menu trên điện thoại",
+        "nút đóng mở thanh điều hướng di động",
+        "biểu tượng menu ở góc trên màn hình nhỏ"
+      ],
+      "summary": "A 3-line header button on narrow viewports that opens the global mobile navigation drawer.",
+      "summaryVi": "Nút ba gạch ngang ở đầu trang trên màn hình nhỏ dùng để mở ngăn kéo điều hướng toàn trang.",
+      "confusedWith": [
+        "kebab-menu",
+        "drawer"
+      ],
+      "whenToUse": "Mobile viewports (< md) when top-level links exceed header width.",
+      "avoidWhen": "Desktop viewports with ample horizontal space for primary links.",
+      "a11yNotes": "Use 44x44px target, aria-expanded, and clear aria-label='Open navigation menu'.",
+      "aiPrompt": "Pair a 44x44px Menu button with MobileNavDrawer using native <dialog>.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "mobile-drawer-nav"
+    },
+    {
+      "slug": "theme-toggle",
+      "canonicalName": "Theme Polarity Toggle",
+      "category": "actions",
+      "disciplines": [
+        "design-tokens",
+        "motion",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "dark mode light mode switcher button",
+        "sun and moon theme button",
+        "color polarity switch"
+      ],
+      "casualPhrasesVi": [
+        "nút chuyển đổi chế độ tối và sáng",
+        "nút mặt trời mặt trăng đổi giao diện",
+        "nút chuyển cực màu sáng tối"
+      ],
+      "summary": "A polarity switcher toggling Obsidian Dark and Crisp Light while syncing color-scheme metadata.",
+      "summaryVi": "Nút chuyển đổi giữa Obsidian Dark và Crisp Light đồng thời đồng bộ thẻ meta color-scheme.",
+      "confusedWith": [
+        "toggle-switch"
+      ],
+      "whenToUse": "Headers, mobile drawers, and footers in dual-polarity web apps.",
+      "avoidWhen": "Single-theme embedded widgets.",
+      "a11yNotes": "Wrap in document.startViewTransition only when prefers-reduced-motion is no-preference; keep 44x44px target.",
+      "aiPrompt": "Use ThemeViewTransition syncing <meta name='color-scheme'> and documentElement.style.colorScheme.",
+      "recipeSlug": "theme-view-transition",
+      "blueprintSurface": "theme-transition"
+    },
+    {
+      "slug": "checkbox",
+      "canonicalName": "Checkbox",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "square tick box for selecting multiple items",
+        "check all box in table header",
+        "consent agreement checkbox"
+      ],
+      "casualPhrasesVi": [
+        "ô vuông đánh dấu chọn nhiều mục",
+        "ô chọn tất cả ở đầu bảng dữ liệu",
+        "ô đồng ý điều khoản sử dụng"
+      ],
+      "summary": "A binary or indeterminate selection control allowing zero, one, or multiple independent choices.",
+      "summaryVi": "Ô chọn nhị phân hoặc bán chọn cho phép chọn không, một hoặc nhiều mục độc lập.",
+      "confusedWith": [
+        "toggle-switch",
+        "radio-group"
+      ],
+      "whenToUse": "Multi-select filters, bulk table selection, and explicit consent forms.",
+      "avoidWhen": "Immediate live system toggles (use Toggle Switch).",
+      "a11yNotes": "Ensure clickable label + box wrapper reaches >= 44px height on coarse pointers.",
+      "aiPrompt": "Wrap checkbox and label in a >= 44px touch-manipulation row with clear focus-visible ring.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "toggle-switch",
+      "canonicalName": "Toggle Switch",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "sliding on off pill switch",
+        "iOS style toggle button",
+        "instant enable disable switch"
+      ],
+      "casualPhrasesVi": [
+        "công tắc gạt bật tắt dạng viên thuốc",
+        "nút gạt kiểu iOS",
+        "công tắc bật tắt tính năng ngay lập tức"
+      ],
+      "summary": "A binary switch (role='switch') that immediately activates or deactivates a setting.",
+      "summaryVi": "Công tắc nhị phân (role='switch') kích hoạt hoặc tắt một thiết lập ngay lập tức.",
+      "confusedWith": [
+        "checkbox",
+        "segmented-control"
+      ],
+      "whenToUse": "Immediate state changes like notifications, public visibility, or auto-save.",
+      "avoidWhen": "Deferred form fields requiring a Submit/Save button (use Checkbox).",
+      "a11yNotes": "Use <button role='switch' aria-checked={checked}> with 44px height and motion-reduce:transition-none.",
+      "aiPrompt": "Use TactileSwitch with role='switch', aria-checked, 44px touch target, and --brand-foreground knob.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "radio-group",
+      "canonicalName": "Radio Group",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ux"
+      ],
+      "casualPhrases": [
+        "circle buttons where you can only pick one",
+        "mutually exclusive choice list",
+        "single-select option cards"
+      ],
+      "casualPhrasesVi": [
+        "nhóm nút tròn chỉ được chọn một mục",
+        "danh sách lựa chọn loại trừ nhau",
+        "thẻ chọn một phương án duy nhất"
+      ],
+      "summary": "A mutually exclusive group of 2-5 visible options where selecting one deselects the others.",
+      "summaryVi": "Nhóm 2-5 lựa chọn hiển thị rõ ràng, chọn một mục sẽ tự động bỏ chọn các mục còn lại.",
+      "confusedWith": [
+        "checkbox",
+        "segmented-control",
+        "select-menu"
+      ],
+      "whenToUse": "When all 2-5 choices should be compared side by side without opening a dropdown.",
+      "avoidWhen": "More than 6 options (use Select or Combobox).",
+      "a11yNotes": "Group inside <fieldset><legend> or role='radiogroup' with 44px row targets.",
+      "aiPrompt": "Build a radiogroup inside <fieldset> with 44px clickable option rows and clear checked state.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "select-menu",
+      "canonicalName": "Select Menu",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "dropdown box in a form to pick one value",
+        "native select field",
+        "form picker for country or role"
+      ],
+      "casualPhrasesVi": [
+        "ô chọn xổ xuống trong biểu mẫu",
+        "trường chọn một giá trị cố định",
+        "ô chọn quốc gia hoặc vai trò"
+      ],
+      "summary": "A form control for choosing one value from a fixed list of 5-15 options.",
+      "summaryVi": "Điều khiển nhập liệu cho phép chọn một giá trị từ danh sách cố định 5-15 mục.",
+      "confusedWith": [
+        "combobox",
+        "dropdown-menu",
+        "radio-group"
+      ],
+      "whenToUse": "Compact form fields with 5-15 well-known options.",
+      "avoidWhen": "Large searchable datasets > 20 items (use Combobox) or 2-3 options (use Radio/SegmentedControl).",
+      "a11yNotes": "Use text-base md:text-sm and min-h-[44px] to prevent iOS Safari auto-zoom.",
+      "aiPrompt": "Render a min-h-[44px] text-base md:text-sm select control with explicit <label> association.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "combobox",
+      "canonicalName": "Combobox",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "searchable dropdown input",
+        "autocomplete text box with suggestion list",
+        "type to filter picker"
+      ],
+      "casualPhrasesVi": [
+        "ô chọn có gõ tìm kiếm lọc kết quả",
+        "ô nhập tự động gợi ý danh sách",
+        "bộ chọn lọc theo từ khóa"
+      ],
+      "summary": "An editable text input paired with a filterable popup listbox for large or async option sets.",
+      "summaryVi": "Ô nhập liệu kết hợp danh sách lọc động cho tập lựa chọn lớn hoặc tải bất đồng bộ.",
+      "confusedWith": [
+        "select-menu",
+        "command-palette",
+        "dropdown-menu"
+      ],
+      "whenToUse": "Selecting from > 15 items, async user search, or multi-tag assignment.",
+      "avoidWhen": "Fixed 3-option pickers where typing adds unnecessary friction.",
+      "a11yNotes": "Use text-base md:text-sm, IME isComposing Enter guard, and 44px listbox rows.",
+      "aiPrompt": "Implement a searchable combobox with text-base md:text-sm, IME-safe Enter, and 44px option rows.",
+      "recipeSlug": "command-palette",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "placeholder-text",
+      "canonicalName": "Placeholder Text",
+      "category": "inputs",
+      "disciplines": [
+        "ui",
+        "ux",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "gray text",
+        "gray text inside box",
+        "faint hint text inside input",
+        "text that disappears when typing"
+      ],
+      "casualPhrasesVi": [
+        "chữ mờ trong ô nhập",
+        "văn bản gợi ý màu xám",
+        "chữ biến mất khi gõ"
+      ],
+      "summary": "Faint example text inside an empty input field that disappears as soon as the user starts typing; never a replacement for a visible label.",
+      "summaryVi": "Chữ gợi ý mờ bên trong ô nhập liệu trống sẽ biến mất ngay khi người dùng bắt đầu gõ; không bao giờ dùng thay cho nhãn hiển thị.",
+      "confusedWith": [
+        "helper-text",
+        "label",
+        "tooltip"
+      ],
+      "whenToUse": "Showing a brief format example (e.g., 'name@company.com') alongside a visible <label>.",
+      "avoidWhen": "Replacing a visible <label>, holding essential validation rules, or explaining complex field requirements.",
+      "a11yNotes": "Never rely on placeholder alone for field identification; ensure placeholder contrast meets >= 4.5:1 or pair with a persistent <label> and helper text via aria-describedby.",
+      "aiPrompt": "Render inputs with an explicit visible <label>, a concise format-example placeholder, and persistent helper text linked via aria-describedby.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "bento-grid",
+      "canonicalName": "Adaptive Bento Grid",
+      "category": "layout",
+      "disciplines": [
+        "visual-hierarchy",
+        "ui",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "asymmetric card grid like Apple feature blocks",
+        "2x2 and 2x1 feature showcase grid",
+        "modular dashboard tile layout"
+      ],
+      "casualPhrasesVi": [
+        "lưới thẻ bất đối xứng kiểu Bento",
+        "bố cục ô tính năng 2x2 và 2x1",
+        "lưới thẻ mô-đun trang giới thiệu"
+      ],
+      "summary": "An asymmetric responsive feature matrix (2x2, 2x1, 1x1) that collapses cleanly to 1 column on mobile.",
+      "summaryVi": "Lưới tính năng bất đối xứng (2x2, 2x1, 1x1) tự động thu gọn thành 1 cột không tràn ngang trên di động.",
+      "confusedWith": [
+        "tactical-canvas"
+      ],
+      "whenToUse": "Feature highlights, product capability showcases, and KPI overviews.",
+      "avoidWhen": "Uniform tabular records (use a semantic Table).",
+      "a11yNotes": "Set min-w-0 on every grid cell and guard hover lift under motion-reduce.",
+      "aiPrompt": "Use AdaptiveBentoGrid with min-w-0 cells, semantic CSS variables, and 44px tile links.",
+      "recipeSlug": "adaptive-bento-grid",
+      "blueprintSurface": "hero-3d"
+    },
+    {
+      "slug": "footer-architecture",
+      "canonicalName": "Footer Architecture",
+      "category": "layout",
+      "disciplines": [
+        "ia",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "bottom of page links and copyright section",
+        "multi-column site footer with status badge",
+        "docs or SaaS footer layout"
+      ],
+      "casualPhrasesVi": [
+        "chân trang gồm các cột liên kết và bản quyền",
+        "footer cho trang SaaS hoặc tài liệu",
+        "chân trang có thanh trạng thái hệ thống"
+      ],
+      "summary": "A structured footer chosen from 5 archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).",
+      "summaryVi": "Chân trang có cấu trúc chọn từ 5 kiểu chuẩn theo mục đích trang web kèm StatusPill và cây route.",
+      "confusedWith": [
+        "status-pill"
+      ],
+      "whenToUse": "Global site footers matched to SaaS, Docs, Editorial, App Utility, or Commerce surfaces.",
+      "avoidWhen": "Full-screen modal workflows.",
+      "a11yNotes": "Enforce 44px link height, single-mount health probe, and IME-safe route filter.",
+      "aiPrompt": "Use FooterSystem selecting the matching archetype and StatusPill with single-mount /api/health probe.",
+      "recipeSlug": "footer-architectures",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "parallax-stage",
+      "canonicalName": "2.5D Parallax Depth Stage",
+      "category": "layout",
+      "disciplines": [
+        "motion",
+        "visual-hierarchy",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "layered scrolling depth effect",
+        "foreground and background moving at different speeds",
+        "2.5D scroll storytelling section"
+      ],
+      "casualPhrasesVi": [
+        "hiệu ứng chiều sâu nhiều lớp khi cuộn trang",
+        "lớp nền và lớp trước di chuyển tốc độ khác nhau",
+        "sân khấu kể chuyện chiều sâu 2.5D"
+      ],
+      "summary": "A multi-plane scroll stage translating layers via translate3d with a static reduced-motion fallback.",
+      "summaryVi": "Sân khấu cuộn đa lớp dịch chuyển bằng translate3d và tự động tắt chuyển động khi reduced-motion bật.",
+      "confusedWith": [
+        "tactical-canvas"
+      ],
+      "whenToUse": "Editorial storytelling heroes and visual product chapters.",
+      "avoidWhen": "Dense admin data tables or forms.",
+      "a11yNotes": "Clip container with overflow-x-clip and disable translation under prefers-reduced-motion: reduce.",
+      "aiPrompt": "Use ParallaxDepthStage with translate3d layers, overflow-x-clip, and static reduced-motion fallback.",
+      "recipeSlug": "parallax-depth-stage",
+      "blueprintSurface": "parallax-story"
+    },
+    {
+      "slug": "tactical-canvas",
+      "canonicalName": "Zero-WebGL Tactical Canvas",
+      "category": "layout",
+      "disciplines": [
+        "motion",
+        "performance-ux",
+        "ui"
+      ],
+      "casualPhrases": [
+        "3D wireframe grid background without Three.js",
+        "lightweight 2D canvas geometric animation",
+        "perspective dot lattice hero"
+      ],
+      "casualPhrasesVi": [
+        "nền lưới 3D nhẹ không dùng Three.js",
+        "hình học 3D vẽ trên Canvas 2D",
+        "nền lưới điểm phối cảnh cho hero"
+      ],
+      "summary": "A Canvas 2D projected 3D wireframe/lattice with capped DPR, IntersectionObserver pause, and static fallback.",
+      "summaryVi": "Lưới 3D phối cảnh vẽ trên Canvas 2D có giới hạn DPR, tự dừng khi khuất màn hình và hỗ trợ reduced-motion.",
+      "confusedWith": [
+        "parallax-stage",
+        "bento-grid"
+      ],
+      "whenToUse": "Technical hero backgrounds and engineering lab visuals without WebGL overhead.",
+      "avoidWhen": "Interactive CAD/GLTF 3D product configurators.",
+      "a11yNotes": "Mark decorative canvas pointer-events-none and draw one static frame under prefers-reduced-motion.",
+      "aiPrompt": "Use Tactical3DCanvas with DPR <= 1.5 on coarse pointers and IntersectionObserver rAF pausing.",
+      "recipeSlug": "tactical-3d-canvas",
+      "blueprintSurface": "hero-3d"
+    },
+    {
+      "slug": "accordion",
+      "canonicalName": "Accordion / Collapsible",
+      "category": "disclosure",
+      "disciplines": [
+        "ia",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "expandable FAQ sections",
+        "click header to show or hide details",
+        "collapsible tree or section"
+      ],
+      "casualPhrasesVi": [
+        "mục mở rộng thu gọn cho câu hỏi thường gặp",
+        "bấm tiêu đề để xem hoặc ẩn nội dung",
+        "danh sách có thể đóng mở"
+      ],
+      "summary": "A vertically stacked disclosure trigger that toggles visibility of a secondary content section.",
+      "summaryVi": "Nút mở rộng theo chiều dọc dùng để ẩn hoặc hiển thị vùng nội dung chi tiết phụ.",
+      "confusedWith": [
+        "tabs",
+        "tool-call-trace"
+      ],
+      "whenToUse": "FAQs, collapsible footer route trees, and secondary form sections.",
+      "avoidWhen": "Primary content users must scan immediately without extra clicks.",
+      "a11yNotes": "Use a native <button> with aria-expanded and >= 44px height.",
+      "aiPrompt": "Implement collapsible disclosure via a 44px <button aria-expanded> and motion-reduce chevron.",
+      "recipeSlug": "footer-architectures",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "tool-call-trace",
+      "canonicalName": "AI Tool-Call Trace",
+      "category": "disclosure",
+      "disciplines": [
+        "ax",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "expandable AI step pill showing tool execution",
+        "collapsible agent action log",
+        "AI thinking and tool trace chip"
+      ],
+      "casualPhrasesVi": [
+        "thẻ mở rộng xem các bước AI gọi công cụ",
+        "nhật ký thao tác của AI có thể thu gọn",
+        "thẻ hiển thị trạng thái suy luận và gọi hàm"
+      ],
+      "summary": "An expandable disclosure pill displaying AI tool execution status and tabular-nums latency.",
+      "summaryVi": "Thẻ mở rộng hiển thị trạng thái AI thực thi công cụ và thời gian xử lý dạng tabular-nums.",
+      "confusedWith": [
+        "accordion",
+        "status-pill"
+      ],
+      "whenToUse": "AI assistant responses where transparency into tool calls builds user trust.",
+      "avoidWhen": "Non-AI consumer forms where internal step names would be jargon.",
+      "a11yNotes": "Use a >= 44px button with aria-expanded and min-w-0 truncate on long tool names.",
+      "aiPrompt": "Use AIAgentSurface tool-call trace pills with aria-expanded, 44px trigger, and tabular-nums durationMs.",
+      "recipeSlug": "ai-agent-surface",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "status-pill",
+      "canonicalName": "Health Status Pill",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "ux",
+        "performance-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "green dot All systems nominal pill in footer",
+        "live API health badge that opens details on click",
+        "service uptime status pill"
+      ],
+      "casualPhrasesVi": [
+        "viên thuốc chấm xanh báo hệ thống hoạt động bình thường",
+        "nhãn trạng thái API bấm vào xem độ trễ",
+        "chỉ báo sức khỏe dịch vụ ở chân trang"
+      ],
+      "summary": "A compact capsule showing service health via a single on-mount /api/health probe and an interactive telemetry popover.",
+      "summaryVi": "Viên thuốc hiển thị trạng thái dịch vụ qua một lần gọi /api/health khi mount kèm popover xem độ trễ.",
+      "confusedWith": [
+        "badge-and-tag",
+        "popover"
+      ],
+      "whenToUse": "Footers and headers of SaaS, developer platforms, and engineering labs.",
+      "avoidWhen": "Static marketing flyers with no backend endpoint.",
+      "a11yNotes": "Fetch once on mount (no setInterval), display latency in tabular-nums, and provide a 44x44px manual refresh button.",
+      "aiPrompt": "Use StatusPill with single-mount cache:'no-store' fetch, clickable Popover, tabular-nums latency, and manual refresh.",
+      "recipeSlug": "footer-architectures",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "badge-and-tag",
+      "canonicalName": "Badge & Tag",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "visual-hierarchy",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "small rounded label or counter chip",
+        "category tag pill on a card",
+        "status label chip"
+      ],
+      "casualPhrasesVi": [
+        "nhãn nhỏ bo tròn gắn trên thẻ dữ liệu",
+        "thẻ phân loại danh mục bài viết",
+        "nhãn đếm số lượng hoặc trạng thái"
+      ],
+      "summary": "Compact non-interactive or removable chips used for counts, metadata labels, and category taxonomy.",
+      "summaryVi": "Nhãn nhỏ gọn dùng để hiển thị số đếm, nhãn metadata hoặc phân loại danh mục.",
+      "confusedWith": [
+        "status-pill",
+        "segmented-control"
+      ],
+      "whenToUse": "Status labels, unread counts, and filterable taxonomy tags.",
+      "avoidWhen": "Primary call-to-action buttons.",
+      "a11yNotes": "Never use UI emojis inside badges; if removable, make the remove button >= 44px or provide an accessible hit area.",
+      "aiPrompt": "Render crisp monospace badges with semantic tokens, tabular-nums counts, and zero UI emojis.",
+      "recipeSlug": "ai-agent-surface",
+      "blueprintSurface": "admin-object-ops"
+    }
+  ]
+}

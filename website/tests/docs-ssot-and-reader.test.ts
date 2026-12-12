@@ -4,10 +4,12 @@ import { describe, expect, it } from 'vitest';
 import { MarkdownReader } from '../src/components/docs/MarkdownReader';
 import {
   getDocsCopy,
+  getLocalizedReference,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_TOOLS,
 } from '../src/components/docs/docs-data';
+import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
   MCP_PROMPTS_META,
   MCP_RESOURCES_META,
@@ -51,11 +53,11 @@ describe('MarkdownReader', () => {
 });
 
 describe('docs-data MCP SSOT parity', () => {
-  it('exports exact 11 MCP tools, 15 resources, and 6 prompts from generated content', () => {
-    expect(MCP_TOOLS).toHaveLength(11);
+  it('exports exact 12 MCP tools, 18 resources, and 6 prompts from generated content', () => {
+    expect(MCP_TOOLS).toHaveLength(12);
     expect(MCP_TOOLS.map((t) => t.name)).toEqual(MCP_TOOLS_META.map((t) => t.name));
 
-    expect(MCP_RESOURCES).toHaveLength(15);
+    expect(MCP_RESOURCES).toHaveLength(18);
     expect(MCP_RESOURCES).toEqual(MCP_RESOURCES_META.map((r) => r.uri));
 
     expect(MCP_PROMPTS).toHaveLength(6);
@@ -77,11 +79,21 @@ describe('docs-data MCP SSOT parity', () => {
 
     const enCopy = getDocsCopy('en');
     const viCopy = getDocsCopy('vi');
-    expect(enCopy.mcpToolsLabel).toBe('Tools (11)');
-    expect(enCopy.mcpResourcesLabel).toBe('Resources (15)');
+    expect(enCopy.mcpToolsLabel).toBe('Tools (12)');
+    expect(enCopy.mcpResourcesLabel).toBe('Resources (18)');
     expect(enCopy.mcpPromptsLabel).toBe('Prompts (6)');
-    expect(viCopy.mcpToolsLabel).toBe('Công cụ (11)');
-    expect(viCopy.mcpResourcesLabel).toBe('Tài nguyên (15)');
+    expect(viCopy.mcpToolsLabel).toBe('Công cụ (12)');
+    expect(viCopy.mcpResourcesLabel).toBe('Tài nguyên (18)');
     expect(viCopy.mcpPromptsLabel).toBe('Prompt (6)');
+  });
+
+  it('localizes v4.1.0 reference docs across all 6 locales', () => {
+    for (const slug of ['navigation-and-feedback-chrome', 'ui-terminology-and-disciplines']) {
+      for (const locale of SUPPORTED_LOCALES) {
+        const localized = getLocalizedReference(slug, locale, slug, 'Fallback summary');
+        expect(localized.title.trim().length).toBeGreaterThan(0);
+        expect(localized.summary.trim().length).toBeGreaterThan(0);
+      }
+    }
   });
 });

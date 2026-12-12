@@ -50,6 +50,61 @@ export interface SystemCounts {
   mcpPrompts: number;
   staticRules: number;
   liveChecks: number;
+  terminologyTerms: number;
+  disambiguations: number;
+  disciplines: number;
+}
+
+export interface TerminologyDiscipline {
+  id: string;
+  name: string;
+  shortName: string;
+  summary: string;
+  summaryVi: string;
+  keyPrinciples: string[];
+  precisionLabTouchpoints: string[];
+}
+
+export interface TerminologyDisambiguationDiff {
+  term: string;
+  persistence?: string;
+  interaction?: string;
+  whenToUse?: string;
+  [key: string]: string | undefined;
+}
+
+export interface TerminologyDisambiguation {
+  id: string;
+  title: string;
+  terms: string[];
+  summary: string;
+  summaryVi: string;
+  differences: TerminologyDisambiguationDiff[];
+}
+
+export interface TerminologyTerm {
+  slug: string;
+  canonicalName: string;
+  category: string;
+  disciplines: string[];
+  casualPhrases: string[];
+  casualPhrasesVi: string[];
+  summary: string;
+  summaryVi: string;
+  confusedWith: string[];
+  whenToUse: string;
+  avoidWhen: string;
+  a11yNotes: string;
+  aiPrompt: string;
+  recipeSlug?: string;
+  blueprintSurface?: string;
+}
+
+export interface TerminologyData {
+  version: string;
+  disciplines: TerminologyDiscipline[];
+  disambiguations: TerminologyDisambiguation[];
+  terms: TerminologyTerm[];
 }
 
 export interface McpToolMeta {
@@ -83,16 +138,19 @@ export interface OptionalDoc {
   content: string;
 }
 
-export const SKILL_VERSION = "4.0.0";
+export const SKILL_VERSION = "4.1.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 12,
-  "references": 11,
-  "mcpTools": 11,
-  "mcpResources": 15,
+  "recipes": 15,
+  "references": 13,
+  "mcpTools": 12,
+  "mcpResources": 18,
   "mcpPrompts": 6,
   "staticRules": 15,
-  "liveChecks": 13
+  "liveChecks": 13,
+  "terminologyTerms": 41,
+  "disambiguations": 12,
+  "disciplines": 13
 };
 
 export const MCP_TOOLS_META: McpToolMeta[] = [
@@ -131,7 +189,7 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
   },
   {
     "name": "get_component_recipe",
-    "description": "List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.",
+    "description": "List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.",
     "inputSchemaKeys": [
       "kind",
       "name"
@@ -195,7 +253,7 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
   },
   {
     "name": "search_pattern_registry",
-    "description": "Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.",
+    "description": "Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.",
     "inputSchemaKeys": [
       "query",
       "category",
@@ -211,8 +269,25 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
     "inputSchemaKeys": [
       "inputFormat",
       "content",
-      "brand",
-      "outputFormats"
+      "outputFormats",
+      "sourceFormat",
+      "targetFormat",
+      "dtcgTokens",
+      "css",
+      "designMd",
+      "brand"
+    ]
+  },
+  {
+    "name": "lookup_ui_terminology",
+    "description": "Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX component names from casual English or Vietnamese descriptions (diacritic-insensitive), filter by category or discipline, and inspect disambiguation matrices.",
+    "inputSchemaKeys": [
+      "query",
+      "category",
+      "discipline",
+      "comparePair",
+      "slug",
+      "limit"
     ]
   }
 ];
@@ -243,7 +318,14 @@ export const MCP_RESOURCES_META: McpResourceMeta[] = [
     "uri": "precision-lab://registry/json",
     "name": "registry.json",
     "title": "Precision Lab Pattern Registry",
-    "description": "Single Source of Truth JSON registry for all 12 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.",
+    "description": "Single Source of Truth JSON registry for all 15 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.",
+    "mimeType": "application/json"
+  },
+  {
+    "uri": "precision-lab://terminology",
+    "name": "terminology.json",
+    "title": "Precision Lab UI Terminology & Discipline Atlas",
+    "description": "Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.",
     "mimeType": "application/json"
   },
   {
@@ -296,6 +378,13 @@ export const MCP_RESOURCES_META: McpResourceMeta[] = [
     "mimeType": "text/markdown"
   },
   {
+    "uri": "precision-lab://references/navigation-and-feedback-chrome",
+    "name": "navigation-and-feedback-chrome.md",
+    "title": "Navigation Chrome & Feedback Primitives (SkipToContent, Toast, Popover)",
+    "description": "Precision Lab UI reference guide: navigation-and-feedback-chrome.",
+    "mimeType": "text/markdown"
+  },
+  {
     "uri": "precision-lab://references/public-editorial-and-motion",
     "name": "public-editorial-and-motion.md",
     "title": "Public Swiss Editorial & Tactile Motion",
@@ -314,6 +403,13 @@ export const MCP_RESOURCES_META: McpResourceMeta[] = [
     "name": "touch-tap-and-interactions.md",
     "title": "Touch, Tap Targets, IME Safety & Micro-Interactions",
     "description": "Precision Lab UI reference guide: touch-tap-and-interactions.",
+    "mimeType": "text/markdown"
+  },
+  {
+    "uri": "precision-lab://references/ui-terminology-and-disciplines",
+    "name": "ui-terminology-and-disciplines.md",
+    "title": "UI Terminology & Beyond-UI/UX Discipline Atlas (EN/VI)",
+    "description": "Precision Lab UI reference guide: ui-terminology-and-disciplines.",
     "mimeType": "text/markdown"
   },
   {
@@ -481,10 +577,10 @@ export const REFERENCES: ReferenceDoc[] = [
   {
     "slug": "editorial-footer-architecture",
     "filename": "editorial-footer-architecture.md",
-    "title": "Editorial Monolith Footer Architecture",
-    "summary": "`EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-footer` MCP blueprint) provides a structured, accessible, dual-polarity footer without pers",
-    "lineCount": 23,
-    "content": "# Editorial Monolith Footer Architecture\n\n`EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-footer` MCP blueprint) provides a structured, accessible, dual-polarity footer without personal brand leaks or UI emojis.\n\n## 1. Structural Anatomy\n\n1. **Optional CTA Band:** Top action strip with heading, concise description, and primary CTA using `brand-gradient-surface text-[var(--on-brand-gradient)]` and `min-h-[44px]`.\n2. **Brand & Health Probe Row:** Brand identity, tagline, and a lightweight `/api/health` status pill using `tabular-nums`.\n3. **4-Column Utility Grid:** Responsive `grid-cols-2 sm:grid-cols-4` navigation columns where every link enforces `min-h-[44px]`.\n4. **Collapsible `$ tree ./routes` Sitemap:** Toggleable route index with `aria-expanded`, live search filter (`min-h-[44px]`, `text-base md:text-sm`), and IME-safe Enter handling (`!e.nativeEvent.isComposing && e.keyCode !== 229`).\n5. **Bottom Wordmark & Legal Bar:** Architectural wordmark slot, copyright line, and legal links (`min-h-[44px]`).\n\n## 2. Health Probe Discipline\n\n- Fetch `healthEndpoint` **once on mount** (`cache: 'no-store'`) and expose an explicit manual refresh button (`aria-label=\"Refresh health status\"`, `min-h-[44px] min-w-[44px]`).\n- Never run a background `setInterval` polling loop from a static footer component.\n- Display latency with `tabular-nums` so status width remains stable across refreshes.\n\n## 3. Contrast & Verification Checklist\n\n- Run `audit_ui_code` to confirm 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, 0 `ime-safe-enter-submit`, and 0 `touch-target-44` findings.\n- Run `audit_live_ui` with `presets: [\"a4-duo\", \"monochrome-ink\"]` to verify `accent-contrast-aa` across both polarities.\n"
+    "title": "Editorial & Multi-Archetype Footer Architecture",
+    "summary": "`FooterSystem` and `StatusPill` (in `assets/recipes/footer-architectures.tsx`) alongside `EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-fo",
+    "lineCount": 26,
+    "content": "# Editorial & Multi-Archetype Footer Architecture\n\n`FooterSystem` and `StatusPill` (in `assets/recipes/footer-architectures.tsx`) alongside `EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-footer` MCP blueprint) provide structured, dual-polarity footers without personal brand leaks or UI emojis.\n\n## 1. Five Footer Archetypes\n\nChoose the archetype that matches the product surface:\n\n1. **`saas-multi-column`**: Optional top CTA band (`brand-gradient-surface text-[var(--on-brand-gradient)]`), brand/tagline row with `StatusPill`, 3-4 link columns plus an IME-safe newsletter input (`text-base md:text-sm`, `min-h-[44px]`), and bottom legal bar.\n2. **`dev-platform-docs`**: Brand/telemetry header, 3-4 documentation/SDK columns, and the collapsible `$ tree ./routes` filterable sitemap for rapid route discovery.\n3. **`editorial-monolith`**: Full CTA band, brand/telemetry row, 4-column utility grid, collapsible `$ tree ./routes` sitemap, and architectural wordmark + legal bar.\n4. **`minimal-app-utility`**: Compact single-row utility footer for authenticated dashboards and workspaces: brand name, copyright, legal links (`min-h-[44px]`), optional locale slot, and `StatusPill`.\n5. **`commerce-trust`**: Brand/telemetry row, multi-column catalog/support links, optional newsletter signup, and a trust-badge strip (`ShieldCheck` stroke icons, zero UI emojis).\n\n## 2. Health Probe & `StatusPill` Discipline\n\n- Fetch `healthEndpoint` **once on mount** with `{ method: 'GET', cache: 'no-store' }` — never run a background `setInterval` polling loop from a static footer component.\n- Clicking `StatusPill` toggles an accessible telemetry popover (`aria-expanded`, `aria-controls`, `role=\"dialog\"`, Escape and outside `pointerdown` dismissal).\n- Display latency in `font-mono tabular-nums`, runtime/region label, and an explicit manual refresh button (`aria-label=\"Refresh health status\"`, `min-h-[44px] min-w-[44px]`, `touch-manipulation`).\n\n## 3. Touch, IME & Contrast Checklist\n\n- Every `<a>`, `<button>`, and `<input>` inside the footer enforces `min-h-[44px]` and `touch-manipulation`.\n- Route filter and newsletter inputs use `text-base md:text-sm` to prevent iOS Safari auto-zoom and guard `Enter` with `!e.nativeEvent.isComposing && e.keyCode !== 229`.\n- Run `audit_ui_code` (`--strict`) and `audit_live_ui` with `presets: [\"a4-duo\", \"monochrome-ink\"]` to verify `accent-contrast-aa` across both polarities.\n"
   },
   {
     "slug": "mobile-a11y-and-modern-css",
@@ -501,6 +597,14 @@ export const REFERENCES: ReferenceDoc[] = [
     "summary": "Browser-native primitives for top-layer overlays, theme transitions, scroll-driven effects, and typography wrapping.",
     "lineCount": 38,
     "content": "# Modern Web Platform Baseline\n\nBrowser-native primitives for top-layer overlays, theme transitions, scroll-driven effects, and typography wrapping.\n\n---\n\n## 1. Native `<dialog>` Top-Layer & Light-Dismiss\n\nPrefer native `<dialog>` opened with `dialog.showModal()` over custom React portals:\n\n- **Light-Dismiss (`closedby=\"any\"` + Fallback):** Add `closedby=\"any\"` on `<dialog>` for declarative backdrop + `Esc` dismissal in modern Chromium/Firefox, AND attach a `pointerdown` listener checking `e.target === dialogRef.current` for Safari compatibility.\n- **Scroll Containment:** Apply `overscroll-behavior: contain` on `dialog:modal` and `overflow: hidden; overscroll-behavior: contain;` on `dialog::backdrop`. Never mutate `overflow: hidden` or `position: fixed` on `<html>`/`<body>`.\n- **Entry & Exit Animation:** Use `@starting-style` inside `[open]` and `transition-property: opacity, transform, display, overlay;` with `transition-behavior: allow-discrete;` declared separately (never inside the `transition` shorthand).\n\n---\n\n## 2. Theme View Transitions & `<meta name=\"color-scheme\">`\n\n- **Root Cascade:** Keep `<meta name=\"color-scheme\" content=\"light dark\">` in `<head>` and update both `meta.content` and `document.documentElement.style.colorScheme` when toggling themes (`theme-view-transition.tsx`).\n- **Circular Reveal:** Use `document.startViewTransition` with `flushSync` and an `Element.animate()` `clipPath` circle expanding from the toggle button's `(x, y)` coordinates on `::view-transition-new(root)`.\n- **Reduced Motion:** Bypass `startViewTransition` when `(prefers-reduced-motion: reduce)` matches and switch tokens immediately.\n\n---\n\n## 3. Scroll-Driven Animations & Safe Containment\n\n- **Reading Progress & Spine:** Gate `animation-timeline: scroll(root block)` and `animation-timeline: view()` inside `@media (prefers-reduced-motion: no-preference)` and `@supports`.\n- **Never Start Invisible:** `.reveal-on-scroll` starts at `opacity: 0.88` so content remains readable if scroll timelines are unsupported.\n- **Safe `.section-defer`:** Use `contain: layout style` instead of `content-visibility: auto` on sections above `<footer>` so offscreen subtrees and anchor targets never fail to paint.\n\n---\n\n## 4. Typography Wrapping & `@property`\n\n- **Optical Line Wrapping:** Apply `text-wrap: balance` on `h1, h2, h3` and `text-wrap: pretty` on `p` to prevent orphan words in editorial copy.\n- **Typed Custom Properties:** Register `@property --beam-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }` so conic-gradient border beams animate smoothly on the GPU without JS timers.\n- **Spring Easing:** Define `cubic-bezier(...)` fallbacks first, then upgrade `--ease-spring-snappy`, `--ease-spring-smooth`, and `--ease-spring-bounce` inside `@supports (animation-timing-function: linear(0, 1))`.\n"
+  },
+  {
+    "slug": "navigation-and-feedback-chrome",
+    "filename": "navigation-and-feedback-chrome.md",
+    "title": "Navigation & Feedback Chrome",
+    "summary": "`assets/recipes/navigation-chrome.tsx` and `assets/recipes/feedback-primitives.tsx` provide WCAG 2.2 AA navigation landmarks and non-blocking feedback primitives for Obsidian Dark ",
+    "lineCount": 20,
+    "content": "# Navigation & Feedback Chrome\n\n`assets/recipes/navigation-chrome.tsx` and `assets/recipes/feedback-primitives.tsx` provide WCAG 2.2 AA navigation landmarks and non-blocking feedback primitives for Obsidian Dark and Crisp Light surfaces.\n\n## 1. Navigation Chrome (`navigation-chrome.tsx`)\n\n- **`SkipToContent`**: First focusable link in the DOM (`sr-only focus:not-sr-only`), jumping to `#main-content` with `min-h-[44px]` and `brand-gradient-surface focus:text-[var(--on-brand-gradient)]`.\n- **`BackToTop`**: Appears only after `window.scrollY > thresholdPx` via a passive scroll listener. Uses `env(safe-area-inset-bottom)` offset, `min-h-[44px] min-w-[44px]`, `touch-manipulation`, and switches `behavior` from `'smooth'` to `'auto'` when `(prefers-reduced-motion: reduce)` matches.\n- **`Breadcrumbs`**: `<nav aria-label=\"Breadcrumb\">` wrapping an `<ol>` with `ChevronRight` (`strokeWidth={1.75}`), `aria-current=\"page\"` on the active leaf, `min-h-[44px]` links, and `min-w-0 truncate` to prevent 375px horizontal overflow.\n- **`ScrollSpyToc`**: `<nav aria-label=\"Table of contents\">` tracking active headings via `IntersectionObserver` (`rootMargin: '-20% 0px -65% 0px'`), setting `aria-current=\"location\"` on the active link.\n- **`Pagination`**: `<nav aria-label=\"Pagination\">` with `tabular-nums` page buttons (`min-h-[44px] min-w-[44px]`, `aria-current=\"page\"`), disabled boundary states, and `touch-manipulation`.\n\n## 2. Feedback & Micro-Overlay Primitives (`feedback-primitives.tsx`)\n\n- **`ToastProvider` / `ToastRegion` / `useToast`**: Single `role=\"status\" aria-live=\"polite\"` region anchored with `env(safe-area-inset-bottom)`, auto-dismiss timer, and `44x44px` manual dismiss button.\n- **`Tooltip`**: Non-interactive label revealed on hover/focus and dismissed on blur/leave/Escape, wired via `aria-describedby` and `role=\"tooltip\"`. Never place essential form instructions or clickable links inside a Tooltip.\n- **`Popover`**: Click-triggered (`aria-expanded`, `aria-controls`) floating panel for interactive controls or telemetry, dismissing on Escape or outside `pointerdown`.\n- **`EmptyState`**: Crisp `1.6px` stroke icon (zero UI emojis), `text-wrap: balance` heading, `text-wrap: pretty` description, and optional `44px` primary CTA (`brand-gradient-surface text-[var(--on-brand-gradient)]`).\n- **`CopyCodeButton`**: Writes to `navigator.clipboard`, announces copy state via `aria-live=\"polite\"`, and respects `motion-reduce:transition-none`.\n"
   },
   {
     "slug": "public-editorial-and-motion",
@@ -525,6 +629,14 @@ export const REFERENCES: ReferenceDoc[] = [
     "summary": "Physical, keyboard-complete, and touch-safe interaction patterns grounded in WCAG 2.2 AA and modern web ergonomics.",
     "lineCount": 49,
     "content": "# Touch, Tap & Natural Interactions\n\nPhysical, keyboard-complete, and touch-safe interaction patterns grounded in WCAG 2.2 AA and modern web ergonomics.\n\n---\n\n## 1. Pointer, Hover, Press & Focus Differentiation\n\nEvery interactive control must visually distinguish all four states and their combinations:\n\n- **Hover (`(hover: hover)` only):** Subtle border tint or `translate: 0 -2px` lift. Never hide essential actions behind hover-only reveals; on `@media (hover: none)`, keep card actions visible by default and also reveal on `:focus-within`.\n- **Press (`:active`):** Crisp tactile scale (`scale: 0.97` or `translateY(1px)`).\n- **Focus (`:focus-visible`):** High-contrast `2px solid var(--focus-ring-color)` with `outline-offset: 2px`. Never strip `outline` without an equally visible 3:1+ contrast replacement.\n- **Tap Delay:** Apply `touch-action: manipulation` globally to `:where(a, button, [role='tab'], [role='button'], input, select, textarea)` to eliminate the 300ms double-tap zoom delay.\n\n---\n\n## 2. Touch Targets & Input Ergonomics\n\n- **44x44px Coarse-Pointer Floor:** Inside `@media (pointer: coarse)`, enforce `min-block-size: var(--target-size)` and `min-inline-size: var(--target-size)` (`44px`) on buttons, tabs, `[role='button']`, `nav a`, and `footer a`.\n- **iOS Auto-Zoom Prevention:** All `<input>`, `<textarea>`, and `<select>` controls MUST use `text-base md:text-sm` (`>= 16px` on mobile).\n- **Horizontal Scrollers:** Use native `overflow-x: auto; scroll-snap-type: x mandatory;` with `scroll-snap-align: start` on children. If items have no focusable descendants, add `role=\"region\" aria-label=\"...\" tabindex=\"0\"` to the scroller.\n\n---\n\n## 3. IME-Safe Enter-to-Submit\n\nCustom `keydown` handlers listening for `Enter` (chat composers, quick filters, inline rename, command palettes) break CJK and Vietnamese IME composition unless guarded:\n\n```ts\nconst handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {\n  if (e.key !== 'Enter') return;\n  if (e.nativeEvent.isComposing || e.keyCode === 229) return;\n  e.preventDefault();\n  onSubmit();\n};\n```\n\n- Always pair with an explicit `<button type=\"submit\">` and `<label>` association.\n- Never omit `e.keyCode === 229`: Safari can dispatch `compositionend` before the confirming `Enter` `keydown`, resetting `isComposing` to `false` prematurely.\n\n---\n\n## 4. Motion & Reduced-Motion Discipline\n\n- **Opt In or Dampen Per-Component:** Never use a blanket `*, *::before, *::after { animation-duration: 0.01ms !important; }` reset—it can make state transitions jarring and break `animationend`/`transitionend` expectations.\n- **Compositor-Only Properties:** Animate `transform` (or `translate`/`scale`), `opacity`, and `clip-path` only.\n- **3-Flash Safety:** Never flash content more than 3 times in any 1-second period (WCAG 2.3.1), regardless of motion preference.\n"
+  },
+  {
+    "slug": "ui-terminology-and-disciplines",
+    "filename": "ui-terminology-and-disciplines.md",
+    "title": "UI Terminology & Design Disciplines SSOT",
+    "summary": "`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names,",
+    "lineCount": 29,
+    "content": "# UI Terminology & Design Disciplines SSOT\n\n`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names, design disciplines, disambiguations, recipes, and MCP blueprints.\n\n## 1. Lookup Workflow\n\nWhen a user describes a UI element informally (for example, \"the green dot pill in the footer\" or \"nút ba chấm dọc ở cuối bảng\"):\n\n1. Call the `lookup_ui_terminology` MCP tool (or inspect `assets/terminology.json`) with the phrase, discipline, or disambiguation ID.\n2. Resolve the canonical `slug`, `recipeSlug` (in `assets/registry.json`), and `blueprintSurface` (in `get_interaction_blueprint`).\n3. Check `confusedWith` and `disambiguations` before choosing between similar primitives (e.g., `toast` vs `snackbar` vs `banner`, or `tooltip` vs `popover` vs `modal-dialog`).\n\n## 2. Thirteen Disciplines\n\n`terminology.json` organizes Precision Lab UI decisions across 13 discipline profiles:\n\n- **Visual & Structure:** `ui` (User Interface), `ia` (Information Architecture), `visual-hierarchy`, `design-tokens`\n- **Interaction & Psychology:** `ux` (User Experience), `ixd` (Interaction Design), `laws-of-ux`, `motion`\n- **Quality, Language & Systems:** `a11y` (WCAG 2.2 AA), `ax` (Agent Experience), `content-design`, `performance-ux`, `dx` (Developer Experience)\n\n## 3. Twelve Classic Disambiguations\n\nUse the `disambiguations` matrix whenever two or three patterns overlap:\n\n- `toast-vs-snackbar-vs-banner` | `tooltip-vs-popover-vs-dialog` | `drawer-vs-sheet-vs-modal`\n- `skip-to-content-vs-back-to-top` | `checkbox-vs-switch-vs-radio` | `tabs-vs-segmented-control`\n- `select-vs-combobox-vs-dropdown` | `kebab-vs-meatball-vs-hamburger` | `badge-vs-tag-vs-pill`\n- `skeleton-vs-spinner-vs-progress` | `breadcrumbs-vs-stepper-vs-pagination` | `inline-error-vs-banner-vs-empty-state`\n"
   },
   {
     "slug": "vietnamese-conventions",
@@ -688,6 +800,56 @@ export const RECIPES: ComponentRecipe[] = [
     "code": "/**\n * Precision Lab Recipe: Editorial Overlays & Monolith Footer\n * Includes: QuickPreviewDialog, MobileNavDrawer, EditorialMonolithFooter\n * Framework-port notes:\n * - QuickPreviewDialog & MobileNavDrawer use native `<dialog>` with `closedby=\"any\"`\n *   plus backdrop `onPointerDown` light-dismiss and `@starting-style` transitions.\n * - EditorialMonolithFooter parameterizes brand name, status, and collapsible `$ tree`.\n */\n'use client';\n\nimport { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';\nimport { ChevronDown, RefreshCw, X } from 'lucide-react';\n\nexport function QuickPreviewDialog({\n  open,\n  onClose,\n  title,\n  subtitle,\n  children,\n}: {\n  open: boolean;\n  onClose: () => void;\n  title: string;\n  subtitle?: string;\n  children: ReactNode;\n}) {\n  const dialogRef = useRef<HTMLDialogElement>(null);\n\n  useEffect(() => {\n    const dialog = dialogRef.current;\n    if (!dialog) return;\n    if (open && !dialog.open) dialog.showModal();\n    if (!open && dialog.open) dialog.close();\n  }, [open]);\n\n  return (\n    <dialog\n      ref={dialogRef}\n      closedby=\"any\"\n      aria-labelledby=\"quick-preview-title\"\n      onClose={onClose}\n      onPointerDown={(e) => {\n        if (e.target === dialogRef.current) onClose();\n      }}\n      className=\"project-preview-dialog rounded-xl border border-[#E4E4E7] bg-white text-neutral-950 shadow-none dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50\"\n    >\n      <div className=\"flex items-start justify-between gap-4 border-b border-[#E4E4E7] px-5 py-4 dark:border-white/10\">\n        <div className=\"min-w-0\">\n          <h2 id=\"quick-preview-title\" className=\"font-site-display text-lg font-semibold\">\n            {title}\n          </h2>\n          {subtitle && (\n            <p className=\"mt-0.5 text-xs font-mono text-neutral-500 dark:text-neutral-400\">\n              {subtitle}\n            </p>\n          )}\n        </div>\n        <button\n          type=\"button\"\n          onClick={onClose}\n          aria-label=\"Close preview\"\n          className=\"inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5\"\n        >\n          <X className=\"h-4 w-4\" strokeWidth={1.75} />\n        </button>\n      </div>\n      <div className=\"max-h-[75dvh] overflow-y-auto overscroll-contain p-5\">\n        {children}\n      </div>\n    </dialog>\n  );\n}\n\nexport interface NavItem {\n  label: string;\n  href: string;\n}\n\nexport function MobileNavDrawer({\n  open,\n  onClose,\n  brandName = 'Precision Lab',\n  items,\n}: {\n  open: boolean;\n  onClose: () => void;\n  brandName?: string;\n  items: NavItem[];\n}) {\n  const dialogRef = useRef<HTMLDialogElement>(null);\n\n  useEffect(() => {\n    const dialog = dialogRef.current;\n    if (!dialog) return;\n    if (open && !dialog.open) dialog.showModal();\n    if (!open && dialog.open) dialog.close();\n  }, [open]);\n\n  return (\n    <dialog\n      ref={dialogRef}\n      closedby=\"any\"\n      aria-label=\"Mobile navigation\"\n      onClose={onClose}\n      onPointerDown={(e) => {\n        if (e.target === dialogRef.current) onClose();\n      }}\n      className=\"mobile-nav-drawer border-l border-[#E4E4E7] bg-white text-neutral-950 dark:border-white/10 dark:bg-[#09090B] dark:text-neutral-50\"\n    >\n      <div className=\"safe-bottom flex h-full flex-col justify-between p-5\">\n        <div>\n          <div className=\"flex items-center justify-between border-b border-[#E4E4E7] pb-4 dark:border-white/10\">\n            <span className=\"font-site-display text-sm font-semibold uppercase tracking-wider\">\n              {brandName}\n            </span>\n            <button\n              type=\"button\"\n              onClick={onClose}\n              aria-label=\"Close navigation menu\"\n              className=\"inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5\"\n            >\n              <X className=\"h-4 w-4\" strokeWidth={1.75} />\n            </button>\n          </div>\n          <nav className=\"mt-4 flex flex-col gap-1\" aria-label=\"Primary\">\n            {items.map((item) => (\n              <a\n                key={item.href}\n                href={item.href}\n                onClick={onClose}\n                className=\"flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-white/5\"\n              >\n                {item.label}\n              </a>\n            ))}\n          </nav>\n        </div>\n        <p className=\"font-mono text-[11px] text-neutral-500 dark:text-neutral-400\">\n          ESC or tap outside to close\n        </p>\n      </div>\n    </dialog>\n  );\n}\n\nexport interface FooterTreeNode {\n  label: string;\n  href: string;\n  description?: string;\n}\n\nexport interface FooterColumn {\n  title: string;\n  links: NavItem[];\n}\n\nexport interface FooterCtaBand {\n  heading: string;\n  description?: string;\n  actionLabel: string;\n  actionHref: string;\n}\n\nexport function EditorialMonolithFooter({\n  brandName = 'Precision Lab',\n  tagline = 'Systems Engineering & Applied AI',\n  statusText = 'All systems nominal',\n  healthEndpoint,\n  cta,\n  columns = [],\n  treeNodes,\n  wordmark,\n  legalLinks = [],\n  copyright,\n}: {\n  brandName?: string;\n  tagline?: string;\n  statusText?: string;\n  healthEndpoint?: string;\n  cta?: FooterCtaBand;\n  columns?: FooterColumn[];\n  treeNodes: FooterTreeNode[];\n  wordmark?: string;\n  legalLinks?: NavItem[];\n  copyright?: string;\n}) {\n  const [treeOpen, setTreeOpen] = useState(false);\n  const [treeQuery, setTreeQuery] = useState('');\n  const [healthState, setHealthState] = useState<{\n    status: 'idle' | 'checking' | 'ok' | 'degraded';\n    latencyMs: number | null;\n  }>({ status: 'idle', latencyMs: null });\n\n  const probeHealth = useCallback(async () => {\n    if (!healthEndpoint) return;\n    setHealthState((prev) => ({ ...prev, status: 'checking' }));\n    const started = performance.now();\n    try {\n      const res = await fetch(healthEndpoint, { method: 'GET', cache: 'no-store' });\n      const elapsed = Math.round(performance.now() - started);\n      setHealthState({ status: res.ok ? 'ok' : 'degraded', latencyMs: elapsed });\n    } catch {\n      const elapsed = Math.round(performance.now() - started);\n      setHealthState({ status: 'degraded', latencyMs: elapsed });\n    }\n  }, [healthEndpoint]);\n\n  useEffect(() => {\n    if (healthEndpoint) {\n      void probeHealth();\n    }\n  }, [healthEndpoint, probeHealth]);\n\n  const filteredNodes = useMemo(() => {\n    const q = treeQuery.trim().toLowerCase();\n    if (!q) return treeNodes;\n    return treeNodes.filter(\n      (node) =>\n        node.label.toLowerCase().includes(q) ||\n        node.href.toLowerCase().includes(q) ||\n        (node.description && node.description.toLowerCase().includes(q))\n    );\n  }, [treeNodes, treeQuery]);\n\n  const displayStatus =\n    healthEndpoint && healthState.status !== 'idle'\n      ? healthState.status === 'checking'\n        ? 'Checking /api/health...'\n        : healthState.status === 'ok'\n          ? `Nominal (${healthState.latencyMs ?? 0}ms)`\n          : `Degraded (${healthState.latencyMs ?? 0}ms)`\n      : statusText;\n\n  return (\n    <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-6 py-12 dark:border-white/10 dark:bg-[#09090B]\">\n      <div className=\"mx-auto max-w-6xl space-y-10\">\n        {cta && (\n          <div className=\"flex flex-col justify-between gap-6 rounded-xl border border-[#E4E4E7] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#111115]\">\n            <div className=\"min-w-0\">\n              <h2 className=\"font-site-display text-xl font-semibold text-neutral-950 dark:text-neutral-50\">\n                {cta.heading}\n              </h2>\n              {cta.description && (\n                <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">\n                  {cta.description}\n                </p>\n              )}\n            </div>\n            <a\n              href={cta.actionHref}\n              className=\"inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90\"\n            >\n              {cta.actionLabel}\n            </a>\n          </div>\n        )}\n\n        <div className=\"flex flex-col justify-between gap-6 sm:flex-row sm:items-center\">\n          <div>\n            <p className=\"font-site-display text-lg font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </p>\n            <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">{tagline}</p>\n          </div>\n\n          <div className=\"inline-flex min-h-[44px] items-center gap-2 self-start rounded-full border border-[#E4E4E7] bg-white px-3.5 py-1.5 font-mono text-xs tabular-nums text-neutral-700 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\">\n            <span\n              className={`h-2 w-2 rounded-full ${\n                healthState.status === 'degraded' ? 'bg-amber-500' : 'bg-emerald-500'\n              }`}\n              aria-hidden=\"true\"\n            />\n            <span>{displayStatus}</span>\n            {healthEndpoint && (\n              <button\n                type=\"button\"\n                onClick={() => void probeHealth()}\n                aria-label=\"Refresh health status\"\n                className=\"inline-flex min-h-[44px] min-w-[44px] -my-2 -mr-2 items-center justify-center rounded-full text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n              >\n                <RefreshCw\n                  className={`h-3.5 w-3.5 ${healthState.status === 'checking' ? 'animate-spin' : ''}`}\n                  strokeWidth={1.75}\n                />\n              </button>\n            )}\n          </div>\n        </div>\n\n        {columns.length > 0 && (\n          <div className=\"grid grid-cols-2 gap-8 border-t border-[#E4E4E7] pt-8 sm:grid-cols-4 dark:border-white/10\">\n            {columns.slice(0, 4).map((col) => (\n              <div key={col.title}>\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  {col.title}\n                </h3>\n                <ul className=\"mt-3 space-y-1\">\n                  {col.links.map((link) => (\n                    <li key={link.href}>\n                      <a\n                        href={link.href}\n                        className=\"inline-flex min-h-[44px] items-center text-sm text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {link.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              </div>\n            ))}\n          </div>\n        )}\n\n        <div className=\"border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n          <div className=\"flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between\">\n            <button\n              type=\"button\"\n              onClick={() => setTreeOpen((prev) => !prev)}\n              aria-expanded={treeOpen}\n              className=\"inline-flex min-h-[44px] items-center gap-2 self-start font-mono text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n            >\n              <span>$ tree ./routes</span>\n              <ChevronDown\n                className={`h-3.5 w-3.5 transition-transform ${treeOpen ? 'rotate-180' : ''}`}\n                strokeWidth={1.75}\n              />\n            </button>\n\n            {treeOpen && (\n              <input\n                type=\"search\"\n                value={treeQuery}\n                onChange={(e) => setTreeQuery(e.target.value)}\n                onKeyDown={(e) => {\n                  if (e.key === 'Escape') setTreeQuery('');\n                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                    e.currentTarget.blur();\n                  }\n                }}\n                placeholder=\"Filter routes...\"\n                aria-label=\"Filter route sitemap\"\n                className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm sm:max-w-xs dark:border-white/10 dark:bg-[#111115]\"\n              />\n            )}\n          </div>\n\n          {treeOpen && (\n            <ul className=\"mt-3 grid grid-cols-2 gap-1 font-mono text-xs sm:grid-cols-4\">\n              {filteredNodes.map((node) => (\n                <li key={node.href}>\n                  <a\n                    href={node.href}\n                    className=\"inline-flex min-h-[44px] items-center text-neutral-600 hover:text-[var(--brand-primary,#0069FF)] dark:text-neutral-400 dark:hover:text-[var(--brand-primary-dark,#3387FF)]\"\n                  >\n                    {node.label}\n                  </a>\n                </li>\n              ))}\n            </ul>\n          )}\n        </div>\n\n        <div className=\"flex flex-col justify-between gap-4 border-t border-[#E4E4E7] pt-6 sm:flex-row sm:items-center dark:border-white/10\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50\">\n              {wordmark || brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          {legalLinks.length > 0 && (\n            <div className=\"flex flex-wrap items-center gap-4\">\n              {legalLinks.map((link) => (\n                <a\n                  key={link.href}\n                  href={link.href}\n                  className=\"inline-flex min-h-[44px] items-center text-xs text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  {link.label}\n                </a>\n              ))}\n            </div>\n          )}\n        </div>\n      </div>\n    </footer>\n  );\n}\n"
   },
   {
+    "slug": "feedback-primitives",
+    "name": "Feedback Primitives",
+    "filename": "feedback-primitives.tsx",
+    "description": "Precision Lab Recipe: Feedback & Micro-Overlay Primitives",
+    "category": "controls",
+    "tags": [
+      "toast",
+      "tooltip",
+      "popover",
+      "empty-state",
+      "copy-code"
+    ],
+    "aesthetics": [
+      "high-craft-monochrome",
+      "swiss-editorial",
+      "spatial-bento"
+    ],
+    "motionLevel": "calm-zero-motion",
+    "agentPrompt": "Build non-blocking feedback primitives using ToastProvider/ToastRegion (aria-live='polite'), Tooltip (aria-describedby), Popover (aria-expanded + outside pointerdown/Escape dismiss), EmptyState (1.6px stroke icon, zero emojis), and CopyCodeButton.\nEnforce >= 44px touch targets, touch-manipulation, safe-area bottom insets on ToastRegion, and motion-reduce:transition-none.",
+    "dependencies": [
+      "lucide-react"
+    ],
+    "code": "/**\n * Precision Lab Recipe: Feedback & Micro-Overlay Primitives\n * Includes: ToastProvider, ToastRegion, useToast, Tooltip, Popover, EmptyState, CopyCodeButton\n *\n * Guidelines:\n * - Zero UI emojis; crisp 1.75px stroke icons only.\n * - All buttons/triggers >= 44px with `touch-manipulation`.\n * - Transitions respect `motion-reduce:transition-none`.\n */\n'use client';\n\nimport {\n  createContext,\n  useCallback,\n  useContext,\n  useEffect,\n  useId,\n  useRef,\n  useState,\n  type ReactNode,\n} from 'react';\nimport { Check, Copy, Inbox, X } from 'lucide-react';\n\nexport type ToastTone = 'info' | 'success' | 'warning' | 'error';\n\nexport interface ToastItem {\n  id: string;\n  title: string;\n  description?: string;\n  tone?: ToastTone;\n  durationMs?: number;\n}\n\ninterface ToastContextValue {\n  toasts: ToastItem[];\n  pushToast: (toast: Omit<ToastItem, 'id'>) => string;\n  dismissToast: (id: string) => void;\n}\n\nconst ToastContext = createContext<ToastContextValue | null>(null);\n\nexport function ToastProvider({ children }: { children: ReactNode }) {\n  const [toasts, setToasts] = useState<ToastItem[]>([]);\n\n  const dismissToast = useCallback((id: string) => {\n    setToasts((prev) => prev.filter((item) => item.id !== id));\n  }, []);\n\n  const pushToast = useCallback(\n    (toast: Omit<ToastItem, 'id'>) => {\n      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;\n      const duration = toast.durationMs ?? 4000;\n      setToasts((prev) => [...prev, { ...toast, id }]);\n      if (duration > 0) {\n        window.setTimeout(() => dismissToast(id), duration);\n      }\n      return id;\n    },\n    [dismissToast]\n  );\n\n  return (\n    <ToastContext.Provider value={{ toasts, pushToast, dismissToast }}>\n      {children}\n      <ToastRegion />\n    </ToastContext.Provider>\n  );\n}\n\nexport function useToast() {\n  const ctx = useContext(ToastContext);\n  if (!ctx) {\n    throw new Error('useToast must be used within a ToastProvider');\n  }\n  return ctx;\n}\n\nexport function ToastRegion() {\n  const ctx = useContext(ToastContext);\n  if (!ctx || ctx.toasts.length === 0) return null;\n\n  return (\n    <div\n      role=\"status\"\n      aria-live=\"polite\"\n      className=\"fixed right-4 bottom-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2\"\n      style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}\n    >\n      {ctx.toasts.map((toast) => (\n        <div\n          key={toast.id}\n          className=\"flex items-start justify-between gap-3 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-950 shadow-lg transition-all dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50 motion-reduce:transition-none\"\n        >\n          <div className=\"min-w-0\">\n            <p className=\"text-sm font-semibold\">{toast.title}</p>\n            {toast.description && (\n              <p className=\"mt-0.5 text-xs text-neutral-600 dark:text-neutral-400\">\n                {toast.description}\n              </p>\n            )}\n          </div>\n          <button\n            type=\"button\"\n            onClick={() => ctx.dismissToast(toast.id)}\n            aria-label=\"Dismiss notification\"\n            className=\"inline-flex min-h-[44px] min-w-[44px] shrink-0 touch-manipulation items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5\"\n          >\n            <X className=\"h-4 w-4\" strokeWidth={1.75} />\n          </button>\n        </div>\n      ))}\n    </div>\n  );\n}\n\nexport function Tooltip({\n  content,\n  children,\n}: {\n  content: string;\n  children: ReactNode;\n}) {\n  const [open, setOpen] = useState(false);\n  const tooltipId = useId();\n\n  return (\n    <span\n      className=\"relative inline-flex\"\n      onMouseEnter={() => setOpen(true)}\n      onMouseLeave={() => setOpen(false)}\n      onFocus={() => setOpen(true)}\n      onBlur={() => setOpen(false)}\n      onKeyDown={(e) => {\n        if (e.key === 'Escape') setOpen(false);\n      }}\n    >\n      <span aria-describedby={open ? tooltipId : undefined} className=\"inline-flex\">\n        {children}\n      </span>\n      {open && (\n        <span\n          id={tooltipId}\n          role=\"tooltip\"\n          className=\"pointer-events-none absolute bottom-full left-1/2 z-40 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-neutral-950 px-2.5 py-1.5 font-mono text-xs text-neutral-50 shadow-md dark:border-white/10 dark:bg-neutral-900\"\n        >\n          {content}\n        </span>\n      )}\n    </span>\n  );\n}\n\nexport function Popover({\n  triggerLabel,\n  children,\n  align = 'left',\n}: {\n  triggerLabel: string;\n  children: ReactNode;\n  align?: 'left' | 'right';\n}) {\n  const [open, setOpen] = useState(false);\n  const containerRef = useRef<HTMLDivElement>(null);\n  const panelId = useId();\n\n  useEffect(() => {\n    if (!open) return;\n    const onPointerDown = (e: PointerEvent) => {\n      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {\n        setOpen(false);\n      }\n    };\n    const onKeyDown = (e: KeyboardEvent) => {\n      if (e.key === 'Escape') setOpen(false);\n    };\n    document.addEventListener('pointerdown', onPointerDown);\n    document.addEventListener('keydown', onKeyDown);\n    return () => {\n      document.removeEventListener('pointerdown', onPointerDown);\n      document.removeEventListener('keydown', onKeyDown);\n    };\n  }, [open]);\n\n  return (\n    <div ref={containerRef} className=\"relative inline-block\">\n      <button\n        type=\"button\"\n        onClick={() => setOpen((prev) => !prev)}\n        aria-expanded={open}\n        aria-controls={panelId}\n        className=\"inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-4 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100 dark:hover:bg-white/5\"\n      >\n        {triggerLabel}\n      </button>\n\n      {open && (\n        <div\n          id={panelId}\n          className={`absolute top-full z-40 mt-2 w-72 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-900 shadow-lg dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100 ${\n            align === 'right' ? 'right-0' : 'left-0'\n          }`}\n        >\n          {children}\n        </div>\n      )}\n    </div>\n  );\n}\n\nexport function EmptyState({\n  title,\n  description,\n  actionLabel,\n  onAction,\n  icon,\n}: {\n  title: string;\n  description: string;\n  actionLabel?: string;\n  onAction?: () => void;\n  icon?: ReactNode;\n}) {\n  return (\n    <div className=\"flex flex-col items-center justify-center rounded-xl border border-dashed border-[#E4E4E7] bg-[#FAFAFA] px-6 py-12 text-center dark:border-white/15 dark:bg-[#111115]\">\n      <div className=\"mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#E4E4E7] bg-white text-neutral-600 dark:border-white/10 dark:bg-[#09090B] dark:text-neutral-300\">\n        {icon ?? <Inbox className=\"h-5 w-5\" strokeWidth={1.6} />}\n      </div>\n      <h3 className=\"font-site-display text-base font-semibold text-neutral-950 [text-wrap:balance] dark:text-neutral-50\">\n        {title}\n      </h3>\n      <p className=\"mt-1.5 max-w-md text-sm text-neutral-600 [text-wrap:pretty] dark:text-neutral-400\">\n        {description}\n      </p>\n      {actionLabel && onAction && (\n        <button\n          type=\"button\"\n          onClick={onAction}\n          className=\"mt-5 inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n        >\n          {actionLabel}\n        </button>\n      )}\n    </div>\n  );\n}\n\nexport function CopyCodeButton({\n  code,\n  label = 'Copy',\n  copiedLabel = 'Copied',\n}: {\n  code: string;\n  label?: string;\n  copiedLabel?: string;\n}) {\n  const [copied, setCopied] = useState(false);\n\n  const handleCopy = async () => {\n    try {\n      await navigator.clipboard.writeText(code);\n      setCopied(true);\n      window.setTimeout(() => setCopied(false), 1800);\n    } catch {\n      setCopied(false);\n    }\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={() => void handleCopy()}\n      aria-live=\"polite\"\n      className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2 font-mono text-xs text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-200 dark:hover:bg-white/5 motion-reduce:transition-none\"\n    >\n      {copied ? (\n        <Check className=\"h-3.5 w-3.5 text-emerald-500\" strokeWidth={1.75} />\n      ) : (\n        <Copy className=\"h-3.5 w-3.5\" strokeWidth={1.75} />\n      )}\n      <span>{copied ? copiedLabel : label}</span>\n    </button>\n  );\n}\n"
+  },
+  {
+    "slug": "footer-architectures",
+    "name": "Footer Architectures",
+    "filename": "footer-architectures.tsx",
+    "description": "Precision Lab Recipe: Footer Architectures & Health Status Pill",
+    "category": "editorial-ops",
+    "tags": [
+      "footer",
+      "status-pill",
+      "health-probe",
+      "sitemap",
+      "archetypes"
+    ],
+    "aesthetics": [
+      "swiss-editorial",
+      "high-craft-monochrome",
+      "spatial-bento"
+    ],
+    "motionLevel": "calm-zero-motion",
+    "agentPrompt": "Render FooterSystem choosing the archetype that matches the site surface (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).\nPair with StatusPill fetching /api/health once on mount with cache: 'no-store' (never setInterval), opening a click-triggered telemetry popover with tabular-nums latency and a 44x44px manual refresh button.\nEnforce >= 44px touch targets with touch-manipulation on all links, buttons, and inputs.\nUse text-base md:text-sm and IME-safe Enter guards on route filter and newsletter inputs.",
+    "dependencies": [
+      "lucide-react"
+    ],
+    "code": "/**\n * Precision Lab Recipe: Footer Architectures & Health Status Pill\n * Includes: StatusPill, FooterSystem (5 archetypes: saas-multi-column,\n * dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust)\n *\n * Guidelines:\n * - StatusPill fetches healthEndpoint once on mount (`cache: 'no-store'`), never polls via setInterval.\n * - All links, buttons, and inputs enforce >= 44px touch targets and `touch-manipulation`.\n * - Inputs use `text-base md:text-sm` and IME-safe Enter guards.\n */\n'use client';\n\nimport { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';\nimport { ChevronDown, RefreshCw, ShieldCheck } from 'lucide-react';\n\nexport type FooterArchetype =\n  | 'saas-multi-column'\n  | 'dev-platform-docs'\n  | 'editorial-monolith'\n  | 'minimal-app-utility'\n  | 'commerce-trust';\n\nexport interface FooterLinkItem {\n  label: string;\n  href: string;\n}\n\nexport interface FooterColumnGroup {\n  title: string;\n  links: FooterLinkItem[];\n}\n\nexport interface FooterRouteNode {\n  label: string;\n  href: string;\n  description?: string;\n}\n\nexport interface FooterCtaConfig {\n  heading: string;\n  description?: string;\n  actionLabel: string;\n  actionHref: string;\n}\n\nexport interface HealthSnapshot {\n  status: 'idle' | 'checking' | 'ok' | 'degraded';\n  latencyMs: number | null;\n  runtime: string;\n  checkedAt: string | null;\n}\n\nexport function StatusPill({\n  healthEndpoint,\n  idleLabel = 'All systems nominal',\n  runtimeLabel = 'edge-node',\n}: {\n  healthEndpoint?: string;\n  idleLabel?: string;\n  runtimeLabel?: string;\n}) {\n  const [open, setOpen] = useState(false);\n  const [health, setHealth] = useState<HealthSnapshot>({\n    status: 'idle',\n    latencyMs: null,\n    runtime: runtimeLabel,\n    checkedAt: null,\n  });\n  const containerRef = useRef<HTMLDivElement>(null);\n  const popoverId = useId();\n\n  const probeHealth = useCallback(async () => {\n    if (!healthEndpoint) return;\n    setHealth((prev) => ({ ...prev, status: 'checking' }));\n    const started = performance.now();\n    try {\n      const res = await fetch(healthEndpoint, { method: 'GET', cache: 'no-store' });\n      const elapsed = Math.round(performance.now() - started);\n      let runtime = runtimeLabel;\n      try {\n        const data = (await res.json()) as { runtime?: string; region?: string };\n        if (data?.runtime) runtime = data.runtime;\n        else if (data?.region) runtime = data.region;\n      } catch {\n        // Non-JSON health endpoint is valid; keep default runtimeLabel.\n      }\n      setHealth({\n        status: res.ok ? 'ok' : 'degraded',\n        latencyMs: elapsed,\n        runtime,\n        checkedAt: new Date().toLocaleTimeString([], { hour12: false }),\n      });\n    } catch {\n      const elapsed = Math.round(performance.now() - started);\n      setHealth({\n        status: 'degraded',\n        latencyMs: elapsed,\n        runtime: runtimeLabel,\n        checkedAt: new Date().toLocaleTimeString([], { hour12: false }),\n      });\n    }\n  }, [healthEndpoint, runtimeLabel]);\n\n  useEffect(() => {\n    if (healthEndpoint) {\n      void probeHealth();\n    }\n  }, [healthEndpoint, probeHealth]);\n\n  useEffect(() => {\n    if (!open) return;\n    const onPointerDown = (e: PointerEvent) => {\n      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {\n        setOpen(false);\n      }\n    };\n    const onKeyDown = (e: KeyboardEvent) => {\n      if (e.key === 'Escape') setOpen(false);\n    };\n    document.addEventListener('pointerdown', onPointerDown);\n    document.addEventListener('keydown', onKeyDown);\n    return () => {\n      document.removeEventListener('pointerdown', onPointerDown);\n      document.removeEventListener('keydown', onKeyDown);\n    };\n  }, [open]);\n\n  const summaryText =\n    healthEndpoint && health.status !== 'idle'\n      ? health.status === 'checking'\n        ? 'Checking...'\n        : health.status === 'ok'\n          ? `Nominal (${health.latencyMs ?? 0}ms)`\n          : `Degraded (${health.latencyMs ?? 0}ms)`\n      : idleLabel;\n\n  return (\n    <div ref={containerRef} className=\"relative inline-block\">\n      <button\n        type=\"button\"\n        onClick={() => setOpen((prev) => !prev)}\n        aria-expanded={open}\n        aria-controls={popoverId}\n        className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 rounded-full border border-[#E4E4E7] bg-white px-3.5 py-2 font-mono text-xs tabular-nums text-neutral-700 transition-colors hover:border-neutral-400 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/25 motion-reduce:transition-none\"\n      >\n        <span\n          className={`h-2 w-2 shrink-0 rounded-full ${\n            health.status === 'degraded' ? 'bg-amber-500' : 'bg-emerald-500'\n          }`}\n          aria-hidden=\"true\"\n        />\n        <span>{summaryText}</span>\n      </button>\n\n      {open && (\n        <div\n          id={popoverId}\n          role=\"dialog\"\n          aria-label=\"System health details\"\n          className=\"absolute right-0 bottom-full z-30 mb-2 w-72 rounded-xl border border-[#E4E4E7] bg-white p-4 text-neutral-900 shadow-lg dark:border-white/10 dark:bg-[#111115] dark:text-neutral-100\"\n        >\n          <div className=\"flex items-center justify-between gap-2 border-b border-[#E4E4E7] pb-2.5 dark:border-white/10\">\n            <span className=\"font-mono text-xs font-semibold uppercase tracking-wider\">\n              Service Telemetry\n            </span>\n            {healthEndpoint && (\n              <button\n                type=\"button\"\n                onClick={() => void probeHealth()}\n                disabled={health.status === 'checking'}\n                aria-label=\"Refresh health status\"\n                className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-100\"\n              >\n                <RefreshCw\n                  className={`h-4 w-4 ${health.status === 'checking' ? 'animate-spin motion-reduce:animate-none' : ''}`}\n                  strokeWidth={1.75}\n                />\n              </button>\n            )}\n          </div>\n          <dl className=\"mt-3 space-y-2 font-mono text-xs\">\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Status</dt>\n              <dd className=\"font-medium capitalize\">{health.status === 'idle' ? 'nominal' : health.status}</dd>\n            </div>\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Latency</dt>\n              <dd className=\"tabular-nums\">{health.latencyMs !== null ? `${health.latencyMs} ms` : '--'}</dd>\n            </div>\n            <div className=\"flex items-center justify-between\">\n              <dt className=\"text-neutral-500 dark:text-neutral-400\">Runtime</dt>\n              <dd className=\"truncate max-w-[140px]\">{health.runtime}</dd>\n            </div>\n            {health.checkedAt && (\n              <div className=\"flex items-center justify-between\">\n                <dt className=\"text-neutral-500 dark:text-neutral-400\">Checked</dt>\n                <dd className=\"tabular-nums\">{health.checkedAt}</dd>\n              </div>\n            )}\n          </dl>\n        </div>\n      )}\n    </div>\n  );\n}\n\nexport interface FooterSystemProps {\n  archetype?: FooterArchetype;\n  brandName?: string;\n  tagline?: string;\n  healthEndpoint?: string;\n  statusLabel?: string;\n  cta?: FooterCtaConfig;\n  columns?: FooterColumnGroup[];\n  treeNodes?: FooterRouteNode[];\n  legalLinks?: FooterLinkItem[];\n  copyright?: string;\n  trustBadges?: string[];\n  newsletterPlaceholder?: string;\n  onNewsletterSubmit?: (email: string) => void;\n  localeSlot?: ReactNode;\n}\n\nexport function FooterSystem({\n  archetype = 'saas-multi-column',\n  brandName = 'Precision Lab',\n  tagline = 'Systems Engineering & Applied AI',\n  healthEndpoint,\n  statusLabel = 'All systems nominal',\n  cta,\n  columns = [],\n  treeNodes = [],\n  legalLinks = [],\n  copyright,\n  trustBadges = [],\n  newsletterPlaceholder = 'you@company.com',\n  onNewsletterSubmit,\n  localeSlot,\n}: FooterSystemProps) {\n  const [treeOpen, setTreeOpen] = useState(false);\n  const [treeQuery, setTreeQuery] = useState('');\n  const [email, setEmail] = useState('');\n\n  const filteredNodes = useMemo(() => {\n    const q = treeQuery.trim().toLowerCase();\n    if (!q) return treeNodes;\n    return treeNodes.filter(\n      (n) =>\n        n.label.toLowerCase().includes(q) ||\n        n.href.toLowerCase().includes(q) ||\n        (n.description && n.description.toLowerCase().includes(q))\n    );\n  }, [treeNodes, treeQuery]);\n\n  const handleNewsletter = () => {\n    const trimmed = email.trim();\n    if (!trimmed || !onNewsletterSubmit) return;\n    onNewsletterSubmit(trimmed);\n    setEmail('');\n  };\n\n  if (archetype === 'minimal-app-utility') {\n    return (\n      <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-6 dark:border-white/10 dark:bg-[#09090B] sm:px-6\">\n        <div className=\"mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 sm:flex-row sm:items-center\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          <div className=\"flex flex-wrap items-center gap-3\">\n            {legalLinks.map((link) => (\n              <a\n                key={link.href}\n                href={link.href}\n                className=\"inline-flex min-h-[44px] touch-manipulation items-center px-2 text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n              >\n                {link.label}\n              </a>\n            ))}\n            {localeSlot}\n            <StatusPill healthEndpoint={healthEndpoint} idleLabel={statusLabel} />\n          </div>\n        </div>\n      </footer>\n    );\n  }\n\n  return (\n    <footer className=\"border-t border-[#E4E4E7] bg-[#FAFAFA] px-4 py-12 dark:border-white/10 dark:bg-[#09090B] sm:px-6\">\n      <div className=\"mx-auto max-w-6xl space-y-10\">\n        {cta && (archetype === 'saas-multi-column' || archetype === 'editorial-monolith') && (\n          <div className=\"flex flex-col justify-between gap-6 rounded-xl border border-[#E4E4E7] bg-white p-6 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#111115]\">\n            <div className=\"min-w-0\">\n              <h2 className=\"font-site-display text-xl font-semibold text-neutral-950 [text-wrap:balance] dark:text-neutral-50\">\n                {cta.heading}\n              </h2>\n              {cta.description && (\n                <p className=\"mt-1 text-sm text-neutral-600 [text-wrap:pretty] dark:text-neutral-400\">\n                  {cta.description}\n                </p>\n              )}\n            </div>\n            <a\n              href={cta.actionHref}\n              className=\"inline-flex min-h-[44px] shrink-0 touch-manipulation items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n            >\n              {cta.actionLabel}\n            </a>\n          </div>\n        )}\n\n        <div className=\"flex flex-col justify-between gap-6 sm:flex-row sm:items-center\">\n          <div className=\"min-w-0\">\n            <p className=\"font-site-display text-lg font-semibold text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </p>\n            <p className=\"mt-1 text-sm text-neutral-600 dark:text-neutral-400\">{tagline}</p>\n          </div>\n          <div className=\"flex flex-wrap items-center gap-3\">\n            {localeSlot}\n            <StatusPill healthEndpoint={healthEndpoint} idleLabel={statusLabel} />\n          </div>\n        </div>\n\n        {(columns.length > 0 || onNewsletterSubmit) && (\n          <div className=\"grid grid-cols-1 gap-8 border-t border-[#E4E4E7] pt-8 sm:grid-cols-2 lg:grid-cols-4 dark:border-white/10\">\n            {columns.slice(0, onNewsletterSubmit ? 3 : 4).map((col) => (\n              <div key={col.title} className=\"min-w-0\">\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  {col.title}\n                </h3>\n                <ul className=\"mt-3 space-y-1\">\n                  {col.links.map((link) => (\n                    <li key={link.href}>\n                      <a\n                        href={link.href}\n                        className=\"inline-flex min-h-[44px] touch-manipulation items-center text-sm text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {link.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              </div>\n            ))}\n\n            {onNewsletterSubmit && (\n              <div className=\"min-w-0\">\n                <h3 className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n                  Updates\n                </h3>\n                <div className=\"mt-3 flex flex-col gap-2\">\n                  <input\n                    type=\"email\"\n                    value={email}\n                    onChange={(e) => setEmail(e.target.value)}\n                    onKeyDown={(e) => {\n                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                        e.preventDefault();\n                        handleNewsletter();\n                      }\n                    }}\n                    placeholder={newsletterPlaceholder}\n                    aria-label=\"Email address for updates\"\n                    className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm dark:border-white/10 dark:bg-[#111115]\"\n                  />\n                  <button\n                    type=\"button\"\n                    onClick={handleNewsletter}\n                    className=\"inline-flex min-h-[44px] touch-manipulation items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold brand-gradient-surface text-[var(--on-brand-gradient)] transition-opacity hover:opacity-90 motion-reduce:transition-none\"\n                  >\n                    Subscribe\n                  </button>\n                </div>\n              </div>\n            )}\n          </div>\n        )}\n\n        {archetype === 'commerce-trust' && trustBadges.length > 0 && (\n          <div className=\"flex flex-wrap items-center gap-3 border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n            {trustBadges.map((badge) => (\n              <span\n                key={badge}\n                className=\"inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 font-mono text-xs text-neutral-700 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n              >\n                <ShieldCheck className=\"h-4 w-4 text-emerald-500\" strokeWidth={1.75} />\n                {badge}\n              </span>\n            ))}\n          </div>\n        )}\n\n        {(archetype === 'editorial-monolith' || archetype === 'dev-platform-docs') &&\n          treeNodes.length > 0 && (\n            <div className=\"border-t border-[#E4E4E7] pt-6 dark:border-white/10\">\n              <div className=\"flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between\">\n                <button\n                  type=\"button\"\n                  onClick={() => setTreeOpen((prev) => !prev)}\n                  aria-expanded={treeOpen}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center gap-2 self-start font-mono text-xs text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  <span>$ tree ./routes</span>\n                  <ChevronDown\n                    className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${treeOpen ? 'rotate-180' : ''}`}\n                    strokeWidth={1.75}\n                  />\n                </button>\n\n                {treeOpen && (\n                  <input\n                    type=\"search\"\n                    value={treeQuery}\n                    onChange={(e) => setTreeQuery(e.target.value)}\n                    onKeyDown={(e) => {\n                      if (e.key === 'Escape') setTreeQuery('');\n                      if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {\n                        e.currentTarget.blur();\n                      }\n                    }}\n                    placeholder=\"Filter routes...\"\n                    aria-label=\"Filter route sitemap\"\n                    className=\"min-h-[44px] w-full rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-base md:text-sm sm:max-w-xs dark:border-white/10 dark:bg-[#111115]\"\n                  />\n                )}\n              </div>\n\n              {treeOpen && (\n                <ul className=\"mt-3 grid grid-cols-2 gap-1 font-mono text-xs sm:grid-cols-4\">\n                  {filteredNodes.map((node) => (\n                    <li key={node.href} className=\"min-w-0\">\n                      <a\n                        href={node.href}\n                        className=\"inline-flex min-h-[44px] w-full touch-manipulation items-center truncate text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                      >\n                        {node.label}\n                      </a>\n                    </li>\n                  ))}\n                </ul>\n              )}\n            </div>\n          )}\n\n        <div className=\"flex flex-col justify-between gap-4 border-t border-[#E4E4E7] pt-6 sm:flex-row sm:items-center dark:border-white/10\">\n          <div className=\"flex flex-wrap items-center gap-4\">\n            <span className=\"font-site-display text-sm font-semibold tracking-tight text-neutral-950 dark:text-neutral-50\">\n              {brandName}\n            </span>\n            {copyright && (\n              <span className=\"font-mono text-xs text-neutral-500 dark:text-neutral-400\">\n                {copyright}\n              </span>\n            )}\n          </div>\n          {legalLinks.length > 0 && (\n            <div className=\"flex flex-wrap items-center gap-3\">\n              {legalLinks.map((link) => (\n                <a\n                  key={link.href}\n                  href={link.href}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center text-xs text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100\"\n                >\n                  {link.label}\n                </a>\n              ))}\n            </div>\n          )}\n        </div>\n      </div>\n    </footer>\n  );\n}\n"
+  },
+  {
     "slug": "loading-system",
     "name": "Loading System",
     "filename": "loading-system.tsx",
@@ -734,6 +896,31 @@ export const RECIPES: ComponentRecipe[] = [
       "lucide-react"
     ],
     "code": "/**\n * Precision Lab Recipe: Tactile Motion Primitives\n * Includes: SpotlightGrid, Tilt3DCard, Tilt3DLayer, BorderBeamCard,\n *           MagneticButton, CopyMorphButton\n * Framework-port notes:\n * - SpotlightGrid caches getBoundingClientRect() via ResizeObserver and sets\n *   `--mx` / `--my` on pointermove using a single rAF for neighbor-bleeding 1px borders.\n * - Hover lift uses individual CSS `translate: 0 -2px` so it never clobbers\n *   Tilt3DCard's `transform: perspective(1000px) rotateX(...) rotateY(...)`.\n */\n'use client';\n\nimport { useEffect, useRef, useState, type ReactNode } from 'react';\nimport { Check, Copy } from 'lucide-react';\n\nfunction isMotionReduced(reducedMq: MediaQueryList): boolean {\n  const pref = document.documentElement.dataset.motion;\n  if (pref === 'full') return false;\n  if (pref === 'reduced') return true;\n  return reducedMq.matches;\n}\n\nexport function SpotlightGrid({\n  children,\n  className = '',\n}: {\n  children: ReactNode;\n  className?: string;\n}) {\n  const gridRef = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    const el = gridRef.current;\n    if (!el) return;\n\n    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');\n    let motionAllowed = canHover.matches && !isMotionReduced(reduced);\n\n    let rect = el.getBoundingClientRect();\n    let rafId = 0;\n\n    const updateRect = () => {\n      rect = el.getBoundingClientRect();\n    };\n    const ro = new ResizeObserver(updateRect);\n    ro.observe(el);\n    window.addEventListener('scroll', updateRect, { passive: true });\n    window.addEventListener('resize', updateRect, { passive: true });\n\n    const onPointerMove = (event: PointerEvent) => {\n      if (!motionAllowed) return;\n      const x = event.clientX - rect.left;\n      const y = event.clientY - rect.top;\n      if (rafId) window.cancelAnimationFrame(rafId);\n      rafId = window.requestAnimationFrame(() => {\n        el.dataset.spotlightActive = 'true';\n        el.style.setProperty('--mx', `${x.toFixed(1)}px`);\n        el.style.setProperty('--my', `${y.toFixed(1)}px`);\n      });\n    };\n\n    const onPointerLeave = () => {\n      el.dataset.spotlightActive = 'false';\n    };\n\n    const syncMotion = () => {\n      motionAllowed = canHover.matches && !isMotionReduced(reduced);\n      if (!motionAllowed) {\n        if (rafId) {\n          window.cancelAnimationFrame(rafId);\n          rafId = 0;\n        }\n        el.dataset.spotlightActive = 'false';\n      }\n    };\n\n    const mo = new MutationObserver(syncMotion);\n    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });\n    canHover.addEventListener('change', syncMotion);\n    reduced.addEventListener('change', syncMotion);\n    el.addEventListener('pointermove', onPointerMove);\n    el.addEventListener('pointerleave', onPointerLeave);\n\n    return () => {\n      ro.disconnect();\n      mo.disconnect();\n      if (rafId) window.cancelAnimationFrame(rafId);\n      window.removeEventListener('scroll', updateRect);\n      window.removeEventListener('resize', updateRect);\n      canHover.removeEventListener('change', syncMotion);\n      reduced.removeEventListener('change', syncMotion);\n      el.removeEventListener('pointermove', onPointerMove);\n      el.removeEventListener('pointerleave', onPointerLeave);\n    };\n  }, []);\n\n  return (\n    <div ref={gridRef} className={`relative ${className}`}>\n      {children}\n    </div>\n  );\n}\n\nexport function Tilt3DLayer({\n  children,\n  depth = 'sm',\n  className = '',\n}: {\n  children: ReactNode;\n  depth?: 'sm' | 'md';\n  className?: string;\n}) {\n  const depthClass = depth === 'md' ? 'tilt-3d-layer-md' : 'tilt-3d-layer-sm';\n  return <div className={`${depthClass} ${className}`}>{children}</div>;\n}\n\nexport function Tilt3DCard({\n  children,\n  className = '',\n  maxDeg = 5,\n  withGlare = true,\n  withSpotlightBorder = false,\n}: {\n  children: ReactNode;\n  className?: string;\n  maxDeg?: number;\n  withGlare?: boolean;\n  withSpotlightBorder?: boolean;\n}) {\n  const cardRef = useRef<HTMLDivElement>(null);\n\n  useEffect(() => {\n    const el = cardRef.current;\n    if (!el) return;\n    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');\n    let motionAllowed = canHover.matches && !isMotionReduced(reduced);\n\n    const onMove = (event: PointerEvent) => {\n      if (!motionAllowed) return;\n      const rect = el.getBoundingClientRect();\n      const relX = (event.clientX - rect.left) / Math.max(rect.width, 1);\n      const relY = (event.clientY - rect.top) / Math.max(rect.height, 1);\n      const px = relX - 0.5;\n      const py = relY - 0.5;\n      el.dataset.tilting = 'true';\n      el.style.setProperty('--tilt-x', `${(-py * maxDeg * 2).toFixed(2)}deg`);\n      el.style.setProperty('--tilt-y', `${(px * maxDeg * 2).toFixed(2)}deg`);\n      if (withGlare) {\n        el.style.setProperty('--glare-x', `${(relX * 100).toFixed(1)}%`);\n        el.style.setProperty('--glare-y', `${(relY * 100).toFixed(1)}%`);\n        el.style.setProperty('--glare-opacity', '1');\n      }\n    };\n\n    const onLeave = () => {\n      delete el.dataset.tilting;\n      el.style.setProperty('--tilt-x', '0deg');\n      el.style.setProperty('--tilt-y', '0deg');\n      if (withGlare) {\n        el.style.setProperty('--glare-opacity', '0');\n      }\n    };\n\n    const syncMotion = () => {\n      motionAllowed = canHover.matches && !isMotionReduced(reduced);\n      if (!motionAllowed) onLeave();\n    };\n\n    const mo = new MutationObserver(syncMotion);\n    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });\n    canHover.addEventListener('change', syncMotion);\n    reduced.addEventListener('change', syncMotion);\n    el.addEventListener('pointermove', onMove);\n    el.addEventListener('pointerleave', onLeave);\n    return () => {\n      mo.disconnect();\n      canHover.removeEventListener('change', syncMotion);\n      reduced.removeEventListener('change', syncMotion);\n      el.removeEventListener('pointermove', onMove);\n      el.removeEventListener('pointerleave', onLeave);\n    };\n  }, [maxDeg, withGlare]);\n\n  return (\n    <div\n      ref={cardRef}\n      className={`tilt-3d-root lab-card ${withSpotlightBorder ? 'spotlight-border' : ''} rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}\n    >\n      {withGlare && <div aria-hidden=\"true\" className=\"tilt-3d-glare\" />}\n      {children}\n    </div>\n  );\n}\n\nexport function BorderBeamCard({\n  children,\n  active = false,\n  className = '',\n}: {\n  children: ReactNode;\n  active?: boolean;\n  className?: string;\n}) {\n  return (\n    <div\n      data-active={active ? 'true' : undefined}\n      className={`border-beam-card rounded-xl border border-[#E4E4E7] bg-white dark:border-white/10 dark:bg-[#111115] ${className}`}\n    >\n      {children}\n    </div>\n  );\n}\n\nexport function MagneticButton({\n  children,\n  onClick,\n  className = '',\n  maxOffset = 4,\n}: {\n  children: ReactNode;\n  onClick?: () => void;\n  className?: string;\n  maxOffset?: number;\n}) {\n  const btnRef = useRef<HTMLButtonElement>(null);\n\n  useEffect(() => {\n    const el = btnRef.current;\n    if (!el) return;\n    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');\n    let motionAllowed = canHover.matches && !isMotionReduced(reduced);\n\n    const onMove = (event: PointerEvent) => {\n      if (!motionAllowed) return;\n      const rect = el.getBoundingClientRect();\n      const dx = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * maxOffset * 2;\n      const dy = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * maxOffset * 2;\n      el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;\n    };\n    const onLeave = () => {\n      el.style.translate = '0px 0px';\n    };\n\n    const syncMotion = () => {\n      motionAllowed = canHover.matches && !isMotionReduced(reduced);\n      if (!motionAllowed) onLeave();\n    };\n\n    const mo = new MutationObserver(syncMotion);\n    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });\n    canHover.addEventListener('change', syncMotion);\n    reduced.addEventListener('change', syncMotion);\n    el.addEventListener('pointermove', onMove);\n    el.addEventListener('pointerleave', onLeave);\n    return () => {\n      mo.disconnect();\n      canHover.removeEventListener('change', syncMotion);\n      reduced.removeEventListener('change', syncMotion);\n      el.removeEventListener('pointermove', onMove);\n      el.removeEventListener('pointerleave', onLeave);\n    };\n  }, [maxOffset]);\n\n  return (\n    <button\n      ref={btnRef}\n      type=\"button\"\n      onClick={onClick}\n      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-[translate] duration-200 [transition-timing-function:var(--ease-spring-bounce,ease-out)] ${className}`}\n    >\n      {children}\n    </button>\n  );\n}\n\nexport function CopyMorphButton({\n  value,\n  label = 'Copy',\n}: {\n  value: string;\n  label?: string;\n}) {\n  const [status, setStatus] = useState<'idle' | 'copied'>('idle');\n  const [tick, setTick] = useState(0);\n\n  const handleCopy = async () => {\n    await navigator.clipboard.writeText(value);\n    setStatus('copied');\n    setTick((n) => n + 1);\n    window.setTimeout(() => setStatus('idle'), 1800);\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={handleCopy}\n      className=\"inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-mono text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:text-neutral-200 dark:hover:border-white/20\"\n    >\n      {status === 'copied' ? (\n        <Check className=\"h-3.5 w-3.5 text-emerald-500\" strokeWidth={2} />\n      ) : (\n        <Copy className=\"h-3.5 w-3.5\" strokeWidth={1.75} />\n      )}\n      <span>{status === 'copied' ? 'Copied' : label}</span>\n      <span className=\"sr-only\" aria-live=\"polite\">\n        {status === 'copied' ? `Copied to clipboard${tick % 2 === 0 ? '\\u00A0' : ''}` : ''}\n      </span>\n    </button>\n  );\n}\n"
+  },
+  {
+    "slug": "navigation-chrome",
+    "name": "Navigation Chrome",
+    "filename": "navigation-chrome.tsx",
+    "description": "Precision Lab Recipe: Navigation Chrome",
+    "category": "controls",
+    "tags": [
+      "skip-to-content",
+      "back-to-top",
+      "breadcrumbs",
+      "scroll-spy",
+      "pagination"
+    ],
+    "aesthetics": [
+      "swiss-editorial",
+      "high-craft-monochrome",
+      "spatial-bento"
+    ],
+    "motionLevel": "calm-zero-motion",
+    "agentPrompt": "Implement WCAG 2.2 AA navigation chrome with SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination.\nRespect prefers-reduced-motion in BackToTop scroll behavior and guard all buttons/links with >= 44px height and touch-manipulation.\nUse IntersectionObserver in ScrollSpyToc with aria-current='location' and tabular-nums in Pagination.",
+    "dependencies": [
+      "lucide-react"
+    ],
+    "code": "/**\n * Precision Lab Recipe: Navigation Chrome\n * Includes: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, Pagination\n *\n * Guidelines:\n * - Zero UI emojis; crisp 1.75px stroke icons only.\n * - All interactive targets >= 44px with `touch-manipulation`.\n * - Smooth scroll and transitions respect `prefers-reduced-motion`.\n */\n'use client';\n\nimport { useEffect, useState } from 'react';\nimport { ArrowUp, ChevronLeft, ChevronRight } from 'lucide-react';\n\nexport function SkipToContent({\n  targetId = 'main-content',\n  label = 'Skip to main content',\n}: {\n  targetId?: string;\n  label?: string;\n}) {\n  return (\n    <a\n      href={`#${targetId}`}\n      className=\"fixed -top-24 left-4 z-50 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center rounded-lg px-4 py-2 text-sm font-semibold opacity-0 focus:top-4 focus:opacity-100 brand-gradient-surface focus:text-[var(--on-brand-gradient)]\"\n    >\n      {label}\n    </a>\n  );\n}\n\nexport function BackToTop({\n  thresholdPx = 360,\n  label = 'Back to top',\n}: {\n  thresholdPx?: number;\n  label?: string;\n}) {\n  const [visible, setVisible] = useState(false);\n\n  useEffect(() => {\n    const onScroll = () => {\n      setVisible(window.scrollY > thresholdPx);\n    };\n    onScroll();\n    window.addEventListener('scroll', onScroll, { passive: true });\n    return () => window.removeEventListener('scroll', onScroll);\n  }, [thresholdPx]);\n\n  if (!visible) return null;\n\n  const scrollToTop = () => {\n    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;\n    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });\n  };\n\n  return (\n    <button\n      type=\"button\"\n      onClick={scrollToTop}\n      aria-label={label}\n      className=\"fixed right-5 bottom-5 z-40 inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full border border-[#E4E4E7] bg-white/95 px-3 text-neutral-900 shadow-md transition-transform hover:-translate-y-0.5 dark:border-white/15 dark:bg-[#111115]/95 dark:text-neutral-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0\"\n      style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}\n    >\n      <ArrowUp className=\"h-4 w-4\" strokeWidth={1.75} />\n    </button>\n  );\n}\n\nexport interface BreadcrumbSegment {\n  label: string;\n  href?: string;\n}\n\nexport function Breadcrumbs({ items }: { items: BreadcrumbSegment[] }) {\n  return (\n    <nav aria-label=\"Breadcrumb\" className=\"min-w-0 overflow-x-auto\">\n      <ol className=\"flex flex-wrap items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400\">\n        {items.map((item, idx) => {\n          const isLast = idx === items.length - 1;\n          return (\n            <li key={`${item.label}-${idx}`} className=\"inline-flex min-w-0 items-center gap-1\">\n              {idx > 0 && (\n                <ChevronRight\n                  className=\"h-3.5 w-3.5 shrink-0 text-neutral-400 dark:text-neutral-500\"\n                  strokeWidth={1.75}\n                  aria-hidden=\"true\"\n                />\n              )}\n              {isLast || !item.href ? (\n                <span\n                  aria-current={isLast ? 'page' : undefined}\n                  className=\"inline-flex min-h-[44px] items-center truncate px-1.5 font-medium text-neutral-950 dark:text-neutral-50\"\n                >\n                  {item.label}\n                </span>\n              ) : (\n                <a\n                  href={item.href}\n                  className=\"inline-flex min-h-[44px] touch-manipulation items-center truncate rounded-md px-1.5 hover:text-neutral-950 dark:hover:text-neutral-100\"\n                >\n                  {item.label}\n                </a>\n              )}\n            </li>\n          );\n        })}\n      </ol>\n    </nav>\n  );\n}\n\nexport interface TocHeading {\n  id: string;\n  title: string;\n  level?: 2 | 3;\n}\n\nexport function ScrollSpyToc({\n  headings,\n  title = 'On this page',\n}: {\n  headings: TocHeading[];\n  title?: string;\n}) {\n  const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? '');\n\n  useEffect(() => {\n    if (headings.length === 0 || typeof IntersectionObserver === 'undefined') return;\n    const observer = new IntersectionObserver(\n      (entries) => {\n        const visible = entries\n          .filter((entry) => entry.isIntersecting)\n          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);\n        if (visible[0]?.target?.id) {\n          setActiveId(visible[0].target.id);\n        }\n      },\n      { rootMargin: '-20% 0px -65% 0px', threshold: 0 }\n    );\n\n    for (const h of headings) {\n      const el = document.getElementById(h.id);\n      if (el) observer.observe(el);\n    }\n\n    return () => observer.disconnect();\n  }, [headings]);\n\n  return (\n    <nav aria-label=\"Table of contents\" className=\"min-w-0 space-y-2\">\n      <p className=\"font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400\">\n        {title}\n      </p>\n      <ul className=\"space-y-0.5 border-l border-[#E4E4E7] dark:border-white/10\">\n        {headings.map((h) => {\n          const isActive = activeId === h.id;\n          return (\n            <li key={h.id} className=\"min-w-0\">\n              <a\n                href={`#${h.id}`}\n                aria-current={isActive ? 'location' : undefined}\n                onClick={() => setActiveId(h.id)}\n                className={`-ml-px flex min-h-[44px] touch-manipulation items-center border-l-2 py-1.5 pr-2 text-sm transition-colors motion-reduce:transition-none ${\n                  h.level === 3 ? 'pl-6' : 'pl-3'\n                } ${\n                  isActive\n                    ? 'border-[var(--brand-primary,#0069FF)] font-medium text-neutral-950 dark:text-neutral-50'\n                    : 'border-transparent text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'\n                }`}\n              >\n                <span className=\"truncate\">{h.title}</span>\n              </a>\n            </li>\n          );\n        })}\n      </ul>\n    </nav>\n  );\n}\n\nexport function Pagination({\n  currentPage,\n  totalPages,\n  onPageChange,\n}: {\n  currentPage: number;\n  totalPages: number;\n  onPageChange: (page: number) => void;\n}) {\n  if (totalPages <= 1) return null;\n\n  const pages = Array.from({ length: totalPages }, (_, i) => i + 1);\n\n  return (\n    <nav aria-label=\"Pagination\" className=\"flex flex-wrap items-center gap-1.5\">\n      <button\n        type=\"button\"\n        disabled={currentPage <= 1}\n        onClick={() => onPageChange(currentPage - 1)}\n        aria-label=\"Previous page\"\n        className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n      >\n        <ChevronLeft className=\"h-4 w-4\" strokeWidth={1.75} />\n      </button>\n\n      {pages.map((page) => {\n        const isActive = page === currentPage;\n        return (\n          <button\n            key={page}\n            type=\"button\"\n            onClick={() => onPageChange(page)}\n            aria-current={isActive ? 'page' : undefined}\n            className={`inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg px-3 font-mono text-sm tabular-nums transition-colors motion-reduce:transition-none ${\n              isActive\n                ? 'brand-gradient-surface font-semibold text-[var(--on-brand-gradient)]'\n                : 'border border-[#E4E4E7] bg-white text-neutral-700 hover:bg-neutral-50 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:bg-white/5'\n            }`}\n          >\n            {page}\n          </button>\n        );\n      })}\n\n      <button\n        type=\"button\"\n        disabled={currentPage >= totalPages}\n        onClick={() => onPageChange(currentPage + 1)}\n        aria-label=\"Next page\"\n        className=\"inline-flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-sm text-neutral-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300\"\n      >\n        <ChevronRight className=\"h-4 w-4\" strokeWidth={1.75} />\n      </button>\n    </nav>\n  );\n}\n"
   },
   {
     "slug": "parallax-depth-stage",
@@ -901,7 +1088,7 @@ export const FIXTURES: AuditFixture[] = [
   }
 ];
 
-export const README_CONTENT: string = "# Precision Lab UI\n\n**Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, automated static/live UI auditing, and a zero-dependency MCP server.**\n\n[![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)\n[![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)\n[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)\n[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)\n\n> Read in Vietnamese: **[README.vi.md](README.vi.md)** | Architecture & North Star: **[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md)** | Roadmap: **[docs/ROADMAP.md](docs/ROADMAP.md)**\n\n`precision-lab-ui` gives frontend teams and AI coding agents a complete, production-hardened UI system built for Next.js, React 19, and Tailwind CSS v4. It pairs strict Swiss editorial minimalism and WCAG 2.2 AA mobile ergonomics with zero-dependency CLI guardrails and an embedded Model Context Protocol (MCP) server.\n\n---\n\n## Design Identity & Palette\n\nBuilt on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `linear()` tactile spring physics.\n\n| Token Role | Obsidian Dark (Default) | Crisp Light | Notes |\n| :--- | :--- | :--- | :--- |\n| **Canvas (`--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |\n| **Elevated Surface (`--card`)** | `#111115` | `#FAFAFA` | Cards, popovers, admin panels |\n| **Primary Text (`--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast ink polarity |\n| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Secondary metadata and captions |\n| **Hairline Border (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `1px` structural dividers |\n| **Brand Accent (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Parameterizable via `init-tokens` |\n| **Semantic Verdict** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Same | Status pills and audit outputs |\n\n**Typography Trio:**\n- **Display:** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (prevents Vietnamese diacritic fallback mismatches)\n- **Body:** `Inter`, `system-ui`, `-apple-system`, `sans-serif`\n- **Mono:** `JetBrains Mono`, `Consolas`, `monospace` (metrics, timestamps, `⌘K` keycaps, status pills, code)\n\n**Key Surfaces:**\n- **Public Swiss Editorial:** Numbered monograph sections (`01`, `02`, `03`), `1px` hairline dividers, 12-column hero split, and native `<dialog>` mobile drawer.\n- **`⌘K` Command Palette:** Keyboard-first navigation (`⌘K` / `Ctrl+K`) with accent-insensitive bilingual keyword matching.\n- **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.\n- **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).\n- **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.\n- **Multilingual Typography & Paraglide i18n:** 6-locale compile-time i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.\n\n---\n\n## Guardrails That Run Automatically\n\nStatic checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-in runtime browser checks (`audit-live.mjs` via Playwright) catch real regressions before merge:\n\n| Check | Mode | What It Catches |\n| :--- | :--- | :--- |\n| `no-ui-emoji` | Static (`error`) | Pictographic emojis in UI components, badges, or docs instead of stroke icons |\n| `ios-input-zoom` | Static (`error`) | Mobile `<input>`, `<textarea>`, or `<select>` (single- or multi-line JSX) below `16px` |\n| `forbidden-surface-gradient` | Static (`error`) | Brand gradients applied to tables, form inputs, sidebars, or body rows |\n| `touch-target-44` | Static (`warn`) | Interactive controls under `44x44px` on coarse pointers |\n| `dvh-viewport` | Static (`warn`) | Raw `100vh` / `h-screen` instead of `100dvh` (`h-dvh`) |\n| `reduced-motion-guard` | Static (`warn`) | Keyframes/animations missing `@media (prefers-reduced-motion: reduce)` |\n| `shadow-stacking` | Static (`warn`) | Stacked heavy box-shadows competing with `1px` Swiss hairlines |\n| `no-raw-template-leak` | Static (`warn`) | Unreplaced `{{TOKEN}}` placeholders or internal jargon leaking into UI copy |\n| `ime-safe-enter-submit` | Static (`error`) | Enter-key submit handlers missing `isComposing` / `keyCode !== 229` IME guard |\n| `color-scheme-meta-sync` | Static (`warn`) | `localStorage` theme toggles missing `colorScheme` / `meta[name=\"color-scheme\"]` sync |\n| `overflow-risk-layout` | Static (`warn`) | Unclipped negative horizontal offsets or `<pre>` blocks missing `overflow-x-auto` |\n| `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |\n| `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |\n| `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |\n| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |\n| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets |\n| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed` control overlaps |\n| Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |\n\n---\n\n## Quick Start\n\nInstall into any supported AI coding environment in one command:\n\n| Tool | Install Command |\n| :--- | :--- |\n| **Universal (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |\n| **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` then `/plugin install precision-lab-ui@precision-lab-marketplace` |\n| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |\n| **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |\n| **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |\n| **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (or `-a opencode`) |\n\n> **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.\n\n**Try these prompts immediately:**\n1. *\"Initialize Precision Lab UI tokens in `./src/styles` using the `indigo-cyan` preset for brand 'Vector Ops', and generate `DESIGN.md`.\"*\n2. *\"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout.\"*\n3. *\"Audit `./src/components` with `audit_ui_code` in strict mode and fix every `ios-input-zoom`, `touch-target-44`, and `no-ui-emoji` finding.\"*\n\n---\n\n## CLI & Built-in MCP Server\n\nAll CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime dependencies.\n\n### CLI Commands\n\n```bash\n# 1. Scaffold brand tokens, modern-ui.css, and DESIGN.md\nnode skills/precision-lab-ui/scripts/init-tokens.mjs \\\n  --brand \"Acme Lab\" \\\n  --preset a4-duo \\\n  --out ./src/styles \\\n  --design-doc ./DESIGN.md\n\n# 2. Static UI audit (single- and multi-line JSX, CSS, HTML, Vue, Svelte)\nnode skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\n\n# 3. Live browser audit (opt-in Playwright; exits 2 with install hint if absent)\nnode skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \\\n  --theme both \\\n  --viewports both \\\n  --screenshot-dir ./artifacts/qa \\\n  --strict\n```\n\n- `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.\n- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`.\n- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).\n- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.\n\n### Built-in & Remote MCP Server\n\nStart locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):\n\n```json\n{\n  \"mcpServers\": {\n    \"precision-lab-ui\": {\n      \"command\": \"node\",\n      \"args\": [\"mcp/server.mjs\"]\n    },\n    \"precision-lab-ui-remote\": {\n      \"type\": \"streamable-http\",\n      \"url\": \"https://precision-lab-ui.manhquydev.workers.dev/mcp\"\n    }\n  }\n}\n```\n\n| MCP Tool | Purpose & Key Arguments |\n| :--- | :--- |\n| `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |\n| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |\n| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA Lc verification (`inputFormat`, `content`, `brand`, `outputFormats`) |\n| `search_pattern_registry` | Search all 12 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \\| vue \\| svelte \\| web-components`, `includeCode`) |\n| `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |\n| `audit_ui_code` | Run all 15 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |\n| `get_component_recipe` | Fetch any of the 12 React recipes or 11 design references (`kind`: `\"recipe\" \\| \"reference\"`, `name`) |\n| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `playwrightFrom`, `screenshotDir`, `timeout`) |\n| `audit_ux_surface` | Run 15 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |\n| `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |\n| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 8 surfaces including `sticky-docs-shell` (`surface`) |\n\nAlso exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).\n\n---\n\n## Presets & Component Recipes\n\n### Brand Duo Presets\n\n| Preset | Light Accent (`135deg`) | Dark Accent (`135deg`) | Best For |\n| :--- | :--- | :--- | :--- |\n| `a4-duo` (default) | `#0069FF` -> `#10B981` | `#3387FF` -> `#34D399` | Precision engineering & developer tools |\n| `indigo-cyan` | `#4F46E5` -> `#06B6D4` | `#6366F1` -> `#22D3EE` | Data platforms & analytics consoles |\n| `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |\n| `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |\n\n### Ready-to-Adapt React + Tailwind v4 Recipes (12 Total)\n\nLocated in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):\n- `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.\n- `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.\n- `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.\n- `command-palette.tsx` — `⌘K` modal palette with keyboard navigation and zero-emoji icons.\n- `cinematic-wordmark.tsx` — 4-layer optical spotlight wordmark with `IntersectionObserver` gating.\n- `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton`, and `CopyMorphButton`.\n- `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.\n- `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.\n- `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx` — Zero-WebGL 3D Canvas, 2.5D depth, View Transitions, and native `<dialog>` overlays.\n\n---\n\n## Development & License\n\n```bash\nnpm test          # Run node:test suites (tokens, static audit, live audit, MCP server, manifests)\nnpm run validate  # Validate skill frontmatter, line budgets, links, and provider manifests\n```\n\nReleased under the [MIT License](LICENSE) (c) 2026 `manhquydev`.\n";
+export const README_CONTENT: string = "# Precision Lab UI\n\n**Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, automated static/live UI auditing, and a zero-dependency MCP server.**\n\n[![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)\n[![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)\n[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)\n[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)\n\n> Read in Vietnamese: **[README.vi.md](README.vi.md)** | Architecture & North Star: **[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md)** | Roadmap: **[docs/ROADMAP.md](docs/ROADMAP.md)**\n\n`precision-lab-ui` gives frontend teams and AI coding agents a complete, production-hardened UI system built for Next.js, React 19, and Tailwind CSS v4. It pairs strict Swiss editorial minimalism and WCAG 2.2 AA mobile ergonomics with zero-dependency CLI guardrails and an embedded Model Context Protocol (MCP) server.\n\n---\n\n## Design Identity & Palette\n\nBuilt on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `linear()` tactile spring physics.\n\n| Token Role | Obsidian Dark (Default) | Crisp Light | Notes |\n| :--- | :--- | :--- | :--- |\n| **Canvas (`--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |\n| **Elevated Surface (`--card`)** | `#111115` | `#FAFAFA` | Cards, popovers, admin panels |\n| **Primary Text (`--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast ink polarity |\n| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Secondary metadata and captions |\n| **Hairline Border (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `1px` structural dividers |\n| **Brand Accent (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Parameterizable via `init-tokens` |\n| **Semantic Verdict** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Same | Status pills and audit outputs |\n\n**Typography Trio:**\n- **Display:** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (prevents Vietnamese diacritic fallback mismatches)\n- **Body:** `Inter`, `system-ui`, `-apple-system`, `sans-serif`\n- **Mono:** `JetBrains Mono`, `Consolas`, `monospace` (metrics, timestamps, `⌘K` keycaps, status pills, code)\n\n**Key Surfaces:**\n- **Public Swiss Editorial:** Numbered monograph sections (`01`, `02`, `03`), `1px` hairline dividers, 12-column hero split, and native `<dialog>` mobile drawer.\n- **`⌘K` Command Palette:** Keyboard-first navigation (`⌘K` / `Ctrl+K`) with accent-insensitive bilingual keyword matching.\n- **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.\n- **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).\n- **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.\n- **Multilingual Typography & Paraglide i18n:** 6-locale compile-time i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.\n\n---\n\n## Guardrails That Run Automatically\n\nStatic checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-in runtime browser checks (`audit-live.mjs` via Playwright) catch real regressions before merge:\n\n| Check | Mode | What It Catches |\n| :--- | :--- | :--- |\n| `no-ui-emoji` | Static (`error`) | Pictographic emojis in UI components, badges, or docs instead of stroke icons |\n| `ios-input-zoom` | Static (`error`) | Mobile `<input>`, `<textarea>`, or `<select>` (single- or multi-line JSX) below `16px` |\n| `forbidden-surface-gradient` | Static (`error`) | Brand gradients applied to tables, form inputs, sidebars, or body rows |\n| `touch-target-44` | Static (`warn`) | Interactive controls under `44x44px` on coarse pointers |\n| `dvh-viewport` | Static (`warn`) | Raw `100vh` / `h-screen` instead of `100dvh` (`h-dvh`) |\n| `reduced-motion-guard` | Static (`warn`) | Keyframes/animations missing `@media (prefers-reduced-motion: reduce)` |\n| `shadow-stacking` | Static (`warn`) | Stacked heavy box-shadows competing with `1px` Swiss hairlines |\n| `no-raw-template-leak` | Static (`warn`) | Unreplaced `{{TOKEN}}` placeholders or internal jargon leaking into UI copy |\n| `ime-safe-enter-submit` | Static (`error`) | Enter-key submit handlers missing `isComposing` / `keyCode !== 229` IME guard |\n| `color-scheme-meta-sync` | Static (`warn`) | `localStorage` theme toggles missing `colorScheme` / `meta[name=\"color-scheme\"]` sync |\n| `overflow-risk-layout` | Static (`warn`) | Unclipped negative horizontal offsets or `<pre>` blocks missing `overflow-x-auto` |\n| `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |\n| `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |\n| `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |\n| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |\n| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets |\n| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed` control overlaps |\n| Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |\n\n---\n\n## Quick Start\n\nInstall into any supported AI coding environment in one command:\n\n| Tool | Install Command |\n| :--- | :--- |\n| **Universal (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |\n| **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` then `/plugin install precision-lab-ui@precision-lab-marketplace` |\n| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |\n| **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |\n| **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |\n| **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (or `-a opencode`) |\n\n> **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.\n\n**Try these prompts immediately:**\n1. *\"Initialize Precision Lab UI tokens in `./src/styles` using the `indigo-cyan` preset for brand 'Vector Ops', and generate `DESIGN.md`.\"*\n2. *\"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout.\"*\n3. *\"Audit `./src/components` with `audit_ui_code` in strict mode and fix every `ios-input-zoom`, `touch-target-44`, and `no-ui-emoji` finding.\"*\n\n---\n\n## CLI & Built-in MCP Server\n\nAll CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime dependencies.\n\n### CLI Commands\n\n```bash\n# 1. Scaffold brand tokens, modern-ui.css, and DESIGN.md\nnode skills/precision-lab-ui/scripts/init-tokens.mjs \\\n  --brand \"Acme Lab\" \\\n  --preset a4-duo \\\n  --out ./src/styles \\\n  --design-doc ./DESIGN.md\n\n# 2. Static UI audit (single- and multi-line JSX, CSS, HTML, Vue, Svelte)\nnode skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\n\n# 3. Live browser audit (opt-in Playwright; exits 2 with install hint if absent)\nnode skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \\\n  --theme both \\\n  --viewports both \\\n  --screenshot-dir ./artifacts/qa \\\n  --strict\n```\n\n- `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.\n- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`.\n- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).\n- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.\n\n### Built-in & Remote MCP Server\n\nStart locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):\n\n```json\n{\n  \"mcpServers\": {\n    \"precision-lab-ui\": {\n      \"command\": \"node\",\n      \"args\": [\"mcp/server.mjs\"]\n    },\n    \"precision-lab-ui-remote\": {\n      \"type\": \"streamable-http\",\n      \"url\": \"https://precision-lab-ui.manhquydev.workers.dev/mcp\"\n    }\n  }\n}\n```\n\n| MCP Tool | Purpose & Key Arguments |\n| :--- | :--- |\n| `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |\n| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |\n| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA Lc verification (`inputFormat`, `content`, `brand`, `outputFormats`) |\n| `search_pattern_registry` | Search all 15 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \\| vue \\| svelte \\| web-components`, `includeCode`) |\n| `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |\n| `audit_ui_code` | Run all 15 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |\n| `get_component_recipe` | Fetch any of the 15 React recipes or 13 design references (`kind`: `\"recipe\" \\| \"reference\"`, `name`) |\n| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `playwrightFrom`, `screenshotDir`, `timeout`) |\n| `audit_ux_surface` | Run 15 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |\n| `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |\n| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 8 surfaces including `sticky-docs-shell` (`surface`) |\n| `lookup_ui_terminology` | Reverse-lookup canonical UI terms, disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `includeSpecimens`) |\n\nAlso exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).\n\n---\n\n## Presets & Component Recipes\n\n### Brand Duo Presets\n\n| Preset | Light Accent (`135deg`) | Dark Accent (`135deg`) | Best For |\n| :--- | :--- | :--- | :--- |\n| `a4-duo` (default) | `#0069FF` -> `#10B981` | `#3387FF` -> `#34D399` | Precision engineering & developer tools |\n| `indigo-cyan` | `#4F46E5` -> `#06B6D4` | `#6366F1` -> `#22D3EE` | Data platforms & analytics consoles |\n| `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |\n| `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |\n\n### Ready-to-Adapt React + Tailwind v4 Recipes (15 Total)\n\nLocated in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):\n- `navigation-chrome.tsx`, `feedback-overlays.tsx`, `footer-system.tsx` — `SkipToContent`, `Breadcrumbs`, `ScrollSpyToc`, `BackToTop`, `Toast`/`Banner`/`EmptyState`/`StatusPill`, and the 5-archetype `FooterSystem`.\n- `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.\n- `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.\n- `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.\n- `command-palette.tsx` — `⌘K` modal palette with keyboard navigation and zero-emoji icons.\n- `cinematic-wordmark.tsx` — 4-layer optical spotlight wordmark with `IntersectionObserver` gating.\n- `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton`, and `CopyMorphButton`.\n- `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.\n- `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.\n- `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx` — Zero-WebGL 3D Canvas, 2.5D depth, View Transitions, and native `<dialog>` overlays.\n\n---\n\n## Development & License\n\n```bash\nnpm test          # Run node:test suites (tokens, static audit, live audit, MCP server, manifests)\nnpm run validate  # Validate skill frontmatter, line budgets, links, and provider manifests\n```\n\nReleased under the [MIT License](LICENSE) (c) 2026 `manhquydev`.\n";
 
 export const PHILOSOPHY_DOC: OptionalDoc | null = {
   "title": "Precision Lab UI — Product Philosophy & North Star",
@@ -921,7 +1108,1888 @@ export const PRECISION_MODERN_UI_CSS: string = "/* Precision Lab UI — Modern C
 
 export const DESIGN_TEMPLATE_MD: string = "# DESIGN.md — {{BRAND_NAME}}\n\n**Design Identity:** Precision AI Systems Lab (Swiss Editorial + Object-First Admin Ops)  \n**Preset:** `{{PRESET_NAME}}`  \n> For bespoke multi-aesthetic `DESIGN.md` generation (OKLCH accents, WCAG/APCA contrast checks, layout & motion grammar), run `synthesize_design_direction`.\n\n---\n\n## 1. Theme Polarity & Surface Palette\n\n### Obsidian Dark (Default)\n- **Canvas:** `#09090B` (`--surface-canvas`)\n- **Elevated Surface / Cards / Popovers:** `#111115` (`--surface-elevated`)\n- **Muted Surface:** `hsl(240 5.9% 12%)` (`--surface-muted`)\n- **Primary Text:** `#FAFAFA` (`--text-primary`)\n- **Muted Text:** `hsl(240 5% 64.9%)` (`--text-muted`)\n- **Hairline Border:** `rgba(255, 255, 255, 0.10)` (`--border-hairline`)\n\n### Crisp Light\n- **Canvas:** `#FFFFFF` (`--surface-canvas`)\n- **Elevated Surface / Cards:** `#FAFAFA` (`--surface-elevated`)\n- **Muted Surface:** `#F4F4F5` (`--surface-muted`)\n- **Primary Text:** `#09090B` (`--text-primary`)\n- **Muted Text:** `#52525B` (`--text-muted`)\n- **Hairline Border:** `#E4E4E7` (`--border-hairline`)\n\n---\n\n## 2. Brand Accent, Auto-Contrast & Semantic Tokens\n\n- **Light Mode Gradient (`135deg`):** `{{PRIMARY_HEX}}` -> `{{SECONDARY_HEX}}`\n- **Dark Mode Gradient (`135deg`):** `{{PRIMARY_DARK_HEX}}` -> `{{SECONDARY_DARK_HEX}}`\n- **Auto-Contrast Foregrounds (WCAG AA):** Always pair solid/gradient accent surfaces with `--brand-foreground`, `--brand-secondary-foreground`, or `--on-brand-gradient` instead of hardcoded `text-white`/`text-black`.\n- **Focus Ring:** `2px solid {{PRIMARY_HEX}}` (light) / `{{PRIMARY_DARK_HEX}}` (dark), `outline-offset: 2px`\n- **Semantic Verdicts:**\n  - Pass / Healthy: `#10B981`\n  - Fail / Warning: `#EF4444`\n  - Destructive Kill: `#D63A2F`\n\n---\n\n## 3. Typography Stack\n\n- **Display & Headings:** `'Space Grotesk', 'Be Vietnam Pro', 'Inter', system-ui, sans-serif`\n- **Body & UI:** `'Inter', system-ui, -apple-system, sans-serif`\n- **Monospace:** `'JetBrains Mono', 'Consolas', 'Monaco', monospace` (`tabular-nums` for IDs, metrics, timestamps, keycaps)\n\n---\n\n## 4. Non-Negotiable Contracts\n\n1. **Zero UI Emojis:** Use Lucide stroke icons (`strokeWidth={1.6–2}`) or mono badges only.\n2. **Mobile WCAG 2.2 AA:** Minimum `44x44px` coarse-pointer touch targets, `text-base md:text-sm` on all form inputs (prevents iOS zoom), `100dvh` instead of `100vh`.\n3. **Motion Gating:** Gate pointer spotlights, 3D tilt, and `rAF` loops behind `(hover: hover)` and `(prefers-reduced-motion: no-preference)`.\n4. **Admin Ops Law:** Object-first tabs, <= 6 visible form fields, plain domain language (no engine jargon), and zero gradients on tables/inputs/sidebars.\n5. **Top-Layer & Input Safety:** Native `<dialog>` uses `closedby=\"any\"` + backdrop pointerdown fallback and `overscroll-behavior: contain`; custom Enter handlers guard `isComposing || keyCode === 229`.\n";
 
-export const REGISTRY_JSON_RAW: string = "{\n  \"version\": \"4.0.0\",\n  \"schemaVersion\": \"1.0.0\",\n  \"counts\": {\n    \"recipes\": 12,\n    \"references\": 11,\n    \"mcpTools\": 11,\n    \"mcpResources\": 15,\n    \"mcpPrompts\": 6,\n    \"staticRules\": 15,\n    \"liveChecks\": 13\n  },\n  \"categories\": [\n    \"ai-agent\",\n    \"controls\",\n    \"motion-3d\",\n    \"editorial-ops\"\n  ],\n  \"items\": [\n    {\n      \"slug\": \"adaptive-bento-grid\",\n      \"name\": \"Adaptive Bento Grid\",\n      \"filename\": \"adaptive-bento-grid.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"bento\", \"grid\", \"layout\", \"css-variables\", \"responsive\"],\n      \"aesthetics\": [\n        \"spatial-bento\",\n        \"swiss-editorial\",\n        \"neo-brutalist\",\n        \"high-craft-monochrome\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Asymmetric responsive Bento Feature Matrix (2x2, 2x1, 1x1) driven purely by semantic CSS variables with zero horizontal overflow at 375px.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build an asymmetric Bento feature matrix supporting 2x2, 2x1, and 1x1 spans on md+ viewports.\\nCollapse to a single-column grid on 375px mobile with min-w-0 on every cell to prevent horizontal overflow.\\nDrive all surfaces, borders, and text exclusively via semantic CSS variables (--surface-elevated, --border-hairline, --text-primary, --text-muted).\\nFor accent highlight tiles, apply a 135deg gradient from --brand-primary to --brand-secondary and bind text to --on-brand-gradient.\\nFormat numeric KPIs with monospace tabular-nums and keep interactive tile links >= 44px tall with touch-manipulation.\\nGuard hover lift (-2px translateY) under motion-reduce:transition-none and motion-reduce:hover:translate-y-0.\"\n    },\n    {\n      \"slug\": \"admin-surface-patterns\",\n      \"name\": \"Admin Surface Patterns\",\n      \"filename\": \"admin-surface-patterns.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"admin\", \"table\", \"inspector\", \"save-bar\", \"object-first\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Object-first Admin Ops primitives including StickySaveBar, ObjectDetailLens, ActionConfirmDialog, and responsive metric/table panels.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement an object-first admin workspace using a 4-rung density ladder and crisp 1px hairline borders.\\nUse a native <dialog> with closedby='any', backdrop pointerdown dismissal, and overscroll-behavior: contain for destructive confirmations.\\nRender a StickySaveBar anchored cleanly with safe-area padding when dirty state is active, disabling submit while saving.\\nEnsure every row action, filter pill, and icon button meets >= 44px coarse-pointer touch targets with touch-manipulation.\\nUse text-base md:text-sm on all search/filter inputs to prevent iOS Safari auto-zoom, and guard Enter submit against IME composition.\\nBind primary CTA text to --brand-foreground so monochrome dark (#FAFAFA) and vivid presets both pass WCAG AA.\"\n    },\n    {\n      \"slug\": \"ai-agent-surface\",\n      \"name\": \"AI Agent Surface\",\n      \"filename\": \"ai-agent-surface.tsx\",\n      \"category\": \"ai-agent\",\n      \"tags\": [\"streaming\", \"thinking\", \"tool-trace\", \"citations\", \"ai-ui\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\",\n        \"kinetic-typographic\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Compositor-only AI streaming message card, reduced-motion-safe thinking indicator, expandable tool-call trace pills, and inline citation chips.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Create an AI streaming message card with a monospace model header, live status indicator, tool-call trace pills, and inline citation chips.\\nUse a role='status' aria-live='polite' thinking indicator whose ping animation is disabled under motion-reduce:animate-none.\\nMake each tool-call trace pill expandable via a >= 44px button with aria-expanded, showing durationMs in tabular-nums.\\nRender inline citation chips as >= 44px touch-manipulation links or buttons with a numbered badge using --brand-primary and --brand-foreground.\\nAvoid mobile backdrop-blur and UI emojis; use 1.75-2px stroke icons and semantic surface tokens.\\nKeep flex/grid children min-w-0 with truncate so long tool names never cause horizontal overflow at 375px.\"\n    },\n    {\n      \"slug\": \"cinematic-wordmark\",\n      \"name\": \"Cinematic Wordmark\",\n      \"filename\": \"cinematic-wordmark.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"typography\", \"hero\", \"wordmark\", \"gradient\", \"kinetic\"],\n      \"aesthetics\": [\n        \"kinetic-typographic\",\n        \"swiss-editorial\",\n        \"neo-brutalist\"\n      ],\n      \"motionLevel\": \"kinetic-type-choreography\",\n      \"description\": \"High-contrast display wordmark and typographic hero lockup with compositor-only reveal and reduced-motion static fallback.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Build a display wordmark hero lockup using tight display tracking (-0.03em to -0.04em) and text-wrap: balance.\\nPair an uppercase monospace eyebrow badge with a bold geometric or editorial display title and concise subtitle (text-wrap: pretty).\\nAnimate entrance strictly with compositor-only transform and opacity, collapsing to immediate full-opacity under prefers-reduced-motion.\\nKeep gradient accents confined to text-clip or thin hairline rules rather than large unguarded surface gradients.\\nParameterize brand name and accent stops via --brand-primary and --brand-secondary with zero hardcoded personal names.\"\n    },\n    {\n      \"slug\": \"command-palette\",\n      \"name\": \"Command Palette\",\n      \"filename\": \"command-palette.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"command-k\", \"dialog\", \"search\", \"keyboard\", \"ime\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Native top-layer <dialog> command palette with IME-safe Enter handling, keyboard navigation, and 44px touch-friendly result rows.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement a Command-K palette on top of native <dialog> with closedby='any', backdrop click-to-close, and overscroll-behavior: contain.\\nUse text-base md:text-sm on the search input to prevent iOS Safari zoom and guard Enter/Escape with isComposing || keyCode === 229.\\nSupport ArrowUp/ArrowDown keyboard selection and highlight the active item with semantic surface tokens.\\nEnforce >= 44px row height and touch-manipulation on every result button for mobile usability.\\nRender keyboard shortcut hints in JetBrains Mono keycaps without any UI emojis.\"\n    },\n    {\n      \"slug\": \"editorial-overlays\",\n      \"name\": \"Editorial Overlays\",\n      \"filename\": \"editorial-overlays.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"drawer\", \"modal\", \"navigation\", \"mobile\", \"dialog\"],\n      \"aesthetics\": [\n        \"swiss-editorial\",\n        \"warm-organic\",\n        \"neo-brutalist\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Responsive mobile navigation drawer and editorial modal overlays using native <dialog>, safe-area insets, and dvh height discipline.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build a mobile navigation drawer and editorial overlay using native <dialog> top-layer semantics.\\nConstrain drawer height with 100dvh (never 100vh) and apply env(safe-area-inset-bottom) padding for notched devices.\\nEnsure every navigation link, close button, and theme toggle meets >= 44x44px touch targets with touch-manipulation.\\nAvoid mobile backdrop-blur on full-screen sheets to protect iOS WKWebView VRAM budgets; use solid --surface-canvas or --surface-elevated.\\nCollapse slide-in transitions cleanly under prefers-reduced-motion: reduce.\"\n    },\n    {\n      \"slug\": \"loading-system\",\n      \"name\": \"Loading System\",\n      \"filename\": \"loading-system.tsx\",\n      \"category\": \"ai-agent\",\n      \"tags\": [\"skeleton\", \"loading\", \"progress\", \"reduced-motion\", \"shimmer\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Zero-CLS skeleton placeholders, stepped progress indicators, and reduced-motion-safe loading states using semantic surface tokens.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Design skeleton and loading indicators that reserve exact target dimensions to keep Cumulative Layout Shift (CLS) at zero.\\nUse compositor-only opacity pulses or transform shimmers guarded by motion-reduce:animate-none.\\nMark decorative skeletons aria-hidden='true' and expose a single polite aria-live status region for screen readers.\\nStyle surfaces with --surface-elevated and --surface-muted so dark and light polarities remain balanced without harsh contrast flashes.\"\n    },\n    {\n      \"slug\": \"motion-primitives\",\n      \"name\": \"Motion Primitives\",\n      \"filename\": \"motion-primitives.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"spotlight\", \"tilt-3d\", \"border-beam\", \"magnetic\", \"copy-morph\"],\n      \"aesthetics\": [\n        \"spatial-bento\",\n        \"kinetic-typographic\",\n        \"swiss-editorial\"\n      ],\n      \"motionLevel\": \"css-3d-micro-tilt\",\n      \"description\": \"Tactile motion primitives including SpotlightGrid, Tilt3DCard, Tilt3DLayer, BorderBeamCard, MagneticButton, and CopyMorphButton.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build tactile pointer-reactive primitives (SpotlightGrid, Tilt3DCard, BorderBeamCard, CopyMorphButton) using a single ResizeObserver-cached bounding rect and one rAF.\\nGate all pointermove/tilt listeners behind window.matchMedia('(hover: hover) and (pointer: fine)') and prefers-reduced-motion: no-preference.\\nUse individual CSS translate properties for hover lift so they never clobber 3D perspective/rotateX/rotateY transforms.\\nKeep every interactive button >= 44px tall with touch-manipulation and bind solid accent text to --brand-foreground.\"\n    },\n    {\n      \"slug\": \"parallax-depth-stage\",\n      \"name\": \"Parallax Depth Stage\",\n      \"filename\": \"parallax-depth-stage.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"parallax\", \"2.5d\", \"scroll\", \"depth\", \"storytelling\"],\n      \"aesthetics\": [\n        \"warm-organic\",\n        \"spatial-bento\",\n        \"kinetic-typographic\"\n      ],\n      \"motionLevel\": \"parallax-depth-2_5d\",\n      \"description\": \"Multi-layer 2.5D scroll-depth stage using passive scroll listeners or CSS scroll-driven transforms with static reduced-motion fallback.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Create a 2.5D multi-plane depth stage that translates foreground, midground, and background layers strictly via transform: translate3d.\\nDisable scroll-linked spatial translation when prefers-reduced-motion: reduce is active, rendering a clean static stack.\\nAvoid overflow-x leaks on 375px mobile by clipping the stage container with overflow-x-clip.\\nKeep text layers high-contrast against --surface-canvas and reserve GPU-heavy blur filters off mobile viewports.\"\n    },\n    {\n      \"slug\": \"tactical-3d-canvas\",\n      \"name\": \"Tactical 3D Canvas\",\n      \"filename\": \"tactical-3d-canvas.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"canvas-2d\", \"zero-webgl\", \"lattice\", \"dpr\", \"raf\"],\n      \"aesthetics\": [\n        \"neo-brutalist\",\n        \"spatial-bento\",\n        \"high-craft-monochrome\"\n      ],\n      \"motionLevel\": \"tactical-canvas-2d\",\n      \"description\": \"Zero-WebGL Canvas 2D projected wireframe/lattice stage with DPR capping, IntersectionObserver pause, and static fallback.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Render a Zero-WebGL 3D isometric or perspective lattice on HTML5 Canvas 2D without importing Three.js or WebGL shaders.\\nCap devicePixelRatio at <= 2 (<= 1.5 on coarse pointers) to stay within iOS WKWebView VRAM budgets.\\nPause the requestAnimationFrame loop when offscreen (IntersectionObserver), when document.hidden is true, or when prefers-reduced-motion: reduce is set (draw one static frame).\\nKeep canvas containers non-blocking (pointer-events-none when decorative) and min-w-0 inside responsive layouts.\"\n    },\n    {\n      \"slug\": \"tactile-controls\",\n      \"name\": \"Tactile Controls\",\n      \"filename\": \"tactile-controls.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"segmented-control\", \"switch\", \"meter\", \"copy-pill\", \"micro-interaction\"],\n      \"aesthetics\": [\n        \"spatial-bento\",\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"neo-brutalist\"\n      ],\n      \"motionLevel\": \"css-3d-micro-tilt\",\n      \"description\": \"Micro-interaction control kit featuring a compositor-sliding SegmentedControl, tabular-nums BudgetMeter, accessible TactileSwitch, and FeedbackActionPill.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement a micro-interaction control kit with SegmentedControl, BudgetMeter, TactileSwitch, and FeedbackActionPill.\\nAnimate the SegmentedControl active thumb exclusively via transform: translateX(...) and BudgetMeter via transform: scaleX(...) with tabular-nums readouts.\\nBuild TactileSwitch as a native <button role='switch' aria-checked={checked}> with >= 44px height and touch-manipulation.\\nBind selected thumb text and active switch knob contrast to --brand-foreground over --brand-primary.\\nDisable all transition animations cleanly with motion-reduce:transition-none.\"\n    },\n    {\n      \"slug\": \"theme-view-transition\",\n      \"name\": \"Theme View Transition\",\n      \"filename\": \"theme-view-transition.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"theme-toggle\", \"view-transition\", \"color-scheme\", \"dark-mode\", \"light-mode\"],\n      \"aesthetics\": [\n        \"swiss-editorial\",\n        \"high-craft-monochrome\",\n        \"warm-organic\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Dual-polarity theme toggle using document.startViewTransition when supported, syncing <meta name='color-scheme'> and documentElement.style.colorScheme.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Create a theme polarity toggle switching between Obsidian Dark and Crisp Light.\\nWrap DOM theme updates in document.startViewTransition when available and prefers-reduced-motion is no-preference, falling back to an instant switch.\\nSynchronize document.documentElement.style.colorScheme and <meta name='color-scheme'> on every theme change.\\nEnforce a >= 44x44px touch-manipulation hit target with clear aria-label and aria-pressed state.\"\n    }\n  ]\n}\n";
+export const REGISTRY_JSON_RAW: string = "{\n  \"version\": \"4.1.0\",\n  \"schemaVersion\": \"1.0.0\",\n  \"counts\": {\n    \"recipes\": 15,\n    \"references\": 13,\n    \"mcpTools\": 12,\n    \"mcpResources\": 18,\n    \"mcpPrompts\": 6,\n    \"staticRules\": 15,\n    \"liveChecks\": 13\n  },\n  \"categories\": [\n    \"ai-agent\",\n    \"controls\",\n    \"motion-3d\",\n    \"editorial-ops\"\n  ],\n  \"items\": [\n    {\n      \"slug\": \"adaptive-bento-grid\",\n      \"name\": \"Adaptive Bento Grid\",\n      \"filename\": \"adaptive-bento-grid.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"bento\", \"grid\", \"layout\", \"css-variables\", \"responsive\"],\n      \"aesthetics\": [\n        \"spatial-bento\",\n        \"swiss-editorial\",\n        \"neo-brutalist\",\n        \"high-craft-monochrome\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Asymmetric responsive Bento Feature Matrix (2x2, 2x1, 1x1) driven purely by semantic CSS variables with zero horizontal overflow at 375px.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build an asymmetric Bento feature matrix supporting 2x2, 2x1, and 1x1 spans on md+ viewports.\\nCollapse to a single-column grid on 375px mobile with min-w-0 on every cell to prevent horizontal overflow.\\nDrive all surfaces, borders, and text exclusively via semantic CSS variables (--surface-elevated, --border-hairline, --text-primary, --text-muted).\\nFor accent highlight tiles, apply a 135deg gradient from --brand-primary to --brand-secondary and bind text to --on-brand-gradient.\\nFormat numeric KPIs with monospace tabular-nums and keep interactive tile links >= 44px tall with touch-manipulation.\\nGuard hover lift (-2px translateY) under motion-reduce:transition-none and motion-reduce:hover:translate-y-0.\"\n    },\n    {\n      \"slug\": \"admin-surface-patterns\",\n      \"name\": \"Admin Surface Patterns\",\n      \"filename\": \"admin-surface-patterns.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"admin\", \"table\", \"inspector\", \"save-bar\", \"object-first\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Object-first Admin Ops primitives including StickySaveBar, ObjectDetailLens, ActionConfirmDialog, and responsive metric/table panels.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement an object-first admin workspace using a 4-rung density ladder and crisp 1px hairline borders.\\nUse a native <dialog> with closedby='any', backdrop pointerdown dismissal, and overscroll-behavior: contain for destructive confirmations.\\nRender a StickySaveBar anchored cleanly with safe-area padding when dirty state is active, disabling submit while saving.\\nEnsure every row action, filter pill, and icon button meets >= 44px coarse-pointer touch targets with touch-manipulation.\\nUse text-base md:text-sm on all search/filter inputs to prevent iOS Safari auto-zoom, and guard Enter submit against IME composition.\\nBind primary CTA text to --brand-foreground so monochrome dark (#FAFAFA) and vivid presets both pass WCAG AA.\"\n    },\n    {\n      \"slug\": \"ai-agent-surface\",\n      \"name\": \"AI Agent Surface\",\n      \"filename\": \"ai-agent-surface.tsx\",\n      \"category\": \"ai-agent\",\n      \"tags\": [\"streaming\", \"thinking\", \"tool-trace\", \"citations\", \"ai-ui\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\",\n        \"kinetic-typographic\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Compositor-only AI streaming message card, reduced-motion-safe thinking indicator, expandable tool-call trace pills, and inline citation chips.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Create an AI streaming message card with a monospace model header, live status indicator, tool-call trace pills, and inline citation chips.\\nUse a role='status' aria-live='polite' thinking indicator whose ping animation is disabled under motion-reduce:animate-none.\\nMake each tool-call trace pill expandable via a >= 44px button with aria-expanded, showing durationMs in tabular-nums.\\nRender inline citation chips as >= 44px touch-manipulation links or buttons with a numbered badge using --brand-primary and --brand-foreground.\\nAvoid mobile backdrop-blur and UI emojis; use 1.75-2px stroke icons and semantic surface tokens.\\nKeep flex/grid children min-w-0 with truncate so long tool names never cause horizontal overflow at 375px.\"\n    },\n    {\n      \"slug\": \"cinematic-wordmark\",\n      \"name\": \"Cinematic Wordmark\",\n      \"filename\": \"cinematic-wordmark.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"typography\", \"hero\", \"wordmark\", \"gradient\", \"kinetic\"],\n      \"aesthetics\": [\n        \"kinetic-typographic\",\n        \"swiss-editorial\",\n        \"neo-brutalist\"\n      ],\n      \"motionLevel\": \"kinetic-type-choreography\",\n      \"description\": \"High-contrast display wordmark and typographic hero lockup with compositor-only reveal and reduced-motion static fallback.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Build a display wordmark hero lockup using tight display tracking (-0.03em to -0.04em) and text-wrap: balance.\\nPair an uppercase monospace eyebrow badge with a bold geometric or editorial display title and concise subtitle (text-wrap: pretty).\\nAnimate entrance strictly with compositor-only transform and opacity, collapsing to immediate full-opacity under prefers-reduced-motion.\\nKeep gradient accents confined to text-clip or thin hairline rules rather than large unguarded surface gradients.\\nParameterize brand name and accent stops via --brand-primary and --brand-secondary with zero hardcoded personal names.\"\n    },\n    {\n      \"slug\": \"command-palette\",\n      \"name\": \"Command Palette\",\n      \"filename\": \"command-palette.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"command-k\", \"dialog\", \"search\", \"keyboard\", \"ime\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Native top-layer <dialog> command palette with IME-safe Enter handling, keyboard navigation, and 44px touch-friendly result rows.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement a Command-K palette on top of native <dialog> with closedby='any', backdrop click-to-close, and overscroll-behavior: contain.\\nUse text-base md:text-sm on the search input to prevent iOS Safari zoom and guard Enter/Escape with isComposing || keyCode === 229.\\nSupport ArrowUp/ArrowDown keyboard selection and highlight the active item with semantic surface tokens.\\nEnforce >= 44px row height and touch-manipulation on every result button for mobile usability.\\nRender keyboard shortcut hints in JetBrains Mono keycaps without any UI emojis.\"\n    },\n    {\n      \"slug\": \"editorial-overlays\",\n      \"name\": \"Editorial Overlays\",\n      \"filename\": \"editorial-overlays.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"drawer\", \"modal\", \"navigation\", \"mobile\", \"dialog\"],\n      \"aesthetics\": [\n        \"swiss-editorial\",\n        \"warm-organic\",\n        \"neo-brutalist\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Responsive mobile navigation drawer and editorial modal overlays using native <dialog>, safe-area insets, and dvh height discipline.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build a mobile navigation drawer and editorial overlay using native <dialog> top-layer semantics.\\nConstrain drawer height with 100dvh (never 100vh) and apply env(safe-area-inset-bottom) padding for notched devices.\\nEnsure every navigation link, close button, and theme toggle meets >= 44x44px touch targets with touch-manipulation.\\nAvoid mobile backdrop-blur on full-screen sheets to protect iOS WKWebView VRAM budgets; use solid --surface-canvas or --surface-elevated.\\nCollapse slide-in transitions cleanly under prefers-reduced-motion: reduce.\"\n    },\n    {\n      \"slug\": \"loading-system\",\n      \"name\": \"Loading System\",\n      \"filename\": \"loading-system.tsx\",\n      \"category\": \"ai-agent\",\n      \"tags\": [\"skeleton\", \"loading\", \"progress\", \"reduced-motion\", \"shimmer\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Zero-CLS skeleton placeholders, stepped progress indicators, and reduced-motion-safe loading states using semantic surface tokens.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Design skeleton and loading indicators that reserve exact target dimensions to keep Cumulative Layout Shift (CLS) at zero.\\nUse compositor-only opacity pulses or transform shimmers guarded by motion-reduce:animate-none.\\nMark decorative skeletons aria-hidden='true' and expose a single polite aria-live status region for screen readers.\\nStyle surfaces with --surface-elevated and --surface-muted so dark and light polarities remain balanced without harsh contrast flashes.\"\n    },\n    {\n      \"slug\": \"motion-primitives\",\n      \"name\": \"Motion Primitives\",\n      \"filename\": \"motion-primitives.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"spotlight\", \"tilt-3d\", \"border-beam\", \"magnetic\", \"copy-morph\"],\n      \"aesthetics\": [\n        \"spatial-bento\",\n        \"kinetic-typographic\",\n        \"swiss-editorial\"\n      ],\n      \"motionLevel\": \"css-3d-micro-tilt\",\n      \"description\": \"Tactile motion primitives including SpotlightGrid, Tilt3DCard, Tilt3DLayer, BorderBeamCard, MagneticButton, and CopyMorphButton.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build tactile pointer-reactive primitives (SpotlightGrid, Tilt3DCard, BorderBeamCard, CopyMorphButton) using a single ResizeObserver-cached bounding rect and one rAF.\\nGate all pointermove/tilt listeners behind window.matchMedia('(hover: hover) and (pointer: fine)') and prefers-reduced-motion: no-preference.\\nUse individual CSS translate properties for hover lift so they never clobber 3D perspective/rotateX/rotateY transforms.\\nKeep every interactive button >= 44px tall with touch-manipulation and bind solid accent text to --brand-foreground.\"\n    },\n    {\n      \"slug\": \"parallax-depth-stage\",\n      \"name\": \"Parallax Depth Stage\",\n      \"filename\": \"parallax-depth-stage.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"parallax\", \"2.5d\", \"scroll\", \"depth\", \"storytelling\"],\n      \"aesthetics\": [\n        \"warm-organic\",\n        \"spatial-bento\",\n        \"kinetic-typographic\"\n      ],\n      \"motionLevel\": \"parallax-depth-2_5d\",\n      \"description\": \"Multi-layer 2.5D scroll-depth stage using passive scroll listeners or CSS scroll-driven transforms with static reduced-motion fallback.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Create a 2.5D multi-plane depth stage that translates foreground, midground, and background layers strictly via transform: translate3d.\\nDisable scroll-linked spatial translation when prefers-reduced-motion: reduce is active, rendering a clean static stack.\\nAvoid overflow-x leaks on 375px mobile by clipping the stage container with overflow-x-clip.\\nKeep text layers high-contrast against --surface-canvas and reserve GPU-heavy blur filters off mobile viewports.\"\n    },\n    {\n      \"slug\": \"tactical-3d-canvas\",\n      \"name\": \"Tactical 3D Canvas\",\n      \"filename\": \"tactical-3d-canvas.tsx\",\n      \"category\": \"motion-3d\",\n      \"tags\": [\"canvas-2d\", \"zero-webgl\", \"lattice\", \"dpr\", \"raf\"],\n      \"aesthetics\": [\n        \"neo-brutalist\",\n        \"spatial-bento\",\n        \"high-craft-monochrome\"\n      ],\n      \"motionLevel\": \"tactical-canvas-2d\",\n      \"description\": \"Zero-WebGL Canvas 2D projected wireframe/lattice stage with DPR capping, IntersectionObserver pause, and static fallback.\",\n      \"dependencies\": [],\n      \"agentPrompt\": \"Render a Zero-WebGL 3D isometric or perspective lattice on HTML5 Canvas 2D without importing Three.js or WebGL shaders.\\nCap devicePixelRatio at <= 2 (<= 1.5 on coarse pointers) to stay within iOS WKWebView VRAM budgets.\\nPause the requestAnimationFrame loop when offscreen (IntersectionObserver), when document.hidden is true, or when prefers-reduced-motion: reduce is set (draw one static frame).\\nKeep canvas containers non-blocking (pointer-events-none when decorative) and min-w-0 inside responsive layouts.\"\n    },\n    {\n      \"slug\": \"tactile-controls\",\n      \"name\": \"Tactile Controls\",\n      \"filename\": \"tactile-controls.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"segmented-control\", \"switch\", \"meter\", \"copy-pill\", \"micro-interaction\"],\n      \"aesthetics\": [\n        \"spatial-bento\",\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"neo-brutalist\"\n      ],\n      \"motionLevel\": \"css-3d-micro-tilt\",\n      \"description\": \"Micro-interaction control kit featuring a compositor-sliding SegmentedControl, tabular-nums BudgetMeter, accessible TactileSwitch, and FeedbackActionPill.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement a micro-interaction control kit with SegmentedControl, BudgetMeter, TactileSwitch, and FeedbackActionPill.\\nAnimate the SegmentedControl active thumb exclusively via transform: translateX(...) and BudgetMeter via transform: scaleX(...) with tabular-nums readouts.\\nBuild TactileSwitch as a native <button role='switch' aria-checked={checked}> with >= 44px height and touch-manipulation.\\nBind selected thumb text and active switch knob contrast to --brand-foreground over --brand-primary.\\nDisable all transition animations cleanly with motion-reduce:transition-none.\"\n    },\n    {\n      \"slug\": \"theme-view-transition\",\n      \"name\": \"Theme View Transition\",\n      \"filename\": \"theme-view-transition.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"theme-toggle\", \"view-transition\", \"color-scheme\", \"dark-mode\", \"light-mode\"],\n      \"aesthetics\": [\n        \"swiss-editorial\",\n        \"high-craft-monochrome\",\n        \"warm-organic\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Dual-polarity theme toggle using document.startViewTransition when supported, syncing <meta name='color-scheme'> and documentElement.style.colorScheme.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Create a theme polarity toggle switching between Obsidian Dark and Crisp Light.\\nWrap DOM theme updates in document.startViewTransition when available and prefers-reduced-motion is no-preference, falling back to an instant switch.\\nSynchronize document.documentElement.style.colorScheme and <meta name='color-scheme'> on every theme change.\\nEnforce a >= 44x44px touch-manipulation hit target with clear aria-label and aria-pressed state.\"\n    },\n    {\n      \"slug\": \"footer-architectures\",\n      \"name\": \"Footer Architectures & StatusPill\",\n      \"filename\": \"footer-architectures.tsx\",\n      \"category\": \"editorial-ops\",\n      \"tags\": [\"footer\", \"status-pill\", \"health-probe\", \"sitemap\", \"archetypes\"],\n      \"aesthetics\": [\n        \"swiss-editorial\",\n        \"high-craft-monochrome\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"5-archetype FooterSystem (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) paired with single-mount StatusPill telemetry popover.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Render FooterSystem choosing the archetype that matches the site surface (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).\\nPair with StatusPill fetching /api/health once on mount with cache: 'no-store' (never setInterval), opening a click-triggered telemetry popover with tabular-nums latency and a 44x44px manual refresh button.\\nEnforce >= 44px touch targets with touch-manipulation on all links, buttons, and inputs.\\nUse text-base md:text-sm and IME-safe Enter guards on route filter and newsletter inputs.\"\n    },\n    {\n      \"slug\": \"navigation-chrome\",\n      \"name\": \"Navigation Chrome\",\n      \"filename\": \"navigation-chrome.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"skip-to-content\", \"back-to-top\", \"breadcrumbs\", \"scroll-spy\", \"pagination\"],\n      \"aesthetics\": [\n        \"swiss-editorial\",\n        \"high-craft-monochrome\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Accessible navigation landmarks and recovery chrome: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Implement WCAG 2.2 AA navigation chrome with SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination.\\nRespect prefers-reduced-motion in BackToTop scroll behavior and guard all buttons/links with >= 44px height and touch-manipulation.\\nUse IntersectionObserver in ScrollSpyToc with aria-current='location' and tabular-nums in Pagination.\"\n    },\n    {\n      \"slug\": \"feedback-primitives\",\n      \"name\": \"Feedback & Micro-Overlay Primitives\",\n      \"filename\": \"feedback-primitives.tsx\",\n      \"category\": \"controls\",\n      \"tags\": [\"toast\", \"tooltip\", \"popover\", \"empty-state\", \"copy-code\"],\n      \"aesthetics\": [\n        \"high-craft-monochrome\",\n        \"swiss-editorial\",\n        \"spatial-bento\"\n      ],\n      \"motionLevel\": \"calm-zero-motion\",\n      \"description\": \"Non-blocking feedback and micro-overlay kit: ToastProvider, ToastRegion, useToast, Tooltip, Popover, EmptyState, and CopyCodeButton.\",\n      \"dependencies\": [\"lucide-react\"],\n      \"agentPrompt\": \"Build non-blocking feedback primitives using ToastProvider/ToastRegion (aria-live='polite'), Tooltip (aria-describedby), Popover (aria-expanded + outside pointerdown/Escape dismiss), EmptyState (1.6px stroke icon, zero emojis), and CopyCodeButton.\\nEnforce >= 44px touch targets, touch-manipulation, safe-area bottom insets on ToastRegion, and motion-reduce:transition-none.\"\n    }\n  ]\n}\n";
+
+export const TERMINOLOGY_DATA: TerminologyData = {
+  "version": "4.1.0",
+  "disciplines": [
+    {
+      "id": "ui",
+      "name": "User Interface Design",
+      "shortName": "UI",
+      "summary": "Visual craft, component anatomy, typography, borders, spacing, and dual-polarity surface contrast.",
+      "summaryVi": "Thiết kế giao diện trực quan: cấu trúc component, chữ viết, viền, khoảng cách và tương phản hai cực sáng/tối.",
+      "keyPrinciples": [
+        "1px structural hairlines instead of heavy drop shadows",
+        "Consistent 4px/8px spacing rhythm and tabular numerals",
+        "Zero UI emojis in chrome; crisp 1.75px stroke icons only"
+      ],
+      "precisionLabTouchpoints": [
+        "Obsidian Dark & Crisp Light polarity",
+        "Swiss editorial typography & hairline borders"
+      ]
+    },
+    {
+      "id": "ux",
+      "name": "User Experience Design",
+      "shortName": "UX",
+      "summary": "End-to-end task flow, cognitive load reduction, error prevention, and predictable recovery paths.",
+      "summaryVi": "Trải nghiệm người dùng xuyên suốt: giảm tải nhận thức, ngăn ngừa lỗi và cung cấp đường khôi phục rõ ràng.",
+      "keyPrinciples": [
+        "Object-first clarity before exposing secondary settings",
+        "Progressive disclosure over dense form walls",
+        "Clear system status and reversible actions"
+      ],
+      "precisionLabTouchpoints": [
+        "Admin Ops 4-rung edit ladder",
+        "Single-mount health probe with manual refresh"
+      ]
+    },
+    {
+      "id": "ia",
+      "name": "Information Architecture",
+      "shortName": "IA",
+      "summary": "Structuring, labeling, and grouping routes, navigation hierarchies, and mental models so users always know where they are.",
+      "summaryVi": "Kiến trúc thông tin: tổ chức, đặt nhãn và phân cấp điều hướng để người dùng luôn biết mình đang ở đâu.",
+      "keyPrinciples": [
+        "Clear parent-child hierarchy via breadcrumbs and TOC",
+        "Predictable footer archetypes matched to site purpose",
+        "Scannable route trees for documentation and editorial hubs"
+      ],
+      "precisionLabTouchpoints": [
+        "5-archetype FooterSystem",
+        "Breadcrumbs & ScrollSpyToc"
+      ]
+    },
+    {
+      "id": "ixd",
+      "name": "Interaction Design",
+      "shortName": "IxD",
+      "summary": "Micro-interactions, state transitions, pointer/touch feedback, and keyboard/IME input ergonomics.",
+      "summaryVi": "Thiết kế tương tác: phản hồi vi mô, chuyển trạng thái, cảm ứng và xử lý bàn phím/IME.",
+      "keyPrinciples": [
+        "Immediate visual feedback on press, hover, and focus",
+        "IME-safe Enter guards for Vietnamese/Japanese/Chinese input",
+        "Light-dismiss top-layer dialogs with Escape and backdrop tap"
+      ],
+      "precisionLabTouchpoints": [
+        "TactileSwitch, SegmentedControl, CommandPalette",
+        "Native <dialog closedby='any'>"
+      ]
+    },
+    {
+      "id": "a11y",
+      "name": "Accessibility",
+      "shortName": "A11y",
+      "summary": "WCAG 2.2 AA compliance across keyboard navigation, screen-reader semantics, focus management, contrast, and touch targets.",
+      "summaryVi": "Khả năng tiếp cận WCAG 2.2 AA: điều hướng bàn phím, ngữ nghĩa screen reader, quản lý focus, tương phản và vùng chạm.",
+      "keyPrinciples": [
+        "Minimum 44x44px coarse-pointer tap targets",
+        "WCAG AA contrast (>= 4.5:1 body, >= 3:1 large/UI)",
+        "Proper ARIA roles, live regions, and reduced-motion fallbacks"
+      ],
+      "precisionLabTouchpoints": [
+        "SkipToContent & ScrollSpyToc aria-current",
+        "audit-ui.mjs static & audit-live.mjs WCAG gates"
+      ]
+    },
+    {
+      "id": "ax",
+      "name": "Agent Experience",
+      "shortName": "AX",
+      "summary": "Designing machine-readable registries, deterministic schemas, structured traces, and copyable outputs for AI agents and developers.",
+      "summaryVi": "Trải nghiệm cho AI Agent: schema nhất quán, dấu vết gọi công cụ minh bạch và dữ liệu dễ trích xuất.",
+      "keyPrinciples": [
+        "Deterministic JSON SSOTs for patterns and terminology",
+        "Transparent tool-call traces and citation chips",
+        "Zero engine jargon in human-facing surfaces"
+      ],
+      "precisionLabTouchpoints": [
+        "registry.json & terminology.json",
+        "ai-agent-surface.tsx tool traces & citations"
+      ]
+    },
+    {
+      "id": "design-tokens",
+      "name": "Design Tokens",
+      "shortName": "Tokens",
+      "summary": "Platform-agnostic semantic variables for color, typography, spacing, and motion compiled into Tailwind v4 and W3C DTCG.",
+      "summaryVi": "Biến thiết kế ngữ nghĩa cho màu sắc, chữ, khoảng cách và chuyển động biên dịch sang Tailwind v4 và W3C DTCG.",
+      "keyPrinciples": [
+        "Parameterize brand accents instead of hardcoding hex values",
+        "Bind gradient foregrounds to --on-brand-gradient",
+        "Sync color-scheme metadata across light and dark modes"
+      ],
+      "precisionLabTouchpoints": [
+        "init-tokens.mjs & dtcg-compiler.mjs",
+        "precision-modern-ui.css"
+      ]
+    },
+    {
+      "id": "visual-hierarchy",
+      "name": "Visual Hierarchy",
+      "shortName": "Hierarchy",
+      "summary": "Guiding attention through scale, weight, contrast, whitespace, and asymmetric grid proportions.",
+      "summaryVi": "Dẫn dắt sự chú ý qua tỷ lệ, độ đậm, tương phản, khoảng trắng và bố cục lưới bất đối xứng.",
+      "keyPrinciples": [
+        "Text-wrap balance on headings, pretty on prose",
+        "Monospace tabular-nums reserved for metrics and identifiers",
+        "Asymmetric Bento spans for clear focal anchors"
+      ],
+      "precisionLabTouchpoints": [
+        "AdaptiveBentoGrid & CinematicWordmark",
+        "Swiss editorial typography scale"
+      ]
+    },
+    {
+      "id": "laws-of-ux",
+      "name": "Laws of UX",
+      "shortName": "Laws",
+      "summary": "Applied cognitive psychology principles including Fitts's Law, Hick's Law, Jakob's Law, and Miller's Law.",
+      "summaryVi": "Các quy luật tâm lý học UX: Fitts, Hick, Jakob và Miller áp dụng vào kích thước nút và mật độ lựa chọn.",
+      "keyPrinciples": [
+        "Fitts's Law: >= 44px hit targets with touch-manipulation",
+        "Hick's Law: <= 6 visible form fields before progressive disclosure",
+        "Miller's Law: chunked navigation columns and concise lists"
+      ],
+      "precisionLabTouchpoints": [
+        "44px mobile touch rule",
+        "Admin Ops progressive disclosure"
+      ]
+    },
+    {
+      "id": "motion",
+      "name": "Motion & Choreography",
+      "shortName": "Motion",
+      "summary": "Compositor-only transform/opacity animations, View Transitions, and strict prefers-reduced-motion fallbacks.",
+      "summaryVi": "Chuyển động chỉ dùng transform/opacity trên GPU compositor, View Transitions và hỗ trợ giảm chuyển động.",
+      "keyPrinciples": [
+        "Animate only transform, opacity, and clip-path",
+        "Gate pointer tilt and rAF loops behind hover:hover & no-preference",
+        "Respect prefers-reduced-motion on every scroll and transition"
+      ],
+      "precisionLabTouchpoints": [
+        "motion-primitives.tsx & theme-view-transition.tsx",
+        "tactical-3d-canvas.tsx & parallax-depth-stage.tsx"
+      ]
+    },
+    {
+      "id": "content-design",
+      "name": "Content Design & UX Writing",
+      "shortName": "Content",
+      "summary": "Clear, concise, jargon-free microcopy, bilingual Vietnamese/English parity, and action-oriented empty/error states.",
+      "summaryVi": "Viết microcopy ngắn gọn, không thuật ngữ nội bộ, song ngữ Việt-Anh chuẩn xác và thông báo lỗi hữu ích.",
+      "keyPrinciples": [
+        "Never leak internal engine terms (cron, webhook, prompt) to end users",
+        "State what happened and the next recovery action in errors",
+        "Use proper Vietnamese diacritics and VND formatting"
+      ],
+      "precisionLabTouchpoints": [
+        "vietnamese-conventions.md",
+        "EmptyState & Toast microcopy"
+      ]
+    },
+    {
+      "id": "performance-ux",
+      "name": "Performance UX",
+      "shortName": "Perf UX",
+      "summary": "Perceived speed and layout stability: zero CLS skeletons, capped canvas DPR, and avoiding mobile GPU traps.",
+      "summaryVi": "Tốc độ cảm nhận và ổn định bố cục: skeleton không nhảy layout (CLS=0), giới hạn DPR và tránh nghẽn GPU di động.",
+      "keyPrinciples": [
+        "Reserve exact skeleton dimensions to maintain CLS = 0",
+        "Avoid backdrop-blur on full-screen mobile sheets",
+        "Pause offscreen rAF loops with IntersectionObserver"
+      ],
+      "precisionLabTouchpoints": [
+        "loading-system.tsx",
+        "tactical-3d-canvas.tsx DPR cap"
+      ]
+    },
+    {
+      "id": "dx",
+      "name": "Developer Experience",
+      "shortName": "DX",
+      "summary": "Ergonomic copy-ready recipes, strict static/live linters, and clear MCP tool routing for engineering teams.",
+      "summaryVi": "Trải nghiệm lập trình viên: recipe sẵn sàng sao chép, công cụ kiểm tra tự động và hướng dẫn rõ ràng.",
+      "keyPrinciples": [
+        "Self-contained, typed TSX recipes with zero hidden globals",
+        "Automated static audit (--strict) and Playwright multi-device QA",
+        "Consistent naming and single-source-of-truth registries"
+      ],
+      "precisionLabTouchpoints": [
+        "audit-ui.mjs & audit-live.mjs",
+        "MCP server tools & pattern registry"
+      ]
+    }
+  ],
+  "disambiguations": [
+    {
+      "id": "toast-vs-snackbar-vs-banner",
+      "title": "Toast vs Snackbar vs Banner",
+      "terms": [
+        "toast",
+        "snackbar",
+        "banner"
+      ],
+      "summary": "Toasts and snackbars are transient floating feedback; banners are persistent inline or top-of-surface notices.",
+      "summaryVi": "Toast và snackbar là thông báo nổi tạm thời; banner là thông báo cố định trên giao diện cho đến khi được xử lý.",
+      "differences": [
+        {
+          "term": "toast",
+          "persistence": "Auto-dismisses after 3-5 seconds; dismissible manually",
+          "interaction": "Non-blocking floating status; optional quick link",
+          "whenToUse": "Confirming background saves, exports, or copy actions"
+        },
+        {
+          "term": "snackbar",
+          "persistence": "Short transient bar (4-6s) anchored at bottom edge",
+          "interaction": "Supports a single Undo/Retry action button",
+          "whenToUse": "Reversible actions like archive or delete with Undo"
+        },
+        {
+          "term": "banner",
+          "persistence": "Persistent until dismissed or resolved",
+          "interaction": "Inline page/section strip with clear call to action",
+          "whenToUse": "System-wide outages, billing warnings, or trial expiry"
+        }
+      ]
+    },
+    {
+      "id": "tooltip-vs-popover-vs-dialog",
+      "title": "Tooltip vs Popover vs Dialog",
+      "terms": [
+        "tooltip",
+        "popover",
+        "modal-dialog"
+      ],
+      "summary": "Tooltips label on hover/focus; popovers hold lightweight interactive controls; dialogs isolate a focused task.",
+      "summaryVi": "Tooltip giải thích ngắn khi hover/focus; popover chứa điều khiển tương tác nhẹ; dialog cô lập tác vụ quan trọng.",
+      "differences": [
+        {
+          "term": "tooltip",
+          "persistence": "Opens on hover/focus, closes on blur/leave/Escape",
+          "interaction": "Non-interactive short text label only",
+          "whenToUse": "Clarifying icon-only buttons or keyboard shortcuts"
+        },
+        {
+          "term": "popover",
+          "persistence": "Opens on click, closes on outside tap or Escape",
+          "interaction": "Contains links, telemetry details, or compact filters",
+          "whenToUse": "StatusPill telemetry or compact contextual menus"
+        },
+        {
+          "term": "modal-dialog",
+          "persistence": "Remains open until explicit close or light-dismiss",
+          "interaction": "Top-layer <dialog> trapping focus over dimmed backdrop",
+          "whenToUse": "Destructive confirmations, previews, or Command-K"
+        }
+      ]
+    },
+    {
+      "id": "drawer-vs-sheet-vs-modal",
+      "title": "Drawer vs Sheet vs Modal",
+      "terms": [
+        "drawer",
+        "bottom-sheet",
+        "modal-dialog"
+      ],
+      "summary": "Drawers slide from side edges for navigation; bottom sheets anchor to the thumb zone; modals center for focused decisions.",
+      "summaryVi": "Drawer trượt từ cạnh bên cho điều hướng; bottom sheet neo ở đáy màn hình cho ngón tay cái; modal nằm giữa cho quyết định tập trung.",
+      "differences": [
+        {
+          "term": "drawer",
+          "persistence": "Full-height side panel using 100dvh",
+          "interaction": "Primary mobile navigation or secondary inspector",
+          "whenToUse": "MobileNavDrawer or detail side-panel"
+        },
+        {
+          "term": "bottom-sheet",
+          "persistence": "Anchored to bottom with safe-area-inset-bottom",
+          "interaction": "Thumb-friendly mobile action list or filter picker",
+          "whenToUse": "Mobile quick actions or share menus"
+        },
+        {
+          "term": "modal-dialog",
+          "persistence": "Centered top-layer overlay",
+          "interaction": "Focused confirmation or preview blocking background",
+          "whenToUse": "Confirming irreversible actions or quick previews"
+        }
+      ]
+    },
+    {
+      "id": "skip-to-content-vs-back-to-top",
+      "title": "Skip to Content vs Back to Top",
+      "terms": [
+        "skip-to-content",
+        "back-to-top"
+      ],
+      "summary": "Skip to Content is a keyboard-first entry bypass at page start; Back to Top is a scroll-recovery button at page end.",
+      "summaryVi": "Skip to Content giúp bàn phím bỏ qua header ở đầu trang; Back to Top giúp cuộn nhanh về đầu trang khi ở cuối trang.",
+      "differences": [
+        {
+          "term": "skip-to-content",
+          "persistence": "Visually hidden until first Tab focus",
+          "interaction": "Jumps focus directly to #main-content",
+          "whenToUse": "Every multi-link header layout for WCAG 2.4.1"
+        },
+        {
+          "term": "back-to-top",
+          "persistence": "Appears only after scrolling past threshold",
+          "interaction": "Scrolls viewport to top respecting reduced motion",
+          "whenToUse": "Long editorial articles, docs, and catalog pages"
+        }
+      ]
+    },
+    {
+      "id": "checkbox-vs-switch-vs-radio",
+      "title": "Checkbox vs Toggle Switch vs Radio",
+      "terms": [
+        "checkbox",
+        "toggle-switch",
+        "radio-group"
+      ],
+      "summary": "Checkboxes select multiple options in a form; switches toggle immediate system state; radios pick one mutually exclusive option.",
+      "summaryVi": "Checkbox chọn nhiều mục trong form; switch bật/tắt trạng thái ngay lập tức; radio chọn duy nhất một phương án.",
+      "differences": [
+        {
+          "term": "checkbox",
+          "persistence": "Usually submitted with a form or save bar",
+          "interaction": "Zero, one, or many independent selections",
+          "whenToUse": "Bulk row selection, multi-filter, or terms consent"
+        },
+        {
+          "term": "toggle-switch",
+          "persistence": "Applies immediately without a Save button",
+          "interaction": "Binary ON/OFF state (role='switch')",
+          "whenToUse": "Live settings like notifications or feature flags"
+        },
+        {
+          "term": "radio-group",
+          "persistence": "Submitted with form or instant single-choice",
+          "interaction": "Exactly one option from 2-5 visible choices",
+          "whenToUse": "Billing cycle, shipping tier, or polarity choice"
+        }
+      ]
+    },
+    {
+      "id": "tabs-vs-segmented-control",
+      "title": "Tabs vs Segmented Control",
+      "terms": [
+        "tabs",
+        "segmented-control"
+      ],
+      "summary": "Tabs switch between distinct content panels; segmented controls toggle compact view modes or filters in place.",
+      "summaryVi": "Tabs chuyển đổi các vùng nội dung riêng biệt; segmented control đổi chế độ hiển thị hoặc bộ lọc gọn trong một nhóm.",
+      "differences": [
+        {
+          "term": "tabs",
+          "persistence": "Underline or surface indicator over panel region",
+          "interaction": "Navigates sub-views of an object (Overview, Logs)",
+          "whenToUse": "ObjectDetailLens sections with distinct content"
+        },
+        {
+          "term": "segmented-control",
+          "persistence": "Pill container with sliding compositor thumb",
+          "interaction": "Switches 2-4 mutually exclusive modes (List/Grid)",
+          "whenToUse": "Timeframe toggles (7d/30d) or view switchers"
+        }
+      ]
+    },
+    {
+      "id": "select-vs-combobox-vs-dropdown",
+      "title": "Select vs Combobox vs Dropdown Menu",
+      "terms": [
+        "select-menu",
+        "combobox",
+        "dropdown-menu"
+      ],
+      "summary": "Select picks a form value; combobox adds type-ahead filtering; dropdown menu triggers commands or navigation.",
+      "summaryVi": "Select chọn giá trị cho form; combobox cho phép gõ tìm kiếm; dropdown menu kích hoạt lệnh hoặc điều hướng.",
+      "differences": [
+        {
+          "term": "select-menu",
+          "persistence": "Displays chosen value in form field",
+          "interaction": "Fixed list of 5-15 options without typing",
+          "whenToUse": "Country, role, or status field in a form"
+        },
+        {
+          "term": "combobox",
+          "persistence": "Editable input + filtered listbox",
+          "interaction": "IME-safe type-ahead search across large option sets",
+          "whenToUse": "Assigning users, tags, or Command-K search"
+        },
+        {
+          "term": "dropdown-menu",
+          "persistence": "Closes immediately after action selection",
+          "interaction": "List of commands or links (role='menu')",
+          "whenToUse": "Row overflow actions or account menu"
+        }
+      ]
+    },
+    {
+      "id": "kebab-vs-meatball-vs-hamburger",
+      "title": "Kebab vs Meatball vs Hamburger Menu",
+      "terms": [
+        "kebab-menu",
+        "hamburger-menu"
+      ],
+      "summary": "Kebab (vertical 3-dots) and meatball (horizontal 3-dots) open local contextual actions; hamburger (3-lines) opens global navigation.",
+      "summaryVi": "Kebab (3 chấm dọc) và meatball (3 chấm ngang) mở hành động cục bộ; hamburger (3 gạch ngang) mở điều hướng toàn trang.",
+      "differences": [
+        {
+          "term": "kebab-menu",
+          "persistence": "Inline trigger inside table rows or cards",
+          "interaction": "Opens contextual DropdownMenu for one item",
+          "whenToUse": "Secondary row actions in dense Admin tables"
+        },
+        {
+          "term": "hamburger-menu",
+          "persistence": "Header trigger on mobile viewports",
+          "interaction": "Opens MobileNavDrawer with primary routes",
+          "whenToUse": "Responsive mobile top bar navigation"
+        }
+      ]
+    },
+    {
+      "id": "badge-vs-tag-vs-pill",
+      "title": "Badge vs Tag vs Status Pill",
+      "terms": [
+        "badge-and-tag",
+        "status-pill"
+      ],
+      "summary": "Badges show counts or status labels; tags categorize items (often removable); status pills surface live telemetry with an interactive popover.",
+      "summaryVi": "Badge hiển thị số lượng hoặc nhãn trạng thái; tag phân loại mục; status pill hiển thị chỉ số hệ thống kèm popover chi tiết.",
+      "differences": [
+        {
+          "term": "badge-and-tag",
+          "persistence": "Static or removable chip attached to a record",
+          "interaction": "Non-interactive label or removable filter token",
+          "whenToUse": "Unread counts, category labels, or filter chips"
+        },
+        {
+          "term": "status-pill",
+          "persistence": "Always-visible capsule in footer or header",
+          "interaction": "Clickable trigger opening telemetry popover",
+          "whenToUse": "Live /api/health status with latency and refresh"
+        }
+      ]
+    },
+    {
+      "id": "skeleton-vs-spinner-vs-progress",
+      "title": "Skeleton vs Spinner vs Progress Bar",
+      "terms": [
+        "skeleton",
+        "progress-indicator"
+      ],
+      "summary": "Skeletons preserve layout dimensions before data arrives; spinners indicate brief indeterminate waits; progress bars show measurable completion.",
+      "summaryVi": "Skeleton giữ nguyên khung bố cục khi chờ dữ liệu; spinner báo chờ ngắn không rõ thời gian; progress bar hiển thị phần trăm tiến độ.",
+      "differences": [
+        {
+          "term": "skeleton",
+          "persistence": "Matches final card/row geometry (CLS = 0)",
+          "interaction": "Non-interactive placeholder with reduced-motion fallback",
+          "whenToUse": "Initial page or list load (> 300ms)"
+        },
+        {
+          "term": "progress-indicator",
+          "persistence": "Determinate bar or stepped indicator",
+          "interaction": "Updates tabular-nums percentage or step count",
+          "whenToUse": "File uploads, builds, or multi-step pipelines"
+        }
+      ]
+    },
+    {
+      "id": "breadcrumbs-vs-stepper-vs-pagination",
+      "title": "Breadcrumbs vs Stepper vs Pagination",
+      "terms": [
+        "breadcrumbs",
+        "stepper",
+        "pagination"
+      ],
+      "summary": "Breadcrumbs show hierarchy depth; steppers track sequential workflow stages; pagination splits long collections into pages.",
+      "summaryVi": "Breadcrumbs chỉ độ sâu phân cấp; stepper theo dõi các bước tuần tự; pagination chia danh sách dài thành từng trang.",
+      "differences": [
+        {
+          "term": "breadcrumbs",
+          "persistence": "Always visible at top of detail/docs page",
+          "interaction": "Jump back to any ancestor route",
+          "whenToUse": "Nested docs, categories, or admin object detail"
+        },
+        {
+          "term": "stepper",
+          "persistence": "Tracks current stage in a multi-step flow",
+          "interaction": "Shows completed, active, and upcoming steps",
+          "whenToUse": "Checkout, onboarding, or multi-step wizards"
+        },
+        {
+          "term": "pagination",
+          "persistence": "Anchored below tables or search results",
+          "interaction": "Switches page index with tabular-nums controls",
+          "whenToUse": "Paginated admin tables or article archives"
+        }
+      ]
+    },
+    {
+      "id": "inline-error-vs-banner-vs-empty-state",
+      "title": "Inline Error vs Banner vs Empty State",
+      "terms": [
+        "inline-error",
+        "banner",
+        "empty-state"
+      ],
+      "summary": "Inline errors pinpoint a specific field; banners alert at page/section scope; empty states explain why a container has no items yet.",
+      "summaryVi": "Inline error chỉ đích danh trường nhập sai; banner cảnh báo ở cấp trang/vùng; empty state giải thích vì sao danh sách đang trống.",
+      "differences": [
+        {
+          "term": "inline-error",
+          "persistence": "Anchored directly below invalid input",
+          "interaction": "Linked via aria-describedby until fixed",
+          "whenToUse": "Form field validation failures"
+        },
+        {
+          "term": "banner",
+          "persistence": "Top of page or form section",
+          "interaction": "Surface-level warning or action prompt",
+          "whenToUse": "API outage, permission notice, or form-level error"
+        },
+        {
+          "term": "empty-state",
+          "persistence": "Replaces empty table or list body",
+          "interaction": "Offers primary CTA to create or reset filters",
+          "whenToUse": "Zero search results or first-time blank workspace"
+        }
+      ]
+    }
+  ],
+  "terms": [
+    {
+      "slug": "skip-to-content",
+      "canonicalName": "Skip to Content",
+      "category": "navigation",
+      "disciplines": [
+        "a11y",
+        "ia",
+        "ux"
+      ],
+      "casualPhrases": [
+        "hidden link for keyboard users to jump past navbar",
+        "skip navigation link at top of page",
+        "tab focus link that jumps to main content"
+      ],
+      "casualPhrasesVi": [
+        "nút ẩn dành cho người dùng bàn phím bỏ qua menu",
+        "liên kết nhảy thẳng tới nội dung chính khi bấm Tab",
+        "nút bỏ qua thanh điều hướng đầu trang"
+      ],
+      "summary": "A visually hidden anchor at the start of the DOM that becomes visible on focus to bypass repeated header navigation.",
+      "summaryVi": "Liên kết ẩn ở đầu trang chỉ hiện khi được focus bằng bàn phím để bỏ qua thanh điều hướng lặp lại.",
+      "confusedWith": [
+        "back-to-top"
+      ],
+      "whenToUse": "Every web page with a multi-link top header or sidebar.",
+      "avoidWhen": "Single-screen dialogs or kiosk views with zero header navigation.",
+      "a11yNotes": "Must be the first focusable element, point to a valid #main-content target, and meet 44px height when visible.",
+      "aiPrompt": "Add a SkipToContent anchor using sr-only focus:not-sr-only with min-h-[44px] and brand-gradient-surface.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "back-to-top",
+      "canonicalName": "Back to Top",
+      "category": "navigation",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "motion",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "floating up arrow button at bottom right",
+        "scroll to top button",
+        "button that takes you back to the top of the page"
+      ],
+      "casualPhrasesVi": [
+        "nút quay lên đầu trang",
+        "nút mũi tên trỏ lên ở góc dưới màn hình",
+        "nút cuộn về đầu trang",
+        "nút trở về đầu bài viết khi cuộn xuống"
+      ],
+      "summary": "A floating recovery button that appears after scrolling down and returns the viewport to the top.",
+      "summaryVi": "Nút nổi xuất hiện sau khi người dùng cuộn xuống sâu và đưa trang về lại vị trí đầu.",
+      "confusedWith": [
+        "skip-to-content"
+      ],
+      "whenToUse": "Long-form documentation, editorial articles, and multi-screen landing pages.",
+      "avoidWhen": "Short single-viewport dashboards where scrolling is minimal.",
+      "a11yNotes": "Enforce 44x44px hit target, safe-area-inset-bottom margin, and instant scroll when prefers-reduced-motion is reduce.",
+      "aiPrompt": "Implement BackToTop with a passive scroll threshold, 44x44px touch-manipulation button, and reduced-motion scroll behavior.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "breadcrumbs",
+      "canonicalName": "Breadcrumbs",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "path trail like Home / Docs / Guide",
+        "hierarchical navigation trail at top of page",
+        "clickable folder path showing where I am"
+      ],
+      "casualPhrasesVi": [
+        "thanh điều hướng phân cấp",
+        "đường dẫn phân cấp dạng Trang chủ / Tài liệu",
+        "thanh chỉ vị trí trang hiện tại",
+        "chuỗi liên kết quay lại trang cha"
+      ],
+      "summary": "A horizontal trail of ancestor links showing the current page's location in the site hierarchy.",
+      "summaryVi": "Chuỗi liên kết ngang thể hiện vị trí trang hiện tại trong cây phân cấp thông tin.",
+      "confusedWith": [
+        "stepper",
+        "pagination"
+      ],
+      "whenToUse": "Nested documentation, e-commerce categories, and admin object detail views.",
+      "avoidWhen": "Flat single-level apps or linear step-by-step wizards.",
+      "a11yNotes": "Wrap in <nav aria-label='Breadcrumb'> with an <ol> and aria-current='page' on the final segment.",
+      "aiPrompt": "Render Breadcrumbs inside <nav aria-label='Breadcrumb'> with 44px link height and ChevronRight stroke separators.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "scroll-spy-toc",
+      "canonicalName": "ScrollSpy Table of Contents",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "right sidebar outline that highlights while scrolling",
+        "on this page sticky table of contents",
+        "auto-highlighting section list"
+      ],
+      "casualPhrasesVi": [
+        "mục lục bên phải tự động đánh dấu khi cuộn",
+        "danh sách đầu mục bài viết đính kèm bên cạnh",
+        "mục lục theo dõi vị trí đọc"
+      ],
+      "summary": "A sticky table of contents that tracks viewport scroll via IntersectionObserver and highlights the active heading.",
+      "summaryVi": "Mục lục đính kèm bên cạnh theo dõi vị trí cuộn bằng IntersectionObserver và làm nổi bật mục đang đọc.",
+      "confusedWith": [
+        "breadcrumbs",
+        "tabs"
+      ],
+      "whenToUse": "Long technical documentation, API references, and multi-section guides.",
+      "avoidWhen": "Short pages with fewer than 3 headings or narrow mobile viewports without collapse.",
+      "a11yNotes": "Set aria-current='location' on the active link and ensure 44px vertical tap targets.",
+      "aiPrompt": "Build ScrollSpyToc using IntersectionObserver with aria-current='location' and 44px link targets.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "pagination",
+      "canonicalName": "Pagination",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ui",
+        "performance-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "page numbers 1 2 3 next previous at bottom",
+        "page switcher for tables and search results",
+        "prev next page buttons"
+      ],
+      "casualPhrasesVi": [
+        "phân trang 1 2 3 trước sau ở cuối bảng",
+        "nút chuyển trang danh sách",
+        "thanh chọn số trang dữ liệu"
+      ],
+      "summary": "Navigation controls for stepping through discrete pages of a large dataset or collection.",
+      "summaryVi": "Bộ điều khiển chuyển đổi giữa các trang rời rạc của một tập dữ liệu hoặc danh sách lớn.",
+      "confusedWith": [
+        "stepper",
+        "breadcrumbs"
+      ],
+      "whenToUse": "Admin tables, search result lists, and content archives where users jump to specific pages.",
+      "avoidWhen": "Real-time chronological feeds where infinite scroll or cursor loading fits better.",
+      "a11yNotes": "Use <nav aria-label='Pagination'>, aria-current='page' on the active button, and 44x44px hit targets.",
+      "aiPrompt": "Create Pagination with tabular-nums page buttons, 44x44px touch targets, and disabled boundary states.",
+      "recipeSlug": "navigation-chrome",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "stepper",
+      "canonicalName": "Stepper",
+      "category": "navigation",
+      "disciplines": [
+        "ux",
+        "ia",
+        "ui"
+      ],
+      "casualPhrases": [
+        "step 1 step 2 step 3 progress header",
+        "wizard steps indicator",
+        "multi-step form progress tracker"
+      ],
+      "casualPhrasesVi": [
+        "thanh tiến trình bước 1 bước 2 bước 3",
+        "chỉ báo các bước đăng ký hoặc thanh toán",
+        "tiến trình form nhiều bước"
+      ],
+      "summary": "A sequential progress indicator showing completed, active, and remaining steps in a linear workflow.",
+      "summaryVi": "Chỉ báo tiến trình tuần tự hiển thị bước đã xong, bước hiện tại và bước tiếp theo.",
+      "confusedWith": [
+        "breadcrumbs",
+        "pagination",
+        "progress-indicator"
+      ],
+      "whenToUse": "Multi-step onboarding, checkout, or configuration wizards.",
+      "avoidWhen": "Non-linear navigation where users jump freely between unrelated pages.",
+      "a11yNotes": "Indicate current step with aria-current='step' and avoid relying on color alone for completion.",
+      "aiPrompt": "Build a linear Stepper using tabular-nums step indices and clear completed/active/upcoming states.",
+      "recipeSlug": "loading-system",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "tabs",
+      "canonicalName": "Tabs",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "horizontal tab bar switching content panels",
+        "tabbed sections like Overview Logs Settings",
+        "underline tabs on a detail page"
+      ],
+      "casualPhrasesVi": [
+        "thanh tab chuyển đổi các vùng nội dung",
+        "các thẻ Tổng quan Nhật ký Cài đặt",
+        "tab gạch chân trong trang chi tiết"
+      ],
+      "summary": "A set of layered sections where only one panel is visible at a time, switched via a tablist.",
+      "summaryVi": "Tập hợp các vùng nội dung xếp chồng, mỗi lúc chỉ hiển thị một vùng khi chọn trên thanh tab.",
+      "confusedWith": [
+        "segmented-control",
+        "scroll-spy-toc"
+      ],
+      "whenToUse": "Object detail views separating Overview, Activity, and Settings.",
+      "avoidWhen": "Toggling a compact list/grid display mode (use SegmentedControl) or primary site routes.",
+      "a11yNotes": "Use role='tablist', role='tab' with aria-selected, and role='tabpanel' with arrow-key support.",
+      "aiPrompt": "Implement an accessible tablist for ObjectDetailLens with 44px tab triggers and hairline active indicator.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "segmented-control",
+      "canonicalName": "Segmented Control",
+      "category": "navigation",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "motion",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "pill toggle between 2 or 3 modes",
+        "sliding switch bar like Day Week Month",
+        "compact toggle group with sliding background"
+      ],
+      "casualPhrasesVi": [
+        "cụm nút chuyển chế độ dạng viên thuốc trượt",
+        "nút chọn nhanh Ngày Tuần Tháng",
+        "bộ chuyển chế độ hiển thị nhỏ gọn"
+      ],
+      "summary": "A compact linear pill group for switching between 2-4 mutually exclusive views or filter modes.",
+      "summaryVi": "Nhóm nút viên thuốc nhỏ gọn cho phép chuyển nhanh giữa 2-4 chế độ hiển thị loại trừ nhau.",
+      "confusedWith": [
+        "tabs",
+        "radio-group"
+      ],
+      "whenToUse": "Switching timeframe (7d/30d), polarity, or view mode (Grid/List) within one region.",
+      "avoidWhen": "More than 5 options or long labels that wrap awkwardly on 375px mobile.",
+      "a11yNotes": "Animate thumb strictly via transform: translateX with motion-reduce:transition-none and 44px height.",
+      "aiPrompt": "Use SegmentedControl with compositor-only translateX thumb and 44px touch-manipulation segments.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "toast",
+      "canonicalName": "Toast Notification",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "small popup message in corner that disappears",
+        "floating Saved notification",
+        "brief corner alert after an action"
+      ],
+      "casualPhrasesVi": [
+        "ô hiện tạm báo đã lưu",
+        "thông báo nhỏ nổi ở góc màn hình rồi tự tắt",
+        "thông báo Đã lưu hiện lên tạm thời",
+        "hộp thông báo ngắn sau khi thực hiện thao tác"
+      ],
+      "summary": "A transient, non-blocking notification surfaced in a corner live region to confirm background or user actions.",
+      "summaryVi": "Thông báo tạm thời không chặn thao tác, hiện ở góc màn hình để xác nhận hành động vừa thực hiện.",
+      "confusedWith": [
+        "snackbar",
+        "banner",
+        "modal-dialog"
+      ],
+      "whenToUse": "Confirming saves, exports, or background completions without interrupting flow.",
+      "avoidWhen": "Critical errors requiring user acknowledgement or long multi-line instructions.",
+      "a11yNotes": "Render inside a single aria-live='polite' ToastRegion with a 44x44px manual dismiss button.",
+      "aiPrompt": "Use ToastProvider and ToastRegion with aria-live='polite', safe-area bottom offset, and 44px dismiss buttons.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "snackbar",
+      "canonicalName": "Snackbar",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "bottom bar notification with an Undo button",
+        "temporary bottom message after deleting something",
+        "toast with quick undo action"
+      ],
+      "casualPhrasesVi": [
+        "thanh thông báo ở đáy màn hình có nút Hoàn tác",
+        "thông báo tạm thời sau khi xóa mục",
+        "thông báo kèm hành động khôi phục nhanh"
+      ],
+      "summary": "A brief bottom-anchored feedback bar paired with a single recovery action such as Undo or Retry.",
+      "summaryVi": "Thanh thông báo ngắn neo ở đáy màn hình đi kèm một hành động khôi phục duy nhất như Hoàn tác.",
+      "confusedWith": [
+        "toast",
+        "banner"
+      ],
+      "whenToUse": "Reversible destructive actions like archiving or removing a list item.",
+      "avoidWhen": "Multi-action prompts or persistent system-wide warnings.",
+      "a11yNotes": "Keep auto-dismiss >= 5 seconds when an Undo button is present and ensure 44px action height.",
+      "aiPrompt": "Render a bottom-anchored feedback bar via ToastProvider supporting an accessible Undo action.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "banner",
+      "canonicalName": "Banner",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "visual-hierarchy"
+      ],
+      "casualPhrases": [
+        "full-width alert bar at top of page",
+        "persistent warning strip about billing or maintenance",
+        "announcement bar above content"
+      ],
+      "casualPhrasesVi": [
+        "thanh cảnh báo kéo dài ở đầu trang",
+        "dải thông báo bảo trì hoặc hết hạn gói cước",
+        "thanh thông báo cố định phía trên nội dung"
+      ],
+      "summary": "A persistent inline or top-of-page notice communicating system status, warnings, or required actions.",
+      "summaryVi": "Dải thông báo cố định ở đầu trang hoặc vùng nội dung để báo trạng thái hệ thống hoặc cảnh báo.",
+      "confusedWith": [
+        "toast",
+        "snackbar",
+        "inline-error"
+      ],
+      "whenToUse": "Service degradation, read-only mode notices, or account-level warnings.",
+      "avoidWhen": "Transient confirmations like 'Copied to clipboard'.",
+      "a11yNotes": "Use clear semantic contrast and avoid auto-dismissing critical banners.",
+      "aiPrompt": "Build an inline alert banner using semantic surface tokens, crisp stroke icon, and 44px action link.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "inline-error",
+      "canonicalName": "Inline Error",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "red error text right under a text box",
+        "field validation message",
+        "input error hint below field"
+      ],
+      "casualPhrasesVi": [
+        "dòng báo lỗi màu đỏ ngay dưới ô nhập",
+        "thông báo kiểm tra hợp lệ của trường dữ liệu",
+        "gợi ý sửa lỗi ngay bên dưới ô nhập"
+      ],
+      "summary": "Contextual validation feedback anchored directly beneath an invalid form control.",
+      "summaryVi": "Thông báo kiểm tra hợp lệ đặt ngay bên dưới ô nhập liệu bị sai.",
+      "confusedWith": [
+        "banner",
+        "toast"
+      ],
+      "whenToUse": "Invalid email formats, missing required fields, or range violations.",
+      "avoidWhen": "Server-wide 500 errors unrelated to a specific field.",
+      "a11yNotes": "Connect the error element to the input via aria-describedby and set aria-invalid='true'.",
+      "aiPrompt": "Bind field validation errors with aria-invalid and aria-describedby using clear, actionable copy.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "empty-state",
+      "canonicalName": "Empty State",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "content-design",
+        "ui"
+      ],
+      "casualPhrases": [
+        "no results found screen with a button",
+        "blank list placeholder with icon and CTA",
+        "first time user zero data view"
+      ],
+      "casualPhrasesVi": [
+        "màn hình không có kết quả kèm nút tạo mới",
+        "khung chờ khi danh sách chưa có dữ liệu",
+        "giao diện hướng dẫn khi danh sách trống"
+      ],
+      "summary": "A structured placeholder explaining why a view has no items and offering the clearest next action.",
+      "summaryVi": "Khung hiển thị giải thích vì sao danh sách chưa có dữ liệu và gợi ý hành động tiếp theo rõ ràng.",
+      "confusedWith": [
+        "skeleton",
+        "banner"
+      ],
+      "whenToUse": "Empty tables, zero search matches, or unconfigured integrations.",
+      "avoidWhen": "Data is still loading (use Skeleton instead).",
+      "a11yNotes": "Use a crisp stroke icon (zero emojis), balanced heading, and a 44px primary CTA.",
+      "aiPrompt": "Render EmptyState with a 1.6px stroke icon, concise guidance, and a brand-gradient-surface CTA.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "skeleton",
+      "canonicalName": "Skeleton Placeholder",
+      "category": "feedback",
+      "disciplines": [
+        "performance-ux",
+        "ui",
+        "motion"
+      ],
+      "casualPhrases": [
+        "gray pulsing boxes while page loads",
+        "loading shimmer blocks",
+        "content placeholder shapes before data arrives"
+      ],
+      "casualPhrasesVi": [
+        "các khối xám nhấp nháy khi đang tải trang",
+        "khung xương chờ dữ liệu tải về",
+        "hình dạng giả lập nội dung lúc đang tải"
+      ],
+      "summary": "Dimension-matched loading placeholders that prevent Cumulative Layout Shift (CLS) while content fetches.",
+      "summaryVi": "Khung chờ khớp kích thước thật giúp ngăn nhảy bố cục (CLS = 0) trong lúc chờ tải nội dung.",
+      "confusedWith": [
+        "progress-indicator",
+        "empty-state"
+      ],
+      "whenToUse": "Asynchronous card grids, tables, and detail views taking > 300ms.",
+      "avoidWhen": "Instant cached transitions or indeterminate file uploads.",
+      "a11yNotes": "Mark decorative skeleton blocks aria-hidden='true' and disable pulse under motion-reduce:animate-none.",
+      "aiPrompt": "Use LoadingSystem skeletons reserving exact final heights with motion-reduce:animate-none.",
+      "recipeSlug": "loading-system",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "progress-indicator",
+      "canonicalName": "Progress Indicator",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "performance-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "percentage loading bar",
+        "progress bar showing upload percent",
+        "determinate completion meter"
+      ],
+      "casualPhrasesVi": [
+        "thanh tiến độ hiển thị phần trăm",
+        "thanh tải lên dữ liệu theo phần trăm",
+        "thước đo mức độ hoàn thành tác vụ"
+      ],
+      "summary": "A determinate bar or meter communicating measurable completion progress using compositor scaleX.",
+      "summaryVi": "Thanh hoặc thước đo xác định mức độ hoàn thành tác vụ bằng chuyển động scaleX.",
+      "confusedWith": [
+        "skeleton",
+        "stepper"
+      ],
+      "whenToUse": "Uploads, exports, quota meters, and multi-stage builds.",
+      "avoidWhen": "Unknown duration waits under 1 second.",
+      "a11yNotes": "Use role='progressbar' with aria-valuenow, aria-valuemin, aria-valuemax, and tabular-nums labels.",
+      "aiPrompt": "Animate progress bars via transform: scaleX(...) with tabular-nums percentage readouts.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "modal-dialog",
+      "canonicalName": "Modal Dialog",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ux"
+      ],
+      "casualPhrases": [
+        "popup box in middle of screen that dims background",
+        "confirmation popup asking Are you sure",
+        "centered overlay window"
+      ],
+      "casualPhrasesVi": [
+        "hộp thoại bật lên giữa màn hình làm tối nền",
+        "hộp xác nhận trước khi xóa dữ liệu",
+        "cửa sổ phụ nằm giữa màn hình"
+      ],
+      "summary": "A top-layer native <dialog> that focuses user attention on a critical decision or preview.",
+      "summaryVi": "Hộp thoại native <dialog> ở tầng trên cùng tập trung sự chú ý vào quyết định hoặc xem nhanh.",
+      "confusedWith": [
+        "drawer",
+        "popover",
+        "bottom-sheet"
+      ],
+      "whenToUse": "Destructive confirmations, QuickPreviewDialog, and focused forms.",
+      "avoidWhen": "Simple non-blocking notifications (use Toast) or lightweight hints (use Tooltip).",
+      "a11yNotes": "Use native <dialog> with closedby='any', backdrop pointerdown fallback, and overscroll-behavior: contain.",
+      "aiPrompt": "Build dialogs on native <dialog> with closedby='any', aria-labelledby, and 44x44px close button.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "drawer",
+      "canonicalName": "Navigation / Inspector Drawer",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ia",
+        "a11y",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "slide out side menu on mobile",
+        "side panel that slides in from right or left",
+        "off-canvas sidebar drawer"
+      ],
+      "casualPhrasesVi": [
+        "menu trượt ra từ cạnh bên trên điện thoại",
+        "bảng trượt bên phải hoặc bên trái",
+        "ngăn kéo điều hướng trượt ngang"
+      ],
+      "summary": "A full-height edge-anchored panel using 100dvh for mobile navigation or object inspection.",
+      "summaryVi": "Bảng trượt cao toàn màn hình (100dvh) neo ở cạnh bên dùng cho điều hướng di động hoặc xem chi tiết.",
+      "confusedWith": [
+        "bottom-sheet",
+        "modal-dialog"
+      ],
+      "whenToUse": "Mobile navigation menus and secondary admin detail lenses.",
+      "avoidWhen": "Quick 1-sentence confirmations.",
+      "a11yNotes": "Use 100dvh (never 100vh), safe-area-inset-bottom, and solid surfaces without mobile backdrop-blur.",
+      "aiPrompt": "Implement MobileNavDrawer on native <dialog> with 100dvh, safe-bottom padding, and 44px links.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "mobile-drawer-nav"
+    },
+    {
+      "slug": "bottom-sheet",
+      "canonicalName": "Bottom Sheet",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "laws-of-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "panel that slides up from bottom on mobile",
+        "thumb-friendly bottom popup menu",
+        "mobile action sheet"
+      ],
+      "casualPhrasesVi": [
+        "bảng trượt từ đáy màn hình trên điện thoại",
+        "menu tác vụ nằm trong tầm với ngón tay cái",
+        "hộp chọn trượt từ dưới lên"
+      ],
+      "summary": "A mobile-first overlay anchored to the bottom viewport edge within natural thumb reach.",
+      "summaryVi": "Lớp phủ ưu tiên di động neo ở cạnh dưới màn hình trong tầm với tự nhiên của ngón tay cái.",
+      "confusedWith": [
+        "drawer",
+        "modal-dialog",
+        "popover"
+      ],
+      "whenToUse": "Mobile filter pickers, share sheets, and contextual action lists.",
+      "avoidWhen": "Desktop-only dense multi-column forms.",
+      "a11yNotes": "Include env(safe-area-inset-bottom) padding, 44px action rows, and Escape/backdrop dismissal.",
+      "aiPrompt": "Anchor mobile action sheets to bottom with safe-area-inset-bottom and native <dialog> top-layer focus.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "mobile-drawer-nav"
+    },
+    {
+      "slug": "popover",
+      "canonicalName": "Popover",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "floating card that opens when clicking a button",
+        "small interactive box anchored to a trigger",
+        "click popup showing details or filters"
+      ],
+      "casualPhrasesVi": [
+        "hộp nổi nhỏ mở ra khi bấm vào nút",
+        "bảng thông tin nhỏ gắn liền với nút bấm",
+        "hộp tương tác nhỏ mở bằng cú click"
+      ],
+      "summary": "A click-triggered floating panel anchored to its trigger that can hold interactive controls or telemetry.",
+      "summaryVi": "Hộp nổi mở bằng cú click, neo vào nút kích hoạt và có thể chứa liên kết hoặc chỉ số tương tác.",
+      "confusedWith": [
+        "tooltip",
+        "modal-dialog",
+        "dropdown-menu"
+      ],
+      "whenToUse": "StatusPill service telemetry, date pickers, or compact filter panels.",
+      "avoidWhen": "Plain text-only hints (use Tooltip) or critical full-focus tasks (use Modal Dialog).",
+      "a11yNotes": "Bind aria-expanded and aria-controls on the trigger and dismiss on Escape or outside pointerdown.",
+      "aiPrompt": "Use Popover with aria-expanded, aria-controls, outside pointerdown dismiss, and Escape support.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "tooltip",
+      "canonicalName": "Tooltip",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "tiny text label that appears on hover",
+        "hover hint explaining an icon button",
+        "small dark bubble above a button"
+      ],
+      "casualPhrasesVi": [
+        "nhãn chữ nhỏ hiện ra khi rê chuột",
+        "gợi ý ngắn giải thích nút chỉ có biểu tượng",
+        "bong bóng chữ nhỏ phía trên nút bấm"
+      ],
+      "summary": "A non-interactive floating label revealed on hover or keyboard focus to clarify an icon or term.",
+      "summaryVi": "Nhãn nổi không tương tác hiện ra khi rê chuột hoặc focus bàn phím để giải thích biểu tượng.",
+      "confusedWith": [
+        "popover",
+        "toast"
+      ],
+      "whenToUse": "Icon-only buttons, truncated labels, or keyboard shortcut hints.",
+      "avoidWhen": "Essential form instructions or clickable links (touch devices lack hover).",
+      "a11yNotes": "Link trigger via aria-describedby, use role='tooltip', and dismiss on Escape.",
+      "aiPrompt": "Wrap icon controls in Tooltip with role='tooltip', aria-describedby, and Escape dismissal.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "command-palette",
+      "canonicalName": "Command Palette",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "dx",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "Cmd+K quick search popup",
+        "spotlight-style command launcher",
+        "keyboard jump menu"
+      ],
+      "casualPhrasesVi": [
+        "hộp tìm kiếm nhanh mở bằng Cmd+K",
+        "bảng gõ lệnh nhanh giống Spotlight",
+        "menu tìm kiếm và điều hướng bằng bàn phím"
+      ],
+      "summary": "A keyboard-first Cmd+K search and action launcher built on native <dialog> with IME-safe Enter handling.",
+      "summaryVi": "Hộp tìm kiếm và gọi lệnh nhanh Cmd+K xây trên native <dialog> có chặn lỗi gõ tiếng Việt IME.",
+      "confusedWith": [
+        "combobox",
+        "modal-dialog"
+      ],
+      "whenToUse": "Power-user navigation, global search, and multi-action app launchers.",
+      "avoidWhen": "Simple 3-item mobile menus.",
+      "a11yNotes": "Use text-base md:text-sm input, IME isComposing guard, ArrowUp/Down support, and 44px result rows.",
+      "aiPrompt": "Use CommandPalette on native <dialog> with IME-safe Enter, Arrow navigation, and 44px touch rows.",
+      "recipeSlug": "command-palette",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "dropdown-menu",
+      "canonicalName": "Dropdown Menu",
+      "category": "overlays",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "menu list that drops down from a button",
+        "action menu under More or Account button",
+        "popup list of clickable commands"
+      ],
+      "casualPhrasesVi": [
+        "danh sách lệnh xổ xuống từ một nút bấm",
+        "menu hành động dưới nút Thêm hoặc Tài khoản",
+        "hộp danh sách các lệnh chọn nhanh"
+      ],
+      "summary": "A floating list of commands or navigation links revealed by clicking a menu trigger.",
+      "summaryVi": "Danh sách lệnh hoặc liên kết xổ xuống khi bấm vào nút mở menu.",
+      "confusedWith": [
+        "select-menu",
+        "popover",
+        "combobox"
+      ],
+      "whenToUse": "Account menus, export actions, and row overflow commands.",
+      "avoidWhen": "Selecting a persistent form value (use Select or Combobox).",
+      "a11yNotes": "Close on Escape, outside click, and item selection; enforce 44px row height.",
+      "aiPrompt": "Build DropdownMenu with Popover click-dismiss semantics and 44px touch-manipulation action items.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "sticky-save-bar",
+      "canonicalName": "Sticky Save Bar",
+      "category": "actions",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "bottom bar that pops up when form has unsaved changes",
+        "floating Save / Discard bar",
+        "dirty state action bar"
+      ],
+      "casualPhrasesVi": [
+        "thanh lưu thay đổi nổi ở đáy khi sửa form",
+        "thanh nút Lưu / Hủy bỏ xuất hiện khi có thay đổi",
+        "thanh xác nhận lưu cấu hình"
+      ],
+      "summary": "A conditional action bar anchored cleanly at the bottom when a form enters a dirty state.",
+      "summaryVi": "Thanh hành động xuất hiện có điều kiện ở cạnh dưới khi biểu mẫu có thay đổi chưa lưu.",
+      "confusedWith": [
+        "banner",
+        "snackbar"
+      ],
+      "whenToUse": "Settings pages and object editors where changes are batched before saving.",
+      "avoidWhen": "Instant-apply toggle switches or 1-field search bars.",
+      "a11yNotes": "Include safe-area padding, disable submit while saving, and bind CTA text to --brand-foreground.",
+      "aiPrompt": "Render StickySaveBar only when dirty, with safe-area padding and 44px Discard/Save buttons.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "copy-code-button",
+      "canonicalName": "Copy Code Button",
+      "category": "actions",
+      "disciplines": [
+        "dx",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "copy snippet button with checkmark feedback",
+        "copy to clipboard button on code blocks",
+        "one-click copy pill"
+      ],
+      "casualPhrasesVi": [
+        "nút sao chép mã nguồn có dấu tích xác nhận",
+        "nút copy nhanh trên khung code",
+        "nút sao chép vào clipboard một chạm"
+      ],
+      "summary": "A clipboard action button that copies text or code and announces confirmation via aria-live.",
+      "summaryVi": "Nút sao chép nội dung vào clipboard và phản hồi trạng thái đã chép qua aria-live.",
+      "confusedWith": [
+        "toast"
+      ],
+      "whenToUse": "Code blocks, API keys, CLI commands, and shareable links.",
+      "avoidWhen": "Form submissions or destructive actions.",
+      "a11yNotes": "Use aria-live='polite', 44px min-height, touch-manipulation, and motion-reduce:transition-none.",
+      "aiPrompt": "Use CopyCodeButton with navigator.clipboard.writeText, aria-live='polite', and 44px touch target.",
+      "recipeSlug": "feedback-primitives",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "kebab-menu",
+      "canonicalName": "Kebab / Overflow Menu",
+      "category": "actions",
+      "disciplines": [
+        "ui",
+        "ixd",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "three vertical dots button on a table row",
+        "more options dots icon",
+        "overflow action button"
+      ],
+      "casualPhrasesVi": [
+        "nút ba chấm dọc ở cuối dòng bảng",
+        "nút tùy chọn mở rộng hành động",
+        "biểu tượng ba chấm cho các lệnh phụ"
+      ],
+      "summary": "A compact 3-dot trigger grouping secondary per-item actions into a single overflow menu.",
+      "summaryVi": "Nút ba chấm nhỏ gọn gom các hành động phụ của từng dòng dữ liệu vào một menu mở rộng.",
+      "confusedWith": [
+        "hamburger-menu",
+        "dropdown-menu"
+      ],
+      "whenToUse": "Dense Admin Ops tables and cards with > 2 secondary actions.",
+      "avoidWhen": "A single primary action that can sit directly inline.",
+      "a11yNotes": "Enforce 44x44px hit target and descriptive aria-label (e.g. 'Row actions for Acme').",
+      "aiPrompt": "Render a 44x44px overflow trigger with crisp MoreVertical icon and accessible action menu.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "hamburger-menu",
+      "canonicalName": "Hamburger Menu",
+      "category": "actions",
+      "disciplines": [
+        "ia",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "three horizontal lines mobile menu button",
+        "mobile navbar toggle icon",
+        "top corner menu button on phone"
+      ],
+      "casualPhrasesVi": [
+        "nút ba gạch ngang mở menu trên điện thoại",
+        "nút đóng mở thanh điều hướng di động",
+        "biểu tượng menu ở góc trên màn hình nhỏ"
+      ],
+      "summary": "A 3-line header button on narrow viewports that opens the global mobile navigation drawer.",
+      "summaryVi": "Nút ba gạch ngang ở đầu trang trên màn hình nhỏ dùng để mở ngăn kéo điều hướng toàn trang.",
+      "confusedWith": [
+        "kebab-menu",
+        "drawer"
+      ],
+      "whenToUse": "Mobile viewports (< md) when top-level links exceed header width.",
+      "avoidWhen": "Desktop viewports with ample horizontal space for primary links.",
+      "a11yNotes": "Use 44x44px target, aria-expanded, and clear aria-label='Open navigation menu'.",
+      "aiPrompt": "Pair a 44x44px Menu button with MobileNavDrawer using native <dialog>.",
+      "recipeSlug": "editorial-overlays",
+      "blueprintSurface": "mobile-drawer-nav"
+    },
+    {
+      "slug": "theme-toggle",
+      "canonicalName": "Theme Polarity Toggle",
+      "category": "actions",
+      "disciplines": [
+        "design-tokens",
+        "motion",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "dark mode light mode switcher button",
+        "sun and moon theme button",
+        "color polarity switch"
+      ],
+      "casualPhrasesVi": [
+        "nút chuyển đổi chế độ tối và sáng",
+        "nút mặt trời mặt trăng đổi giao diện",
+        "nút chuyển cực màu sáng tối"
+      ],
+      "summary": "A polarity switcher toggling Obsidian Dark and Crisp Light while syncing color-scheme metadata.",
+      "summaryVi": "Nút chuyển đổi giữa Obsidian Dark và Crisp Light đồng thời đồng bộ thẻ meta color-scheme.",
+      "confusedWith": [
+        "toggle-switch"
+      ],
+      "whenToUse": "Headers, mobile drawers, and footers in dual-polarity web apps.",
+      "avoidWhen": "Single-theme embedded widgets.",
+      "a11yNotes": "Wrap in document.startViewTransition only when prefers-reduced-motion is no-preference; keep 44x44px target.",
+      "aiPrompt": "Use ThemeViewTransition syncing <meta name='color-scheme'> and documentElement.style.colorScheme.",
+      "recipeSlug": "theme-view-transition",
+      "blueprintSurface": "theme-transition"
+    },
+    {
+      "slug": "checkbox",
+      "canonicalName": "Checkbox",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "square tick box for selecting multiple items",
+        "check all box in table header",
+        "consent agreement checkbox"
+      ],
+      "casualPhrasesVi": [
+        "ô vuông đánh dấu chọn nhiều mục",
+        "ô chọn tất cả ở đầu bảng dữ liệu",
+        "ô đồng ý điều khoản sử dụng"
+      ],
+      "summary": "A binary or indeterminate selection control allowing zero, one, or multiple independent choices.",
+      "summaryVi": "Ô chọn nhị phân hoặc bán chọn cho phép chọn không, một hoặc nhiều mục độc lập.",
+      "confusedWith": [
+        "toggle-switch",
+        "radio-group"
+      ],
+      "whenToUse": "Multi-select filters, bulk table selection, and explicit consent forms.",
+      "avoidWhen": "Immediate live system toggles (use Toggle Switch).",
+      "a11yNotes": "Ensure clickable label + box wrapper reaches >= 44px height on coarse pointers.",
+      "aiPrompt": "Wrap checkbox and label in a >= 44px touch-manipulation row with clear focus-visible ring.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "toggle-switch",
+      "canonicalName": "Toggle Switch",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "sliding on off pill switch",
+        "iOS style toggle button",
+        "instant enable disable switch"
+      ],
+      "casualPhrasesVi": [
+        "công tắc gạt bật tắt dạng viên thuốc",
+        "nút gạt kiểu iOS",
+        "công tắc bật tắt tính năng ngay lập tức"
+      ],
+      "summary": "A binary switch (role='switch') that immediately activates or deactivates a setting.",
+      "summaryVi": "Công tắc nhị phân (role='switch') kích hoạt hoặc tắt một thiết lập ngay lập tức.",
+      "confusedWith": [
+        "checkbox",
+        "segmented-control"
+      ],
+      "whenToUse": "Immediate state changes like notifications, public visibility, or auto-save.",
+      "avoidWhen": "Deferred form fields requiring a Submit/Save button (use Checkbox).",
+      "a11yNotes": "Use <button role='switch' aria-checked={checked}> with 44px height and motion-reduce:transition-none.",
+      "aiPrompt": "Use TactileSwitch with role='switch', aria-checked, 44px touch target, and --brand-foreground knob.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "radio-group",
+      "canonicalName": "Radio Group",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ux"
+      ],
+      "casualPhrases": [
+        "circle buttons where you can only pick one",
+        "mutually exclusive choice list",
+        "single-select option cards"
+      ],
+      "casualPhrasesVi": [
+        "nhóm nút tròn chỉ được chọn một mục",
+        "danh sách lựa chọn loại trừ nhau",
+        "thẻ chọn một phương án duy nhất"
+      ],
+      "summary": "A mutually exclusive group of 2-5 visible options where selecting one deselects the others.",
+      "summaryVi": "Nhóm 2-5 lựa chọn hiển thị rõ ràng, chọn một mục sẽ tự động bỏ chọn các mục còn lại.",
+      "confusedWith": [
+        "checkbox",
+        "segmented-control",
+        "select-menu"
+      ],
+      "whenToUse": "When all 2-5 choices should be compared side by side without opening a dropdown.",
+      "avoidWhen": "More than 6 options (use Select or Combobox).",
+      "a11yNotes": "Group inside <fieldset><legend> or role='radiogroup' with 44px row targets.",
+      "aiPrompt": "Build a radiogroup inside <fieldset> with 44px clickable option rows and clear checked state.",
+      "recipeSlug": "tactile-controls",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "select-menu",
+      "canonicalName": "Select Menu",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "dropdown box in a form to pick one value",
+        "native select field",
+        "form picker for country or role"
+      ],
+      "casualPhrasesVi": [
+        "ô chọn xổ xuống trong biểu mẫu",
+        "trường chọn một giá trị cố định",
+        "ô chọn quốc gia hoặc vai trò"
+      ],
+      "summary": "A form control for choosing one value from a fixed list of 5-15 options.",
+      "summaryVi": "Điều khiển nhập liệu cho phép chọn một giá trị từ danh sách cố định 5-15 mục.",
+      "confusedWith": [
+        "combobox",
+        "dropdown-menu",
+        "radio-group"
+      ],
+      "whenToUse": "Compact form fields with 5-15 well-known options.",
+      "avoidWhen": "Large searchable datasets > 20 items (use Combobox) or 2-3 options (use Radio/SegmentedControl).",
+      "a11yNotes": "Use text-base md:text-sm and min-h-[44px] to prevent iOS Safari auto-zoom.",
+      "aiPrompt": "Render a min-h-[44px] text-base md:text-sm select control with explicit <label> association.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "combobox",
+      "canonicalName": "Combobox",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "searchable dropdown input",
+        "autocomplete text box with suggestion list",
+        "type to filter picker"
+      ],
+      "casualPhrasesVi": [
+        "ô chọn có gõ tìm kiếm lọc kết quả",
+        "ô nhập tự động gợi ý danh sách",
+        "bộ chọn lọc theo từ khóa"
+      ],
+      "summary": "An editable text input paired with a filterable popup listbox for large or async option sets.",
+      "summaryVi": "Ô nhập liệu kết hợp danh sách lọc động cho tập lựa chọn lớn hoặc tải bất đồng bộ.",
+      "confusedWith": [
+        "select-menu",
+        "command-palette",
+        "dropdown-menu"
+      ],
+      "whenToUse": "Selecting from > 15 items, async user search, or multi-tag assignment.",
+      "avoidWhen": "Fixed 3-option pickers where typing adds unnecessary friction.",
+      "a11yNotes": "Use text-base md:text-sm, IME isComposing Enter guard, and 44px listbox rows.",
+      "aiPrompt": "Implement a searchable combobox with text-base md:text-sm, IME-safe Enter, and 44px option rows.",
+      "recipeSlug": "command-palette",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "placeholder-text",
+      "canonicalName": "Placeholder Text",
+      "category": "inputs",
+      "disciplines": [
+        "ui",
+        "ux",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "gray text",
+        "gray text inside box",
+        "faint hint text inside input",
+        "text that disappears when typing"
+      ],
+      "casualPhrasesVi": [
+        "chữ mờ trong ô nhập",
+        "văn bản gợi ý màu xám",
+        "chữ biến mất khi gõ"
+      ],
+      "summary": "Faint example text inside an empty input field that disappears as soon as the user starts typing; never a replacement for a visible label.",
+      "summaryVi": "Chữ gợi ý mờ bên trong ô nhập liệu trống sẽ biến mất ngay khi người dùng bắt đầu gõ; không bao giờ dùng thay cho nhãn hiển thị.",
+      "confusedWith": [
+        "helper-text",
+        "label",
+        "tooltip"
+      ],
+      "whenToUse": "Showing a brief format example (e.g., 'name@company.com') alongside a visible <label>.",
+      "avoidWhen": "Replacing a visible <label>, holding essential validation rules, or explaining complex field requirements.",
+      "a11yNotes": "Never rely on placeholder alone for field identification; ensure placeholder contrast meets >= 4.5:1 or pair with a persistent <label> and helper text via aria-describedby.",
+      "aiPrompt": "Render inputs with an explicit visible <label>, a concise format-example placeholder, and persistent helper text linked via aria-describedby.",
+      "recipeSlug": "admin-surface-patterns",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "bento-grid",
+      "canonicalName": "Adaptive Bento Grid",
+      "category": "layout",
+      "disciplines": [
+        "visual-hierarchy",
+        "ui",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "asymmetric card grid like Apple feature blocks",
+        "2x2 and 2x1 feature showcase grid",
+        "modular dashboard tile layout"
+      ],
+      "casualPhrasesVi": [
+        "lưới thẻ bất đối xứng kiểu Bento",
+        "bố cục ô tính năng 2x2 và 2x1",
+        "lưới thẻ mô-đun trang giới thiệu"
+      ],
+      "summary": "An asymmetric responsive feature matrix (2x2, 2x1, 1x1) that collapses cleanly to 1 column on mobile.",
+      "summaryVi": "Lưới tính năng bất đối xứng (2x2, 2x1, 1x1) tự động thu gọn thành 1 cột không tràn ngang trên di động.",
+      "confusedWith": [
+        "tactical-canvas"
+      ],
+      "whenToUse": "Feature highlights, product capability showcases, and KPI overviews.",
+      "avoidWhen": "Uniform tabular records (use a semantic Table).",
+      "a11yNotes": "Set min-w-0 on every grid cell and guard hover lift under motion-reduce.",
+      "aiPrompt": "Use AdaptiveBentoGrid with min-w-0 cells, semantic CSS variables, and 44px tile links.",
+      "recipeSlug": "adaptive-bento-grid",
+      "blueprintSurface": "hero-3d"
+    },
+    {
+      "slug": "footer-architecture",
+      "canonicalName": "Footer Architecture",
+      "category": "layout",
+      "disciplines": [
+        "ia",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "bottom of page links and copyright section",
+        "multi-column site footer with status badge",
+        "docs or SaaS footer layout"
+      ],
+      "casualPhrasesVi": [
+        "chân trang gồm các cột liên kết và bản quyền",
+        "footer cho trang SaaS hoặc tài liệu",
+        "chân trang có thanh trạng thái hệ thống"
+      ],
+      "summary": "A structured footer chosen from 5 archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).",
+      "summaryVi": "Chân trang có cấu trúc chọn từ 5 kiểu chuẩn theo mục đích trang web kèm StatusPill và cây route.",
+      "confusedWith": [
+        "status-pill"
+      ],
+      "whenToUse": "Global site footers matched to SaaS, Docs, Editorial, App Utility, or Commerce surfaces.",
+      "avoidWhen": "Full-screen modal workflows.",
+      "a11yNotes": "Enforce 44px link height, single-mount health probe, and IME-safe route filter.",
+      "aiPrompt": "Use FooterSystem selecting the matching archetype and StatusPill with single-mount /api/health probe.",
+      "recipeSlug": "footer-architectures",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "parallax-stage",
+      "canonicalName": "2.5D Parallax Depth Stage",
+      "category": "layout",
+      "disciplines": [
+        "motion",
+        "visual-hierarchy",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "layered scrolling depth effect",
+        "foreground and background moving at different speeds",
+        "2.5D scroll storytelling section"
+      ],
+      "casualPhrasesVi": [
+        "hiệu ứng chiều sâu nhiều lớp khi cuộn trang",
+        "lớp nền và lớp trước di chuyển tốc độ khác nhau",
+        "sân khấu kể chuyện chiều sâu 2.5D"
+      ],
+      "summary": "A multi-plane scroll stage translating layers via translate3d with a static reduced-motion fallback.",
+      "summaryVi": "Sân khấu cuộn đa lớp dịch chuyển bằng translate3d và tự động tắt chuyển động khi reduced-motion bật.",
+      "confusedWith": [
+        "tactical-canvas"
+      ],
+      "whenToUse": "Editorial storytelling heroes and visual product chapters.",
+      "avoidWhen": "Dense admin data tables or forms.",
+      "a11yNotes": "Clip container with overflow-x-clip and disable translation under prefers-reduced-motion: reduce.",
+      "aiPrompt": "Use ParallaxDepthStage with translate3d layers, overflow-x-clip, and static reduced-motion fallback.",
+      "recipeSlug": "parallax-depth-stage",
+      "blueprintSurface": "parallax-story"
+    },
+    {
+      "slug": "tactical-canvas",
+      "canonicalName": "Zero-WebGL Tactical Canvas",
+      "category": "layout",
+      "disciplines": [
+        "motion",
+        "performance-ux",
+        "ui"
+      ],
+      "casualPhrases": [
+        "3D wireframe grid background without Three.js",
+        "lightweight 2D canvas geometric animation",
+        "perspective dot lattice hero"
+      ],
+      "casualPhrasesVi": [
+        "nền lưới 3D nhẹ không dùng Three.js",
+        "hình học 3D vẽ trên Canvas 2D",
+        "nền lưới điểm phối cảnh cho hero"
+      ],
+      "summary": "A Canvas 2D projected 3D wireframe/lattice with capped DPR, IntersectionObserver pause, and static fallback.",
+      "summaryVi": "Lưới 3D phối cảnh vẽ trên Canvas 2D có giới hạn DPR, tự dừng khi khuất màn hình và hỗ trợ reduced-motion.",
+      "confusedWith": [
+        "parallax-stage",
+        "bento-grid"
+      ],
+      "whenToUse": "Technical hero backgrounds and engineering lab visuals without WebGL overhead.",
+      "avoidWhen": "Interactive CAD/GLTF 3D product configurators.",
+      "a11yNotes": "Mark decorative canvas pointer-events-none and draw one static frame under prefers-reduced-motion.",
+      "aiPrompt": "Use Tactical3DCanvas with DPR <= 1.5 on coarse pointers and IntersectionObserver rAF pausing.",
+      "recipeSlug": "tactical-3d-canvas",
+      "blueprintSurface": "hero-3d"
+    },
+    {
+      "slug": "accordion",
+      "canonicalName": "Accordion / Collapsible",
+      "category": "disclosure",
+      "disciplines": [
+        "ia",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "expandable FAQ sections",
+        "click header to show or hide details",
+        "collapsible tree or section"
+      ],
+      "casualPhrasesVi": [
+        "mục mở rộng thu gọn cho câu hỏi thường gặp",
+        "bấm tiêu đề để xem hoặc ẩn nội dung",
+        "danh sách có thể đóng mở"
+      ],
+      "summary": "A vertically stacked disclosure trigger that toggles visibility of a secondary content section.",
+      "summaryVi": "Nút mở rộng theo chiều dọc dùng để ẩn hoặc hiển thị vùng nội dung chi tiết phụ.",
+      "confusedWith": [
+        "tabs",
+        "tool-call-trace"
+      ],
+      "whenToUse": "FAQs, collapsible footer route trees, and secondary form sections.",
+      "avoidWhen": "Primary content users must scan immediately without extra clicks.",
+      "a11yNotes": "Use a native <button> with aria-expanded and >= 44px height.",
+      "aiPrompt": "Implement collapsible disclosure via a 44px <button aria-expanded> and motion-reduce chevron.",
+      "recipeSlug": "footer-architectures",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "tool-call-trace",
+      "canonicalName": "AI Tool-Call Trace",
+      "category": "disclosure",
+      "disciplines": [
+        "ax",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "expandable AI step pill showing tool execution",
+        "collapsible agent action log",
+        "AI thinking and tool trace chip"
+      ],
+      "casualPhrasesVi": [
+        "thẻ mở rộng xem các bước AI gọi công cụ",
+        "nhật ký thao tác của AI có thể thu gọn",
+        "thẻ hiển thị trạng thái suy luận và gọi hàm"
+      ],
+      "summary": "An expandable disclosure pill displaying AI tool execution status and tabular-nums latency.",
+      "summaryVi": "Thẻ mở rộng hiển thị trạng thái AI thực thi công cụ và thời gian xử lý dạng tabular-nums.",
+      "confusedWith": [
+        "accordion",
+        "status-pill"
+      ],
+      "whenToUse": "AI assistant responses where transparency into tool calls builds user trust.",
+      "avoidWhen": "Non-AI consumer forms where internal step names would be jargon.",
+      "a11yNotes": "Use a >= 44px button with aria-expanded and min-w-0 truncate on long tool names.",
+      "aiPrompt": "Use AIAgentSurface tool-call trace pills with aria-expanded, 44px trigger, and tabular-nums durationMs.",
+      "recipeSlug": "ai-agent-surface",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "status-pill",
+      "canonicalName": "Health Status Pill",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "ux",
+        "performance-ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "green dot All systems nominal pill in footer",
+        "live API health badge that opens details on click",
+        "service uptime status pill"
+      ],
+      "casualPhrasesVi": [
+        "viên thuốc chấm xanh báo hệ thống hoạt động bình thường",
+        "nhãn trạng thái API bấm vào xem độ trễ",
+        "chỉ báo sức khỏe dịch vụ ở chân trang"
+      ],
+      "summary": "A compact capsule showing service health via a single on-mount /api/health probe and an interactive telemetry popover.",
+      "summaryVi": "Viên thuốc hiển thị trạng thái dịch vụ qua một lần gọi /api/health khi mount kèm popover xem độ trễ.",
+      "confusedWith": [
+        "badge-and-tag",
+        "popover"
+      ],
+      "whenToUse": "Footers and headers of SaaS, developer platforms, and engineering labs.",
+      "avoidWhen": "Static marketing flyers with no backend endpoint.",
+      "a11yNotes": "Fetch once on mount (no setInterval), display latency in tabular-nums, and provide a 44x44px manual refresh button.",
+      "aiPrompt": "Use StatusPill with single-mount cache:'no-store' fetch, clickable Popover, tabular-nums latency, and manual refresh.",
+      "recipeSlug": "footer-architectures",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "badge-and-tag",
+      "canonicalName": "Badge & Tag",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "visual-hierarchy",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "small rounded label or counter chip",
+        "category tag pill on a card",
+        "status label chip"
+      ],
+      "casualPhrasesVi": [
+        "nhãn nhỏ bo tròn gắn trên thẻ dữ liệu",
+        "thẻ phân loại danh mục bài viết",
+        "nhãn đếm số lượng hoặc trạng thái"
+      ],
+      "summary": "Compact non-interactive or removable chips used for counts, metadata labels, and category taxonomy.",
+      "summaryVi": "Nhãn nhỏ gọn dùng để hiển thị số đếm, nhãn metadata hoặc phân loại danh mục.",
+      "confusedWith": [
+        "status-pill",
+        "segmented-control"
+      ],
+      "whenToUse": "Status labels, unread counts, and filterable taxonomy tags.",
+      "avoidWhen": "Primary call-to-action buttons.",
+      "a11yNotes": "Never use UI emojis inside badges; if removable, make the remove button >= 44px or provide an accessible hit area.",
+      "aiPrompt": "Render crisp monospace badges with semantic tokens, tabular-nums counts, and zero UI emojis.",
+      "recipeSlug": "ai-agent-surface",
+      "blueprintSurface": "admin-object-ops"
+    }
+  ]
+};
 
 export const INTERACTION_BLUEPRINTS_DATA: Record<string, InteractionBlueprint> = {
   "hero-3d": {
@@ -1076,26 +3144,27 @@ export const INTERACTION_BLUEPRINTS_DATA: Record<string, InteractionBlueprint> =
     ]
   },
   "editorial-footer": {
-    "title": "Editorial Monolith Footer",
-    "summary": "4-column utility grid, optional CTA band, collapsible IME-safe `$ tree` route sitemap, `/api/health` probe pill, and bottom wordmark/legal bar.",
+    "title": "5-Archetype Editorial & Product Footer",
+    "summary": "Five IA-matched footer archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) with compact StatusPill legal-bar pattern and optional CTA band.",
     "architecture": [
+      "Select one of 5 archetypes: `saas-multi-column` (4-col link grid + newsletter/CTA), `dev-platform-docs` (API/SDK/CLI trees + compact legal bar), `editorial-monolith` (brand wordmark + `$ tree ./routes` + 4-col grid), `minimal-app-utility` (single-row legal/theme/locale bar), `commerce-trust` (shipping/returns/payment trust + support links).",
       "Optional top CTA band using `brand-gradient-surface text-[var(--on-brand-gradient)]` for guaranteed AA contrast across all presets.",
-      "4-column utility grid (`grid-cols-2 sm:grid-cols-4`) with 1px hairline dividers (`--border-hairline`).",
-      "Collapsible `$ tree ./routes` sitemap with live filter input (`text-base md:text-sm`, IME-safe Enter guard) and `aria-expanded`.",
-      "Lightweight `/api/health` probe pill (`tabular-nums`, single fetch on mount + manual refresh button)."
+      "Compact `StatusPill` in the legal bar: single `/api/health` fetch on mount (`cache: \"no-store\"`), click toggles accessible Popover with `tabular-nums` latency, runtime label, and manual Refresh button.",
+      "Collapsible `$ tree ./routes` sitemap with live filter input (`text-base md:text-sm`, IME-safe Enter guard) and `aria-expanded`."
     ],
     "cssPrimitives": [
-      "min-h-[44px] on every footer link, refresh button, and tree toggle",
-      "tabular-nums on health latency pill",
-      "brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA button"
+      "min-h-[44px] on every footer link, StatusPill trigger, refresh button, and tree toggle",
+      "tabular-nums on StatusPill latency and uptime metrics",
+      "brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA button",
+      "1px hairline dividers (border-[var(--border-hairline)]) separating footer tiers"
     ],
     "a11yAndMotion": [
       "Never auto-poll `/api/health` in a background timer; fetch once on mount and provide explicit manual refresh.",
-      "Use `aria-expanded` on `$ tree` toggle and `aria-label` on icon-only refresh button."
+      "Use `aria-expanded` and `aria-controls` on `$ tree` and `StatusPill` popover triggers, and `aria-label` on icon-only refresh button."
     ],
     "antiPatterns": [
       "Hardcoding personal brand leaks or UI emojis in footer status badges.",
-      "Using `text-xs` or `text-sm` without `text-base md:text-sm` on the route filter input."
+      "Using `text-xs` or `text-sm` without `text-base md:text-sm` on footer newsletter or route filter inputs."
     ],
     "verificationChecklist": [
       "audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.",
@@ -1128,6 +3197,62 @@ export const INTERACTION_BLUEPRINTS_DATA: Record<string, InteractionBlueprint> =
     "verificationChecklist": [
       "audit_ux_surface reports 0 `sticky-ancestor-overflow` and 0 `flex-overflow-risk` warnings.",
       "Scroll down a long docs page at >=1024px and verify the left rail remains pinned while `scroll-mt-24` clears the fixed header on anchor jumps."
+    ]
+  },
+  "navigation-chrome": {
+    "title": "Navigation Chrome Primitives",
+    "summary": "Accessible wayfinding primitives: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination with 44px targets and reduced-motion guards.",
+    "architecture": [
+      "`SkipToContent`: first focusable DOM anchor (`sr-only focus:not-sr-only`) targeting `#main-content` with `min-h-11`.",
+      "`BackToTop`: appears after scroll threshold (`scrollY > 420`), uses `behavior: prefersReducedMotion ? \"auto\" : \"smooth\"`, and never obscures bottom mobile bars.",
+      "`Breadcrumbs`: `<nav aria-label=\"Breadcrumb\">` with `<ol>` semantic list and `aria-current=\"page\"` on the terminal crumb.",
+      "`ScrollSpyToc`: `IntersectionObserver`-driven active heading tracker with `aria-current=\"location\"` and `scroll-mt-24` target offset.",
+      "`Pagination`: `tabular-nums` page buttons (`min-h-11 min-w-11`), `aria-current=\"page\"`, and explicit `aria-label` on prev/next arrows."
+    ],
+    "cssPrimitives": [
+      "min-h-11 min-w-11 touch-manipulation on all interactive wayfinding controls",
+      "tabular-nums on Pagination page numbers and ScrollSpyToc progress indicators",
+      "scroll-mt-24 on anchored headings targeted by SkipToContent and ScrollSpyToc"
+    ],
+    "a11yAndMotion": [
+      "Honor `prefers-reduced-motion: reduce` in `BackToTop` and `ScrollSpyToc` scroll behavior.",
+      "Ensure `SkipToContent` meets WCAG AA contrast in both Obsidian Dark and Crisp Light when focused."
+    ],
+    "antiPatterns": [
+      "Using `<div>` click handlers instead of `<a href>` or `<button type=\"button\">` for breadcrumbs and pagination.",
+      "Floating `BackToTop` overlapping fixed bottom `StickySaveBar` or cookie/consent banners on 375px mobile."
+    ],
+    "verificationChecklist": [
+      "audit_ui_code passes with 0 `touch-target-44` and 0 `icon-button-aria-label` findings.",
+      "Tab from page load reveals `SkipToContent` above the header and jumps cleanly to `#main-content`."
+    ]
+  },
+  "feedback-primitives": {
+    "title": "Transient & Inline Feedback Primitives",
+    "summary": "Disambiguated feedback system: ToastRegion/useToast, Tooltip, Popover, EmptyState, and CopyCodeButton with ARIA live regions and keyboard escape.",
+    "architecture": [
+      "`ToastProvider` + `ToastRegion` + `useToast`: polite `aria-live=\"polite\"` stack (max 3 visible), auto-dismiss timer paused on hover/focus, and `min-h-11` dismiss/undo buttons.",
+      "`Tooltip`: hover/focus-visible hint (`role=\"tooltip\"`, `aria-describedby`), never holding interactive buttons or critical error text.",
+      "`Popover`: click-triggered floating panel (`aria-expanded`, Escape + outside-click dismiss) for interactive details like `StatusPill` health metrics.",
+      "`EmptyState`: structured zero-data surface with crisp SVG icon (zero emojis), clear explanation, and `min-h-11` recovery/reset CTA.",
+      "`CopyCodeButton`: 1-click `navigator.clipboard.writeText` with `aria-live=\"polite\"` confirmation and >=44px hit area."
+    ],
+    "cssPrimitives": [
+      "min-h-11 on Toast dismiss, Popover trigger, EmptyState CTA, and CopyCodeButton",
+      "1px hairline borders (--border-hairline) and surface tokens (--surface-elevated)",
+      "motion-reduce:transition-none motion-reduce:animate-none on toast and popover entry"
+    ],
+    "a11yAndMotion": [
+      "Use `role=\"status\"` / `aria-live=\"polite\"` for non-urgent toasts and `role=\"alert\"` only for critical errors.",
+      "Restore focus to the trigger when closing a `Popover` via Escape."
+    ],
+    "antiPatterns": [
+      "Putting interactive links or buttons inside a hover-only `Tooltip` instead of a `Popover`.",
+      "Rendering UI emojis inside `EmptyState` or `Toast` status badges."
+    ],
+    "verificationChecklist": [
+      "audit_ui_code reports 0 `emoji-in-ui` and 0 `touch-target-44` errors.",
+      "Escape closes active `Popover` and returns focus to trigger element."
     ]
   }
 };

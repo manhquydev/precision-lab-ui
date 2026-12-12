@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { getAuditCopy, getRemediationHint } from '../src/components/audit/audit-copy';
 import { getDocsCopy, getLocalizedReference } from '../src/components/docs/docs-data';
+import { GLOSSARY_COPY } from '../src/components/glossary/glossary-copy';
 import { HOME_COPY } from '../src/components/home/home-copy';
 import { RECIPES_COPY } from '../src/components/recipes/recipes-copy';
 import { REFERENCES } from '../src/generated/content';
@@ -99,6 +100,7 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
       const d = DICTIONARIES[locale];
       expect(d.nav.overview).not.toBe(DICTIONARIES.en.nav.overview);
       expect(d.nav.recipes).not.toBe(DICTIONARIES.en.nav.recipes);
+      expect(d.nav.glossary).not.toBe(DICTIONARIES.en.nav.glossary);
       expect(d.nav.audit).not.toBe(DICTIONARIES.en.nav.audit);
       expect(d.nav.docs).not.toBe(DICTIONARIES.en.nav.docs);
       expect(d.playground.title).not.toBe(DICTIONARIES.en.playground.title);
@@ -106,9 +108,10 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
     }
   });
 
-  it('covers all 6 locales in HOME_COPY, RECIPES_COPY, DOCS_COPY, AUDIT_COPY, and REFERENCES', () => {
+  it('covers all 6 locales in HOME_COPY, RECIPES_COPY, GLOSSARY_COPY, DOCS_COPY, AUDIT_COPY, and REFERENCES', () => {
     const enHomeKeys = Object.keys(HOME_COPY.en).sort();
     const enRecipeKeys = Object.keys(RECIPES_COPY.en).sort();
+    const enGlossaryKeys = Object.keys(GLOSSARY_COPY.en).sort();
     const enDocsKeys = Object.keys(getDocsCopy('en')).sort();
     const enAuditKeys = Object.keys(getAuditCopy('en')).sort();
     const rules = Object.keys(RULE_SEVERITY) as AuditRuleId[];
@@ -116,6 +119,7 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
     for (const locale of SUPPORTED_LOCALES) {
       expect(Object.keys(HOME_COPY[locale]).sort()).toEqual(enHomeKeys);
       expect(Object.keys(RECIPES_COPY[locale]).sort()).toEqual(enRecipeKeys);
+      expect(Object.keys(GLOSSARY_COPY[locale]).sort()).toEqual(enGlossaryKeys);
       expect(Object.keys(getDocsCopy(locale)).sort()).toEqual(enDocsKeys);
       expect(Object.keys(getAuditCopy(locale)).sort()).toEqual(enAuditKeys);
 
@@ -131,11 +135,13 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
     }
   });
 
-  it('keeps v4.0.0 15-rule and 11-tool counts synced across all 6 Paraglide message catalogs', () => {
+  it('keeps v4.1.0 15-rule, 12-tool, 13-reference, and 15-recipe counts synced across all 6 Paraglide message catalogs', () => {
     for (const locale of SUPPORTED_LOCALES) {
       const catalog = loadMessages(locale);
-      expect(catalog.footer_mcpSpec, `Stale MCP tool count in ${locale}.footer_mcpSpec`).toContain('11');
-      expect(catalog.footer_mcpSpec, `Stale 10 tool count in ${locale}.footer_mcpSpec`).not.toContain('10');
+      expect(catalog.footer_mcpSpec, `Stale MCP tool count in ${locale}.footer_mcpSpec`).toContain('12');
+      expect(catalog.footer_mcpSpec, `Stale 11 tool count in ${locale}.footer_mcpSpec`).not.toContain('11');
+      expect(catalog.footer_treeDocsLabel, `Stale reference count in ${locale}.footer_treeDocsLabel`).toContain('13');
+      expect(catalog.footer_treeRecipesLabel, `Stale recipe count in ${locale}.footer_treeRecipesLabel`).toContain('15');
       expect(catalog.footer_ctaSubtitle, `Stale rule count in ${locale}.footer_ctaSubtitle`).toContain('15');
       expect(catalog.audit_eyebrow, `Stale rule count in ${locale}.audit_eyebrow`).toContain('15');
       expect(catalog.audit_noFindings, `Stale rule count in ${locale}.audit_noFindings`).toContain('15');

@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "4.0.0"
+  version: "4.1.0"
 ---
 
 # Precision Lab UI
@@ -34,7 +34,7 @@ metadata:
 
 ---
 
-## Conditional Routing (11 References, 12 Recipes)
+## Conditional Routing (13 References, 15 Recipes)
 
 Load only the reference or asset that matches the current task:
 
@@ -43,7 +43,9 @@ Load only the reference or asset that matches the current task:
 | Setting up tokens, CSS custom properties, brand presets, or `DESIGN.md` | [references/design-tokens-and-polarity.md](references/design-tokens-and-polarity.md) |
 | Choosing aesthetic archetypes, layout/motion grammars, or OKLCH palettes | [references/creative-aesthetic-grammar.md](references/creative-aesthetic-grammar.md) |
 | Building public marketing/editorial sections, parallax, or tactile motion | [references/public-editorial-and-motion.md](references/public-editorial-and-motion.md) |
-| Building an editorial monolith footer with `$ tree` sitemap and `/api/health` | [references/editorial-footer-architecture.md](references/editorial-footer-architecture.md) |
+| Building 5-archetype footers, `StatusPill`, `$ tree` sitemap, or `/api/health` | [references/editorial-footer-architecture.md](references/editorial-footer-architecture.md) |
+| Building `SkipToContent`, `BackToTop`, `Breadcrumbs`, `ScrollSpyToc`, `Toast`, `Popover`, `EmptyState` | [references/navigation-and-feedback-chrome.md](references/navigation-and-feedback-chrome.md) |
+| Translating casual English/Vietnamese UI descriptions to canonical terms & disciplines | [references/ui-terminology-and-disciplines.md](references/ui-terminology-and-disciplines.md) |
 | Building Zero-WebGL 3D Canvas 2D lattices, `useCanvasLoop`, or 3D card tilt | [references/tactical-3d-and-canvas.md](references/tactical-3d-and-canvas.md) |
 | Designing touch/tap ergonomics, focus/hover/press states, or IME-safe Enter | [references/touch-tap-and-interactions.md](references/touch-tap-and-interactions.md) |
 | Implementing `<dialog>` light-dismiss, `@starting-style`, View Transitions, or scroll-driven CSS | [references/modern-web-baseline.md](references/modern-web-baseline.md) |
@@ -53,8 +55,9 @@ Load only the reference or asset that matches the current task:
 | Reviewing PRs or avoiding regressions (`min-w-0`, `content-visibility`, IME, `fixedOverlaps`) | [references/anti-patterns-and-scar-tissue.md](references/anti-patterns-and-scar-tissue.md) |
 | Generating project `DESIGN.md` from brand parameters | [assets/DESIGN.template.md](assets/DESIGN.template.md) |
 | Modern CSS primitives (`@starting-style`, 3D tilt, border-beam, touch guards) | [assets/precision-modern-ui.css](assets/precision-modern-ui.css) |
-| Pattern Registry JSON (12 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
-| Copy-ready React + Tailwind v4 recipes (12 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx) |
+| UI Terminology, 13 Disciplines & 12 Disambiguations SSOT | [assets/terminology.json](assets/terminology.json) |
+| Pattern Registry JSON (15 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
+| Copy-ready React + Tailwind v4 recipes (15 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx), [footer-architectures.tsx](assets/recipes/footer-architectures.tsx), [navigation-chrome.tsx](assets/recipes/navigation-chrome.tsx), [feedback-primitives.tsx](assets/recipes/feedback-primitives.tsx) |
 
 ---
 
@@ -85,7 +88,7 @@ Load only the reference or asset that matches the current task:
 
 ---
 
-## MCP Tool Routing (11 Tools)
+## MCP Tool Routing (12 Tools)
 
 When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, prefer its tools:
 
@@ -94,9 +97,10 @@ When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, pre
 | `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, auto-contrast foregrounds, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
 | `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` |
 | `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA verification |
-| `search_pattern_registry` | Search all 12 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
+| `search_pattern_registry` | Search all 15 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
+| `lookup_ui_terminology` | Reverse-lookup casual English/Vietnamese UI descriptions to canonical terms, 13 disciplines, 12 disambiguations, recipes, and blueprints |
 | `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
-| `get_component_recipe` | Fetch any of the 12 TSX recipes or 11 reference guides |
+| `get_component_recipe` | Fetch any of the 15 TSX recipes or 13 reference guides |
 | `audit_ui_code` | Run 15 static WCAG 2.2 AA, OKLCH/APCA contrast, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
 | `audit_live_ui` | Run 13 multi-device/preset Playwright layout, CLS, visual regression, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
 | `audit_ux_surface` | Run 15 static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score with `suggestedPatches` |

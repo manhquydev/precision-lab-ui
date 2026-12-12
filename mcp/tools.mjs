@@ -29,6 +29,7 @@ const __dirname = path.dirname(__filename);
 const SKILL_ROOT = path.resolve(__dirname, '..', 'skills', 'precision-lab-ui');
 const ASSETS_DIR = path.join(SKILL_ROOT, 'assets');
 const REGISTRY_PATH = path.join(ASSETS_DIR, 'registry.json');
+const TERMINOLOGY_PATH = path.join(ASSETS_DIR, 'terminology.json');
 const RECIPES_DIR = path.join(ASSETS_DIR, 'recipes');
 const REFERENCES_DIR = path.join(SKILL_ROOT, 'references');
 const AUDIT_LIVE_PATH = path.join(SKILL_ROOT, 'scripts', 'audit-live.mjs');
@@ -47,6 +48,8 @@ const BLUEPRINT_SURFACES = [
   'bilingual-form',
   'editorial-footer',
   'sticky-docs-shell',
+  'navigation-chrome',
+  'feedback-primitives',
 ];
 
 function hasPathTraversal(inputPath) {
@@ -283,7 +286,7 @@ export const TOOL_DEFINITIONS = [
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
     description:
-      'List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.',
+      'List or retrieve any of the 15 Precision Lab UI React/Tailwind v4 component recipes or 13 Markdown design references.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -675,7 +678,7 @@ export const TOOL_DEFINITIONS = [
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
     description:
-      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
+      'Search the 15 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -773,21 +776,15 @@ export const TOOL_DEFINITIONS = [
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
       additionalProperties: false,
-      required: ['inputFormat', 'content'],
       properties: {
         inputFormat: {
           type: 'string',
           enum: DTCG_INPUT_FORMATS,
-          description: 'Source format: dtcg, css, or design-md.',
+          description: 'Canonical source format: dtcg, css, or design-md (used with content).',
         },
         content: {
           type: 'string',
           description: 'Source token document string (JSON for dtcg, CSS for css, Markdown for design-md).',
-        },
-        brand: {
-          type: 'string',
-          default: 'Precision Lab',
-          description: 'Brand name for output headers and descriptions.',
         },
         outputFormats: {
           type: 'array',
@@ -795,24 +792,57 @@ export const TOOL_DEFINITIONS = [
           default: DTCG_OUTPUT_FORMATS,
           description: 'Target output formats to emit.',
         },
+        sourceFormat: {
+          type: 'string',
+          enum: ['auto', ...DTCG_INPUT_FORMATS],
+          default: 'auto',
+          description: 'Optional alias input format; defaults to auto-detecting from dtcgTokens/css/designMd.',
+        },
+        targetFormat: {
+          type: 'string',
+          enum: ['all', ...DTCG_OUTPUT_FORMATS],
+          default: 'all',
+          description: 'Optional alias output target format.',
+        },
+        dtcgTokens: {
+          type: 'object',
+          description: 'W3C DTCG JSON token object (with $value/$type leaves).',
+        },
+        css: {
+          type: 'string',
+          description: 'Tailwind v4 CSS (@theme / :root / .light custom properties).',
+        },
+        designMd: {
+          type: 'string',
+          description: 'DESIGN.md markdown specification containing color and token definitions.',
+        },
+        brand: {
+          type: 'string',
+          default: 'Precision Lab',
+          description: 'Brand name for output headers and descriptions.',
+        },
       },
     },
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['brand', 'inputFormat', 'outputFormats', 'contrastReport', 'outputs'],
+      required: [
+        'brand',
+        'inputFormat',
+        'outputFormats',
+        'outputs',
+        'contrastReport',
+        'sourceFormat',
+        'targetFormat',
+        'dtcgTokens',
+        'cssTokens',
+        'designMd',
+        'tokenCount',
+      ],
       properties: {
         brand: { type: 'string' },
-        inputFormat: { type: 'string' },
-        outputFormats: { type: 'array', items: { type: 'string' } },
-        contrastReport: {
-          type: 'object',
-          required: ['passed', 'checks'],
-          properties: {
-            passed: { type: 'boolean' },
-            checks: { type: 'array' },
-          },
-        },
+        inputFormat: { type: 'string', enum: DTCG_INPUT_FORMATS },
+        outputFormats: { type: 'array', items: { type: 'string', enum: DTCG_OUTPUT_FORMATS } },
         outputs: {
           type: 'object',
           properties: {
@@ -821,6 +851,124 @@ export const TOOL_DEFINITIONS = [
             designMd: { type: 'string' },
           },
         },
+        sourceFormat: { type: 'string', enum: DTCG_INPUT_FORMATS },
+        targetFormat: { type: 'string', enum: ['all', ...DTCG_OUTPUT_FORMATS] },
+        dtcgTokens: { type: 'object' },
+        cssTokens: { type: 'string' },
+        designMd: { type: 'string' },
+        contrastReport: {
+          type: 'object',
+          required: ['passed', 'checks'],
+          properties: {
+            passed: { type: 'boolean' },
+            checks: { type: 'array' },
+          },
+        },
+        tokenCount: { type: 'integer' },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'lookup_ui_terminology',
+    title: 'Lookup UI Terminology & Discipline Atlas',
+    description:
+      'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX component names from casual English or Vietnamese descriptions (diacritic-insensitive), filter by category or discipline, and inspect disambiguation matrices.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        query: {
+          type: 'string',
+          description:
+            'Casual English or Vietnamese description, slug, or canonical name (diacritic-insensitive, e.g. "nut bam quay lai dau trang" or "small popup that fades away").',
+        },
+        category: {
+          type: 'string',
+          description:
+            'Optional term category filter (e.g. navigation, feedback, overlays, actions, inputs, layout, disclosure, data-display).',
+        },
+        discipline: {
+          type: 'string',
+          description:
+            'Optional discipline ID filter (e.g. ui, ux, ia, ixd, a11y, ax, design-tokens, visual-hierarchy, laws-of-ux, motion, content-design, performance-ux, dx).',
+        },
+        comparePair: {
+          type: 'string',
+          description:
+            'Optional disambiguation pair ID or slug (e.g. "toast-vs-snackbar-vs-banner" or "tooltip-vs-popover-vs-dialog").',
+        },
+        slug: {
+          type: 'string',
+          description: 'Exact term slug to retrieve (e.g. "toast", "scroll-spy-toc", "status-pill").',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 50,
+          default: 8,
+          description: 'Maximum number of matched terms to return (default: 8).',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'],
+      properties: {
+        query: { type: 'string' },
+        version: { type: 'string' },
+        totalTerms: { type: 'integer' },
+        totalMatches: { type: 'integer' },
+        matches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: [
+              'canonicalName',
+              'slug',
+              'category',
+              'disciplines',
+              'casualPhrases',
+              'casualPhrasesVi',
+              'summary',
+              'summaryVi',
+              'confusedWith',
+              'whenToUse',
+              'avoidWhen',
+              'a11yNotes',
+              'aiPrompt',
+              'recipeSlug',
+              'blueprintSurface',
+              'matchScore',
+            ],
+            properties: {
+              canonicalName: { type: 'string' },
+              slug: { type: 'string' },
+              category: { type: 'string' },
+              disciplines: { type: 'array', items: { type: 'string' } },
+              casualPhrases: { type: 'array', items: { type: 'string' } },
+              casualPhrasesVi: { type: 'array', items: { type: 'string' } },
+              summary: { type: 'string' },
+              summaryVi: { type: 'string' },
+              confusedWith: { type: 'array', items: { type: 'string' } },
+              whenToUse: { type: 'string' },
+              avoidWhen: { type: 'string' },
+              a11yNotes: { type: 'string' },
+              aiPrompt: { type: 'string' },
+              recipeSlug: { type: 'string' },
+              blueprintSurface: { type: 'string' },
+              matchScore: { type: 'number' },
+            },
+          },
+        },
+        disambiguations: { type: 'array' },
+        disciplines: { type: 'array' },
       },
     },
     annotations: {
@@ -838,6 +986,9 @@ function handleGetDesignTokens(rawArgs) {
 
   if (typeof brand !== 'string') {
     return toolError('Invalid parameter "brand": expected string.');
+  }
+  if (typeof preset !== 'string') {
+    return toolError('Invalid parameter "preset": expected string.');
   }
   if (args.primary !== undefined && typeof args.primary !== 'string') {
     return toolError('Invalid parameter "primary": expected hex string.');
@@ -1919,26 +2070,27 @@ export const INTERACTION_BLUEPRINTS = {
     ],
   },
   'editorial-footer': {
-    title: 'Editorial Monolith Footer',
-    summary: '4-column utility grid, optional CTA band, collapsible IME-safe `$ tree` route sitemap, `/api/health` probe pill, and bottom wordmark/legal bar.',
+    title: '5-Archetype Editorial & Product Footer',
+    summary: 'Five IA-matched footer archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) with compact StatusPill legal-bar pattern and optional CTA band.',
     architecture: [
+      'Select one of 5 archetypes: `saas-multi-column` (4-col link grid + newsletter/CTA), `dev-platform-docs` (API/SDK/CLI trees + compact legal bar), `editorial-monolith` (brand wordmark + `$ tree ./routes` + 4-col grid), `minimal-app-utility` (single-row legal/theme/locale bar), `commerce-trust` (shipping/returns/payment trust + support links).',
       'Optional top CTA band using `brand-gradient-surface text-[var(--on-brand-gradient)]` for guaranteed AA contrast across all presets.',
-      '4-column utility grid (`grid-cols-2 sm:grid-cols-4`) with 1px hairline dividers (`--border-hairline`).',
+      'Compact `StatusPill` in the legal bar: single `/api/health` fetch on mount (`cache: "no-store"`), click toggles accessible Popover with `tabular-nums` latency, runtime label, and manual Refresh button.',
       'Collapsible `$ tree ./routes` sitemap with live filter input (`text-base md:text-sm`, IME-safe Enter guard) and `aria-expanded`.',
-      'Lightweight `/api/health` probe pill (`tabular-nums`, single fetch on mount + manual refresh button).',
     ],
     cssPrimitives: [
-      'min-h-[44px] on every footer link, refresh button, and tree toggle',
-      'tabular-nums on health latency pill',
+      'min-h-[44px] on every footer link, StatusPill trigger, refresh button, and tree toggle',
+      'tabular-nums on StatusPill latency and uptime metrics',
       'brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA button',
+      '1px hairline dividers (border-[var(--border-hairline)]) separating footer tiers',
     ],
     a11yAndMotion: [
       'Never auto-poll `/api/health` in a background timer; fetch once on mount and provide explicit manual refresh.',
-      'Use `aria-expanded` on `$ tree` toggle and `aria-label` on icon-only refresh button.',
+      'Use `aria-expanded` and `aria-controls` on `$ tree` and `StatusPill` popover triggers, and `aria-label` on icon-only refresh button.',
     ],
     antiPatterns: [
       'Hardcoding personal brand leaks or UI emojis in footer status badges.',
-      'Using `text-xs` or `text-sm` without `text-base md:text-sm` on the route filter input.',
+      'Using `text-xs` or `text-sm` without `text-base md:text-sm` on footer newsletter or route filter inputs.',
     ],
     verificationChecklist: [
       'audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.',
@@ -1971,6 +2123,62 @@ export const INTERACTION_BLUEPRINTS = {
     verificationChecklist: [
       'audit_ux_surface reports 0 `sticky-ancestor-overflow` and 0 `flex-overflow-risk` warnings.',
       'Scroll down a long docs page at >=1024px and verify the left rail remains pinned while `scroll-mt-24` clears the fixed header on anchor jumps.',
+    ],
+  },
+  'navigation-chrome': {
+    title: 'Navigation Chrome Primitives',
+    summary: 'Accessible wayfinding primitives: SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc, and Pagination with 44px targets and reduced-motion guards.',
+    architecture: [
+      '`SkipToContent`: first focusable DOM anchor (`sr-only focus:not-sr-only`) targeting `#main-content` with `min-h-11`.',
+      '`BackToTop`: appears after scroll threshold (`scrollY > 420`), uses `behavior: prefersReducedMotion ? "auto" : "smooth"`, and never obscures bottom mobile bars.',
+      '`Breadcrumbs`: `<nav aria-label="Breadcrumb">` with `<ol>` semantic list and `aria-current="page"` on the terminal crumb.',
+      '`ScrollSpyToc`: `IntersectionObserver`-driven active heading tracker with `aria-current="location"` and `scroll-mt-24` target offset.',
+      '`Pagination`: `tabular-nums` page buttons (`min-h-11 min-w-11`), `aria-current="page"`, and explicit `aria-label` on prev/next arrows.',
+    ],
+    cssPrimitives: [
+      'min-h-11 min-w-11 touch-manipulation on all interactive wayfinding controls',
+      'tabular-nums on Pagination page numbers and ScrollSpyToc progress indicators',
+      'scroll-mt-24 on anchored headings targeted by SkipToContent and ScrollSpyToc',
+    ],
+    a11yAndMotion: [
+      'Honor `prefers-reduced-motion: reduce` in `BackToTop` and `ScrollSpyToc` scroll behavior.',
+      'Ensure `SkipToContent` meets WCAG AA contrast in both Obsidian Dark and Crisp Light when focused.',
+    ],
+    antiPatterns: [
+      'Using `<div>` click handlers instead of `<a href>` or `<button type="button">` for breadcrumbs and pagination.',
+      'Floating `BackToTop` overlapping fixed bottom `StickySaveBar` or cookie/consent banners on 375px mobile.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code passes with 0 `touch-target-44` and 0 `icon-button-aria-label` findings.',
+      'Tab from page load reveals `SkipToContent` above the header and jumps cleanly to `#main-content`.',
+    ],
+  },
+  'feedback-primitives': {
+    title: 'Transient & Inline Feedback Primitives',
+    summary: 'Disambiguated feedback system: ToastRegion/useToast, Tooltip, Popover, EmptyState, and CopyCodeButton with ARIA live regions and keyboard escape.',
+    architecture: [
+      '`ToastProvider` + `ToastRegion` + `useToast`: polite `aria-live="polite"` stack (max 3 visible), auto-dismiss timer paused on hover/focus, and `min-h-11` dismiss/undo buttons.',
+      '`Tooltip`: hover/focus-visible hint (`role="tooltip"`, `aria-describedby`), never holding interactive buttons or critical error text.',
+      '`Popover`: click-triggered floating panel (`aria-expanded`, Escape + outside-click dismiss) for interactive details like `StatusPill` health metrics.',
+      '`EmptyState`: structured zero-data surface with crisp SVG icon (zero emojis), clear explanation, and `min-h-11` recovery/reset CTA.',
+      '`CopyCodeButton`: 1-click `navigator.clipboard.writeText` with `aria-live="polite"` confirmation and >=44px hit area.',
+    ],
+    cssPrimitives: [
+      'min-h-11 on Toast dismiss, Popover trigger, EmptyState CTA, and CopyCodeButton',
+      '1px hairline borders (--border-hairline) and surface tokens (--surface-elevated)',
+      'motion-reduce:transition-none motion-reduce:animate-none on toast and popover entry',
+    ],
+    a11yAndMotion: [
+      'Use `role="status"` / `aria-live="polite"` for non-urgent toasts and `role="alert"` only for critical errors.',
+      'Restore focus to the trigger when closing a `Popover` via Escape.',
+    ],
+    antiPatterns: [
+      'Putting interactive links or buttons inside a hover-only `Tooltip` instead of a `Popover`.',
+      'Rendering UI emojis inside `EmptyState` or `Toast` status badges.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `emoji-in-ui` and 0 `touch-target-44` errors.',
+      'Escape closes active `Popover` and returns focus to trigger element.',
     ],
   },
 };
@@ -2118,20 +2326,347 @@ function handleSearchPatternRegistry(rawArgs) {
   });
 }
 
+function countDtcgTokens(obj) {
+  if (!obj || typeof obj !== 'object') return 0;
+  if ('$value' in obj) return 1;
+  let count = 0;
+  for (const [k, v] of Object.entries(obj)) {
+    if (k.startsWith('$')) continue;
+    count += countDtcgTokens(v);
+  }
+  return count;
+}
+
 function handleCompileDtcgTokens(rawArgs) {
   const args = assertObjectArgs(rawArgs);
-  const { inputFormat, content, brand = 'Precision Lab', outputFormats = DTCG_OUTPUT_FORMATS } = args;
-  if (typeof inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(inputFormat)) {
-    return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
+  if (args.brand !== undefined && typeof args.brand !== 'string') {
+    return toolError('Invalid parameter "brand": expected string.');
   }
-  if (typeof content !== 'string' || !content.trim()) {
-    return toolError('Invalid parameter "content": expected non-empty string.');
+  const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
+  const brand = explicitBrand || 'Precision Lab';
+
+  const hasCanonicalInput = args.inputFormat !== undefined || args.content !== undefined;
+  let resolvedSource;
+  let resolvedContent;
+
+  if (hasCanonicalInput) {
+    if (typeof args.inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(args.inputFormat)) {
+      return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
+    }
+    if (typeof args.content !== 'string' || !args.content.trim()) {
+      return toolError('Invalid parameter "content": expected non-empty string.');
+    }
+    resolvedSource = args.inputFormat;
+    resolvedContent = args.content;
+  } else {
+    const sourceFormatArg = String(args.sourceFormat ?? 'auto');
+    if (!['auto', ...DTCG_INPUT_FORMATS].includes(sourceFormatArg)) {
+      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, or design-md.');
+    }
+    if (sourceFormatArg === 'auto') {
+      if (args.dtcgTokens && typeof args.dtcgTokens === 'object' && !Array.isArray(args.dtcgTokens)) {
+        resolvedSource = 'dtcg';
+      } else if (typeof args.css === 'string' && args.css.trim()) {
+        resolvedSource = 'css';
+      } else if (typeof args.designMd === 'string' && args.designMd.trim()) {
+        resolvedSource = 'design-md';
+      } else {
+        return toolError('Provide "inputFormat" + "content", or one of "dtcgTokens", "css", or "designMd" to compile.');
+      }
+    } else {
+      resolvedSource = sourceFormatArg;
+    }
+
+    if (resolvedSource === 'dtcg') {
+      if (!args.dtcgTokens || typeof args.dtcgTokens !== 'object' || Array.isArray(args.dtcgTokens)) {
+        return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+      }
+      resolvedContent = JSON.stringify(args.dtcgTokens);
+    } else if (resolvedSource === 'css') {
+      if (typeof args.css !== 'string' || !args.css.trim()) {
+        return toolError('Invalid parameter "css": expected non-empty CSS string.');
+      }
+      resolvedContent = args.css;
+    } else {
+      if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
+        return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+      }
+      resolvedContent = args.designMd;
+    }
+  }
+
+  let outputFormats;
+  if (args.outputFormats !== undefined) {
+    if (
+      !Array.isArray(args.outputFormats) ||
+      args.outputFormats.length === 0 ||
+      args.outputFormats.some((f) => typeof f !== 'string' || !DTCG_OUTPUT_FORMATS.includes(f))
+    ) {
+      return toolError(`Invalid parameter "outputFormats": expected non-empty array of ${DTCG_OUTPUT_FORMATS.join(', ')}.`);
+    }
+    outputFormats = [...new Set(args.outputFormats)];
+  } else {
+    const targetFormatArg = String(args.targetFormat ?? 'all');
+    if (!['all', ...DTCG_OUTPUT_FORMATS].includes(targetFormatArg)) {
+      return toolError('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
+    }
+    outputFormats = targetFormatArg === 'all' ? [...DTCG_OUTPUT_FORMATS] : [targetFormatArg];
+  }
+  const targetFormat = outputFormats.length === DTCG_OUTPUT_FORMATS.length ? 'all' : outputFormats[0];
+
+  try {
+    const fullResult = compileDtcgTokens({
+      inputFormat: resolvedSource,
+      content: resolvedContent,
+      brand,
+      outputFormats: DTCG_OUTPUT_FORMATS,
+    });
+    const outputs = {};
+    if (outputFormats.includes('css')) outputs.css = fullResult.outputs.css;
+    if (outputFormats.includes('dtcg')) outputs.dtcg = fullResult.outputs.dtcg;
+    if (outputFormats.includes('design-md')) outputs.designMd = fullResult.outputs.designMd;
+
+    const tokenCount = countDtcgTokens(fullResult.outputs.dtcg);
+    const summary =
+      `Compiled ${resolvedSource} -> [${outputFormats.join(', ')}] (${tokenCount} tokens) for "${fullResult.brand}" ` +
+      `(contrast=${fullResult.contrastReport.passed ? 'PASS' : 'WARN'}).`;
+
+    return toolSuccess(summary, {
+      brand: fullResult.brand,
+      inputFormat: resolvedSource,
+      outputFormats,
+      outputs,
+      sourceFormat: resolvedSource,
+      targetFormat,
+      dtcgTokens: fullResult.outputs.dtcg,
+      cssTokens: fullResult.outputs.css,
+      designMd: fullResult.outputs.designMd,
+      contrastReport: fullResult.contrastReport,
+      tokenCount,
+    });
+  } catch (err) {
+    return toolError(err.message);
+  }
+}
+
+function normalizeVietnamese(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, (ch) => (ch === 'đ' ? 'd' : 'D'))
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function lookupUiTerminology(terminologyData, rawArgs = {}) {
+  const args = assertObjectArgs(rawArgs);
+  const query = args.query ?? '';
+  const category = args.category;
+  const discipline = args.discipline;
+  const comparePair = args.comparePair;
+  const slug = args.slug;
+  const limit = args.limit ?? 8;
+
+  if (typeof query !== 'string') {
+    throw new Error('Invalid parameter "query": expected string.');
+  }
+  if (category !== undefined && typeof category !== 'string') {
+    throw new Error('Invalid parameter "category": expected string.');
+  }
+  if (discipline !== undefined && typeof discipline !== 'string') {
+    throw new Error('Invalid parameter "discipline": expected string.');
+  }
+  if (comparePair !== undefined && typeof comparePair !== 'string') {
+    throw new Error('Invalid parameter "comparePair": expected string.');
+  }
+  if (slug !== undefined && typeof slug !== 'string') {
+    throw new Error('Invalid parameter "slug": expected string.');
+  }
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new Error('Invalid parameter "limit": expected integer between 1 and 50.');
+  }
+
+  const allTerms = Array.isArray(terminologyData?.terms) ? terminologyData.terms : [];
+  const allDisambiguations = Array.isArray(terminologyData?.disambiguations) ? terminologyData.disambiguations : [];
+  const allDisciplines = Array.isArray(terminologyData?.disciplines) ? terminologyData.disciplines : [];
+
+  const normCategory = category ? normalizeVietnamese(category) : '';
+  const normDiscipline = discipline ? normalizeVietnamese(discipline) : '';
+  const normPair = comparePair ? normalizeVietnamese(comparePair) : '';
+  const normSlug = slug ? normalizeVietnamese(slug) : '';
+  const normQuery = normalizeVietnamese(query);
+  const queryTokens = normQuery ? normQuery.split(/\s+/).filter((t) => t.length >= 2) : [];
+
+  let matchedDisambiguations = [];
+  if (normPair) {
+    matchedDisambiguations = allDisambiguations.filter((d) => {
+      const idNorm = normalizeVietnamese(d.id);
+      const titleNorm = normalizeVietnamese(d.title);
+      const termList = Array.isArray(d.terms) ? d.terms.map((t) => normalizeVietnamese(t)) : [];
+      return (
+        idNorm === normPair ||
+        idNorm.includes(normPair) ||
+        titleNorm.includes(normPair) ||
+        termList.includes(normPair)
+      );
+    });
+  }
+
+  const pairTermSlugs = new Set(
+    matchedDisambiguations.flatMap((d) => (Array.isArray(d.terms) ? d.terms : []))
+  );
+
+  const scored = [];
+  for (const term of allTerms) {
+    if (normSlug && normalizeVietnamese(term.slug) !== normSlug) continue;
+    if (normCategory && normalizeVietnamese(term.category) !== normCategory) continue;
+    if (
+      normDiscipline &&
+      (!Array.isArray(term.disciplines) ||
+        !term.disciplines.some((d) => normalizeVietnamese(d) === normDiscipline))
+    ) {
+      continue;
+    }
+    if (normPair && !normQuery && !pairTermSlugs.has(term.slug)) {
+      continue;
+    }
+
+    let matchScore = 0;
+    if (!normQuery) {
+      matchScore = 1;
+    } else {
+      const slugNorm = normalizeVietnamese(term.slug);
+      const nameNorm = normalizeVietnamese(term.canonicalName);
+      const phrasesEn = (term.casualPhrases || []).map(normalizeVietnamese);
+      const phrasesVi = (term.casualPhrasesVi || []).map(normalizeVietnamese);
+      const allPhrases = [...phrasesEn, ...phrasesVi];
+      const summaryEn = normalizeVietnamese(term.summary);
+      const summaryVi = normalizeVietnamese(term.summaryVi);
+      const whenToUseNorm = normalizeVietnamese(term.whenToUse);
+
+      if (slugNorm === normQuery || nameNorm === normQuery) {
+        matchScore += 100;
+      } else if (slugNorm.includes(normQuery) || nameNorm.includes(normQuery)) {
+        matchScore += 60;
+      }
+
+      if (allPhrases.some((p) => p === normQuery)) {
+        matchScore += 80;
+      } else if (allPhrases.some((p) => p.includes(normQuery) || normQuery.includes(p))) {
+        matchScore += 50;
+      }
+
+      if (
+        summaryEn.includes(normQuery) ||
+        summaryVi.includes(normQuery) ||
+        whenToUseNorm.includes(normQuery)
+      ) {
+        matchScore += 30;
+      }
+
+      if (queryTokens.length > 0) {
+        let tokenHits = 0;
+        const fullHaystack = [
+          slugNorm,
+          nameNorm,
+          ...allPhrases,
+          summaryEn,
+          summaryVi,
+          whenToUseNorm,
+        ].join(' ');
+        for (const token of queryTokens) {
+          if (slugNorm.includes(token) || nameNorm.includes(token)) {
+            matchScore += 12;
+            tokenHits += 1;
+          } else if (allPhrases.some((p) => p.includes(token))) {
+            matchScore += 10;
+            tokenHits += 1;
+          } else if (fullHaystack.includes(token)) {
+            matchScore += 5;
+            tokenHits += 1;
+          }
+        }
+        if (tokenHits === queryTokens.length) {
+          matchScore += 25;
+        }
+      }
+
+      if (matchScore === 0) continue;
+    }
+
+    scored.push({
+      canonicalName: term.canonicalName,
+      slug: term.slug,
+      category: term.category,
+      disciplines: term.disciplines || [],
+      casualPhrases: term.casualPhrases || [],
+      casualPhrasesVi: term.casualPhrasesVi || [],
+      summary: term.summary,
+      summaryVi: term.summaryVi,
+      confusedWith: term.confusedWith || [],
+      whenToUse: term.whenToUse,
+      avoidWhen: term.avoidWhen,
+      a11yNotes: term.a11yNotes,
+      aiPrompt: term.aiPrompt,
+      recipeSlug: term.recipeSlug,
+      blueprintSurface: term.blueprintSurface,
+      matchScore,
+    });
+  }
+
+  scored.sort((a, b) => b.matchScore - a.matchScore || a.canonicalName.localeCompare(b.canonicalName));
+
+  const totalMatches = scored.length;
+  const matches = scored.slice(0, limit);
+
+  let disambiguations = matchedDisambiguations;
+  if (!normPair) {
+    if (matches.length > 0) {
+      const matchedSlugs = new Set(matches.map((m) => m.slug));
+      for (const m of matches) {
+        for (const c of m.confusedWith || []) matchedSlugs.add(c);
+      }
+      disambiguations = allDisambiguations.filter(
+        (d) => Array.isArray(d.terms) && d.terms.some((t) => matchedSlugs.has(t))
+      );
+    } else if (!normQuery && !normCategory && !normDiscipline && !normSlug) {
+      disambiguations = allDisambiguations;
+    }
+  }
+
+  let disciplines = [];
+  if (normDiscipline) {
+    disciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
+  } else if (matches.length > 0) {
+    const referencedIds = new Set(matches.flatMap((m) => m.disciplines || []));
+    disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
+  } else if (!normQuery && !normCategory && !normPair && !normSlug) {
+    disciplines = allDisciplines;
+  }
+
+  return {
+    query: query.trim(),
+    version: terminologyData?.version ?? '4.1.0',
+    totalTerms: allTerms.length,
+    totalMatches,
+    matches,
+    disambiguations,
+    disciplines,
+  };
+}
+
+function handleLookupUiTerminology(rawArgs) {
+  if (!fs.existsSync(TERMINOLOGY_PATH)) {
+    return toolError('Missing terminology dictionary: skills/precision-lab-ui/assets/terminology.json');
   }
   try {
-    const result = compileDtcgTokens({ inputFormat, content, brand, outputFormats });
+    const terminologyData = JSON.parse(fs.readFileSync(TERMINOLOGY_PATH, 'utf8'));
+    const result = lookupUiTerminology(terminologyData, rawArgs);
     const summary =
-      `Compiled ${inputFormat} -> [${result.outputFormats.join(', ')}] for "${result.brand}" ` +
-      `(contrast=${result.contrastReport.passed ? 'PASS' : 'WARN'}).`;
+      result.totalMatches === 0
+        ? `No UI terminology matched (query="${result.query}").`
+        : `Found ${result.totalMatches} UI term(s) (showing ${result.matches.length}): ${result.matches.map((m) => m.canonicalName).join(', ')}`;
     return toolSuccess(summary, result);
   } catch (err) {
     return toolError(err.message);
@@ -2162,6 +2697,8 @@ export async function callTool(name, args) {
       return handleSearchPatternRegistry(args);
     case 'compile_dtcg_tokens':
       return handleCompileDtcgTokens(args);
+    case 'lookup_ui_terminology':
+      return handleLookupUiTerminology(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }

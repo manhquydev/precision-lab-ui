@@ -12,7 +12,10 @@ export type RecipeSlug =
   | 'editorial-overlays'
   | 'ai-agent-surface'
   | 'tactile-controls'
-  | 'adaptive-bento-grid';
+  | 'adaptive-bento-grid'
+  | 'footer-architectures'
+  | 'navigation-chrome'
+  | 'feedback-primitives';
 
 export type RecipeCategory =
   | 'All'
@@ -297,6 +300,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Mobile-safe asymmetric Bento grid collapsing cleanly to single-column at 375px with interactive cell inspection.',
       },
+      'footer-architectures': {
+        index: '13',
+        tabLabel: 'Footer Archetypes',
+        title: '5-Archetype Footer & StatusPill',
+        summary:
+          'Purpose-matched footer archetypes (SaaS, Dev/Docs, Editorial, Minimal, Commerce) paired with single-mount StatusPill health telemetry.',
+      },
+      'navigation-chrome': {
+        index: '14',
+        tabLabel: 'Navigation Chrome',
+        title: 'WCAG AA Navigation & Recovery Chrome',
+        summary:
+          'SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc with aria-current="location", and tabular-nums Pagination.',
+      },
+      'feedback-primitives': {
+        index: '15',
+        tabLabel: 'Feedback Kit',
+        title: 'Non-Blocking Feedback & Micro-Overlays',
+        summary:
+          'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton, and EmptyState with >=44px targets and zero emojis.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -560,6 +584,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Lưới Bento bất đối xứng tự động thu gọn về 1 cột ở 375px với thanh xem chi tiết từng ô.',
       },
+      'footer-architectures': {
+        index: '13',
+        tabLabel: 'Kiến trúc Footer',
+        title: '5 Kiến Trúc Footer & StatusPill',
+        summary:
+          'Năm mẫu footer theo mục đích (SaaS, Dev/Docs, Editorial, Minimal, Commerce) đi kèm StatusPill probe một lần khi mount.',
+      },
+      'navigation-chrome': {
+        index: '14',
+        tabLabel: 'Điều hướng Chrome',
+        title: 'Điều Hướng & Khôi Phục Chuẩn WCAG AA',
+        summary:
+          'SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc với aria-current="location" và Pagination tabular-nums.',
+      },
+      'feedback-primitives': {
+        index: '15',
+        tabLabel: 'Bộ Phản Hồi',
+        title: 'Phản Hồi Không Chặn & Micro-Overlay',
+        summary:
+          'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton và EmptyState đạt chuẩn 44px, không emoji.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -811,6 +856,24 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '非对称响应式 Bento 矩阵',
         summary: '移动端安全的非对称 Bento 网格，在 375px 下优雅折叠为单列并支持交互式单元格检视。',
       },
+      'footer-architectures': {
+        index: '13',
+        tabLabel: '页脚架构',
+        title: '5 种页脚原型与 StatusPill',
+        summary: '按场景匹配的 5 种页脚架构（SaaS、Dev/Docs、Editorial、Minimal、Commerce）与单次挂载 StatusPill。',
+      },
+      'navigation-chrome': {
+        index: '14',
+        tabLabel: '导航框架',
+        title: 'WCAG AA 导航与恢复组件',
+        summary: 'SkipToContent、BackToTop、Breadcrumbs、支持 aria-current="location" 的 ScrollSpyToc 及 tabular-nums 分页器。',
+      },
+      'feedback-primitives': {
+        index: '15',
+        tabLabel: '反馈原语',
+        title: '非阻塞反馈与微浮层套件',
+        summary: 'ToastProvider/ToastRegion (aria-live="polite")、Popover、CopyCodeButton 与 EmptyState（44px 触控，零表情符号）。',
+      },
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1048,6 +1111,24 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'アダプティブ Bento',
         title: '非対称レスポンシブ Bento マトリックス',
         summary: '375px で 1 列に美しく折りたたまれるモバイル安全設計の非対称 Bento グリッドとセル詳細インスペクター。',
+      },
+      'footer-architectures': {
+        index: '13',
+        tabLabel: 'フッター設計',
+        title: '5種フッターアーキタイプ & StatusPill',
+        summary: '目的に応じた5種類のフッター構成（SaaS / Dev・Docs / Editorial / Minimal / Commerce）と単一マウント StatusPill。',
+      },
+      'navigation-chrome': {
+        index: '14',
+        tabLabel: 'ナビゲーション',
+        title: 'WCAG AA ナビゲーション & 復帰 UI',
+        summary: 'SkipToContent、BackToTop、Breadcrumbs、aria-current="location" 対応 ScrollSpyToc、tabular-nums ページネーション。',
+      },
+      'feedback-primitives': {
+        index: '15',
+        tabLabel: 'フィードバック',
+        title: '非ブロッキング通知 & マイクロオーバーレイ',
+        summary: 'ToastProvider/ToastRegion (aria-live="polite")、Popover、CopyCodeButton、EmptyState（44px 準拠・絵文字なし）。',
       },
     },
     commandPalette: {
@@ -1287,6 +1368,24 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '비대칭 반응형 Bento 매트릭스',
         summary: '375px에서 1열로 깔끔하게 접히는 모바일 안전 비대칭 Bento 그리드와 셀 상세 검사기.',
       },
+      'footer-architectures': {
+        index: '13',
+        tabLabel: '푸터 아키텍처',
+        title: '5가지 푸터 아키타입 & StatusPill',
+        summary: '목적별 5가지 푸터 구조(SaaS, Dev/Docs, Editorial, Minimal, Commerce)와 단일 마운트 StatusPill.',
+      },
+      'navigation-chrome': {
+        index: '14',
+        tabLabel: '네비게이션 크롬',
+        title: 'WCAG AA 네비게이션 및 복구 크롬',
+        summary: 'SkipToContent, BackToTop, Breadcrumbs, aria-current="location" ScrollSpyToc, tabular-nums 페이지네이션.',
+      },
+      'feedback-primitives': {
+        index: '15',
+        tabLabel: '피드백 키트',
+        title: '논블로킹 피드백 & 마이크로 오버레이',
+        summary: 'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton, EmptyState (44px 터치, 이모지 없음).',
+      },
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -1524,6 +1623,24 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Bento adaptativo',
         title: 'Matriz Bento asimétrica y adaptable',
         summary: 'Cuadrícula Bento asimétrica segura en móvil que se pliega limpiamente a 1 columna en 375px con inspector de celda.',
+      },
+      'footer-architectures': {
+        index: '13',
+        tabLabel: 'Arquitecturas Footer',
+        title: '5 Arquetipos de Footer & StatusPill',
+        summary: 'Cinco arquetipos de footer según propósito (SaaS, Dev/Docs, Editorial, Minimal, Commerce) con StatusPill de montaje único.',
+      },
+      'navigation-chrome': {
+        index: '14',
+        tabLabel: 'Navegación Chrome',
+        title: 'Navegación y Recuperación WCAG AA',
+        summary: 'SkipToContent, BackToTop, Breadcrumbs, ScrollSpyToc con aria-current="location" y Paginación tabular-nums.',
+      },
+      'feedback-primitives': {
+        index: '15',
+        tabLabel: 'Kit de Feedback',
+        title: 'Feedback No Bloqueante y Micro-Overlays',
+        summary: 'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton y EmptyState (>=44px, cero emojis).',
       },
     },
     commandPalette: {
