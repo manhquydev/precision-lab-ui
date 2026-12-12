@@ -99,7 +99,6 @@ export interface Dictionary {
     colNavTitle: string;
     colStandardsTitle: string;
     colEcosystemTitle: string;
-    colHealthTitle: string;
     copyInstall: string;
     copiedInstall: string;
     llmsIndex: string;
@@ -109,11 +108,6 @@ export interface Dictionary {
     changelogLink: string;
     issuesLink: string;
     mcpSpec: string;
-    probeLabel: string;
-    probeOk: string;
-    probeChecking: string;
-    probeError: string;
-    probeRefresh: string;
     statusOperational: string;
     statusDegraded: string;
     statusChecking: string;
@@ -214,7 +208,6 @@ export function getDictionary(locale: Locale): Dictionary {
       colNavTitle: m.footer_colNavTitle({}, opts),
       colStandardsTitle: m.footer_colStandardsTitle({}, opts),
       colEcosystemTitle: m.footer_colEcosystemTitle({}, opts),
-      colHealthTitle: m.footer_colHealthTitle({}, opts),
       copyInstall: m.footer_copyInstall({}, opts),
       copiedInstall: m.footer_copiedInstall({}, opts),
       llmsIndex: m.footer_llmsIndex({}, opts),
@@ -224,11 +217,6 @@ export function getDictionary(locale: Locale): Dictionary {
       changelogLink: m.footer_changelogLink({}, opts),
       issuesLink: m.footer_issuesLink({}, opts),
       mcpSpec: m.footer_mcpSpec({}, opts),
-      probeLabel: m.footer_probeLabel({}, opts),
-      probeOk: m.footer_probeOk({}, opts),
-      probeChecking: m.footer_probeChecking({}, opts),
-      probeError: m.footer_probeError({}, opts),
-      probeRefresh: m.footer_probeRefresh({}, opts),
       statusOperational: m.footer_statusOperational({}, opts),
       statusDegraded: m.footer_statusDegraded({}, opts),
       statusChecking: m.footer_statusChecking({}, opts),

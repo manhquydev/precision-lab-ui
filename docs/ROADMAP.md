@@ -1,13 +1,21 @@
 # Precision Lab UI — Roadmap
 
-## Next (`v4.2.0 / v5.0.0` — Strategic Research In Progress)
+## Next (`v5.1.0+`)
 
-- **Interactive Registry Preview:** Connect `website/` live previews directly to `registry.json` so every recipe can be inspected across all 6 aesthetic archetypes and both polarities.
-- **Production Polish & DX:** Resolve `#preset-switcher` dual-caret styling, `BackToTop`/`StatusPill` bottom clearance, unused `footer_probe*` i18n keys cleanup, and strategic upgrades identified in the v5.0 independent research cycle.
+- **Interactive Registry Preview:** Connect `website/` live previews directly to `registry.json` so all 20 recipes can be inspected across all 6 aesthetic archetypes and both polarities.
 
 ---
 
-## `v4.1.0` — 5-Archetype Footer System, Foundational Chrome & Reverse-Lookup UI Glossary (Current)
+## `v5.0.0` — Token-Pure Primitives, W3C DTCG 2025.10 Resolver & 18-Rule Audit (Current)
+
+- **5 Token-Pure Core Interactive Primitives (`15 -> 20` Recipes, `13 -> 14` References):** Added `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, and `form-validation-kit.tsx` alongside `core-interactive-primitives.md` (`19` MCP resources) with `data-slot`/`data-state` hooks and zero hardcoded polarity hexes.
+- **W3C DTCG 2025.10 Resolver & Contrast Diff (`dtcg-compiler.mjs`):** Added `resolveDtcgResolver` (sets, modifiers, `resolutionOrder`, external `$ref`), `resolveDtcgAliases` cycle detection, Tailwind v4 `@theme inline` + `light-dark()` default emission, and `diffDtcgContrast`.
+- **18-Rule Static Audit & Hardened Live Playwright Critic:** Added `theme-inline-var`, `img-alt-required`, and `focus-visible-ring` in `audit-ui.mjs`; hardened `audit-live.mjs` with `oklch()`/`color(srgb)` luminance parsing, `--mask-selectors`, `document.fonts.ready` waiting, `reducedMotion` reset, and `position: sticky` overlap detection.
+- **Terminology, i18n Cleanup & 6-Locale Parity:** Expanded `terminology.json` to `43` canonical terms (`data-table`, `alert-dialog`), removed the 6 dead `footer_probe*` / `footer_colHealthTitle` keys from `website/messages/{en,vi,es,ja,ko,zh}.json` and `website/src/lib/i18n.ts`, fixed `DocsOverview.tsx` dynamic `SYSTEM_COUNTS.recipes`, and aligned all 6-locale docs and test suites.
+
+---
+
+## `v4.1.0` — 5-Archetype Footer System, Foundational Chrome & Reverse-Lookup UI Glossary
 
 - **5-Archetype Footer System & Website Upgrade:** Replaced the raw `"Kiểm tra Edge Health"` column in `EditorialFooter.tsx` with an Ecosystem/Resources column and moved `/api/health` to a compact `StatusPill` with click-to-inspect Popover in the bottom Legal bar; added `footer-architectures.tsx` (`saas-multi-column`, `dev-platform-docs`, `editorial-monolith`, `minimal-app-utility`, `commerce-trust`) and expanded `editorial-footer-architecture.md` + `get_interaction_blueprint` (`10` blueprints).
 - **Foundational Navigation & Feedback Chrome (`12 -> 15` Recipes):** Added `navigation-chrome.tsx` (`SkipToContent`, `BackToTop`, `Breadcrumbs`, `ScrollSpyToc`, `Pagination`) and `feedback-primitives.tsx` (`ToastProvider`, `ToastRegion`, `useToast`, `Tooltip`, `Popover`, `EmptyState`, `CopyCodeButton`) plus `navigation-and-feedback-chrome.md` (`13` references), dogfooded across `LayoutShell.tsx`, `docs.$slug.tsx`, `recipes.tsx`, and `glossary.tsx`.

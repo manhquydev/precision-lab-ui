@@ -54,7 +54,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
     expect(discover.result.tools).toHaveLength(12);
-    expect(discover.result.resources).toHaveLength(18);
+    expect(discover.result.resources).toHaveLength(19);
     expect(discover.result.prompts).toHaveLength(6);
   });
 
@@ -104,10 +104,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       'slug',
     ]);
     const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    expect(recipeTool?.description).toContain('15 Precision Lab UI');
-    expect(recipeTool?.description).toContain('13 Markdown design references');
+    expect(recipeTool?.description).toContain('20 Precision Lab UI');
+    expect(recipeTool?.description).toContain('14 Markdown design references');
     const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
-    expect(searchTool?.description).toContain('15 Precision Lab UI');
+    expect(searchTool?.description).toContain('20 Precision Lab UI');
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -218,6 +218,25 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
   });
 
   it('executes search_pattern_registry, get_interaction_blueprint, get_component_recipe, and get_design_tokens', async () => {
+    const compactSearchRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 39,
+      method: 'tools/call',
+      params: {
+        name: 'search_pattern_registry',
+        arguments: { query: 'command' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          items: Array<{ slug: string; code?: string }>;
+        };
+      };
+    };
+    const compactCmd = compactSearchRes.result.structuredContent.items.find((i) => i.slug === 'command-palette');
+    expect(compactCmd).toBeDefined();
+    expect(compactCmd?.code).toBeUndefined();
+
     const searchRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
       id: 40,
@@ -300,7 +319,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(15);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(20);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -332,7 +351,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(15);
+    expect(index.items).toHaveLength(20);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();
@@ -517,7 +536,26 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
   it('supports vue, svelte, and web-components in search_pattern_registry and buildShadcnRegistryItem', async () => {
     for (const fw of ['vue', 'svelte', 'web-components'] as const) {
-      const searchRes = (await handleEdgeMcpMessage({
+      const compactSearchRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 39,
+      method: 'tools/call',
+      params: {
+        name: 'search_pattern_registry',
+        arguments: { query: 'command' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          items: Array<{ slug: string; code?: string }>;
+        };
+      };
+    };
+    const compactCmd = compactSearchRes.result.structuredContent.items.find((i) => i.slug === 'command-palette');
+    expect(compactCmd).toBeDefined();
+    expect(compactCmd?.code).toBeUndefined();
+
+    const searchRes = (await handleEdgeMcpMessage({
         jsonrpc: '2.0',
         id: 70,
         method: 'tools/call',
@@ -635,11 +673,23 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     };
     expect(viRes.result.isError).toBeUndefined();
     expect(viRes.result.structuredContent.query).toBe('nút quay lên đầu trang');
-    expect(viRes.result.structuredContent.version).toBe('4.1.0');
-    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(38);
+    expect(viRes.result.structuredContent.version).toBe('5.0.0');
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(43);
     expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
+    expect(viRes.result.structuredContent.matches.length).toBeLessThanOrEqual(8);
     expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
     expect(typeof viRes.result.structuredContent.matches[0].matchScore).toBe('number');
+
+    const defaultScaffoldRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 95,
+      method: 'tools/call',
+      params: {
+        name: 'scaffold_design_system',
+        arguments: { brand: 'Compact Default' },
+      },
+    })) as { result: { structuredContent: { dryRun: boolean } } };
+    expect(defaultScaffoldRes.result.structuredContent.dryRun).toBe(true);
 
     const grayRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
