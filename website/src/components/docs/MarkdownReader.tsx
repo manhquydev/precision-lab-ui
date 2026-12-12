@@ -142,41 +142,65 @@ export function MarkdownReader({ content }: { content: string }) {
       continue;
     }
 
-    if (trimmed.startsWith('# ')) {
-      blocks.push(
-        <h1
-          key={blockKey++}
-          className="font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
-        >
-          {renderInline(trimmed.slice(2))}
-        </h1>
-      );
-      i += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith('## ')) {
-      blocks.push(
-        <h2
-          key={blockKey++}
-          className="pt-4 font-site-display text-xl font-semibold tracking-tight text-[var(--text-primary)]"
-        >
-          {renderInline(trimmed.slice(3))}
-        </h2>
-      );
-      i += 1;
-      continue;
-    }
-
-    if (trimmed.startsWith('### ')) {
-      blocks.push(
-        <h3
-          key={blockKey++}
-          className="pt-2 font-site-display text-base font-semibold text-[var(--text-primary)]"
-        >
-          {renderInline(trimmed.slice(4))}
-        </h3>
-      );
+    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(trimmed);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const headingText = renderInline(headingMatch[2]);
+      if (level === 1) {
+        blocks.push(
+          <h1
+            key={blockKey++}
+            className="font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+          >
+            {headingText}
+          </h1>
+        );
+      } else if (level === 2) {
+        blocks.push(
+          <h2
+            key={blockKey++}
+            className="pt-4 font-site-display text-xl font-semibold tracking-tight text-[var(--text-primary)]"
+          >
+            {headingText}
+          </h2>
+        );
+      } else if (level === 3) {
+        blocks.push(
+          <h3
+            key={blockKey++}
+            className="pt-2 font-site-display text-base font-semibold text-[var(--text-primary)]"
+          >
+            {headingText}
+          </h3>
+        );
+      } else if (level === 4) {
+        blocks.push(
+          <h4
+            key={blockKey++}
+            className="pt-2 font-site-display text-sm font-semibold text-[var(--text-primary)]"
+          >
+            {headingText}
+          </h4>
+        );
+      } else if (level === 5) {
+        blocks.push(
+          <h5
+            key={blockKey++}
+            className="pt-1 font-site-display text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]"
+          >
+            {headingText}
+          </h5>
+        );
+      } else {
+        blocks.push(
+          <h6
+            key={blockKey++}
+            className="pt-1 font-site-display text-xs font-semibold text-[var(--text-muted)]"
+          >
+            {headingText}
+          </h6>
+        );
+      }
       i += 1;
       continue;
     }
@@ -280,18 +304,23 @@ export function MarkdownReader({ content }: { content: string }) {
     }
 
     const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() !== '' &&
-      !lines[i].trim().startsWith('#') &&
-      !lines[i].trim().startsWith('```') &&
-      !lines[i].trim().startsWith('|') &&
-      !lines[i].trim().startsWith('> ') &&
-      !/^[-*]\s+/.test(lines[i].trim()) &&
-      !/^\d+\.\s+/.test(lines[i].trim()) &&
-      lines[i].trim() !== '---'
-    ) {
-      paraLines.push(lines[i].trim());
+    while (i < lines.length) {
+      const current = lines[i].trim();
+      if (
+        paraLines.length > 0 &&
+        (current === '' ||
+          /^(#{1,6})\s+/.test(current) ||
+          current.startsWith('```') ||
+          (current.startsWith('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) ||
+          current.startsWith('> ') ||
+          /^[-*]\s+/.test(current) ||
+          /^\d+\.\s+/.test(current) ||
+          current === '---' ||
+          current === '***')
+      ) {
+        break;
+      }
+      paraLines.push(current);
       i += 1;
     }
     blocks.push(

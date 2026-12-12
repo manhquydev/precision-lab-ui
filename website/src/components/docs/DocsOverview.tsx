@@ -15,8 +15,8 @@ import {
 const MCP_CONFIG_SNIPPET = `{
   "mcpServers": {
     "precision-lab-ui": {
-      "command": "node",
-      "args": ["mcp/server.mjs"]
+      "command": "npx",
+      "args": ["-y", "precision-lab-mcp"]
     }
   }
 }`;
@@ -162,6 +162,11 @@ export function DocsOverview() {
           <pre className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
             <code>{MCP_CONFIG_SNIPPET}</code>
           </pre>
+          <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+            {locale === 'vi'
+              ? 'Dùng từ bản clone cục bộ: đặt "command": "node" và "args": ["<path-to-repo>/mcp/server.mjs"].'
+              : 'For a local repo checkout, set "command": "node" and "args": ["<path-to-repo>/mcp/server.mjs"].'}
+          </p>
         </div>
 
         <div className="space-y-3">

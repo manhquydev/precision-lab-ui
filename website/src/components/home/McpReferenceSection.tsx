@@ -14,8 +14,8 @@ type McpTab = 'tools' | 'resources' | 'prompts';
 const MCP_CONFIG_SNIPPET = `{
   "mcpServers": {
     "precision-lab-ui": {
-      "command": "node",
-      "args": ["mcp/server.mjs"]
+      "command": "npx",
+      "args": ["-y", "precision-lab-mcp"]
     }
   }
 }`;
@@ -237,7 +237,9 @@ export function McpReferenceSection() {
           </div>
 
           <p className="mt-4 font-mono text-[11px] leading-relaxed text-[var(--text-muted)]">
-            npm run mcp · node mcp/server.mjs
+            {locale === 'vi'
+              ? 'Bản clone cục bộ: node <path-to-repo>/mcp/server.mjs'
+              : 'Local checkout: node <path-to-repo>/mcp/server.mjs'}
           </p>
         </aside>
       </div>
