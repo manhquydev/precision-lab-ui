@@ -33,7 +33,7 @@ export function BackToTop({ threshold = 400 }: { threshold?: number }) {
       onClick={handleClick}
       aria-label={t.chrome.backToTop}
       title={t.chrome.backToTop}
-      className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-md transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] motion-reduce:transition-none"
+      className="fixed bottom-16 right-4 z-30 inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-md transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] motion-reduce:transition-none sm:bottom-6 sm:right-6"
     >
       <ArrowUp className="h-4 w-4" strokeWidth={1.75} />
     </button>

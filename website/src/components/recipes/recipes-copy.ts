@@ -15,7 +15,20 @@ export type RecipeSlug =
   | 'adaptive-bento-grid'
   | 'footer-architectures'
   | 'navigation-chrome'
-  | 'feedback-primitives';
+  | 'feedback-primitives'
+  | 'accessible-combobox'
+  | 'admin-data-table'
+  | 'tabs-and-accordion'
+  | 'bottom-sheet'
+  | 'form-validation-kit';
+
+export type AestheticArchetypeId =
+  | 'swiss-editorial'
+  | 'neo-brutalist'
+  | 'warm-organic'
+  | 'spatial-bento'
+  | 'high-craft-monochrome'
+  | 'kinetic-typographic';
 
 export type RecipeCategory =
   | 'All'
@@ -43,7 +56,9 @@ export interface RecipesCopy {
     emptyFilter: string;
     clearFilters: string;
     showingLabel: string;
+    archetypeLabel: string;
   };
+  archetypes: Record<AestheticArchetypeId, string>;
   categories: Record<Exclude<RecipeCategory, 'All'>, string>;
   sections: Record<
     RecipeSlug,
@@ -208,6 +223,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: 'No recipes match the current filter.',
       clearFilters: 'Reset filters',
       showingLabel: 'Showing',
+      archetypeLabel: 'Live Aesthetic Archetype',
+    },
+    archetypes: {
+      'swiss-editorial': 'Swiss Editorial',
+      'neo-brutalist': 'Neo-Brutalist',
+      'warm-organic': 'Warm Organic',
+      'spatial-bento': 'Spatial Bento',
+      'high-craft-monochrome': 'High-Craft Monochrome',
+      'kinetic-typographic': 'Kinetic Typographic',
     },
     categories: {
       'AI & Agent': 'AI & Agent',
@@ -320,6 +344,41 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Non-Blocking Feedback & Micro-Overlays',
         summary:
           'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton, and EmptyState with >=44px targets and zero emojis.',
+      },
+      'accessible-combobox': {
+        index: '16',
+        tabLabel: 'Combobox',
+        title: 'WAI-ARIA 1.2 Accessible Combobox',
+        summary:
+          'Autocomplete combobox with ArrowUp/ArrowDown navigation, IME-safe Enter/Escape, order-preserving clear, and 44px option rows.',
+      },
+      'admin-data-table': {
+        index: '17',
+        tabLabel: 'Data Table',
+        title: '1px Hairline Admin Data Table',
+        summary:
+          'Sortable columns (aria-sort), IME-safe filter, indeterminate row selection, tabular-nums metrics, and md:hidden mobile card stack.',
+      },
+      'tabs-and-accordion': {
+        index: '18',
+        tabLabel: 'Tabs & Accordion',
+        title: 'Roving-Tabindex Tabs & Accordion',
+        summary:
+          'WAI-ARIA tablist with Arrow/Home/End keyboard navigation paired with reduced-motion-guarded grid-row Accordion disclosure.',
+      },
+      'bottom-sheet': {
+        index: '19',
+        tabLabel: 'Bottom Sheet',
+        title: 'Mobile-First <dialog> Bottom Sheet',
+        summary:
+          'Top-layer <dialog closedby="any"> with max-h-[85dvh], overscroll-contain, safe-area footer, and visualViewport keyboard padding.',
+      },
+      'form-validation-kit': {
+        index: '20',
+        tabLabel: 'Form Validation',
+        title: 'Accessible Form & Alert Kit',
+        summary:
+          'FormField with aria-describedby inline errors, 44px Checkbox/RadioGroup rows, AlertBanner, and ConfirmAlertDialog.',
       },
     },
     commandPalette: {
@@ -492,6 +551,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: 'Không có mẫu nào khớp với bộ lọc hiện tại.',
       clearFilters: 'Đặt lại bộ lọc',
       showingLabel: 'Đang hiển thị',
+      archetypeLabel: 'Nguyên mẫu Thẩm mỹ Trực tiếp',
+    },
+    archetypes: {
+      'swiss-editorial': 'Swiss Editorial',
+      'neo-brutalist': 'Neo-Brutalist',
+      'warm-organic': 'Warm Organic',
+      'spatial-bento': 'Spatial Bento',
+      'high-craft-monochrome': 'Đơn sắc Tinh xảo',
+      'kinetic-typographic': 'Typography Động',
     },
     categories: {
       'AI & Agent': 'AI & Agent',
@@ -604,6 +672,41 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Phản Hồi Không Chặn & Micro-Overlay',
         summary:
           'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton và EmptyState đạt chuẩn 44px, không emoji.',
+      },
+      'accessible-combobox': {
+        index: '16',
+        tabLabel: 'Combobox',
+        title: 'Combobox Chuẩn WAI-ARIA 1.2',
+        summary:
+          'Tự động gợi ý với phím Lên/Xuống, Enter/Esc an toàn IME, nút xóa giữ nguyên thứ tự và hàng tùy chọn 44px.',
+      },
+      'admin-data-table': {
+        index: '17',
+        tabLabel: 'Bảng Dữ Liệu',
+        title: 'Bảng Dữ Liệu Admin Viền 1px',
+        summary:
+          'Cột sắp xếp (aria-sort), bộ lọc an toàn IME, chọn hàng indeterminate, số tabular-nums và thẻ xếp chồng di động.',
+      },
+      'tabs-and-accordion': {
+        index: '18',
+        tabLabel: 'Tabs & Accordion',
+        title: 'Tabs Roving-Tabindex & Accordion',
+        summary:
+          'Tablist WAI-ARIA điều hướng phím mũi tên/Home/End kết hợp Accordion co giãn lưới an toàn prefers-reduced-motion.',
+      },
+      'bottom-sheet': {
+        index: '19',
+        tabLabel: 'Bottom Sheet',
+        title: 'Bottom Sheet Di Động Trên <dialog>',
+        summary:
+          'Thẻ <dialog closedby="any"> với max-h-[85dvh], overscroll-contain, safe-area và đệm bàn phím visualViewport.',
+      },
+      'form-validation-kit': {
+        index: '20',
+        tabLabel: 'Kiểm Định Form',
+        title: 'Bộ Kiểm Định Biểu Mẫu & Cảnh Báo',
+        summary:
+          'FormField gắn lỗi qua aria-describedby, hàng Checkbox/RadioGroup 44px, AlertBanner và ConfirmAlertDialog.',
       },
     },
     commandPalette: {
@@ -776,6 +879,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: '没有匹配当前筛选条件的配方。',
       clearFilters: '重置筛选',
       showingLabel: '当前显示',
+      archetypeLabel: '实时美学原型切换',
+    },
+    archetypes: {
+      'swiss-editorial': '瑞士编辑风',
+      'neo-brutalist': '新粗野主义',
+      'warm-organic': '温暖有机风',
+      'spatial-bento': '空间便当盒',
+      'high-craft-monochrome': '高精单色风',
+      'kinetic-typographic': '动态排版风',
     },
     categories: {
       'AI & Agent': 'AI 与智能体',
@@ -873,6 +985,36 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: '反馈原语',
         title: '非阻塞反馈与微浮层套件',
         summary: 'ToastProvider/ToastRegion (aria-live="polite")、Popover、CopyCodeButton 与 EmptyState（44px 触控，零表情符号）。',
+      },
+      'accessible-combobox': {
+        index: '16',
+        tabLabel: '组合框',
+        title: 'WAI-ARIA 1.2 无障碍组合框',
+        summary: '支持上下键导航、IME 安全的 Enter/Escape、保序清除按钮以及 44px 选项行。',
+      },
+      'admin-data-table': {
+        index: '17',
+        tabLabel: '数据表格',
+        title: '1px 细线管理端数据表格',
+        summary: '支持列排序 (aria-sort)、IME 安全筛选、半选复选框、tabular-nums 指标与移动端卡片堆叠。',
+      },
+      'tabs-and-accordion': {
+        index: '18',
+        tabLabel: '选项卡与折叠',
+        title: '移动 Tabindex 选项卡与手风琴',
+        summary: '符合 WAI-ARIA 的键盘方向键/Home/End 选项卡，搭配支持减弱动效的手风琴折叠面板。',
+      },
+      'bottom-sheet': {
+        index: '19',
+        tabLabel: '底部弹窗',
+        title: '移动优先 <dialog> 底部抽屉',
+        summary: '基于 <dialog closedby="any">、max-h-[85dvh]、overscroll-contain 与 visualViewport 键盘避让。',
+      },
+      'form-validation-kit': {
+        index: '20',
+        tabLabel: '表单校验',
+        title: '无障碍表单校验与警告套件',
+        summary: '支持 aria-describedby 行内错误的 FormField、44px Checkbox/RadioGroup、AlertBanner 与 ConfirmAlertDialog。',
       },
     },
     commandPalette: {
@@ -1032,6 +1174,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: '現在のフィルターに一致するレシピはありません。',
       clearFilters: 'フィルターをリセット',
       showingLabel: '表示中',
+      archetypeLabel: 'ライブ美学アーキタイプ',
+    },
+    archetypes: {
+      'swiss-editorial': 'Swiss Editorial',
+      'neo-brutalist': 'Neo-Brutalist',
+      'warm-organic': 'Warm Organic',
+      'spatial-bento': 'Spatial Bento',
+      'high-craft-monochrome': 'High-Craft Monochrome',
+      'kinetic-typographic': 'Kinetic Typographic',
     },
     categories: {
       'AI & Agent': 'AI & エージェント',
@@ -1129,6 +1280,36 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'フィードバック',
         title: '非ブロッキング通知 & マイクロオーバーレイ',
         summary: 'ToastProvider/ToastRegion (aria-live="polite")、Popover、CopyCodeButton、EmptyState（44px 準拠・絵文字なし）。',
+      },
+      'accessible-combobox': {
+        index: '16',
+        tabLabel: 'コンボボックス',
+        title: 'WAI-ARIA 1.2 アクセシブルコンボボックス',
+        summary: '上下キー移動、IME 安全な Enter/Esc、順序保持クリアボタン、44px オプション行を実装。',
+      },
+      'admin-data-table': {
+        index: '17',
+        tabLabel: 'データテーブル',
+        title: '1px ヘアライン管理テーブル',
+        summary: 'ソート可能列 (aria-sort)、IME 安全フィルター、不確定チェックボックス、tabular-nums、モバイルカード対応。',
+      },
+      'tabs-and-accordion': {
+        index: '18',
+        tabLabel: 'タブ & 開閉',
+        title: 'Roving-Tabindex タブ & アコーディオン',
+        summary: '矢印/Home/End キー操作対応の WAI-ARIA タブと視差軽減準拠アコーディオン。',
+      },
+      'bottom-sheet': {
+        index: '19',
+        tabLabel: 'ボトムシート',
+        title: 'モバイル優先 <dialog> ボトムシート',
+        summary: '<dialog closedby="any">、max-h-[85dvh]、overscroll-contain、visualViewport キーボード余白対応。',
+      },
+      'form-validation-kit': {
+        index: '20',
+        tabLabel: 'フォーム検証',
+        title: 'アクセシブルフォーム & アラートキット',
+        summary: 'aria-describedby エラー連携の FormField、44px Checkbox/RadioGroup、AlertBanner、ConfirmAlertDialog。',
       },
     },
     commandPalette: {
@@ -1288,6 +1469,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: '현재 필터와 일치하는 레시피가 없습니다.',
       clearFilters: '필터 초기화',
       showingLabel: '표시 중',
+      archetypeLabel: '실시간 미학 아키타입',
+    },
+    archetypes: {
+      'swiss-editorial': 'Swiss Editorial',
+      'neo-brutalist': 'Neo-Brutalist',
+      'warm-organic': 'Warm Organic',
+      'spatial-bento': 'Spatial Bento',
+      'high-craft-monochrome': 'High-Craft Monochrome',
+      'kinetic-typographic': 'Kinetic Typographic',
     },
     categories: {
       'AI & Agent': 'AI 및 에이전트',
@@ -1385,6 +1575,36 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: '피드백 키트',
         title: '논블로킹 피드백 & 마이크로 오버레이',
         summary: 'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton, EmptyState (44px 터치, 이모지 없음).',
+      },
+      'accessible-combobox': {
+        index: '16',
+        tabLabel: '콤보박스',
+        title: 'WAI-ARIA 1.2 접근성 콤보박스',
+        summary: '위/아래 방향키 탐색, IME 안전 Enter/Esc, 순서 보존 초기화 버튼, 44px 옵션 행을 제공합니다.',
+      },
+      'admin-data-table': {
+        index: '17',
+        tabLabel: '데이터 테이블',
+        title: '1px 헤어라인 관리자 데이터 테이블',
+        summary: '정렬 가능 열 (aria-sort), IME 안전 필터, 불확정 체크박스, tabular-nums 지표 및 모바일 카드 스택.',
+      },
+      'tabs-and-accordion': {
+        index: '18',
+        tabLabel: '탭 & 아코디언',
+        title: 'Roving-Tabindex 탭 & 아코디언',
+        summary: '화살표/Home/End 키보드 탐색 WAI-ARIA 탭과 동작 줄이기 준수 아코디언 패널.',
+      },
+      'bottom-sheet': {
+        index: '19',
+        tabLabel: '바텀 시트',
+        title: '모바일 우선 <dialog> 바텀 시트',
+        summary: '<dialog closedby="any">, max-h-[85dvh], overscroll-contain 및 visualViewport 키보드 패딩 지원.',
+      },
+      'form-validation-kit': {
+        index: '20',
+        tabLabel: '폼 검증 키트',
+        title: '접근성 폼 검증 & 알림 키트',
+        summary: 'aria-describedby 오류 바인딩 FormField, 44px Checkbox/RadioGroup, AlertBanner, ConfirmAlertDialog.',
       },
     },
     commandPalette: {
@@ -1544,6 +1764,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: 'Ninguna receta coincide con el filtro actual.',
       clearFilters: 'Restablecer filtros',
       showingLabel: 'Mostrando',
+      archetypeLabel: 'Arquetipo Estético en Vivo',
+    },
+    archetypes: {
+      'swiss-editorial': 'Swiss Editorial',
+      'neo-brutalist': 'Neo-Brutalist',
+      'warm-organic': 'Warm Organic',
+      'spatial-bento': 'Spatial Bento',
+      'high-craft-monochrome': 'High-Craft Monochrome',
+      'kinetic-typographic': 'Kinetic Typographic',
     },
     categories: {
       'AI & Agent': 'IA y Agentes',
@@ -1641,6 +1870,36 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Kit de Feedback',
         title: 'Feedback No Bloqueante y Micro-Overlays',
         summary: 'ToastProvider/ToastRegion (aria-live="polite"), Popover, CopyCodeButton y EmptyState (>=44px, cero emojis).',
+      },
+      'accessible-combobox': {
+        index: '16',
+        tabLabel: 'Combobox',
+        title: 'Combobox Accesible WAI-ARIA 1.2',
+        summary: 'Autocompletado con navegación Arriba/Abajo, Enter/Esc seguro para IME, limpieza sin reordenar y filas de 44px.',
+      },
+      'admin-data-table': {
+        index: '17',
+        tabLabel: 'Tabla Admin',
+        title: 'Tabla de Datos Admin con Borde 1px',
+        summary: 'Columnas ordenables (aria-sort), filtro seguro para IME, selección indeterminada, tabular-nums y tarjetas móviles.',
+      },
+      'tabs-and-accordion': {
+        index: '18',
+        tabLabel: 'Tabs y Acordeón',
+        title: 'Tabs Roving-Tabindex y Acordeón',
+        summary: 'Lista de pestañas WAI-ARIA con Flechas/Home/End junto a acordeón accesible con prefers-reduced-motion.',
+      },
+      'bottom-sheet': {
+        index: '19',
+        tabLabel: 'Hoja Inferior',
+        title: 'Hoja Inferior Móvil con <dialog>',
+        summary: '<dialog closedby="any"> con max-h-[85dvh], overscroll-contain, pie safe-area y ajuste visualViewport.',
+      },
+      'form-validation-kit': {
+        index: '20',
+        tabLabel: 'Validación Form',
+        title: 'Kit Accesible de Formularios y Alertas',
+        summary: 'FormField con aria-describedby, filas Checkbox/RadioGroup de 44px, AlertBanner y ConfirmAlertDialog.',
       },
     },
     commandPalette: {
