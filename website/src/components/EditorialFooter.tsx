@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
-  Activity,
   ArrowRight,
   BookOpen,
   Check,
@@ -10,11 +9,12 @@ import {
   Copy,
   ExternalLink,
   FolderTree,
-  RefreshCw,
   Search,
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
+import { StatusPill } from '@/components/chrome/StatusPill';
+import { useToast } from '@/components/chrome/ToastProvider';
 import { CinematicWordmark } from '@/components/home/HomePrimitives';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { normalizeVietnamese, useI18n } from '@/lib/i18n';
@@ -22,67 +22,20 @@ import { normalizeVietnamese, useI18n } from '@/lib/i18n';
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
 const GITHUB_REPO_URL = 'https://github.com/manhquydev/precision-lab-ui';
 
-interface HealthPayload {
-  status: string;
-  service: string;
-  version: string;
-  protocol: string;
-  runtime: string;
-  timestamp: string;
-}
-
-type ProbeState = 'checking' | 'ok' | 'error';
-
 export function EditorialFooter() {
   const { t } = useI18n();
+  const { toast } = useToast();
   const [copiedCmd, setCopiedCmd] = useState(false);
-  const [probeState, setProbeState] = useState<ProbeState>('checking');
-  const [latencyMs, setLatencyMs] = useState<number | null>(null);
-  const [healthData, setHealthData] = useState<HealthPayload | null>(null);
 
   const [treeOpen, setTreeOpen] = useState(false);
   const [treeQuery, setTreeQuery] = useState('');
   const isComposingRef = useRef(false);
 
-  const runHealthProbe = useCallback(async (signal?: AbortSignal) => {
-    setProbeState('checking');
-    const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    try {
-      const response = await fetch('/api/health', {
-        method: 'GET',
-        cache: 'no-store',
-        signal,
-      });
-      const elapsed = Math.max(
-        1,
-        Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt)
-      );
-      if (!response.ok) {
-        setProbeState('error');
-        setLatencyMs(elapsed);
-        return;
-      }
-      const payload = (await response.json()) as HealthPayload;
-      setHealthData(payload);
-      setLatencyMs(elapsed);
-      setProbeState(payload.status === 'ok' ? 'ok' : 'error');
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      setProbeState('error');
-      setLatencyMs(null);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void runHealthProbe(controller.signal);
-    return () => controller.abort();
-  }, [runHealthProbe]);
-
   const handleCopyInstall = async () => {
     try {
       await navigator.clipboard.writeText(SKILL_INSTALL_CMD);
       setCopiedCmd(true);
+      toast({ title: t.chrome.copiedToast, tone: 'success' });
       window.setTimeout(() => setCopiedCmd(false), 1800);
     } catch {
       // Ignore clipboard permission errors
@@ -96,6 +49,7 @@ export function EditorialFooter() {
       { path: '/', label: t.nav.overview, to: '/' as const },
       { path: '/recipes', label: t.nav.recipes, to: '/recipes' as const },
       { path: '/audit', label: t.nav.audit, to: '/audit' as const },
+      { path: '/glossary', label: t.nav.glossary, to: '/glossary' as const },
       { path: '/docs', label: t.nav.docs, to: '/docs' as const },
     ],
     [t]
@@ -249,61 +203,53 @@ export function EditorialFooter() {
             </ul>
           </div>
 
-          {/* Column 4: Live Edge Health Probe */}
+          {/* Column 4: Ecosystem & Endpoints */}
           <div className="space-y-3">
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              {t.footer.colHealthTitle}
+              {t.footer.colEcosystemTitle}
             </p>
-            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)]">
-                  <Activity
-                    className={`h-3.5 w-3.5 ${
-                      probeState === 'ok'
-                        ? 'text-emerald-500'
-                        : probeState === 'error'
-                          ? 'text-red-500'
-                          : 'text-[var(--brand-primary)]'
-                    }`}
-                    strokeWidth={1.75}
-                  />
-                  <span>{t.footer.probeLabel}</span>
-                </div>
-                <span
-                  className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
-                    probeState === 'ok'
-                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                      : probeState === 'error'
-                        ? 'bg-red-500/15 text-red-600 dark:text-red-400'
-                        : 'bg-[var(--surface-muted)] text-[var(--text-muted)]'
-                  }`}
+            <ul className="space-y-1 text-sm">
+              <li>
+                <a
+                  href="/mcp"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >
-                  {probeState === 'ok'
-                    ? t.footer.probeOk
-                    : probeState === 'error'
-                      ? t.footer.probeError
-                      : t.footer.probeChecking}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                <span className="font-mono tabular-nums">
-                  {latencyMs !== null ? `${latencyMs} ms` : '—'}
-                  {healthData?.runtime ? ` · ${healthData.runtime}` : ''}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void runHealthProbe()}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+                  <span>{t.footer.mcpEndpoint}</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/r/registry.json"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${probeState === 'checking' ? 'motion-safe:animate-spin' : ''}`}
-                    strokeWidth={1.75}
-                  />
-                  <span>{t.footer.probeRefresh}</span>
-                </button>
-              </div>
-            </div>
+                  <span>{t.footer.registryIndex}</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`${GITHUB_REPO_URL}/blob/main/CHANGELOG.md`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span>{t.footer.changelogLink}</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`${GITHUB_REPO_URL}/issues`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span>{t.footer.issuesLink}</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
@@ -430,11 +376,14 @@ export function EditorialFooter() {
       {/* Full-Bleed Viewport-gated Cinematic Wordmark + Legal Bar */}
       <div className="w-full border-t border-[var(--border-hairline)]">
         <CinematicWordmark variant="monolith" wordmark="PRECISION LAB" className="px-4" />
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 pb-8 pt-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 pb-8 pt-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:px-6">
           <p>{t.footer.tagline}</p>
-          <p className="font-mono tabular-nums">
-            {t.brand} v{SKILL_VERSION} - {t.footer.license}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-mono tabular-nums">
+              {t.brand} v{SKILL_VERSION} - {t.footer.license}
+            </p>
+            <StatusPill />
+          </div>
         </div>
       </div>
     </footer>

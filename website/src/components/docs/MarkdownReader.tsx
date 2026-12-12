@@ -94,8 +94,65 @@ function isTableSeparator(line: string): boolean {
   return /^\|?(\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?$/.test(line.trim());
 }
 
+export interface MarkdownHeading {
+  id: string;
+  text: string;
+  level: number;
+}
+
+function stripInlineMarkdown(text: string): string {
+  return sanitizeDocText(text)
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .trim();
+}
+
+function nextHeadingId(rawText: string, seen: Map<string, number>): string {
+  const base = stripInlineMarkdown(rawText)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9\s-]+/g, '')
+    .trim()
+    .replace(/\s+/g, '-') || 'section';
+  const count = seen.get(base) ?? 0;
+  seen.set(base, count + 1);
+  return count === 0 ? base : `${base}-${count + 1}`;
+}
+
+export function extractMarkdownHeadings(content: string): MarkdownHeading[] {
+  const lines = sanitizeDocText(content).split(/\r?\n/);
+  const seen = new Map<string, number>();
+  const headings: MarkdownHeading[] = [];
+  let inCode = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) continue;
+    const match = /^(#{1,6})\s+(.+)$/.exec(trimmed);
+    if (!match) continue;
+    const level = match[1].length;
+    const id = nextHeadingId(match[2], seen);
+    if (level === 2 || level === 3) {
+      headings.push({
+        id,
+        text: stripInlineMarkdown(match[2]),
+        level,
+      });
+    }
+  }
+  return headings;
+}
+
 export function MarkdownReader({ content }: { content: string }) {
   const lines = sanitizeDocText(content).split(/\r?\n/);
+  const seenHeadings = new Map<string, number>();
   const blocks: ReactNode[] = [];
   let i = 0;
   let blockKey = 0;
@@ -145,12 +202,14 @@ export function MarkdownReader({ content }: { content: string }) {
     const headingMatch = /^(#{1,6})\s+(.+)$/.exec(trimmed);
     if (headingMatch) {
       const level = headingMatch[1].length;
+      const headingId = nextHeadingId(headingMatch[2], seenHeadings);
       const headingText = renderInline(headingMatch[2]);
       if (level === 1) {
         blocks.push(
           <h1
             key={blockKey++}
-            className="font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+            id={headingId}
+            className="scroll-mt-24 font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
           >
             {headingText}
           </h1>
@@ -159,7 +218,8 @@ export function MarkdownReader({ content }: { content: string }) {
         blocks.push(
           <h2
             key={blockKey++}
-            className="pt-4 font-site-display text-xl font-semibold tracking-tight text-[var(--text-primary)]"
+            id={headingId}
+            className="scroll-mt-24 pt-4 font-site-display text-xl font-semibold tracking-tight text-[var(--text-primary)]"
           >
             {headingText}
           </h2>
@@ -168,7 +228,8 @@ export function MarkdownReader({ content }: { content: string }) {
         blocks.push(
           <h3
             key={blockKey++}
-            className="pt-2 font-site-display text-base font-semibold text-[var(--text-primary)]"
+            id={headingId}
+            className="scroll-mt-24 pt-2 font-site-display text-base font-semibold text-[var(--text-primary)]"
           >
             {headingText}
           </h3>
@@ -177,7 +238,8 @@ export function MarkdownReader({ content }: { content: string }) {
         blocks.push(
           <h4
             key={blockKey++}
-            className="pt-2 font-site-display text-sm font-semibold text-[var(--text-primary)]"
+            id={headingId}
+            className="scroll-mt-24 pt-2 font-site-display text-sm font-semibold text-[var(--text-primary)]"
           >
             {headingText}
           </h4>
@@ -186,7 +248,8 @@ export function MarkdownReader({ content }: { content: string }) {
         blocks.push(
           <h5
             key={blockKey++}
-            className="pt-1 font-site-display text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]"
+            id={headingId}
+            className="scroll-mt-24 pt-1 font-site-display text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]"
           >
             {headingText}
           </h5>
@@ -195,7 +258,8 @@ export function MarkdownReader({ content }: { content: string }) {
         blocks.push(
           <h6
             key={blockKey++}
-            className="pt-1 font-site-display text-xs font-semibold text-[var(--text-muted)]"
+            id={headingId}
+            className="scroll-mt-24 pt-1 font-site-display text-xs font-semibold text-[var(--text-muted)]"
           >
             {headingText}
           </h6>

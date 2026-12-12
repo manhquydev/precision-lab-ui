@@ -24,18 +24,76 @@ export interface SystemCounts {
   mcpPrompts: number;
   staticRules: number;
   liveChecks: number;
+  terminologyTerms: number;
+  disambiguations: number;
+  disciplines: number;
+}
+
+export interface TerminologyDiscipline {
+  id: string;
+  name: string;
+  shortName: string;
+  summary: string;
+  summaryVi: string;
+  keyPrinciples: string[];
+  precisionLabTouchpoints: string[];
+}
+
+export interface TerminologyDisambiguationDiff {
+  term: string;
+  persistence?: string;
+  interaction?: string;
+  whenToUse?: string;
+  [key: string]: string | undefined;
+}
+
+export interface TerminologyDisambiguation {
+  id: string;
+  title: string;
+  terms: string[];
+  summary: string;
+  summaryVi: string;
+  differences: TerminologyDisambiguationDiff[];
+}
+
+export interface TerminologyTerm {
+  slug: string;
+  canonicalName: string;
+  category: string;
+  disciplines: string[];
+  casualPhrases: string[];
+  casualPhrasesVi: string[];
+  summary: string;
+  summaryVi: string;
+  confusedWith: string[];
+  whenToUse: string;
+  avoidWhen: string;
+  a11yNotes: string;
+  aiPrompt: string;
+  recipeSlug?: string;
+  blueprintSurface?: string;
+}
+
+export interface TerminologyData {
+  version: string;
+  disciplines: TerminologyDiscipline[];
+  disambiguations: TerminologyDisambiguation[];
+  terms: TerminologyTerm[];
 }
 
 export const SKILL_VERSION = "4.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 12,
-  "references": 11,
+  "recipes": 15,
+  "references": 13,
   "mcpTools": 11,
-  "mcpResources": 15,
+  "mcpResources": 17,
   "mcpPrompts": 6,
   "staticRules": 15,
-  "liveChecks": 13
+  "liveChecks": 13,
+  "terminologyTerms": 40,
+  "disambiguations": 12,
+  "disciplines": 13
 };
 
 export const REFERENCE_META: ReferenceMeta[] = [
@@ -61,8 +119,8 @@ export const REFERENCE_META: ReferenceMeta[] = [
   },
   {
     "slug": "editorial-footer-architecture",
-    "title": "Editorial Monolith Footer Architecture",
-    "summary": "`EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-footer` MCP blueprint) provides a structured, accessible, dual-polarity footer without pers"
+    "title": "Editorial & Multi-Archetype Footer Architecture",
+    "summary": "`FooterSystem` and `StatusPill` (in `assets/recipes/footer-architectures.tsx`) alongside `EditorialMonolithFooter` (in `assets/recipes/editorial-overlays.tsx` and the `editorial-fo"
   },
   {
     "slug": "mobile-a11y-and-modern-css",
@@ -73,6 +131,11 @@ export const REFERENCE_META: ReferenceMeta[] = [
     "slug": "modern-web-baseline",
     "title": "Modern Web Platform Baseline",
     "summary": "Browser-native primitives for top-layer overlays, theme transitions, scroll-driven effects, and typography wrapping."
+  },
+  {
+    "slug": "navigation-and-feedback-chrome",
+    "title": "Navigation & Feedback Chrome",
+    "summary": "`assets/recipes/navigation-chrome.tsx` and `assets/recipes/feedback-primitives.tsx` provide WCAG 2.2 AA navigation landmarks and non-blocking feedback primitives for Obsidian Dark "
   },
   {
     "slug": "public-editorial-and-motion",
@@ -88,6 +151,11 @@ export const REFERENCE_META: ReferenceMeta[] = [
     "slug": "touch-tap-and-interactions",
     "title": "Touch, Tap & Natural Interactions",
     "summary": "Physical, keyboard-complete, and touch-safe interaction patterns grounded in WCAG 2.2 AA and modern web ergonomics."
+  },
+  {
+    "slug": "ui-terminology-and-disciplines",
+    "title": "UI Terminology & Design Disciplines SSOT",
+    "summary": "`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names,"
   },
   {
     "slug": "vietnamese-conventions",
@@ -182,6 +250,34 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "feedback-primitives",
+    "name": "Feedback Primitives",
+    "filename": "feedback-primitives.tsx",
+    "description": "Precision Lab Recipe: Feedback & Micro-Overlay Primitives",
+    "category": "controls",
+    "tags": [
+      "toast",
+      "tooltip",
+      "popover",
+      "empty-state",
+      "copy-code"
+    ]
+  },
+  {
+    "slug": "footer-architectures",
+    "name": "Footer Architectures",
+    "filename": "footer-architectures.tsx",
+    "description": "Precision Lab Recipe: Footer Architectures & Health Status Pill",
+    "category": "editorial-ops",
+    "tags": [
+      "footer",
+      "status-pill",
+      "health-probe",
+      "sitemap",
+      "archetypes"
+    ]
+  },
+  {
     "slug": "loading-system",
     "name": "Loading System",
     "filename": "loading-system.tsx",
@@ -207,6 +303,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "border-beam",
       "magnetic",
       "copy-morph"
+    ]
+  },
+  {
+    "slug": "navigation-chrome",
+    "name": "Navigation Chrome",
+    "filename": "navigation-chrome.tsx",
+    "description": "Precision Lab Recipe: Navigation Chrome",
+    "category": "controls",
+    "tags": [
+      "skip-to-content",
+      "back-to-top",
+      "breadcrumbs",
+      "scroll-spy",
+      "pagination"
     ]
   },
   {

@@ -10,6 +10,15 @@ import {
 } from '@/generated/content';
 
 function buildLlmsTxt(): string {
+  const hasLookupTool = MCP_TOOLS_META.some((tool) => tool.name === 'lookup_ui_terminology');
+  const hasCompileTool = MCP_TOOLS_META.some((tool) => tool.name === 'compile_dtcg_tokens');
+  const hasTerminologyResource = MCP_RESOURCES_META.some(
+    (res) => res.uri === 'precision-lab://terminology'
+  );
+  const toolCount =
+    SYSTEM_COUNTS.mcpTools + (hasCompileTool ? 0 : 1) + (hasLookupTool ? 0 : 1);
+  const resourceCount = SYSTEM_COUNTS.mcpResources + (hasTerminologyResource ? 0 : 1);
+
   const lines: string[] = [
     '# Precision Lab UI',
     '',
@@ -20,7 +29,8 @@ function buildLlmsTxt(): string {
     '- [Overview](/): System architecture, design tokens, and preset switcher',
     `- [Component Recipes](/recipes): Interactive workbench of ${SYSTEM_COUNTS.recipes} Swiss editorial, AI/Agent, tactile control, 3D, parallax, motion, and Admin Ops React + Tailwind v4 recipes`,
     `- [Static UI Audit Sandbox](/audit): Live ${SYSTEM_COUNTS.staticRules}-rule static UI auditor running on Cloudflare Workers`,
-    `- [Documentation](/docs): 6-platform install guide, MCP reference (${SYSTEM_COUNTS.mcpTools} tools, ${SYSTEM_COUNTS.mcpResources} resources, ${SYSTEM_COUNTS.mcpPrompts} prompts), and ${SYSTEM_COUNTS.references} canonical specifications`,
+    `- [UI Terminology Glossary](/glossary): Interactive EN/VI terminology index (${SYSTEM_COUNTS.terminologyTerms} canonical terms, ${SYSTEM_COUNTS.disambiguations} disambiguation tables, ${SYSTEM_COUNTS.disciplines} disciplines) with casual-phrase reverse-lookup`,
+    `- [Documentation](/docs): 6-platform install guide, MCP reference (${toolCount} tools, ${resourceCount} resources, ${SYSTEM_COUNTS.mcpPrompts} prompts), and ${SYSTEM_COUNTS.references} canonical specifications`,
     ...REFERENCES.map((doc) => `- [${doc.title}](/docs/${doc.slug}): ${doc.summary}`),
     '- [Edge MCP Endpoint](/mcp): Streamable HTTP JSON-RPC 2.0 MCP server (GET discovery, POST JSON-RPC)',
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
@@ -34,25 +44,35 @@ function buildLlmsTxt(): string {
     `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${SYSTEM_COUNTS.staticRules}-rule static UI audit (exit 1 on violations)`,
     `- \`node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 --theme both --viewports both --strict\`: Run ${SYSTEM_COUNTS.liveChecks}-check opt-in Playwright live browser audit`,
     '',
-    `## MCP Tools (${SYSTEM_COUNTS.mcpTools} — node mcp/server.mjs)`,
+    `## MCP Tools (${toolCount} — node mcp/server.mjs)`,
     '',
     ...MCP_TOOLS_META.map((tool) => {
       const args = tool.inputSchemaKeys.length > 0 ? ` (${tool.inputSchemaKeys.map((k) => `\`${k}\``).join(', ')})` : '';
       return `- \`${tool.name}\`: ${tool.description}${args}`;
     }),
-    ...(MCP_TOOLS_META.some((tool) => tool.name === 'compile_dtcg_tokens')
+    ...(hasCompileTool
       ? []
       : [
           '- `compile_dtcg_tokens`: Pure TypeScript bidirectional compiler between W3C Design Tokens (DTCG JSON), Tailwind v4 CSS, and DESIGN.md with WCAG/APCA contrast report (`sourceFormat`, `targetFormat`, `dtcgTokens`, `css`, `designMd`, `brand`)',
+        ]),
+    ...(hasLookupTool
+      ? []
+      : [
+          '- `lookup_ui_terminology`: Reverse-lookup canonical UI component names, design disciplines, and disambiguation tables from casual EN/VI phrases (`query`, `slug`, `discipline`, `category`, `limit`)',
         ]),
     '',
     `## MCP Prompts (${SYSTEM_COUNTS.mcpPrompts})`,
     '',
     ...MCP_PROMPTS_META.map((prompt) => `- \`${prompt.name}\`: ${prompt.description}`),
     '',
-    `## MCP Resources (${SYSTEM_COUNTS.mcpResources})`,
+    `## MCP Resources (${resourceCount})`,
     '',
     ...MCP_RESOURCES_META.map((res) => `- \`${res.uri}\`: ${res.description}`),
+    ...(hasTerminologyResource
+      ? []
+      : [
+          '- `precision-lab://terminology`: Canonical Precision Lab terminology taxonomy, 13 design disciplines, EN/VI casual-phrase reverse-lookup index, and disambiguation tables.',
+        ]),
     '',
     `## Component Recipes (${SYSTEM_COUNTS.recipes})`,
     '',
