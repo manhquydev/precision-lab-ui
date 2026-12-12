@@ -5,6 +5,20 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.0] - 2026-12-12
+
+### Added
+- **Remote Streamable HTTP MCP (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):**
+  - Documented remote Streamable HTTP MCP access alongside local stdio `mcp/server.mjs` in `README.md`, `README.vi.md`, and `docs/ROADMAP.md`.
+- **Public shadcn-compatible Registry (`/r/registry.json`, `/r/{slug}.json`):**
+  - Exported `INTERACTION_BLUEPRINTS` from `mcp/tools.mjs` as the single source of truth for all 8 blueprints so `website/scripts/sync-content.mjs` and `/r/*` registry endpoints stay in lockstep.
+- **Paraglide JS 4-Locale i18n & CJK Contract (`en`, `vi`, `zh`, `ja`):**
+  - Added "CJK (zh, ja) & Paraglide Compile-Time i18n Contract" to `skills/precision-lab-ui/references/vietnamese-conventions.md` covering font fallbacks, `line-height: 1.8+`, `isComposing || keyCode === 229` IME guards, compile-time JSON key parity, and zero UI emojis.
+
+### Changed
+- **Version 3.3.0 Release Alignment:**
+  - Bumped version `3.2.0` -> `3.3.0` across `package.json` (0 dependencies / 0 devDependencies), `mcp/server.mjs`, `SKILL.md`, `registry.json`, `routing-cases.json`, `creative-engine.mjs`, all 6 provider manifests, and version assertions in `tests/registry.test.mjs` and `tests/mcp-server.test.mjs`.
+
 ## [3.2.0] - 2026-12-12
 
 ### Added

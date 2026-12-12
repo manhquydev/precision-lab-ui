@@ -1565,7 +1565,7 @@ function handleScaffoldMobileQa(rawArgs) {
   });
 }
 
-const INTERACTION_BLUEPRINTS = {
+export const INTERACTION_BLUEPRINTS = {
   'hero-3d': {
     title: 'Tactical 3D / Canvas Hero',
     summary: 'GPU-budgeted interactive WebGL/Canvas hero with crisp Swiss typography and instant reduced-motion fallback.',

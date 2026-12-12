@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowRight, BookOpen, Check, Copy, Terminal, Wrench } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Copy, Globe, Terminal, Wrench } from 'lucide-react';
 import { REFERENCES, SKILL_VERSION } from '@/generated/content';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type Locale } from '@/lib/i18n';
 import {
   getDocsCopy,
+  getLocalizedReference,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_TOOLS,
   PLATFORM_INSTALLS,
-  REFERENCE_LOCALIZED,
 } from './docs-data';
 
 const MCP_CONFIG_SNIPPET = `{
@@ -20,6 +20,59 @@ const MCP_CONFIG_SNIPPET = `{
     }
   }
 }`;
+
+const REMOTE_MCP_SNIPPET = `{
+  "mcpServers": {
+    "precision-lab-ui-remote": {
+      "type": "http",
+      "url": "https://precision-lab-ui.manhquydev.workers.dev/mcp"
+    }
+  }
+}`;
+
+const REGISTRY_URL = 'https://precision-lab-ui.manhquydev.workers.dev/r/registry.json';
+
+const DOCS_OVERVIEW_EXTRA: Record<
+  Locale,
+  {
+    stdioNote: string;
+    remoteLabel: string;
+    remoteNote: string;
+    registryLabel: string;
+    registryNote: string;
+  }
+> = {
+  en: {
+    stdioNote:
+      'Run from the cloned repository root, or replace "mcp/server.mjs" with the absolute path to your local checkout.',
+    remoteLabel: 'Remote Streamable HTTP MCP',
+    remoteNote: 'Zero-install hosted MCP endpoint (Streamable HTTP) ready for Claude, Cursor, and Codex.',
+    registryLabel: 'Public Registry URL (/r/registry.json)',
+    registryNote: 'Shadcn-compatible JSON pattern registry for all 12 recipes.',
+  },
+  vi: {
+    stdioNote:
+      'Chạy từ thư mục gốc của repo đã clone, hoặc thay "mcp/server.mjs" bằng đường dẫn tuyệt đối tới bản cục bộ.',
+    remoteLabel: 'MCP Remote Streamable HTTP',
+    remoteNote: 'Điểm cuối MCP trực tuyến không cần cài đặt (Streamable HTTP) dùng ngay cho Claude, Cursor và Codex.',
+    registryLabel: 'URL Registry Công khai (/r/registry.json)',
+    registryNote: 'Kho chỉ mục JSON tương thích Shadcn cho toàn bộ 12 mẫu thành phần.',
+  },
+  zh: {
+    stdioNote: '请在克隆仓库的根目录运行，或将 "mcp/server.mjs" 替换为本地检出目录的绝对路径。',
+    remoteLabel: '远程 Streamable HTTP MCP',
+    remoteNote: '免安装的托管 MCP 端点（Streamable HTTP），可直接接入 Claude、Cursor 与 Codex。',
+    registryLabel: '公共注册表 URL (/r/registry.json)',
+    registryNote: '兼容 Shadcn 的 JSON 模式注册表，涵盖全部 12 个组件配方。',
+  },
+  ja: {
+    stdioNote: 'クローンしたリポジトリのルートから実行するか、"mcp/server.mjs" をローカルの絶対パスに置き換えてください。',
+    remoteLabel: 'リモート Streamable HTTP MCP',
+    remoteNote: 'インストール不要のホステッド MCP エンドポイント（Claude、Cursor、Codex 対応）。',
+    registryLabel: '公開レジストリ URL (/r/registry.json)',
+    registryNote: '全 12 レシピを収録した Shadcn 互換 JSON パターンレジストリ。',
+  },
+};
 
 function CopyButton({ text, copyLabel, copiedLabel }: { text: string; copyLabel: string; copiedLabel: string }) {
   const [copied, setCopied] = useState(false);
@@ -54,6 +107,7 @@ function CopyButton({ text, copyLabel, copiedLabel }: { text: string; copyLabel:
 export function DocsOverview() {
   const { locale } = useI18n();
   const copy = getDocsCopy(locale);
+  const extra = DOCS_OVERVIEW_EXTRA[locale];
 
   return (
     <div className="space-y-10">
@@ -122,7 +176,7 @@ export function DocsOverview() {
                   <h3 className="font-site-display text-sm font-semibold">{item.platform}</h3>
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                  {locale === 'vi' ? item.noteVi : item.noteEn}
+                  {item.notes[locale]}
                 </p>
               </div>
               <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-2.5">
@@ -148,25 +202,64 @@ export function DocsOverview() {
           <p className="text-sm text-[var(--text-muted)]">{copy.mcpDesc}</p>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
-              {copy.mcpConfigLabel}
-            </span>
-            <CopyButton
-              text={MCP_CONFIG_SNIPPET}
-              copyLabel={copy.copyLabel}
-              copiedLabel={copy.copiedLabel}
-            />
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.mcpConfigLabel}
+              </span>
+              <CopyButton
+                text={MCP_CONFIG_SNIPPET}
+                copyLabel={copy.copyLabel}
+                copiedLabel={copy.copiedLabel}
+              />
+            </div>
+            <pre className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
+              <code>{MCP_CONFIG_SNIPPET}</code>
+            </pre>
+            <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+              {extra.stdioNote}
+            </p>
           </div>
-          <pre className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
-            <code>{MCP_CONFIG_SNIPPET}</code>
-          </pre>
-          <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
-            {locale === 'vi'
-              ? 'Chạy từ thư mục gốc của repo đã clone, hoặc thay "mcp/server.mjs" bằng đường dẫn tuyệt đối tới bản cục bộ.'
-              : 'Run from the cloned repository root, or replace "mcp/server.mjs" with the absolute path to your local checkout.'}
-          </p>
+
+          <div className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                  <Globe className="h-3.5 w-3.5 text-[var(--brand-primary)]" strokeWidth={1.75} />
+                  <span>{extra.remoteLabel}</span>
+                </span>
+                <CopyButton
+                  text={REMOTE_MCP_SNIPPET}
+                  copyLabel={copy.copyLabel}
+                  copiedLabel={copy.copiedLabel}
+                />
+              </div>
+              <pre className="max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs text-[var(--text-primary)]">
+                <code>{REMOTE_MCP_SNIPPET}</code>
+              </pre>
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
+                {extra.remoteNote}
+              </p>
+            </div>
+
+            <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-3">
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {extra.registryLabel}
+              </span>
+              <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-2">
+                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-[var(--text-primary)]">
+                  {REGISTRY_URL}
+                </code>
+                <CopyButton
+                  text={REGISTRY_URL}
+                  copyLabel={copy.copyLabel}
+                  copiedLabel={copy.copiedLabel}
+                />
+              </div>
+              <p className="text-[11px] text-[var(--text-muted)]">{extra.registryNote}</p>
+            </div>
+          </div>
         </div>
 
         <div className="space-y-3">
@@ -194,7 +287,7 @@ export function DocsOverview() {
                     </td>
                     <td className="px-4 py-3 font-mono text-[var(--text-muted)]">{tool.args}</td>
                     <td className="px-4 py-3 text-[var(--text-muted)]">
-                      {locale === 'vi' ? tool.descVi : tool.descEn}
+                      {tool.desc[locale]}
                     </td>
                   </tr>
                 ))}
@@ -236,7 +329,7 @@ export function DocsOverview() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">
-                    {locale === 'vi' ? prompt.descVi : prompt.descEn}
+                    {prompt.desc[locale]}
                   </p>
                 </li>
               ))}
@@ -255,7 +348,7 @@ export function DocsOverview() {
 
         <div className="grid gap-3 md:grid-cols-2">
           {REFERENCES.map((doc) => {
-            const vi = REFERENCE_LOCALIZED[doc.slug];
+            const localized = getLocalizedReference(doc.slug, locale, doc.title, doc.summary);
             return (
               <Link
                 key={doc.slug}
@@ -274,10 +367,10 @@ export function DocsOverview() {
                     </span>
                   </div>
                   <h3 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
-                    {locale === 'vi' && vi ? vi.titleVi : doc.title}
+                    {localized.title}
                   </h3>
                   <p className="text-xs leading-relaxed text-[var(--text-muted)]">
-                    {locale === 'vi' && vi ? vi.summaryVi : doc.summary}
+                    {localized.summary}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--brand-primary)]">

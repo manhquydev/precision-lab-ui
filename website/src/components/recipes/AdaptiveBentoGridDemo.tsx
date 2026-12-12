@@ -1,58 +1,112 @@
 import { useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type Locale } from '@/lib/i18n';
 
-const BENTO_CELLS = [
+interface BentoCell {
+  id: string;
+  span: string;
+  eyebrow: Record<Locale, string>;
+  title: Record<Locale, string>;
+  metric: string;
+}
+
+const BENTO_CELLS: readonly BentoCell[] = [
   {
     id: 'hero-metric',
     span: 'sm:col-span-2 lg:col-span-2',
-    eyebrowEn: 'PRIMARY KPI',
-    eyebrowVi: 'CHỈ SỐ CHÍNH',
-    titleEn: 'WCAG AA Compliance',
-    titleVi: 'Độ đạt chuẩn WCAG AA',
+    eyebrow: {
+      en: 'PRIMARY KPI',
+      vi: 'CHỈ SỐ CHÍNH',
+      zh: '核心指标',
+      ja: '主要 KPI',
+    },
+    title: {
+      en: 'WCAG AA Compliance',
+      vi: 'Độ đạt chuẩn WCAG AA',
+      zh: 'WCAG AA 合规率',
+      ja: 'WCAG AA 準拠率',
+    },
     metric: '100%',
   },
   {
     id: 'latency',
     span: 'sm:col-span-1 lg:col-span-1',
-    eyebrowEn: 'GPU BUDGET',
-    eyebrowVi: 'NGÂN SÁCH GPU',
-    titleEn: 'Compositor Only',
-    titleVi: 'Chỉ Compositor',
+    eyebrow: {
+      en: 'GPU BUDGET',
+      vi: 'NGÂN SÁCH GPU',
+      zh: 'GPU 预算',
+      ja: 'GPU バジェット',
+    },
+    title: {
+      en: 'Compositor Only',
+      vi: 'Chỉ Compositor',
+      zh: '仅合成器图层',
+      ja: 'コンポジタ専用',
+    },
     metric: '60fps',
   },
   {
     id: 'touch',
     span: 'sm:col-span-1 lg:col-span-1',
-    eyebrowEn: 'TOUCH TARGET',
-    eyebrowVi: 'VÙNG CHẠM',
-    titleEn: 'Minimum Tap',
-    titleVi: 'Chạm tối thiểu',
+    eyebrow: {
+      en: 'TOUCH TARGET',
+      vi: 'VÙNG CHẠM',
+      zh: '触控热区',
+      ja: 'タップ領域',
+    },
+    title: {
+      en: 'Minimum Tap',
+      vi: 'Chạm tối thiểu',
+      zh: '最小触控尺寸',
+      ja: '最小タップ寸法',
+    },
     metric: '44px',
   },
   {
     id: 'polarity',
     span: 'sm:col-span-2 lg:col-span-3',
-    eyebrowEn: 'DUAL POLARITY',
-    eyebrowVi: 'HAI CỰC MÀU',
-    titleEn: 'Obsidian Dark & Crisp Light OKLCH Tokens',
-    titleVi: 'Bộ token OKLCH Obsidian Dark & Crisp Light',
+    eyebrow: {
+      en: 'DUAL POLARITY',
+      vi: 'HAI CỰC MÀU',
+      zh: '双极主题',
+      ja: 'デュアル極性',
+    },
+    title: {
+      en: 'Obsidian Dark & Crisp Light OKLCH Tokens',
+      vi: 'Bộ token OKLCH Obsidian Dark & Crisp Light',
+      zh: 'Obsidian Dark 与 Crisp Light OKLCH 令牌',
+      ja: 'Obsidian Dark & Crisp Light OKLCH トークン',
+    },
     metric: '4 Presets',
   },
   {
     id: 'ime',
     span: 'sm:col-span-2 lg:col-span-1',
-    eyebrowEn: 'IME SAFE',
-    eyebrowVi: 'AN TOÀN IME',
-    titleEn: 'Vietnamese',
-    titleVi: 'Tiếng Việt',
-    metric: 'Telex/VNI',
+    eyebrow: {
+      en: 'IME SAFE',
+      vi: 'AN TOÀN IME',
+      zh: '输入法安全',
+      ja: 'IME 安全',
+    },
+    title: {
+      en: 'Vietnamese & CJK',
+      vi: 'Tiếng Việt & CJK',
+      zh: '越南语与中日韩',
+      ja: 'ベトナム語 & CJK',
+    },
+    metric: 'Telex/IME',
   },
 ] as const;
 
+const SELECTED_LABEL: Record<Locale, string> = {
+  en: 'Selected cell:',
+  vi: 'Ô đang chọn:',
+  zh: '当前选中单元格：',
+  ja: '選択中のセル:',
+};
+
 export function AdaptiveBentoGridDemo() {
   const { locale } = useI18n();
-  const isVi = locale === 'vi';
   const [selectedId, setSelectedId] = useState<string>('hero-metric');
 
   const activeCell = BENTO_CELLS.find((c) => c.id === selectedId) ?? BENTO_CELLS[0];
@@ -63,10 +117,8 @@ export function AdaptiveBentoGridDemo() {
         <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-primary)]">
           <LayoutGrid className="h-4 w-4 text-[var(--brand-primary)]" strokeWidth={1.75} />
           <span>
-            {isVi ? 'Ô đang chọn:' : 'Selected cell:'}{' '}
-            <strong className="text-[var(--brand-primary)]">
-              {isVi ? activeCell.titleVi : activeCell.titleEn}
-            </strong>
+            {SELECTED_LABEL[locale]}{' '}
+            <strong className="text-[var(--brand-primary)]">{activeCell.title[locale]}</strong>
           </span>
         </div>
         <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
@@ -89,10 +141,10 @@ export function AdaptiveBentoGridDemo() {
               }`}
             >
               <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                {isVi ? cell.eyebrowVi : cell.eyebrowEn}
+                {cell.eyebrow[locale]}
               </div>
               <div className="mt-1.5 font-site-display text-sm font-semibold text-[var(--text-primary)]">
-                {isVi ? cell.titleVi : cell.titleEn}
+                {cell.title[locale]}
               </div>
               <div className="mt-3 font-mono text-xl font-bold tabular-nums text-[var(--brand-primary)]">
                 {cell.metric}

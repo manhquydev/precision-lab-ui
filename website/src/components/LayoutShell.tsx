@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Globe, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
 import { EditorialFooter } from '@/components/EditorialFooter';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
-import { useI18n } from '@/lib/i18n';
+import { LOCALE_OPTIONS, isValidLocale, useI18n } from '@/lib/i18n';
 import {
   PRESET_OPTIONS,
   isValidPreset,
@@ -30,7 +30,7 @@ export function LayoutShell({
   onChangePreset,
 }: LayoutShellProps) {
   const navigate = useNavigate();
-  const { locale, toggleLocale, t } = useI18n();
+  const { locale, setLocale, t } = useI18n();
   const drawerRef = useRef<HTMLDialogElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -79,6 +79,14 @@ export function LayoutShell({
       onSelect: () => onChangePreset(opt.id),
     }));
 
+    const localeCommands: CommandItem[] = LOCALE_OPTIONS.map((opt) => ({
+      id: `locale-${opt.id}`,
+      label: `${opt.shortLabel} — ${opt.nativeLabel}`,
+      section: t.commandSections.language,
+      keywords: `${opt.id} ${opt.shortLabel} ${opt.nativeLabel} language locale`,
+      onSelect: () => setLocale(opt.id),
+    }));
+
     const docCommands: CommandItem[] = REFERENCE_META.map((doc) => ({
       id: `doc-${doc.slug}`,
       label: doc.title,
@@ -103,10 +111,11 @@ export function LayoutShell({
       ...navCommands,
       themeCommand,
       ...presetCommands,
+      ...localeCommands,
       ...docCommands,
       ...recipeCommands,
     ];
-  }, [navLinks, t, theme, onToggleTheme, onChangePreset, navigate]);
+  }, [navLinks, t, theme, onToggleTheme, onChangePreset, setLocale, navigate]);
 
   const themeLabel = themeMounted
     ? theme === 'dark'
@@ -175,15 +184,26 @@ export function LayoutShell({
               ))}
             </select>
 
-            <button
-              type="button"
-              onClick={toggleLocale}
+            <label className="sr-only" htmlFor="locale-switcher">
+              {t.actions.languageLabel}
+            </label>
+            <select
+              id="locale-switcher"
+              value={locale}
+              onChange={(e) => {
+                if (isValidLocale(e.target.value)) {
+                  setLocale(e.target.value);
+                }
+              }}
               aria-label={t.actions.languageLabel}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs uppercase text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              className="min-h-11 shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-base md:text-sm uppercase text-[var(--text-primary)]"
             >
-              <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span>{locale.toUpperCase()}</span>
-            </button>
+              {LOCALE_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.shortLabel}
+                </option>
+              ))}
+            </select>
 
             <button
               type="button"
@@ -301,6 +321,29 @@ export function LayoutShell({
                 {PRESET_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
                     {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <label
+                htmlFor="mobile-locale-switcher"
+                className="block pt-2 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+              >
+                {t.actions.languageLabel}
+              </label>
+              <select
+                id="mobile-locale-switcher"
+                value={locale}
+                onChange={(e) => {
+                  if (isValidLocale(e.target.value)) {
+                    setLocale(e.target.value);
+                  }
+                }}
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-base md:text-sm text-[var(--text-primary)]"
+              >
+                {LOCALE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.shortLabel} — {opt.nativeLabel}
                   </option>
                 ))}
               </select>

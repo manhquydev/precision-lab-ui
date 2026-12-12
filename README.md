@@ -38,7 +38,7 @@ Built on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `lin
 - **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.
 - **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).
 - **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.
-- **Vietnamese Typography & Commerce:** `.prose` rhythm tuned to `line-height: 1.85` for stacked diacritics, `₫` tabular currency formatting, VietQR payment presentation, and Zalo support surfaces.
+- **Multilingual Typography & Paraglide i18n:** 4-locale compile-time i18n (`en`, `vi`, `zh`, `ja`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.
 
 ---
 
@@ -121,9 +121,9 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 - `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
 - `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.
 
-### Built-in MCP Server
+### Built-in & Remote MCP Server
 
-Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or wire `mcp_config.json` in your workspace:
+Start locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):
 
 ```json
 {
@@ -131,6 +131,10 @@ Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supp
     "precision-lab-ui": {
       "command": "node",
       "args": ["mcp/server.mjs"]
+    },
+    "precision-lab-ui-remote": {
+      "type": "streamable-http",
+      "url": "https://precision-lab-ui.manhquydev.workers.dev/mcp"
     }
   }
 }
@@ -166,7 +170,7 @@ Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://mo
 
 ### Ready-to-Adapt React + Tailwind v4 Recipes (12 Total)
 
-Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/) and indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json):
+Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json`):
 - `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.
 - `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.
 - `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.

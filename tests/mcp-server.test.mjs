@@ -92,7 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
-    assert.equal(initRes.result.serverInfo.version, '3.2.0');
+    assert.equal(initRes.result.serverInfo.version, '3.3.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -102,7 +102,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.serverInfo.version, '3.2.0');
+    assert.equal(discoverRes.result.serverInfo.version, '3.3.0');
     assert.equal(discoverRes.result.tools.length, 10);
     assert.ok(discoverRes.result.resources.length >= 15);
     assert.equal(discoverRes.result.prompts.length, 6);
@@ -425,7 +425,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       },
     });
     assert.equal(searchRes.result.isError, undefined);
-    assert.equal(searchRes.result.structuredContent.version, '3.2.0');
+    assert.equal(searchRes.result.structuredContent.version, '3.3.0');
     assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
     assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
     const aiSurfaceItem = searchRes.result.structuredContent.items.find(
@@ -448,7 +448,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
-    assert.equal(parsedRegistry.version, '3.2.0');
+    assert.equal(parsedRegistry.version, '3.3.0');
     assert.equal(parsedRegistry.items.length, 12);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
@@ -521,7 +521,7 @@ test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', asy
       clientInfo: { name: 'test-client-2026', version: '1.0.0' },
     });
     assert.equal(initRes.result.protocolVersion, '2026-07-28');
-    assert.equal(initRes.result.serverInfo.version, '3.2.0');
+    assert.equal(initRes.result.serverInfo.version, '3.3.0');
     assert.match(initRes.result.instructions, /synthesize_design_direction/);
     assert.match(initRes.result.instructions, /search_pattern_registry/);
     assert.match(initRes.result.instructions, /get_interaction_blueprint/);

@@ -23,9 +23,50 @@ interface OrderRecord {
 }
 
 const INITIAL_CUSTOMERS: Record<string, Record<Locale, string>> = {
-  'ORD-4091': { en: 'Northstar Systems Inc.', vi: 'Công ty Cổ phần Sao Bắc' },
-  'ORD-4092': { en: 'Meridian Digital Labs', vi: 'Kiến Trúc Số Phương Nam' },
-  'ORD-4093': { en: 'Vanguard Studio', vi: 'Studio Minh Khai' },
+  'ORD-4091': {
+    en: 'Northstar Systems Inc.',
+    vi: 'Công ty Cổ phần Sao Bắc',
+    zh: '北极星系统有限公司',
+    ja: 'ノーススターシステムズ株式会社',
+  },
+  'ORD-4092': {
+    en: 'Meridian Digital Labs',
+    vi: 'Kiến Trúc Số Phương Nam',
+    zh: '子午线数字实验室',
+    ja: 'メリディアン・デジタルラボ',
+  },
+  'ORD-4093': {
+    en: 'Vanguard Studio',
+    vi: 'Studio Minh Khai',
+    zh: '先锋设计工作室',
+    ja: 'ヴァンガードスタジオ',
+  },
+};
+
+const ADMIN_DEMO_LABELS: Record<
+  Locale,
+  { closeModal: string; closePopover: string; placeholder: string }
+> = {
+  en: {
+    closeModal: 'Close modal',
+    closePopover: 'Close popover',
+    placeholder: 'Acme Systems Inc.',
+  },
+  vi: {
+    closeModal: 'Đóng hộp thoại',
+    closePopover: 'Đóng cấu hình',
+    placeholder: 'Công ty Cổ phần Sao Bắc',
+  },
+  zh: {
+    closeModal: '关闭对话框',
+    closePopover: '关闭配置浮层',
+    placeholder: '北极星系统有限公司',
+  },
+  ja: {
+    closeModal: 'ダイアログを閉じる',
+    closePopover: '設定を閉じる',
+    placeholder: 'ノーススターシステムズ株式会社',
+  },
 };
 
 function getInitialOrders(locale: Locale): OrderRecord[] {
@@ -341,10 +382,10 @@ export function ConfirmDialog({
 export function AdminSurfacePatternsDemo() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].adminSurface;
-  const closeModalLabel = locale === 'vi' ? 'Đóng hộp thoại' : 'Close modal';
-  const closePopoverLabel = locale === 'vi' ? 'Đóng cấu hình' : 'Close popover';
-  const defaultCustomerPlaceholder =
-    locale === 'vi' ? 'Công ty Cổ phần Sao Bắc' : 'Acme Systems Inc.';
+  const demoLabels = ADMIN_DEMO_LABELS[locale];
+  const closeModalLabel = demoLabels.closeModal;
+  const closePopoverLabel = demoLabels.closePopover;
+  const defaultCustomerPlaceholder = demoLabels.placeholder;
 
   const [savedOrders, setSavedOrders] = useState<OrderRecord[]>(() => getInitialOrders(locale));
   const [orders, setOrders] = useState<OrderRecord[]>(() => getInitialOrders(locale));
