@@ -44,6 +44,22 @@ function syncColorSchemeMeta(nextTheme: string): void {
   }
 }
 
+let fallbackTimer = 0;
+
+function applyThemeFallback(nextTheme: string, setTheme: (theme: string) => void): void {
+  const root = document.documentElement;
+  if (fallbackTimer) {
+    window.clearTimeout(fallbackTimer);
+  }
+  root.classList.add('theme-transition-fallback');
+  setTheme(nextTheme);
+  syncColorSchemeMeta(nextTheme);
+  fallbackTimer = window.setTimeout(() => {
+    root.classList.remove('theme-transition-fallback');
+    fallbackTimer = 0;
+  }, 260);
+}
+
 export function triggerThemeTransition({
   x,
   y,
@@ -60,11 +76,16 @@ export function triggerThemeTransition({
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const doc = document as DocumentWithViewTransition;
-
-  if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
+  if (prefersReducedMotion) {
     setTheme(nextTheme);
     syncColorSchemeMeta(nextTheme);
+    return;
+  }
+
+  const doc = document as DocumentWithViewTransition;
+
+  if (typeof doc.startViewTransition !== 'function') {
+    applyThemeFallback(nextTheme, setTheme);
     return;
   }
 
@@ -155,6 +176,8 @@ export function ThemeToggleMorph({
     });
   };
 
+  const iconState = mounted && theme === 'light' ? 'sun' : 'moon';
+
   return (
     <button
       type="button"
@@ -169,31 +192,32 @@ export function ThemeToggleMorph({
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
-        className="overflow-visible"
+        data-theme-icon={iconState}
+        className="theme-morph-svg overflow-visible"
       >
-        {mounted && theme === 'light' ? (
-          <g
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="4" fill="currentColor" />
-            <line x1="12" y1="2" x2="12" y2="4" />
-            <line x1="12" y1="20" x2="12" y2="22" />
-            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
-            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
-            <line x1="2" y1="12" x2="4" y2="12" />
-            <line x1="20" y1="12" x2="22" y2="12" />
-            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
-            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
-          </g>
-        ) : (
+        <g
+          className="theme-morph-sun"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="4" fill="currentColor" />
+          <line x1="12" y1="2" x2="12" y2="4" />
+          <line x1="12" y1="20" x2="12" y2="22" />
+          <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+          <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+          <line x1="2" y1="12" x2="4" y2="12" />
+          <line x1="20" y1="12" x2="22" y2="12" />
+          <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+          <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+        </g>
+        <g className="theme-morph-moon">
           <path
             d="M20.354 15.354A9 9 0 0 1 8.646 3.646 9.003 9.003 0 0 0 12 21a9.003 9.003 0 0 0 8.354-5.646Z"
             fill="currentColor"
           />
-        )}
+        </g>
       </svg>
     </button>
   );

@@ -516,9 +516,38 @@ dialog::backdrop {
 /* 6. Theme Morph SVG, View Transitions & Command Scanline */
 .theme-morph-core,
 .theme-morph-rays,
-.theme-morph-cutout {
+.theme-morph-cutout,
+.theme-morph-sun,
+.theme-morph-moon {
   transform-box: fill-box;
   transform-origin: center;
+}
+
+.theme-morph-sun,
+.theme-morph-moon {
+  transition:
+    transform 360ms var(--ease-spring-bounce),
+    opacity 220ms ease-out;
+}
+
+.theme-morph-sun {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.theme-morph-moon {
+  opacity: 0;
+  transform: scale(0.45) rotate(45deg);
+}
+
+.theme-morph-svg[data-theme-icon='moon'] .theme-morph-sun {
+  opacity: 0;
+  transform: scale(0.45) rotate(-45deg);
+}
+
+.theme-morph-svg[data-theme-icon='moon'] .theme-morph-moon {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
 }
 
 .theme-morph-core {
@@ -571,8 +600,20 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .theme-transition-fallback,
+  .theme-transition-fallback * {
+    transition:
+      background-color 240ms var(--ease-snappy),
+      color 240ms var(--ease-snappy),
+      border-color 240ms var(--ease-snappy);
+  }
+
   @view-transition {
     navigation: auto;
+  }
+
+  ::view-transition-image-pair(root) {
+    isolation: auto;
   }
 
   ::view-transition-old(root),
@@ -581,13 +622,15 @@ dialog::backdrop {
     animation-timing-function: ease-out;
   }
 
-  :root[data-theme-transition]::view-transition-old(root) {
+  :root[data-theme-transition]::view-transition-old(root),
+  html[data-theme-transition]::view-transition-old(root) {
     animation: none;
     mix-blend-mode: normal;
     z-index: 1;
   }
 
-  :root[data-theme-transition]::view-transition-new(root) {
+  :root[data-theme-transition]::view-transition-new(root),
+  html[data-theme-transition]::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
     z-index: 9999;
@@ -611,7 +654,9 @@ dialog::backdrop {
 
   .theme-morph-core,
   .theme-morph-rays,
-  .theme-morph-cutout {
+  .theme-morph-cutout,
+  .theme-morph-sun,
+  .theme-morph-moon {
     transition: none !important;
   }
 

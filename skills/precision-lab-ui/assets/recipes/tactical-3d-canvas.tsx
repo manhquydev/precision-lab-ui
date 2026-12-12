@@ -2,10 +2,12 @@
  * Precision Lab Recipe: Zero-WebGL 3D Fibonacci Perspective Lattice + Canvas Loop
  * Includes: useCanvasLoop, emitTelemetryPulse, onTelemetryPulse, Tactical3DCanvas
  * Framework-port notes:
- * - Zero Three.js/WebGL: projects a 26-node Fibonacci sphere in Float32Array buffers
- *   with insertion-sorted depth order, orbital rings, and packet pulses.
+ * - Zero Three.js/WebGL: projects a 26-node Fibonacci dual-shell sphere in Float32Array
+ *   buffers with insertion-sorted depth order, dual 3D orbital equatorial rings,
+ *   7 travelling data packets, expanding double-ring sonar waves, and top-3 pointer tethers.
  * - `useCanvasLoop` gates rAF via IntersectionObserver, document.hidden, and
- *   prefers-reduced-motion; caps DPR at 1.5 on `(pointer: coarse)`.
+ *   prefers-reduced-motion; runs a throttled 30fps loop on `(pointer: coarse)`
+ *   with strict backing cap (<= 640x400, < 1 MB VRAM; desktop <= 1280x720).
  * - Reads `--brand-primary` and `--brand-secondary` from computed styles and
  *   re-syncs via MutationObserver on `.dark` or `[data-preset]` changes.
  */
@@ -147,13 +149,11 @@ export function useCanvasLoop(
       lastTs = 0;
     };
 
-    let coarseBurstUntil = 0;
-
     const tick = (now: number) => {
       rafId = 0;
       if (isReducedMotion || !isIntersecting || isHidden) return;
-      if (isCoarsePointer && now > coarseBurstUntil) {
-        drawStaticFrame();
+      if (isCoarsePointer && lastTs !== 0 && now - lastTs < 32) {
+        rafId = requestAnimationFrame(tick);
         return;
       }
       const rawDt = lastTs === 0 ? 0.016 : (now - lastTs) / 1000;
@@ -177,7 +177,7 @@ export function useCanvasLoop(
     };
 
     const syncPlayback = () => {
-      if (isReducedMotion || (isCoarsePointer && performance.now() > coarseBurstUntil)) {
+      if (isReducedMotion) {
         stopLoop();
         drawStaticFrame();
         return;
@@ -198,18 +198,28 @@ export function useCanvasLoop(
       const nextW = Math.max(1, Math.round(rect.width || canvas.clientWidth || 300));
       const nextH = Math.max(1, Math.round(rect.height || canvas.clientHeight || 150));
       const nextDpr = computeDpr();
-      if (nextW === width && nextH === height && nextDpr === dpr) return;
+      const maxBackingW = isCoarsePointer ? 640 : 1280;
+      const maxBackingH = isCoarsePointer ? 400 : 720;
+      const backingW = Math.min(maxBackingW, Math.round(nextW * nextDpr));
+      const backingH = Math.min(maxBackingH, Math.round(nextH * nextDpr));
+      if (
+        nextW === width &&
+        nextH === height &&
+        nextDpr === dpr &&
+        canvas.width === backingW &&
+        canvas.height === backingH
+      ) {
+        return;
+      }
 
       width = nextW;
       height = nextH;
       dpr = nextDpr;
-      const backingW = Math.min(1280, Math.round(width * dpr));
-      const backingH = Math.min(720, Math.round(height * dpr));
       canvas.width = backingW;
       canvas.height = backingH;
       ctx.setTransform(backingW / Math.max(1, width), 0, 0, backingH / Math.max(1, height), 0, 0);
       onResizeRef.current?.(width, height, dpr);
-      if (isReducedMotion || isCoarsePointer) drawStaticFrame();
+      if (isReducedMotion) drawStaticFrame();
     };
 
     updateSize();
@@ -256,14 +266,6 @@ export function useCanvasLoop(
       updateSize();
     };
 
-    const onPulseBurst = () => {
-      if (isCoarsePointer && !isReducedMotion) {
-        coarseBurstUntil = performance.now() + 650;
-        syncPlayback();
-      }
-    };
-    const unsubPulse = onTelemetryPulse(onPulseBurst);
-
     document.addEventListener('visibilitychange', onVisibility);
     reducedMq?.addEventListener?.('change', onReduced);
     coarseMq?.addEventListener?.('change', onCoarse);
@@ -272,7 +274,6 @@ export function useCanvasLoop(
     return () => {
       staticDrawRef.current = null;
       stopLoop();
-      unsubPulse();
       ro?.disconnect();
       io?.disconnect();
       mo?.disconnect();
@@ -304,6 +305,18 @@ function parseColorToRgbTuple(raw: string, fallback: string): string {
 }
 
 const NODE_COUNT = 26;
+const PACKET_COUNT = 7;
+const RING_SEGMENTS = 40;
+const MAX_SONARS = 4;
+
+interface SonarWave {
+  active: boolean;
+  nx: number;
+  ny: number;
+  age: number;
+  maxAge: number;
+  tone: TelemetryPulseTone;
+}
 
 export function Tactical3DCanvas({ className = '' }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -335,6 +348,14 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
     edgeA: Uint16Array;
     edgeB: Uint16Array;
     depthOrder: Uint8Array;
+    packetEdge: Uint16Array;
+    packetT: Float32Array;
+    packetSpeed: Float32Array;
+    sonars: SonarWave[];
+    sonarCursor: number;
+    pointerActive: boolean;
+    pointerNx: number;
+    pointerNy: number;
     yaw: number;
     pitch: number;
     pulseBoost: number;
@@ -372,6 +393,25 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       }
     }
 
+    const edgeCount = Math.max(1, pairsA.length);
+    const packetEdge = new Uint16Array(PACKET_COUNT);
+    const packetT = new Float32Array(PACKET_COUNT);
+    const packetSpeed = new Float32Array(PACKET_COUNT);
+    for (let p = 0; p < PACKET_COUNT; p++) {
+      packetEdge[p] = (p * 5) % edgeCount;
+      packetT[p] = (p / PACKET_COUNT) % 1;
+      packetSpeed[p] = 0.36 + (p % 4) * 0.11;
+    }
+
+    const sonars: SonarWave[] = Array.from({ length: MAX_SONARS }, () => ({
+      active: false,
+      nx: 0.5,
+      ny: 0.5,
+      age: 0,
+      maxAge: 1.15,
+      tone: 'primary',
+    }));
+
     stateRef.current = {
       nodeX,
       nodeY,
@@ -382,24 +422,96 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       edgeA: new Uint16Array(pairsA),
       edgeB: new Uint16Array(pairsB),
       depthOrder,
+      packetEdge,
+      packetT,
+      packetSpeed,
+      sonars,
+      sonarCursor: 0,
+      pointerActive: false,
+      pointerNx: 0.5,
+      pointerNy: 0.5,
       yaw: 0.42,
       pitch: 0.24,
       pulseBoost: 0,
     };
   }
 
+  const spawnSonar = useCallback((nx: number, ny: number, tone: TelemetryPulseTone = 'primary') => {
+    const s = stateRef.current;
+    if (!s) return;
+    const slot = s.sonars[s.sonarCursor % MAX_SONARS];
+    slot.active = true;
+    slot.nx = Math.max(0, Math.min(1, nx));
+    slot.ny = Math.max(0, Math.min(1, ny));
+    slot.age = 0;
+    slot.maxAge = 1.15;
+    slot.tone = tone;
+    s.sonarCursor = (s.sonarCursor + 1) % MAX_SONARS;
+  }, []);
+
   useEffect(() => {
     syncPalette();
     return onTelemetryPulse((detail) => {
       if (stateRef.current) {
         stateRef.current.pulseBoost = Math.min(1.5, detail.intensity ?? 1);
+        const host = canvasRef.current?.parentElement ?? canvasRef.current;
+        const rect = host?.getBoundingClientRect();
+        const nx =
+          typeof detail.x === 'number' && rect && rect.width > 0
+            ? (detail.x - rect.left) / rect.width
+            : 0.5;
+        const ny =
+          typeof detail.y === 'number' && rect && rect.height > 0
+            ? (detail.y - rect.top) / rect.height
+            : 0.5;
+        spawnSonar(nx, ny, detail.tone ?? 'primary');
       }
     });
-  }, [syncPalette]);
+  }, [syncPalette, spawnSonar]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = canvas?.parentElement ?? canvas;
+    if (!host || typeof window === 'undefined') return;
+
+    const onPointerMove = (e: PointerEvent) => {
+      const s = stateRef.current;
+      if (!s || e.pointerType === 'touch') return;
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      s.pointerActive = true;
+      s.pointerNx = (e.clientX - rect.left) / rect.width;
+      s.pointerNy = (e.clientY - rect.top) / rect.height;
+    };
+
+    const onPointerLeave = () => {
+      if (stateRef.current) stateRef.current.pointerActive = false;
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      const s = stateRef.current;
+      if (!s) return;
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = (e.clientX - rect.left) / rect.width;
+      const ny = (e.clientY - rect.top) / rect.height;
+      s.pulseBoost = Math.min(1.5, s.pulseBoost + 0.85);
+      spawnSonar(nx, ny, 'secondary');
+    };
+
+    host.addEventListener('pointermove', onPointerMove, { passive: true });
+    host.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    host.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => {
+      host.removeEventListener('pointermove', onPointerMove);
+      host.removeEventListener('pointerleave', onPointerLeave);
+      host.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [spawnSonar]);
 
   useCanvasLoop(canvasRef, {
     onThemeChange: syncPalette,
-    onFrame: ({ ctx, width, height, dpr, dt, isDark, isReducedMotion }) => {
+    onFrame: ({ ctx, width, height, dt, isDark, isCoarsePointer, isReducedMotion }) => {
       const s = stateRef.current;
       if (!s) return;
 
@@ -414,13 +526,34 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       ctx.clearRect(0, 0, width, height);
 
       if (!isReducedMotion) {
-        s.yaw += dt * (0.16 + s.pulseBoost * 0.35);
+        s.yaw += dt * (0.18 + s.pulseBoost * 0.38);
+        const targetPitch =
+          !isCoarsePointer && s.pointerActive ? 0.24 + (s.pointerNy - 0.5) * 0.35 : 0.24;
+        s.pitch += (targetPitch - s.pitch) * Math.min(1, dt * 4);
         s.pulseBoost = s.pulseBoost > 0.01 ? s.pulseBoost * Math.exp(-2.8 * dt) : 0;
+
+        const edgeCount = s.edgeA.length;
+        if (edgeCount > 0) {
+          for (let p = 0; p < PACKET_COUNT; p++) {
+            s.packetT[p] += dt * s.packetSpeed[p] * (1 + s.pulseBoost * 0.55);
+            if (s.packetT[p] >= 1) {
+              s.packetT[p] %= 1;
+              s.packetEdge[p] = (s.packetEdge[p] + 3) % edgeCount;
+            }
+          }
+        }
+
+        for (let i = 0; i < MAX_SONARS; i++) {
+          const wave = s.sonars[i];
+          if (!wave.active) continue;
+          wave.age += dt;
+          if (wave.age >= wave.maxAge) wave.active = false;
+        }
       }
 
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const radiusPx = Math.min(width, height) * 0.36;
+      const radiusPx = Math.min(width, height) * 0.34;
       const fov = radiusPx * 2.6;
       const cosY = Math.cos(s.yaw);
       const sinY = Math.sin(s.yaw);
@@ -439,7 +572,43 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       }
 
       const { primary, secondary } = paletteRef.current;
-      ctx.strokeStyle = `rgba(${primary}, ${isDark ? 0.24 : 0.16})`;
+
+      // Dual 3D orbital equatorial rings
+      const drawOrbitalRing = (ringRadius: number, tiltX: number, tiltZ: number, rgb: string, alpha: number) => {
+        const cosTx = Math.cos(tiltX);
+        const sinTx = Math.sin(tiltX);
+        const cosTz = Math.cos(tiltZ);
+        const sinTz = Math.sin(tiltZ);
+        ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= RING_SEGMENTS; i++) {
+          const a = (i / RING_SEGMENTS) * Math.PI * 2;
+          const rx = Math.cos(a) * ringRadius;
+          const rz = Math.sin(a) * ringRadius;
+          const ry1 = -rz * sinTx;
+          const rz1 = rz * cosTx;
+          const rx2 = rx * cosTz - ry1 * sinTz;
+          const ry2 = rx * sinTz + ry1 * cosTz;
+
+          const x1 = rx2 * cosY - rz1 * sinY;
+          const z1 = rx2 * sinY + rz1 * cosY;
+          const y2 = ry2 * cosX - z1 * sinX;
+          const z2 = ry2 * sinX + z1 * cosX;
+          const scale = fov / (fov + z2 * radiusPx + radiusPx * 0.6);
+          const px = cx + x1 * radiusPx * scale;
+          const py = cy + y2 * radiusPx * scale;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+
+      drawOrbitalRing(1.18, 0.38, -0.22, primary, isDark ? 0.28 : 0.2);
+      drawOrbitalRing(0.86, -0.52, 0.34, secondary, isDark ? 0.24 : 0.18);
+
+      // Lattice edges
+      ctx.strokeStyle = `rgba(${primary}, ${isDark ? 0.26 : 0.18})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i < s.edgeA.length; i++) {
@@ -450,6 +619,84 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
       }
       ctx.stroke();
 
+      // 7 live glowing data packets travelling along edges
+      if (s.edgeA.length > 0) {
+        for (let p = 0; p < PACKET_COUNT; p++) {
+          const edgeIdx = s.packetEdge[p];
+          const a = s.edgeA[edgeIdx];
+          const b = s.edgeB[edgeIdx];
+          const t = s.packetT[p];
+          const px = s.projX[a] + (s.projX[b] - s.projX[a]) * t;
+          const py = s.projY[a] + (s.projY[b] - s.projY[a]) * t;
+          const pz = s.projZ[a] + (s.projZ[b] - s.projZ[a]) * t;
+          const pAlpha = Math.max(0.35, Math.min(0.95, 0.78 - pz * 0.3));
+          const rgb = p % 2 === 0 ? secondary : primary;
+
+          ctx.fillStyle = `rgba(${rgb}, ${(pAlpha * 0.28).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = `rgba(${rgb}, ${pAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Top-3 pointer tethers (fine pointer only)
+      if (!isCoarsePointer && s.pointerActive && !isReducedMotion) {
+        const px = s.pointerNx * width;
+        const py = s.pointerNy * height;
+        let i0 = -1;
+        let i1 = -1;
+        let i2 = -1;
+        let d0 = Number.POSITIVE_INFINITY;
+        let d1 = Number.POSITIVE_INFINITY;
+        let d2 = Number.POSITIVE_INFINITY;
+
+        for (let i = 0; i < NODE_COUNT; i++) {
+          const dx = s.projX[i] - px;
+          const dy = s.projY[i] - py;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < d0) {
+            d2 = d1;
+            i2 = i1;
+            d1 = d0;
+            i1 = i0;
+            d0 = distSq;
+            i0 = i;
+          } else if (distSq < d1) {
+            d2 = d1;
+            i2 = i1;
+            d1 = distSq;
+            i1 = i;
+          } else if (distSq < d2) {
+            d2 = distSq;
+            i2 = i;
+          }
+        }
+
+        const maxTetherDist = radiusPx * 1.65;
+        const drawTether = (idx: number, distSq: number) => {
+          if (idx < 0) return;
+          const dist = Math.sqrt(distSq);
+          if (dist > maxTetherDist) return;
+          const alpha = (1 - dist / maxTetherDist) * (isDark ? 0.45 : 0.34);
+          ctx.strokeStyle = `rgba(${secondary}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(s.projX[idx], s.projY[idx]);
+          ctx.stroke();
+        };
+
+        drawTether(i0, d0);
+        drawTether(i1, d1);
+        drawTether(i2, d2);
+      }
+
+      // Depth-sorted lattice nodes
       for (let i = 1; i < NODE_COUNT; i++) {
         const key = s.depthOrder[i];
         const keyZ = s.projZ[key];
@@ -463,12 +710,41 @@ export function Tactical3DCanvas({ className = '' }: { className?: string }) {
 
       for (let i = 0; i < NODE_COUNT; i++) {
         const idx = s.depthOrder[i];
-        const depthAlpha = Math.max(0.28, Math.min(0.95, 0.72 - s.projZ[idx] * 0.35));
+        const depthAlpha = Math.max(0.32, Math.min(0.95, 0.74 - s.projZ[idx] * 0.34));
         const rgb = idx >= 16 ? secondary : primary;
         ctx.fillStyle = `rgba(${rgb}, ${depthAlpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(s.projX[idx], s.projY[idx], idx >= 16 ? 3 : 2.1, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Expanding double-ring sonar pulse waves
+      for (let i = 0; i < MAX_SONARS; i++) {
+        const wave = s.sonars[i];
+        if (!wave.active) continue;
+        const p = wave.age / wave.maxAge;
+        const sx = wave.nx * width;
+        const sy = wave.ny * height;
+        const rgb = wave.tone === 'secondary' ? secondary : primary;
+
+        const r1 = 10 + p * radiusPx * 0.95;
+        const a1 = (1 - p) * (isDark ? 0.55 : 0.42);
+        ctx.strokeStyle = `rgba(${rgb}, ${a1.toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r1, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (p > 0.14) {
+          const p2 = (p - 0.14) / 0.86;
+          const r2 = 6 + p2 * radiusPx * 0.72;
+          const a2 = (1 - p2) * (isDark ? 0.36 : 0.28);
+          ctx.strokeStyle = `rgba(${rgb}, ${a2.toFixed(3)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
     },
   });

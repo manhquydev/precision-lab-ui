@@ -135,10 +135,21 @@ export function triggerThemeTransition({
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const doc = document as DocumentWithViewTransition;
+  const root = document.documentElement;
 
-  if (prefersReducedMotion || typeof doc.startViewTransition !== 'function') {
+  if (prefersReducedMotion) {
     setTheme(nextTheme);
     applyThemeToDocument(nextTheme);
+    return;
+  }
+
+  if (typeof doc.startViewTransition !== 'function') {
+    root.classList.add('theme-transition-fallback');
+    setTheme(nextTheme);
+    applyThemeToDocument(nextTheme);
+    window.setTimeout(() => {
+      root.classList.remove('theme-transition-fallback');
+    }, 240);
     return;
   }
 
@@ -153,7 +164,6 @@ export function triggerThemeTransition({
     Math.max(originY, window.innerHeight - originY)
   );
 
-  const root = document.documentElement;
   root.dataset.themeTransition = 'true';
 
   try {
@@ -211,6 +221,10 @@ export interface ThemeContextValue {
   mounted: boolean;
   theme: ThemePolarity;
   setTheme: (theme: ThemePolarity) => void;
+  setThemeWithTransition: (
+    nextTheme: ThemePolarity,
+    origin?: { x?: number; y?: number }
+  ) => void;
   toggleTheme: (origin?: { x?: number; y?: number }) => void;
   preset: PresetId;
   setPreset: (preset: PresetId) => void;
@@ -220,6 +234,7 @@ export const ThemeContext = createContext<ThemeContextValue>({
   mounted: false,
   theme: 'dark',
   setTheme: () => {},
+  setThemeWithTransition: () => {},
   toggleTheme: () => {},
   preset: 'a4-duo',
   setPreset: () => {},
@@ -269,6 +284,19 @@ export function useThemeState(): ThemeContextValue {
     }
   };
 
+  const setThemeWithTransition = (
+    nextTheme: ThemePolarity,
+    origin?: { x?: number; y?: number }
+  ) => {
+    if (nextTheme === theme) return;
+    triggerThemeTransition({
+      x: origin?.x,
+      y: origin?.y,
+      nextTheme,
+      setTheme,
+    });
+  };
+
   const toggleTheme = (origin?: { x?: number; y?: number }) => {
     const nextTheme: ThemePolarity = theme === 'dark' ? 'light' : 'dark';
     triggerThemeTransition({
@@ -293,6 +321,7 @@ export function useThemeState(): ThemeContextValue {
     mounted,
     theme,
     setTheme,
+    setThemeWithTransition,
     toggleTheme,
     preset,
     setPreset,

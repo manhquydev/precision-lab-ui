@@ -133,6 +133,7 @@ describe('theme polarity and preset contracts', () => {
       theme: 'light',
       preset: 'amber-rose',
       setTheme: () => {},
+      setThemeWithTransition: () => {},
       toggleTheme: () => {},
       setPreset: () => {},
     };

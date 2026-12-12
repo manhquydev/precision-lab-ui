@@ -4,10 +4,12 @@
  * - Vue / Svelte / Vanilla: attach an IntersectionObserver to the root element,
  *   toggle the rAF sweep only when `isIntersecting` is true and
  *   `prefers-reduced-motion: reduce` is false, and update `--spot-x` / `--spot-y`.
+ * - Layer 2 soft bloom (`blur-[18px]`) is desktop-only (`hidden md:block`); coarse/mobile
+ *   runs a throttled ~20fps ambient sweep with zero mobile blur.
  */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 
 interface CinematicWordmarkProps {
   wordmark?: string;
@@ -15,50 +17,69 @@ interface CinematicWordmarkProps {
 }
 
 export function CinematicWordmark({
-  wordmark = 'PRECISION',
+  wordmark = 'PRECISION LAB',
   className = '',
 }: CinematicWordmarkProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [finePointerCapable, setFinePointerCapable] = useState(false);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || typeof window === 'undefined') return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    if (reducedMotion.matches || !finePointer.matches) {
-      setFinePointerCapable(false);
+    if (reducedMotion.matches) {
+      el.style.setProperty('--spot-x', '50%');
+      el.style.setProperty('--spot-y', '50%');
       return;
     }
-    setFinePointerCapable(true);
 
     let rafId = 0;
     let isVisible = false;
     let isPageVisible = !document.hidden;
     let isHovering = false;
-    let angle = 0;
     let lastDraw = 0;
+    let currentX = 50;
+    let currentY = 50;
+    let pointerX = 50;
+    let pointerY = 50;
 
     const tick = (now: number) => {
-      if (!isVisible || !isPageVisible) {
-        rafId = 0;
+      rafId = 0;
+      if (!isVisible || !isPageVisible || reducedMotion.matches) return;
+
+      const isFine = finePointer.matches;
+      const minInterval = isFine ? 16 : 50; // ~60fps desktop damped rAF, ~20fps iOS-safe coarse sweep
+      if (lastDraw !== 0 && now - lastDraw < minInterval) {
+        rafId = window.requestAnimationFrame(tick);
         return;
       }
-      if (!isHovering && now - lastDraw >= 40) {
-        lastDraw = now;
-        angle += 0.028;
-        const x = 50 + Math.cos(angle) * 34;
-        const y = 50 + Math.sin(angle * 0.7) * 20;
-        el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
-        el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
+      lastDraw = now;
+
+      const phase = ((now % 9000) / 9000) * Math.PI * 2;
+      const ambientX = 50 + Math.cos(phase) * 34;
+      const ambientY = 50 + Math.sin(phase * 0.7) * 20;
+
+      const targetX = isFine && isHovering ? pointerX : ambientX;
+      const targetY = isFine && isHovering ? pointerY : ambientY;
+
+      if (isFine) {
+        currentX += (targetX - currentX) * 0.14;
+        currentY += (targetY - currentY) * 0.14;
+      } else {
+        currentX = ambientX;
+        currentY = ambientY;
       }
+
+      el.style.setProperty('--spot-x', `${currentX.toFixed(2)}%`);
+      el.style.setProperty('--spot-y', `${currentY.toFixed(2)}%`);
       rafId = window.requestAnimationFrame(tick);
     };
 
     const syncLoop = () => {
-      const shouldRun = isVisible && isPageVisible;
+      const shouldRun = isVisible && isPageVisible && !reducedMotion.matches;
       if (shouldRun && !rafId) {
+        lastDraw = 0;
         rafId = window.requestAnimationFrame(tick);
       } else if (!shouldRun && rafId) {
         window.cancelAnimationFrame(rafId);
@@ -66,28 +87,37 @@ export function CinematicWordmark({
       }
     };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = Boolean(entry?.isIntersecting);
-        syncLoop();
-      },
-      { threshold: 0.05 }
-    );
-    observer.observe(el);
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              isVisible = Boolean(entry?.isIntersecting);
+              syncLoop();
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    observer?.observe(el);
 
     const onVisibilityChange = () => {
       isPageVisible = !document.hidden;
       syncLoop();
     };
+    const onReducedChange = () => {
+      if (reducedMotion.matches) {
+        el.style.setProperty('--spot-x', '50%');
+        el.style.setProperty('--spot-y', '50%');
+      }
+      syncLoop();
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
+    reducedMotion.addEventListener?.('change', onReducedChange);
 
     const onPointerMove = (event: PointerEvent) => {
       if (!finePointer.matches) return;
       const rect = el.getBoundingClientRect();
-      const x = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
-      const y = ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 100;
-      el.style.setProperty('--spot-x', `${x.toFixed(2)}%`);
-      el.style.setProperty('--spot-y', `${y.toFixed(2)}%`);
+      pointerX = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
+      pointerY = ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 100;
     };
 
     const onPointerEnter = () => {
@@ -97,13 +127,14 @@ export function CinematicWordmark({
       isHovering = false;
     };
 
-    el.addEventListener('pointermove', onPointerMove);
-    el.addEventListener('pointerenter', onPointerEnter);
-    el.addEventListener('pointerleave', onPointerLeave);
+    el.addEventListener('pointermove', onPointerMove, { passive: true });
+    el.addEventListener('pointerenter', onPointerEnter, { passive: true });
+    el.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      reducedMotion.removeEventListener?.('change', onReducedChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerenter', onPointerEnter);
@@ -114,26 +145,76 @@ export function CinematicWordmark({
   const baseTextClass =
     'select-none font-site-display text-[clamp(3.25rem,13vw,11rem)] font-bold leading-[0.88] tracking-[-0.04em] uppercase';
 
+  const spotlightMask = (radius: string, midAlpha: number) =>
+    `radial-gradient(${radius} circle at var(--spot-x) var(--spot-y), #000 0%, rgba(0,0,0,${midAlpha}) 42%, transparent 72%)`;
+
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
       className={`relative overflow-hidden py-6 ${className}`}
-      style={{ '--spot-x': '50%', '--spot-y': '50%' } as React.CSSProperties}
+      style={{ '--spot-x': '50%', '--spot-y': '50%' } as CSSProperties}
     >
-      <div className={`${baseTextClass} text-neutral-200/70 dark:text-white/[0.04]`}>
-        {wordmark}
-      </div>
-
+      {/* Top travelling 1.5px hairline laser beam */}
       <div
-        className={`${baseTextClass} pointer-events-none absolute inset-x-0 top-6 bg-clip-text text-transparent`}
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
         style={{
-          backgroundImage: finePointerCapable
-            ? 'radial-gradient(28rem circle at var(--spot-x) var(--spot-y), var(--brand-primary, #0069FF), var(--brand-secondary, #10B981) 42%, transparent 72%)'
-            : 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+          backgroundImage:
+            'linear-gradient(90deg, transparent calc(var(--spot-x) - 18%), var(--brand-primary, #0069FF) calc(var(--spot-x) - 4%), var(--brand-secondary, #10B981) calc(var(--spot-x) + 4%), transparent calc(var(--spot-x) + 18%))',
         }}
-      >
-        {wordmark}
+      />
+
+      {/* Top ambient spotlight cone wash */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            'radial-gradient(36rem circle at var(--spot-x) 0%, rgb(var(--spot-rgb, 0 105 255) / 0.14), transparent 68%)',
+        }}
+      />
+
+      <div className="relative">
+        {/* Layer 1: Etched outline base */}
+        <div
+          className={`${baseTextClass} text-transparent [-webkit-text-stroke:1px_rgba(15,23,42,0.14)] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.1)]`}
+        >
+          {wordmark}
+        </div>
+
+        {/* Layer 2: Desktop-only soft bloom */}
+        <div
+          className={`${baseTextClass} pointer-events-none absolute inset-0 hidden select-none bg-clip-text text-transparent opacity-55 blur-[18px] md:block`}
+          style={{
+            backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+            WebkitMaskImage: spotlightMask('24rem', 0.45),
+            maskImage: spotlightMask('24rem', 0.45),
+          }}
+        >
+          {wordmark}
+        </div>
+
+        {/* Layer 3: Crisp masked brand gradient fill */}
+        <div
+          className={`${baseTextClass} pointer-events-none absolute inset-0 bg-clip-text text-transparent`}
+          style={{
+            backgroundImage: 'var(--brand-gradient, linear-gradient(135deg, #0069FF, #10B981))',
+            WebkitMaskImage: spotlightMask('26rem', 0.6),
+            maskImage: spotlightMask('26rem', 0.6),
+          }}
+        >
+          {wordmark}
+        </div>
+
+        {/* Layer 4: Specular rim stroke */}
+        <div
+          className={`${baseTextClass} pointer-events-none absolute inset-0 text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.65)]`}
+          style={{
+            WebkitMaskImage: spotlightMask('18rem', 0.35),
+            maskImage: spotlightMask('18rem', 0.35),
+          }}
+        >
+          {wordmark}
+        </div>
       </div>
     </div>
   );
