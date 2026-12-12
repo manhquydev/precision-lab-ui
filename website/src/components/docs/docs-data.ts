@@ -212,6 +212,16 @@ export const REFERENCE_LOCALIZED: Record<string, { titleVi: string; summaryVi: s
     summaryVi:
       'Quy tắc hiển thị dấu tiếng Việt tự nhiên, tách biệt ngôn ngữ, tiền tệ VND/VietQR và không emoji.',
   },
+  'creative-aesthetic-grammar': {
+    titleVi: 'Ngữ pháp Thẩm mỹ Sáng tạo',
+    summaryVi:
+      'Tách biệt luật bất biến Layer 1 với 6 phong cách thẩm mỹ, 5 bố cục và tự động cân bằng tương phản OKLCH.',
+  },
+  'editorial-footer-architecture': {
+    titleVi: 'Kiến trúc Footer Editorial',
+    summaryVi:
+      'Cấu trúc footer hai cực chuẩn tiếp cận với dải CTA, kiểm tra /api/health, lưới 4 cột và sơ đồ $ tree.',
+  },
 };
 
 export interface DocsCopy {

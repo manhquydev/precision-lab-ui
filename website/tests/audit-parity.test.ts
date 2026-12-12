@@ -33,8 +33,8 @@ function readFixtureFiles(category: 'clean' | 'flawed') {
 }
 
 describe('audit-engine 1-to-1 parity with skills/precision-lab-ui/scripts/audit-ui.mjs', () => {
-  it('matches RULE_SEVERITY across all 13 static rules', () => {
-    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(13);
+  it('matches RULE_SEVERITY across all 14 static rules', () => {
+    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(14);
     expect(WEB_RULE_SEVERITY).toEqual(CLI_RULE_SEVERITY);
   });
 

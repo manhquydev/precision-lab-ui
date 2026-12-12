@@ -112,7 +112,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
           if (e.target === dialogRef.current) setOpen(false);
         }}
         aria-label={t.actions.search}
-        className="command-palette-dialog m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-[#E4E4E7] bg-white p-0 text-neutral-950 backdrop:bg-black/60 backdrop:backdrop-blur-xs sm:mt-[15dvh] dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
+        className="command-palette-dialog m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-[#E4E4E7] bg-white p-0 text-neutral-950 backdrop:bg-black/60 md:backdrop:backdrop-blur-xs sm:mt-[15dvh] dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
       >
         <div className="flex items-center gap-2 border-b border-[#E4E4E7] px-3 py-2 dark:border-white/10">
           <Search className="h-4 w-4 shrink-0 text-neutral-400" strokeWidth={1.75} />

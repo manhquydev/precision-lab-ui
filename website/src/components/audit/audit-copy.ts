@@ -36,7 +36,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '13-Rule Static UI Auditor',
+    eyebrow: '14-Rule Static UI Auditor',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs.',
@@ -61,7 +61,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 13 Precision Lab UI static guardrails passed for this source.',
+    noFindingsDesc: 'All 14 Precision Lab UI static guardrails passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     errorBannerPrefix: 'Audit request failed:',
@@ -69,7 +69,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityWarn: 'WARN',
   },
   vi: {
-    eyebrow: 'Trình kiểm định UI tĩnh 13 quy tắc',
+    eyebrow: 'Trình kiểm định UI tĩnh 14 quy tắc',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs.',
@@ -94,7 +94,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 13 quy tắc bảo vệ UI tĩnh của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 14 quy tắc bảo vệ UI tĩnh của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
@@ -131,6 +131,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Replace `content-visibility: auto` on wrappers above `<footer>` with `contain: layout style` so offscreen subtrees and anchor targets always paint.',
     'missing-touch-action':
       'Add `touch-action: manipulation` on `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` in your global CSS entry.',
+    'hardcoded-accent-foreground':
+      'Replace hardcoded `text-white`, `text-black`, `text-[#fff]`, or `text-[#000]` on accent/gradient surfaces with `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.',
   },
   vi: {
     'no-ui-emoji':
@@ -159,6 +161,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Thay `content-visibility: auto` trên các khối phía trên `<footer>` bằng `contain: layout style` để không bị lỗi ẩn nội dung.',
     'missing-touch-action':
       'Thêm `touch-action: manipulation` cho `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` trong tệp CSS gốc.',
+    'hardcoded-accent-foreground':
+      'Thay thế `text-white`, `text-black`, `text-[#fff]` hoặc `text-[#000]` cố định trên nền nhấn/gradient bằng `text-[var(--on-brand-gradient)]` hoặc `text-[var(--brand-foreground)]`.',
   },
 };
 

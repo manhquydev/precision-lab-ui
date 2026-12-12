@@ -16,7 +16,8 @@ export type AuditRuleId =
   | 'color-scheme-meta-sync'
   | 'overflow-risk-layout'
   | 'content-visibility-trap'
-  | 'missing-touch-action';
+  | 'missing-touch-action'
+  | 'hardcoded-accent-foreground';
 
 export type AuditSeverity = 'error' | 'warn';
 
@@ -57,6 +58,7 @@ export const RULE_SEVERITY: Record<AuditRuleId, AuditSeverity> = {
   'overflow-risk-layout': 'warn',
   'content-visibility-trap': 'warn',
   'missing-touch-action': 'warn',
+  'hardcoded-accent-foreground': 'error',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -473,6 +475,20 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
             'Negative horizontal offset (`-left-*`/`-right-*`) without `overflow-hidden` or `overflow-x-clip` container guard.'
           );
         }
+      }
+
+      // 14. hardcoded-accent-foreground
+      if (
+        /\bbrand-gradient-surface\b|bg-\[var\(--brand-(?:primary|secondary)\)\]/.test(tag.text) &&
+        /\btext-(?:(?:white|black)\b|\[#(?:fff(?:fff)?|000(?:000)?)\])/i.test(tag.text)
+      ) {
+        addFinding(
+          findings,
+          filePath,
+          tag.startLine,
+          'hardcoded-accent-foreground',
+          'Accent/gradient surface pairs with hardcoded `text-white`/`text-black`/`text-[#fff|#000]`; use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.'
+        );
       }
     }
   }
