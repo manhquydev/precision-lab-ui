@@ -33,6 +33,16 @@ const STREAM_CHUNKS: Record<Locale, string[]> = {
     '主要サーフェスと補助サーフェスで WCAG AA >= 4.5:1 のコントラストを検証しました。',
     'コンポジタ専用のモーション原語と 44px 最小タップ領域を適用しました。',
   ],
+  ko: [
+    'OKLCH 색 공간에서 Obsidian Dark 및 Crisp Light 토큰을 합성하고 있습니다.',
+    '기본 및 보조 표면 전반에서 WCAG AA >= 4.5:1 대비를 검증했습니다.',
+    '컴포지터 전용 모션 프리미티브와 44px 최소 터치 영역을 적용했습니다.',
+  ],
+  es: [
+    'Sintetizando tokens Obsidian Dark y Crisp Light en espacio OKLCH.',
+    'Contraste WCAG AA >= 4.5:1 verificado en superficies primarias y secundarias.',
+    'Primitivas de movimiento en compositor y objetivos táctiles de 44px aplicados.',
+  ],
 };
 
 const AGENT_SURFACE_COPY: Record<
@@ -92,6 +102,28 @@ const AGENT_SURFACE_COPY: Record<
     traceStep1: '1. 明暗極性と OKLCH プリセット表を検証 -> WCAG AA 準拠を確認。',
     traceStep2: '2. MCP ツール呼び出しテレメトリと引用チップを接続。',
     citations: '引用:',
+  },
+  ko: {
+    streaming: '응답 스트리밍 중...',
+    complete: '합성 완료',
+    pause: '일시정지',
+    stream: '스트리밍',
+    replay: '다시 재생',
+    thinkingTrace: '사고 추적 (Thinking Trace)',
+    traceStep1: '1. 명암 극성 및 OKLCH 프리셋 표 확인 -> WCAG AA 검증 완료.',
+    traceStep2: '2. MCP 도구 호출 텔레메트리 및 출처 인용 칩 연결.',
+    citations: '출처:',
+  },
+  es: {
+    streaming: 'Transmitiendo respuesta...',
+    complete: 'Síntesis completa',
+    pause: 'Pausar',
+    stream: 'Transmitir',
+    replay: 'Repetir',
+    thinkingTrace: 'Traza de pensamiento (Thinking Trace)',
+    traceStep1: '1. Polaridad y tabla de preajustes OKLCH comprobadas -> WCAG AA verificado.',
+    traceStep2: '2. Telemetría de herramientas MCP y chips de citas conectados.',
+    citations: 'Citas:',
   },
 };
 

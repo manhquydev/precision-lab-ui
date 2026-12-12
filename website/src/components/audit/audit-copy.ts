@@ -167,9 +167,75 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ruleSeverityError: 'エラー',
     ruleSeverityWarn: '警告',
   },
+  ko: {
+    eyebrow: '14개 규칙 정적 UI 감사 도구',
+    title: '라이브 정적 감사 샌드박스',
+    subtitle:
+      'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs와 1:1 일관성을 유지합니다.',
+    fixturesLabel: '저장소 샘플 불러오기',
+    cleanGroup: '준수 샘플',
+    flawedGroup: '위반 샘플',
+    editorLabel: '소스 코드',
+    filenameLabel: '대상 확장자',
+    strictLabel: '엄격 모드',
+    strictOn: '엄격 모드: 켜짐 (경고도 실패 처리)',
+    strictOff: '엄격 모드: 꺼짐 (오류만 실패 처리)',
+    runAudit: 'Worker 감사 실행',
+    running: '감사 중...',
+    resetClean: '준수 TSX 불러오기',
+    verdictPass: '통과',
+    verdictFail: '실패',
+    errorsLabel: '오류',
+    warningsLabel: '경고',
+    totalFindingsLabel: '발견 항목',
+    modeLabel: '게이트',
+    modeStrict: '엄격',
+    modeStandard: '표준',
+    findingsHeading: '줄별 검사 결과',
+    noFindingsTitle: '위반 사항 없음',
+    noFindingsDesc: '이 소스는 Precision Lab UI의 모든 정적 가드레일을 통과했습니다.',
+    linePrefix: '줄',
+    remediationLabel: '해결 방법',
+    errorBannerPrefix: '감사 요청 실패:',
+    ruleSeverityError: '오류',
+    ruleSeverityWarn: '경고',
+  },
+  es: {
+    eyebrow: 'Auditor estático de UI de 14 reglas',
+    title: 'Entorno de auditoría estática en vivo',
+    subtitle:
+      'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs.',
+    fixturesLabel: 'Cargar ejemplo del repositorio',
+    cleanGroup: 'Ejemplos válidos',
+    flawedGroup: 'Ejemplos con fallos',
+    editorLabel: 'Código fuente',
+    filenameLabel: 'Extensión objetivo',
+    strictLabel: 'Modo estricto',
+    strictOn: 'Estricto: ACTIVO (las advertencias fallan)',
+    strictOff: 'Estricto: INACTIVO (solo fallan errores)',
+    runAudit: 'Ejecutar auditoría Worker',
+    running: 'Auditando...',
+    resetClean: 'Cargar TSX válido',
+    verdictPass: 'APROBADO',
+    verdictFail: 'FALLIDO',
+    errorsLabel: 'Errores',
+    warningsLabel: 'Advertencias',
+    totalFindingsLabel: 'Hallazgos',
+    modeLabel: 'Puerta',
+    modeStrict: 'Estricto',
+    modeStandard: 'Estándar',
+    findingsHeading: 'Hallazgos línea por línea',
+    noFindingsTitle: 'Cero infracciones detectadas',
+    noFindingsDesc: 'Este código superó todas las reglas estáticas de Precision Lab UI.',
+    linePrefix: 'Línea',
+    remediationLabel: 'Remediación',
+    errorBannerPrefix: 'Error en la solicitud de auditoría:',
+    ruleSeverityError: 'ERROR',
+    ruleSeverityWarn: 'ADVERTENCIA',
+  },
 };
 
-const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
+const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
   en: {
     'no-ui-emoji':
       'Remove pictographic emojis and replace with crisp Lucide stroke icons (strokeWidth={1.75}) or monospace status pills.',
@@ -199,6 +265,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Add `touch-action: manipulation` on `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` in your global CSS entry.',
     'hardcoded-accent-foreground':
       'Replace hardcoded `text-white`, `text-black`, `text-[#fff]`, or `text-[#000]` on accent/gradient surfaces with `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]`.',
+    'oklch-apca-palette-contrast':
+      'Replace hardcoded low-contrast hex pairs or arbitrary colors with verified OKLCH/APCA token pairs (`var(--brand-foreground)`, `var(--on-brand-gradient)`) meeting WCAG AA >= 4.5:1.',
   },
   vi: {
     'no-ui-emoji':
@@ -229,6 +297,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'Thêm `touch-action: manipulation` cho `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` trong tệp CSS gốc.',
     'hardcoded-accent-foreground':
       'Thay thế `text-white`, `text-black`, `text-[#fff]` hoặc `text-[#000]` cố định trên nền nhấn/gradient bằng `text-[var(--on-brand-gradient)]` hoặc `text-[var(--brand-foreground)]`.',
+    'oklch-apca-palette-contrast':
+      'Thay thế các cặp mã màu hex độ tương phản thấp bằng token OKLCH/APCA đã kiểm chứng (`var(--brand-foreground)`, `var(--on-brand-gradient)`) đạt chuẩn WCAG AA >= 4.5:1.',
   },
   zh: {
     'no-ui-emoji':
@@ -259,6 +329,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       '在全局 CSS 入口为 `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` 添加 `touch-action: manipulation`。',
     'hardcoded-accent-foreground':
       '将强调色/渐变表面上硬编码的 `text-white`、`text-black`、`text-[#fff]` 或 `text-[#000]` 替换为 `text-[var(--on-brand-gradient)]` 或 `text-[var(--brand-foreground)]`。',
+    'oklch-apca-palette-contrast':
+      '将低对比度的硬编码十六进制配色替换为经过验证的 OKLCH/APCA 令牌组合（`var(--brand-foreground)`、`var(--on-brand-gradient)`），确保满足 WCAG AA >= 4.5:1。',
   },
   ja: {
     'no-ui-emoji':
@@ -289,6 +361,72 @@ const REMEDIATION_HINTS: Record<Locale, Record<AuditRuleId, string>> = {
       'グローバル CSS エントリで `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` に `touch-action: manipulation` を設定してください。',
     'hardcoded-accent-foreground':
       'アクセント/グラデーション面上の固定 `text-white`、`text-black`、`text-[#fff]`、`text-[#000]` を `text-[var(--on-brand-gradient)]` または `text-[var(--brand-foreground)]` に置き換えてください。',
+    'oklch-apca-palette-contrast':
+      '低コントラストの固定 16 進カラーを、WCAG AA >= 4.5:1 を満たす検証済み OKLCH/APCA トークンペア（`var(--brand-foreground)`、`var(--on-brand-gradient)`）に置き換えてください。',
+  },
+  ko: {
+    'no-ui-emoji':
+      '이모지를 제거하고 선명한 Lucide 스트로크 아이콘(strokeWidth={1.75}) 또는 고정폭 상태 배지로 교체하세요.',
+    'ios-input-zoom':
+      'iOS Safari 자동 확대를 방지하려면 `<input>`, `<textarea>`, `<select>`에 `text-base md:text-sm`(또는 font-size >= 16px)을 추가하세요.',
+    'touch-target-44':
+      '상호작용 컨트롤(`button`, `a`, `[role="button"]`, `[role="tab"]`)에 `min-h-11 min-w-11`(>= 44x44px)을 포함하세요.',
+    'dvh-viewport':
+      '정적 vh / `h-screen`을 동적 뷰포트 단위(`min-h-[100dvh]` 또는 `max-h-[90dvh]`)로 교체하세요.',
+    'reduced-motion-guard':
+      'CSS 애니메이션/전환을 `@media (prefers-reduced-motion: reduce)`로 감싸고 `requestAnimationFrame` 실행 전 축소 모션 설정을 확인하세요.',
+    'forbidden-surface-gradient':
+      '테이블, 폼 입력, 사이드바에서 그라데이션을 제거하고 브랜드 그라데이션은 히어로 및 주요 CTA 표면에만 사용하세요.',
+    'shadow-stacking':
+      '중첩된 `shadow-*` 유틸리티나 다중 `box-shadow`를 1px 헤어라인 테두리(`border-[var(--border-hairline)]`)로 교체하세요.',
+    'no-raw-template-leak':
+      '렌더링되지 않은 템플릿 자리 표시자를 실제 바인딩 값으로 교체하거나 UI 문구에서 제거하세요.',
+    'ime-safe-enter-submit':
+      '한국어/CJK/베트남어 IME 조합 확정 시 오제출을 방지하려면 Enter 키 핸들러에 `if (e.nativeEvent.isComposing || e.keyCode === 229) return;`을 추가하세요.',
+    'color-scheme-meta-sync':
+      '`.dark` 또는 `data-theme` 전환 시 `document.documentElement.style.colorScheme`과 `meta[name="color-scheme"].content`를 모두 동기화하세요.',
+    'overflow-risk-layout':
+      '긴 텍스트나 테이블이 있는 flex/grid 자식에 `min-w-0`을 추가하고 넓은 테이블은 `overflow-x-auto max-w-full`로 감싸세요.',
+    'content-visibility-trap':
+      '`<footer>` 위 래퍼의 `content-visibility: auto`를 `contain: layout style`로 교체하여 화면 밖 하위 트리가 누락되지 않도록 하세요.',
+    'missing-touch-action':
+      '전역 CSS 진입점에서 `:where(a, button, [role="tab"], [role="button"], input, select, textarea)`에 `touch-action: manipulation`을 추가하세요.',
+    'hardcoded-accent-foreground':
+      '강조/그라데이션 표면의 고정 `text-white`, `text-black`, `text-[#fff]`, `text-[#000]`을 `text-[var(--on-brand-gradient)]` 또는 `text-[var(--brand-foreground)]`로 교체하세요.',
+    'oklch-apca-palette-contrast':
+      '저대비 고정 16진수 색상 쌍을 WCAG AA >= 4.5:1을 충족하는 검증된 OKLCH/APCA 토큰 쌍(`var(--brand-foreground)`, `var(--on-brand-gradient)`)으로 교체하세요.',
+  },
+  es: {
+    'no-ui-emoji':
+      'Elimina los emojis pictográficos y reemplázalos por iconos Lucide (strokeWidth={1.75}) o etiquetas de estado monoespaciadas.',
+    'ios-input-zoom':
+      'Agrega `text-base md:text-sm` (o CSS font-size >= 16px) en `<input>`, `<textarea>` y `<select>` para evitar el zoom automático en iOS Safari.',
+    'touch-target-44':
+      'Asegura que los controles interactivos (`button`, `a`, `[role="button"]`, `[role="tab"]`) incluyan `min-h-11 min-w-11` (>= 44x44px).',
+    'dvh-viewport':
+      'Reemplaza vh estático / `h-screen` por unidades dinámicas de viewport (`min-h-[100dvh]` o `max-h-[90dvh]`).',
+    'reduced-motion-guard':
+      'Envuelve animaciones/transiciones CSS en `@media (prefers-reduced-motion: reduce)` y verifica `prefers-reduced-motion` antes de ejecutar `requestAnimationFrame`.',
+    'forbidden-surface-gradient':
+      'Elimina degradados en tablas, campos de formulario y barras laterales. Reserva los degradados de marca para superficies hero/CTA.',
+    'shadow-stacking':
+      'Reemplaza utilidades `shadow-*` apiladas o `box-shadow` multicapa por bordes finos de 1px (`border-[var(--border-hairline)]`).',
+    'no-raw-template-leak':
+      'Reemplaza los marcadores de plantilla sin renderizar por valores reales enlazados o elimínalos del texto de la UI.',
+    'ime-safe-enter-submit':
+      'Protege los manejadores de Enter con `if (e.nativeEvent.isComposing || e.keyCode === 229) return;` para que la confirmación IME no envíe antes de tiempo.',
+    'color-scheme-meta-sync':
+      'Sincroniza tanto `document.documentElement.style.colorScheme` como `meta[name="color-scheme"].content` al alternar `.dark` o `data-theme`.',
+    'overflow-risk-layout':
+      'Agrega `min-w-0` en hijos flex/grid con texto largo o tablas, y envuelve tablas anchas en `overflow-x-auto max-w-full`.',
+    'content-visibility-trap':
+      'Reemplaza `content-visibility: auto` en contenedores sobre `<footer>` por `contain: layout style` para evitar omisiones de pintado.',
+    'missing-touch-action':
+      'Agrega `touch-action: manipulation` en `:where(a, button, [role="tab"], [role="button"], input, select, textarea)` en tu CSS global.',
+    'hardcoded-accent-foreground':
+      'Reemplaza `text-white`, `text-black`, `text-[#fff]` o `text-[#000]` fijos sobre superficies de acento/degradado por `text-[var(--on-brand-gradient)]` o `text-[var(--brand-foreground)]`.',
+    'oklch-apca-palette-contrast':
+      'Reemplaza pares hexadecimales de bajo contraste por pares de tokens OKLCH/APCA verificados (`var(--brand-foreground)`, `var(--on-brand-gradient)`) con WCAG AA >= 4.5:1.',
   },
 };
 
@@ -297,5 +435,5 @@ export function getAuditCopy(locale: Locale): AuditCopy {
 }
 
 export function getRemediationHint(locale: Locale, rule: AuditRuleId): string {
-  return REMEDIATION_HINTS[locale][rule];
+  return REMEDIATION_HINTS[locale]?.[rule] ?? REMEDIATION_HINTS.en[rule] ?? '';
 }

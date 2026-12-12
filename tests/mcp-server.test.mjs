@@ -92,7 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
-    assert.equal(initRes.result.serverInfo.version, '3.3.0');
+    assert.equal(initRes.result.serverInfo.version, '4.0.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -102,8 +102,8 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.serverInfo.version, '3.3.0');
-    assert.equal(discoverRes.result.tools.length, 10);
+    assert.equal(discoverRes.result.serverInfo.version, '4.0.0');
+    assert.equal(discoverRes.result.tools.length, 11);
     assert.ok(discoverRes.result.resources.length >= 15);
     assert.equal(discoverRes.result.prompts.length, 6);
 
@@ -121,6 +121,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'get_interaction_blueprint',
       'synthesize_design_direction',
       'search_pattern_registry',
+      'compile_dtcg_tokens',
     ]);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -283,6 +284,15 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(uxRules.has('dialog-dismiss-guard'));
     assert.ok(uxRules.has('icon-button-aria-label'));
     assert.ok(uxRules.has('flex-overflow-risk'));
+    assert.ok(Array.isArray(uxBad.result.structuredContent.suggestedPatches));
+    assert.equal(
+      uxBad.result.structuredContent.suggestedPatches.length,
+      uxBad.result.structuredContent.findings.length
+    );
+    const firstPatch = uxBad.result.structuredContent.suggestedPatches[0];
+    assert.equal(firstPatch.file, 'HeroCanvas.tsx');
+    assert.equal(typeof firstPatch.line, 'number');
+    assert.ok(firstPatch.replacementHint && firstPatch.patchExample);
 
     // 4g. scaffold_mobile_qa (dryRun=true and dryRun=false)
     const qaTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-qa-scaffold-'));
@@ -425,8 +435,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       },
     });
     assert.equal(searchRes.result.isError, undefined);
-    assert.equal(searchRes.result.structuredContent.version, '3.3.0');
+    assert.equal(searchRes.result.structuredContent.version, '4.0.0');
     assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
+    assert.equal(searchRes.result.structuredContent.framework, 'react');
     assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
     const aiSurfaceItem = searchRes.result.structuredContent.items.find(
       (i) => i.slug === 'ai-agent-surface'
@@ -434,6 +445,33 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(aiSurfaceItem);
     assert.match(aiSurfaceItem.agentPrompt, /<precision_lab_pattern slug="ai-agent-surface"/);
     assert.match(aiSurfaceItem.code, /AiStreamingMessageCard/);
+    assert.match(aiSurfaceItem.starterCode, /export function AiAgentSurface/);
+
+    // 4k. search_pattern_registry with framework=vue + compile_dtcg_tokens
+    const vueSearchRes = await client.request('tools/call', {
+      name: 'search_pattern_registry',
+      arguments: {
+        query: 'bento',
+        framework: 'vue',
+      },
+    });
+    assert.equal(vueSearchRes.result.isError, undefined);
+    assert.equal(vueSearchRes.result.structuredContent.framework, 'vue');
+    assert.match(vueSearchRes.result.structuredContent.items[0].starterCode, /<script setup lang="ts">/);
+
+    const compileRes = await client.request('tools/call', {
+      name: 'compile_dtcg_tokens',
+      arguments: {
+        inputFormat: 'css',
+        content: ':root { --surface-canvas: #ffffff; --text-primary: #09090b; --brand-primary: #0069ff; --brand-foreground: #ffffff; }',
+        brand: 'MCP Test',
+        outputFormats: ['dtcg', 'design-md'],
+      },
+    });
+    assert.equal(compileRes.result.isError, undefined);
+    assert.equal(compileRes.result.structuredContent.contrastReport.passed, true);
+    assert.equal(compileRes.result.structuredContent.outputs.dtcg.$schema, 'https://tr.designtokens.org/format/');
+    assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('# MCP Test — DESIGN.md'));
 
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');
@@ -448,7 +486,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
-    assert.equal(parsedRegistry.version, '3.3.0');
+    assert.equal(parsedRegistry.version, '4.0.0');
     assert.equal(parsedRegistry.items.length, 12);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
@@ -521,7 +559,7 @@ test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', asy
       clientInfo: { name: 'test-client-2026', version: '1.0.0' },
     });
     assert.equal(initRes.result.protocolVersion, '2026-07-28');
-    assert.equal(initRes.result.serverInfo.version, '3.3.0');
+    assert.equal(initRes.result.serverInfo.version, '4.0.0');
     assert.match(initRes.result.instructions, /synthesize_design_direction/);
     assert.match(initRes.result.instructions, /search_pattern_registry/);
     assert.match(initRes.result.instructions, /get_interaction_blueprint/);

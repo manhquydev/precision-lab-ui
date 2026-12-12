@@ -15,22 +15,22 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 
-test('registry.json matches package.json/SKILL.md 3.3.0, all 12 recipes, exact live counts, and zero emojis', () => {
+test('registry.json matches package.json/SKILL.md 4.0.0, all 12 recipes, exact live counts, and zero emojis', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.3.0');
+  assert.equal(pkg.version, '4.0.0');
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.devDependencies, undefined);
 
   const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'SKILL.md'), 'utf8');
   const fm = parseFrontmatter(skillMd);
-  assert.equal(fm.data?.metadata?.version, '3.3.0');
+  assert.equal(fm.data?.metadata?.version, '4.0.0');
 
   const registryPath = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json');
   const registryRaw = fs.readFileSync(registryPath, 'utf8');
   assert.equal(EMOJI_RE.test(registryRaw), false, 'registry.json must contain zero UI emojis');
 
   const registry = JSON.parse(registryRaw);
-  assert.equal(registry.version, '3.3.0');
+  assert.equal(registry.version, '4.0.0');
   assert.equal(registry.schemaVersion, '1.0.0');
   assert.deepEqual(registry.categories, ['ai-agent', 'controls', 'motion-3d', 'editorial-ops']);
 

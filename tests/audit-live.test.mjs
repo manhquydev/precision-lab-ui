@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   DEVICE_PRESETS,
+  LIVE_RULE_SEVERITY,
+  comparePngBuffers,
+  decodePng,
   evaluatePageSnapshot,
   parseArgs,
   resolvePlaywright,
@@ -25,6 +29,9 @@ test('parseArgs parses defaults, all flags, and rejects invalid values', () => {
     presets: null,
     playwrightFrom: null,
     screenshotDir: null,
+    baselineDir: null,
+    updateBaselines: false,
+    diffThreshold: 0.02,
     timeout: 15000,
     format: 'text',
     strict: false,
@@ -429,4 +436,192 @@ test('parseArgs supports --presets and runLiveAudit sweeps presets', async () =>
   assert.equal(res.checksRun, 2);
   assert.equal(appliedVars.length, 2);
   assert.equal(appliedVars[1]['--on-brand-gradient'], '#09090b');
+});
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc ^= buf[i];
+    for (let j = 0; j < 8; j += 1) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makePngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function makeSyntheticRgbaPng(width, height, pixelFn) {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  const raw = Buffer.alloc(height * (width * 4 + 1));
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * (width * 4 + 1);
+    raw[rowStart] = 0; // filter None
+    for (let x = 0; x < width; x += 1) {
+      const [r, g, b, a] = pixelFn(x, y);
+      const px = rowStart + 1 + x * 4;
+      raw[px] = r;
+      raw[px + 1] = g;
+      raw[px + 2] = b;
+      raw[px + 3] = a;
+    }
+  }
+  const idat = zlib.deflateSync(raw);
+  return Buffer.concat([
+    sig,
+    makePngChunk('IHDR', ihdr),
+    makePngChunk('IDAT', idat),
+    makePngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+test('LIVE_RULE_SEVERITY includes all 13 rules including cls-threshold and visual-regression', () => {
+  assert.equal(Object.keys(LIVE_RULE_SEVERITY).length, 13);
+  assert.equal(LIVE_RULE_SEVERITY['cls-threshold'], 'warn');
+  assert.equal(LIVE_RULE_SEVERITY['visual-regression'], 'warn');
+});
+
+test('evaluatePageSnapshot flags cls-threshold when CLS > 0.1 and passes when <= 0.1', () => {
+  const clean = evaluatePageSnapshot({ theme: 'dark', viewport: 'desktop', cls: 0.08 });
+  assert.equal(clean.filter((f) => f.rule === 'cls-threshold').length, 0);
+
+  const shifted = evaluatePageSnapshot({ theme: 'dark', viewport: 'mobile', cls: 0.24 });
+  const clsFindings = shifted.filter((f) => f.rule === 'cls-threshold');
+  assert.equal(clsFindings.length, 1);
+  assert.equal(clsFindings[0].severity, 'warn');
+  assert.ok(clsFindings[0].message.includes('0.240'));
+});
+
+test('parseArgs validates --baseline-dir, --update-baselines, and --diff-threshold', () => {
+  const opts = parseArgs([
+    'https://example.com',
+    '--baseline-dir',
+    './baselines',
+    '--update-baselines',
+    '--diff-threshold',
+    '0.05',
+  ]);
+  assert.equal(opts.baselineDir, './baselines');
+  assert.equal(opts.updateBaselines, true);
+  assert.equal(opts.diffThreshold, 0.05);
+
+  assert.throws(() => parseArgs(['https://example.com', '--diff-threshold', '1.5']), /--diff-threshold/);
+  assert.throws(() => parseArgs(['https://example.com', '--diff-threshold', '-0.1']), /--diff-threshold/);
+});
+
+test('decodePng and comparePngBuffers compare pure-Node PNGs accurately', () => {
+  const imgA = makeSyntheticRgbaPng(4, 4, () => [10, 20, 30, 255]);
+  const imgB = makeSyntheticRgbaPng(4, 4, (x, y) => (x === 0 && y === 0 ? [255, 0, 0, 255] : [10, 20, 30, 255]));
+  const imgSmall = makeSyntheticRgbaPng(2, 2, () => [10, 20, 30, 255]);
+
+  const decoded = decodePng(imgA);
+  assert.equal(decoded.width, 4);
+  assert.equal(decoded.height, 4);
+  assert.equal(decoded.data.length, 64);
+
+  const same = comparePngBuffers(imgA, imgA);
+  assert.equal(same.diffPixels, 0);
+  assert.equal(same.diffRatio, 0);
+
+  const onePixelDiff = comparePngBuffers(imgA, imgB);
+  assert.equal(onePixelDiff.diffPixels, 1);
+  assert.equal(onePixelDiff.totalPixels, 16);
+  assert.equal(onePixelDiff.diffRatio, 1 / 16);
+
+  const mismatch = comparePngBuffers(imgA, imgSmall);
+  assert.equal(mismatch.dimensionMismatch, true);
+  assert.equal(mismatch.diffRatio, 1);
+});
+
+test('runLiveAudit writes baselines with --update-baselines and flags visual-regression on diff', async () => {
+  const tmpBaseline = fs.mkdtempSync(path.join(os.tmpdir(), 'pl-live-baseline-'));
+  try {
+    let currentPng = makeSyntheticRgbaPng(4, 4, () => [9, 9, 11, 255]);
+    const mockPlaywright = {
+      chromium: {
+        launch: async () => ({
+          newContext: async () => ({
+            newPage: async () => ({
+              setDefaultTimeout: () => {},
+              addInitScript: async () => {},
+              goto: async () => {},
+              screenshot: async () => currentPng,
+              emulateMedia: async () => {},
+              evaluate: async (fn) => {
+                const src = fn.toString();
+                if (src.includes('getAnimations') && !src.includes('scrollWidth')) return 0;
+                return {
+                  innerWidth: 1440,
+                  scrollWidth: 1440,
+                  formControls: [],
+                  interactiveControls: [],
+                  accentContrastTargets: [],
+                  brokenImages: [],
+                  fixedOverlaps: [],
+                  polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+                  runningBefore: 0,
+                  cls: 0.01,
+                };
+              },
+              close: async () => {},
+            }),
+            close: async () => {},
+          }),
+          close: async () => {},
+        }),
+      },
+    };
+
+    const writeRes = await runLiveAudit({
+      url: 'http://127.0.0.1:3000',
+      theme: 'dark',
+      viewports: 'desktop',
+      baselineDir: tmpBaseline,
+      updateBaselines: true,
+      playwrightLoader: async () => mockPlaywright,
+    });
+    assert.equal(writeRes.status, 'pass');
+    assert.ok(fs.existsSync(path.join(tmpBaseline, 'desktop-dark.png')));
+
+    // Same screenshot passes
+    const passRes = await runLiveAudit({
+      url: 'http://127.0.0.1:3000',
+      theme: 'dark',
+      viewports: 'desktop',
+      baselineDir: tmpBaseline,
+      diffThreshold: 0.02,
+      playwrightLoader: async () => mockPlaywright,
+    });
+    assert.equal(passRes.warnings, 0);
+
+    // Changed screenshot (4 of 16 pixels = 25% > 2%) flags visual-regression
+    currentPng = makeSyntheticRgbaPng(4, 4, (x, y) => (y === 0 ? [255, 255, 255, 255] : [9, 9, 11, 255]));
+    const failRes = await runLiveAudit({
+      url: 'http://127.0.0.1:3000',
+      theme: 'dark',
+      viewports: 'desktop',
+      baselineDir: tmpBaseline,
+      diffThreshold: 0.02,
+      strict: true,
+      playwrightLoader: async () => mockPlaywright,
+    });
+    assert.equal(failRes.status, 'fail');
+    const vr = failRes.findings.filter((f) => f.rule === 'visual-regression');
+    assert.equal(vr.length, 1);
+    assert.equal(vr[0].severity, 'warn');
+  } finally {
+    fs.rmSync(tmpBaseline, { recursive: true, force: true });
+  }
 });

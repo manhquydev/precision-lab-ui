@@ -35,9 +35,9 @@ function loadMessages(locale: Locale): Record<string, string> {
   return parsed;
 }
 
-describe('Paraglide JS v2 i18n parity across en, vi, zh, ja', () => {
-  it('exposes all 4 supported locales and validates them via isValidLocale', () => {
-    expect(SUPPORTED_LOCALES).toEqual(['en', 'vi', 'zh', 'ja']);
+describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
+  it('exposes all 6 supported locales and validates them via isValidLocale', () => {
+    expect(SUPPORTED_LOCALES).toEqual(['en', 'vi', 'zh', 'ja', 'ko', 'es']);
     for (const locale of SUPPORTED_LOCALES) {
       expect(isValidLocale(locale)).toBe(true);
     }
@@ -46,7 +46,7 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja', () => {
     expect(isValidLocale(null)).toBe(false);
   });
 
-  it('has 100% key and {param} placeholder parity across messages/{en,vi,zh,ja}.json with 0 emojis', () => {
+  it('has 100% key and {param} placeholder parity across messages/{en,vi,zh,ja,ko,es}.json with 0 emojis', () => {
     const catalogs = Object.fromEntries(
       SUPPORTED_LOCALES.map((locale) => [locale, loadMessages(locale)])
     ) as Record<Locale, Record<string, string>>;
@@ -75,23 +75,27 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja', () => {
     expect(m.nav_overview({}, { locale: 'vi' })).toBe('Tổng quan');
     expect(m.nav_overview({}, { locale: 'zh' })).toBe('概览');
     expect(m.nav_overview({}, { locale: 'ja' })).toBe('概要');
+    expect(m.nav_overview({}, { locale: 'ko' })).toBe('개요');
+    expect(m.nav_overview({}, { locale: 'es' })).toBe('Resumen');
 
     expect(m.docs_specCount({ count: '11' }, { locale: 'en' })).toBe('11 specifications');
     expect(m.docs_specCount({ count: '11' }, { locale: 'vi' })).toBe('11 tài liệu đặc tả');
     expect(m.docs_specCount({ count: '11' }, { locale: 'zh' })).toBe('11 份规范文档');
     expect(m.docs_specCount({ count: '11' }, { locale: 'ja' })).toBe('11 件の仕様書');
+    expect(m.docs_specCount({ count: '11' }, { locale: 'ko' })).toBe('11개 명세');
+    expect(m.docs_specCount({ count: '11' }, { locale: 'es' })).toBe('11 especificaciones');
 
     for (const locale of SUPPORTED_LOCALES) {
       const dict = getDictionary(locale);
       expect(DICTIONARIES[locale].nav).toEqual(dict.nav);
       expect(DICTIONARIES[locale].footer).toEqual(dict.footer);
       expect(DICTIONARIES[locale].playground).toEqual(dict.playground);
-      expect(formatSwitchLocale(locale, 'JA')).toContain('JA');
+      expect(formatSwitchLocale(locale, 'KO')).toContain('KO');
     }
   });
 
-  it('prevents untranslated English leaks on core navigation & playground strings in vi, zh, ja', () => {
-    for (const locale of ['vi', 'zh', 'ja'] as const) {
+  it('prevents untranslated English leaks on core navigation & playground strings in vi, zh, ja, ko, es', () => {
+    for (const locale of ['vi', 'zh', 'ja', 'ko', 'es'] as const) {
       const d = DICTIONARIES[locale];
       expect(d.nav.overview).not.toBe(DICTIONARIES.en.nav.overview);
       expect(d.nav.recipes).not.toBe(DICTIONARIES.en.nav.recipes);
@@ -102,7 +106,7 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja', () => {
     }
   });
 
-  it('covers all 4 locales in HOME_COPY, RECIPES_COPY, DOCS_COPY, AUDIT_COPY, and REFERENCES', () => {
+  it('covers all 6 locales in HOME_COPY, RECIPES_COPY, DOCS_COPY, AUDIT_COPY, and REFERENCES', () => {
     const enHomeKeys = Object.keys(HOME_COPY.en).sort();
     const enRecipeKeys = Object.keys(RECIPES_COPY.en).sort();
     const enDocsKeys = Object.keys(getDocsCopy('en')).sort();

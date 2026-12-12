@@ -37,27 +37,50 @@ const MCP_EXTRA_COPY: Record<
     stdioNote: string;
     remoteTitle: string;
     registryTitle: string;
+    registryFrameworkNote: string;
   }
 > = {
   en: {
     stdioNote: 'Run from repo root or use an absolute path to mcp/server.mjs',
     remoteTitle: 'Remote Streamable HTTP MCP',
     registryTitle: 'Public Registry (/r/registry.json)',
+    registryFrameworkNote:
+      'Supports /r/{slug}.json?framework=vue|svelte|web-components and MCP compile_dtcg_tokens.',
   },
   vi: {
     stdioNote: 'Chạy từ thư mục gốc repo hoặc dùng đường dẫn tuyệt đối tới mcp/server.mjs',
     remoteTitle: 'MCP Remote Streamable HTTP',
     registryTitle: 'Registry công khai (/r/registry.json)',
+    registryFrameworkNote:
+      'Hỗ trợ /r/{slug}.json?framework=vue|svelte|web-components và công cụ MCP compile_dtcg_tokens.',
   },
   zh: {
     stdioNote: '从仓库根目录运行，或使用 mcp/server.mjs 的绝对路径',
     remoteTitle: '远程 Streamable HTTP MCP',
     registryTitle: '公共注册表 (/r/registry.json)',
+    registryFrameworkNote:
+      '支持 /r/{slug}.json?framework=vue|svelte|web-components 与 MCP 工具 compile_dtcg_tokens。',
   },
   ja: {
     stdioNote: 'リポジトリルートから実行するか、mcp/server.mjs への絶対パスを指定してください',
     remoteTitle: 'リモート Streamable HTTP MCP',
     registryTitle: '公開レジストリ (/r/registry.json)',
+    registryFrameworkNote:
+      '/r/{slug}.json?framework=vue|svelte|web-components と MCP ツール compile_dtcg_tokens に対応しています。',
+  },
+  ko: {
+    stdioNote: '저장소 루트에서 실행하거나 mcp/server.mjs의 절대 경로를 사용하세요',
+    remoteTitle: '원격 Streamable HTTP MCP',
+    registryTitle: '공개 레지스트리 (/r/registry.json)',
+    registryFrameworkNote:
+      '/r/{slug}.json?framework=vue|svelte|web-components 및 MCP 도구 compile_dtcg_tokens를 지원합니다.',
+  },
+  es: {
+    stdioNote: 'Ejecuta desde la raíz del repo o usa una ruta absoluta a mcp/server.mjs',
+    remoteTitle: 'MCP remoto Streamable HTTP',
+    registryTitle: 'Registro público (/r/registry.json)',
+    registryFrameworkNote:
+      'Compatible con /r/{slug}.json?framework=vue|svelte|web-components y la herramienta MCP compile_dtcg_tokens.',
   },
 };
 
@@ -307,6 +330,9 @@ export function McpReferenceSection() {
               <code className="block overflow-x-auto whitespace-nowrap rounded border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-primary)]">
                 {REGISTRY_URL}
               </code>
+              <p className="font-mono text-[11px] leading-relaxed text-[var(--text-muted)]">
+                {extra.registryFrameworkNote}
+              </p>
             </div>
           </div>
 

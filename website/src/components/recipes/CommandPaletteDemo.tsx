@@ -14,60 +14,70 @@ interface DemoCommandItem {
 const DEMO_COMMANDS: DemoCommandItem[] = [
   {
     id: 'audit-strict',
-    section: { en: 'Audit', vi: 'Kiểm định', zh: '审计', ja: '監査' },
+    section: { en: 'Audit', vi: 'Kiểm định', zh: '审计', ja: '監査', ko: '감사', es: 'Auditoría' },
     label: {
       en: 'Run Strict UI Audit (WCAG 2.2 AA)',
       vi: 'Chạy kiểm định giao diện nghiêm ngặt',
       zh: '运行严格 UI 审计 (WCAG 2.2 AA)',
       ja: '厳格 UI 監査を実行 (WCAG 2.2 AA)',
+      ko: '엄격 UI 감사 실행 (WCAG 2.2 AA)',
+      es: 'Ejecutar auditoría UI estricta (WCAG 2.2 AA)',
     },
     keywords: 'audit kiem dinh wcag strict 44px',
     shortcut: 'A',
   },
   {
     id: 'preset-a4',
-    section: { en: 'Preset', vi: 'Bảng màu', zh: '预设', ja: 'プリセット' },
+    section: { en: 'Preset', vi: 'Bảng màu', zh: '预设', ja: 'プリセット', ko: '프리셋', es: 'Preajuste' },
     label: {
       en: 'Switch Brand Preset: A4 Duo',
       vi: 'Đổi bảng màu thương hiệu: A4 Duo',
       zh: '切换品牌预设：A4 Duo',
       ja: 'ブランドプリセット切替: A4 Duo',
+      ko: '브랜드 프리셋 전환: A4 Duo',
+      es: 'Cambiar preajuste de marca: A4 Duo',
     },
     keywords: 'preset bang mau a4 duo blue emerald',
     shortcut: 'P',
   },
   {
     id: 'polarity-dark',
-    section: { en: 'Theme', vi: 'Chế độ', zh: '主题', ja: 'テーマ' },
+    section: { en: 'Theme', vi: 'Chế độ', zh: '主题', ja: 'テーマ', ko: '테마', es: 'Tema' },
     label: {
       en: 'Toggle Obsidian Dark / Crisp Light',
       vi: 'Chuyển chế độ tối Obsidian / sáng Crisp',
       zh: '切换 Obsidian Dark / Crisp Light',
       ja: 'Obsidian Dark / Crisp Light を切替',
+      ko: 'Obsidian Dark / Crisp Light 전환',
+      es: 'Alternar Obsidian Dark / Crisp Light',
     },
     keywords: 'dark light theme polarity toi sang che do',
     shortcut: 'T',
   },
   {
     id: 'tokens-export',
-    section: { en: 'Tokens', vi: 'Token', zh: '令牌', ja: 'トークン' },
+    section: { en: 'Tokens', vi: 'Token', zh: '令牌', ja: 'トークン', ko: '토큰', es: 'Tokens' },
     label: {
       en: 'Inspect Design Tokens & Typography',
       vi: 'Xem token thiết kế và kiểu chữ',
       zh: '检查设计令牌与排版规范',
       ja: 'デザイントークンとタイポグラフィを確認',
+      ko: '디자인 토큰 및 타이포그래피 검사',
+      es: 'Inspeccionar tokens de diseño y tipografía',
     },
     keywords: 'tokens design typography font vietnamese',
     shortcut: 'D',
   },
   {
     id: 'admin-ops',
-    section: { en: 'Recipe', vi: 'Mẫu UI', zh: '配方', ja: 'レシピ' },
+    section: { en: 'Recipe', vi: 'Mẫu UI', zh: '配方', ja: 'レシピ', ko: '레시피', es: 'Receta' },
     label: {
       en: 'Jump to Admin Surface Workspace',
       vi: 'Đến không gian vận hành Admin',
       zh: '跳转至 Admin 运维工作台',
       ja: 'Admin 運用ワークスペースへ移動',
+      ko: 'Admin 표면 워크스페이스로 이동',
+      es: 'Ir al espacio de trabajo Admin',
     },
     keywords: 'admin ops order table sticky save bar',
     shortcut: 'G',
@@ -102,7 +112,7 @@ export function CommandPaletteDemo() {
     if (!q) return DEMO_COMMANDS;
     return DEMO_COMMANDS.filter((item) => {
       const haystack = normalizeVietnamese(
-        `${item.label.en} ${item.label.vi} ${item.label.zh} ${item.label.ja} ${item.section.en} ${item.section.vi} ${item.section.zh} ${item.section.ja} ${item.keywords}`
+        `${item.label.en} ${item.label.vi} ${item.label.zh} ${item.label.ja} ${item.label.ko} ${item.label.es} ${item.section.en} ${item.section.vi} ${item.section.zh} ${item.section.ja} ${item.section.ko} ${item.section.es} ${item.keywords}`
       );
       return haystack.includes(q);
     });

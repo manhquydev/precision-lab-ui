@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { m } from '@/paraglide/messages';
 import { setLocale as setParaglideLocale } from '@/paraglide/runtime';
 
-export type Locale = 'en' | 'vi' | 'zh' | 'ja';
+export type Locale = 'en' | 'vi' | 'zh' | 'ja' | 'ko' | 'es';
 
-export const SUPPORTED_LOCALES: readonly Locale[] = ['en', 'vi', 'zh', 'ja'] as const;
+export const SUPPORTED_LOCALES: readonly Locale[] = ['en', 'vi', 'zh', 'ja', 'ko', 'es'] as const;
 
 export interface LocaleOption {
   id: Locale;
@@ -17,12 +17,21 @@ export const LOCALE_OPTIONS: readonly LocaleOption[] = [
   { id: 'vi', shortLabel: 'VI', nativeLabel: 'Tiếng Việt' },
   { id: 'zh', shortLabel: 'ZH', nativeLabel: '中文' },
   { id: 'ja', shortLabel: 'JA', nativeLabel: '日本語' },
+  { id: 'ko', shortLabel: 'KO', nativeLabel: '한국어' },
+  { id: 'es', shortLabel: 'ES', nativeLabel: 'Español' },
 ] as const;
 
 export const LOCALE_STORAGE_KEY = 'pl-locale';
 
 export function isValidLocale(value: string | null | undefined): value is Locale {
-  return value === 'en' || value === 'vi' || value === 'zh' || value === 'ja';
+  return (
+    value === 'en' ||
+    value === 'vi' ||
+    value === 'zh' ||
+    value === 'ja' ||
+    value === 'ko' ||
+    value === 'es'
+  );
 }
 
 /**
@@ -227,6 +236,8 @@ export const DICTIONARIES: Record<Locale, Dictionary> = {
   vi: getDictionary('vi'),
   zh: getDictionary('zh'),
   ja: getDictionary('ja'),
+  ko: getDictionary('ko'),
+  es: getDictionary('es'),
 };
 
 export interface I18nContextValue {

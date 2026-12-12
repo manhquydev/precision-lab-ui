@@ -204,3 +204,27 @@ test('hardcoded-accent-foreground catches text-white/text-[#000] on accent surfa
   );
   assert.equal(good.errors, 0);
 });
+
+test('oklch-apca-palette-contrast warns on low-contrast hex/oklch pairs and passes valid ones', () => {
+  const lowHex = auditContent(
+    `:root {\n  --brand-primary: #3387ff;\n  --brand-foreground: #ffffff;\n}`,
+    'low-hex.css'
+  );
+  const hexWarn = lowHex.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast');
+  assert.equal(hexWarn.length, 1);
+  assert.equal(hexWarn[0].severity, 'warn');
+
+  const lowOklch = auditContent(
+    `.dark {\n  --surface-canvas: oklch(0.85 0.01 240);\n  --text-primary: #fafafa;\n}`,
+    'low-oklch.css'
+  );
+  const oklchWarn = lowOklch.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast');
+  assert.equal(oklchWarn.length, 1);
+  assert.equal(oklchWarn[0].severity, 'warn');
+
+  const valid = auditContent(
+    `:root {\n  --surface-canvas: #ffffff;\n  --text-primary: #09090b;\n  --brand-primary: oklch(0.55 0.22 255);\n  --brand-foreground: #ffffff;\n}`,
+    'valid-palette.css'
+  );
+  assert.equal(valid.findings.filter((f) => f.rule === 'oklch-apca-palette-contrast').length, 0);
+});

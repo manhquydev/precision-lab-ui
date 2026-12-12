@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { PRESETS, resolveTokens } from './init-tokens.mjs';
@@ -17,6 +18,8 @@ export const LIVE_RULE_SEVERITY = {
   'broken-image': 'error',
   'fixed-overlap': 'error',
   'accent-contrast-aa': 'error',
+  'cls-threshold': 'warn',
+  'visual-regression': 'warn',
 };
 
 export const DEVICE_PRESETS = {
@@ -333,6 +336,16 @@ export function evaluatePageSnapshot(snapshot = {}) {
     }
   }
 
+  // 12. Cumulative Layout Shift (CLS > 0.1)
+  if (typeof snapshot.cls === 'number' && snapshot.cls > 0.1) {
+    addLiveFinding(
+      findings,
+      'cls-threshold',
+      `Cumulative Layout Shift (CLS) is ${snapshot.cls.toFixed(3)} (> 0.1).`,
+      { ...meta, cls: snapshot.cls }
+    );
+  }
+
   return findings;
 }
 
@@ -350,6 +363,9 @@ Options:
   --presets <csv>                   Token presets to sweep (e.g. a4-duo,monochrome-ink)
   --playwright-from <dir>           Directory containing package.json/node_modules with playwright
   --screenshot-dir <dir>            Save viewport/theme PNG screenshots to directory
+  --baseline-dir <dir>              Compare screenshots against baseline PNGs in directory
+  --update-baselines                Write/overwrite baseline PNGs in --baseline-dir
+  --diff-threshold <0..1>           Visual regression pixel diff ratio threshold (default: 0.02)
   --timeout <ms>                    Navigation timeout in ms (default: 15000)
   --format <text|json>              Output format (default: text)
   --strict                          Treat warnings as failures (exit code 1)
@@ -381,6 +397,9 @@ export function parseArgs(argv = []) {
     presets: null,
     playwrightFrom: null,
     screenshotDir: null,
+    baselineDir: null,
+    updateBaselines: false,
+    diffThreshold: 0.02,
     timeout: 15000,
     format: 'text',
     strict: false,
@@ -445,6 +464,22 @@ export function parseArgs(argv = []) {
         throw new Error('Missing value for --screenshot-dir');
       }
       opts.screenshotDir = val;
+      i += 1;
+    } else if (arg === '--baseline-dir') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Missing value for --baseline-dir');
+      }
+      opts.baselineDir = val;
+      i += 1;
+    } else if (arg === '--update-baselines') {
+      opts.updateBaselines = true;
+    } else if (arg === '--diff-threshold') {
+      const val = Number(argv[i + 1]);
+      if (!Number.isFinite(val) || val < 0 || val > 1) {
+        throw new Error(`Invalid --diff-threshold "${argv[i + 1]}". Expected number between 0 and 1.`);
+      }
+      opts.diffThreshold = val;
       i += 1;
     } else if (arg === '--timeout') {
       const val = Number(argv[i + 1]);
@@ -631,6 +666,8 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
     const runningBefore =
       typeof document.getAnimations === 'function' ? document.getAnimations().length : 0;
 
+    const cls = typeof window.__precisionCls === 'number' ? window.__precisionCls : 0;
+
     return {
       innerWidth: window.innerWidth,
       scrollWidth: docEl.scrollWidth,
@@ -645,6 +682,7 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
         colorScheme: window.getComputedStyle(docEl).colorScheme,
       },
       runningBefore,
+      cls,
     };
   });
 
@@ -671,6 +709,7 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
     pageErrors: runtimeEvents.pageErrors || [],
     hydrationErrors: runtimeEvents.hydrationErrors || [],
     polarity: baseSnapshot.polarity,
+    cls: typeof baseSnapshot.cls === 'number' ? baseSnapshot.cls : 0,
     reducedMotion: {
       hasAnimations: baseSnapshot.runningBefore > 0,
       reducedMotionCollapses: runningAfter === 0,
@@ -733,6 +772,163 @@ function routeToSlug(route) {
   return cleaned || 'root';
 }
 
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+function paethPredictor(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+/**
+ * Pure-Node PNG decoder using `node:zlib` (0 external dependencies).
+ * Supports 8-bit Grayscale (0), RGB (2), Grayscale+Alpha (4), and RGBA (6).
+ */
+export function decodePng(buffer) {
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
+  if (buf.length < 8 || !buf.subarray(0, 8).equals(PNG_SIGNATURE)) {
+    throw new Error('Invalid PNG signature');
+  }
+
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  const idatChunks = [];
+
+  while (offset + 8 <= buf.length) {
+    const length = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString('ascii');
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + length;
+    if (dataEnd + 4 > buf.length) break;
+
+    if (type === 'IHDR') {
+      width = buf.readUInt32BE(dataStart);
+      height = buf.readUInt32BE(dataStart + 4);
+      bitDepth = buf[dataStart + 8];
+      colorType = buf[dataStart + 9];
+    } else if (type === 'IDAT') {
+      idatChunks.push(buf.subarray(dataStart, dataEnd));
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset = dataEnd + 4;
+  }
+
+  if (!width || !height) {
+    throw new Error('Missing PNG IHDR dimensions');
+  }
+  if (bitDepth !== 8) {
+    throw new Error(`Unsupported PNG bit depth: ${bitDepth}`);
+  }
+
+  const channelsMap = { 0: 1, 2: 3, 4: 2, 6: 4 };
+  const bpp = channelsMap[colorType];
+  if (!bpp) {
+    throw new Error(`Unsupported PNG color type: ${colorType}`);
+  }
+
+  const raw = zlib.inflateSync(Buffer.concat(idatChunks));
+  const stride = width * bpp;
+  const rgba = Buffer.alloc(width * height * 4);
+  const prevRow = Buffer.alloc(stride);
+  const currRow = Buffer.alloc(stride);
+
+  for (let y = 0; y < height; y += 1) {
+    const rowOffset = y * (stride + 1);
+    const filterType = raw[rowOffset];
+    for (let x = 0; x < stride; x += 1) {
+      const rawByte = raw[rowOffset + 1 + x];
+      const a = x >= bpp ? currRow[x - bpp] : 0;
+      const b = prevRow[x];
+      const c = x >= bpp ? prevRow[x - bpp] : 0;
+      let val = rawByte;
+      if (filterType === 1) val = (rawByte + a) & 0xff;
+      else if (filterType === 2) val = (rawByte + b) & 0xff;
+      else if (filterType === 3) val = (rawByte + ((a + b) >> 1)) & 0xff;
+      else if (filterType === 4) val = (rawByte + paethPredictor(a, b, c)) & 0xff;
+      currRow[x] = val;
+    }
+
+    for (let x = 0; x < width; x += 1) {
+      const dst = (y * width + x) * 4;
+      const src = x * bpp;
+      if (colorType === 6) {
+        rgba[dst] = currRow[src];
+        rgba[dst + 1] = currRow[src + 1];
+        rgba[dst + 2] = currRow[src + 2];
+        rgba[dst + 3] = currRow[src + 3];
+      } else if (colorType === 2) {
+        rgba[dst] = currRow[src];
+        rgba[dst + 1] = currRow[src + 1];
+        rgba[dst + 2] = currRow[src + 2];
+        rgba[dst + 3] = 255;
+      } else if (colorType === 4) {
+        rgba[dst] = currRow[src];
+        rgba[dst + 1] = currRow[src];
+        rgba[dst + 2] = currRow[src];
+        rgba[dst + 3] = currRow[src + 1];
+      } else {
+        rgba[dst] = currRow[src];
+        rgba[dst + 1] = currRow[src];
+        rgba[dst + 2] = currRow[src];
+        rgba[dst + 3] = 255;
+      }
+    }
+
+    currRow.copy(prevRow);
+  }
+
+  return { width, height, data: rgba };
+}
+
+/**
+ * Compare two PNG buffers pixel-by-pixel and return diff metrics.
+ */
+export function comparePngBuffers(bufA, bufB) {
+  const imgA = decodePng(bufA);
+  const imgB = decodePng(bufB);
+  if (imgA.width !== imgB.width || imgA.height !== imgB.height) {
+    const totalPixels = Math.max(imgA.width * imgA.height, imgB.width * imgB.height);
+    return {
+      width: imgB.width,
+      height: imgB.height,
+      totalPixels,
+      diffPixels: totalPixels,
+      diffRatio: 1,
+      dimensionMismatch: true,
+    };
+  }
+
+  const totalPixels = imgA.width * imgA.height;
+  let diffPixels = 0;
+  for (let i = 0; i < imgA.data.length; i += 4) {
+    if (
+      imgA.data[i] !== imgB.data[i] ||
+      imgA.data[i + 1] !== imgB.data[i + 1] ||
+      imgA.data[i + 2] !== imgB.data[i + 2] ||
+      imgA.data[i + 3] !== imgB.data[i + 3]
+    ) {
+      diffPixels += 1;
+    }
+  }
+
+  return {
+    width: imgA.width,
+    height: imgA.height,
+    totalPixels,
+    diffPixels,
+    diffRatio: totalPixels > 0 ? diffPixels / totalPixels : 0,
+    dimensionMismatch: false,
+  };
+}
+
 /**
  * Run a live browser audit against a URL using opt-in Playwright.
  * Never throws when Playwright is missing; returns `{ status: 'playwright_unavailable', ... }`.
@@ -747,6 +943,9 @@ export async function runLiveAudit(options = {}) {
     presets = null,
     playwrightFrom = null,
     screenshotDir = null,
+    baselineDir = null,
+    updateBaselines = false,
+    diffThreshold = 0.02,
     timeout = 15000,
     strict = false,
     playwrightLoader = null,
@@ -794,6 +993,9 @@ export async function runLiveAudit(options = {}) {
   if (screenshotDir) {
     fs.mkdirSync(screenshotDir, { recursive: true });
   }
+  if (baselineDir && updateBaselines) {
+    fs.mkdirSync(baselineDir, { recursive: true });
+  }
 
   const findings = [];
   const screenshots = [];
@@ -835,6 +1037,25 @@ export async function runLiveAudit(options = {}) {
             }
 
             page.setDefaultTimeout(timeout);
+            if (typeof page.addInitScript === 'function') {
+              await page.addInitScript(() => {
+                window.__precisionCls = 0;
+                if (typeof PerformanceObserver === 'function') {
+                  try {
+                    const po = new PerformanceObserver((list) => {
+                      for (const entry of list.getEntries()) {
+                        if (!entry.hadRecentInput) {
+                          window.__precisionCls += entry.value || 0;
+                        }
+                      }
+                    });
+                    po.observe({ type: 'layout-shift', buffered: true });
+                  } catch {
+                    // layout-shift unsupported in this engine
+                  }
+                }
+              });
+            }
             await page.goto(targetUrl, { waitUntil: 'load', timeout });
 
             for (const currentPreset of presetList) {
@@ -858,12 +1079,51 @@ export async function runLiveAudit(options = {}) {
                 );
               }
 
-              if (screenshotDir) {
+              if (screenshotDir || baselineDir) {
                 const routeSuffix = currentRoute ? `-${routeToSlug(currentRoute)}` : '';
                 const presetSuffix = currentPreset ? `-${currentPreset}` : '';
-                const shotPath = path.join(screenshotDir, `${vp.name}-${currentTheme}${routeSuffix}${presetSuffix}.png`);
-                await page.screenshot({ path: shotPath, fullPage: false });
-                screenshots.push(shotPath);
+                const filename = `${vp.name}-${currentTheme}${routeSuffix}${presetSuffix}.png`;
+                let shotBuffer = null;
+
+                if (screenshotDir) {
+                  const shotPath = path.join(screenshotDir, filename);
+                  const res = await page.screenshot({ path: shotPath, fullPage: false });
+                  screenshots.push(shotPath);
+                  if (Buffer.isBuffer(res)) {
+                    shotBuffer = res;
+                  } else if (fs.existsSync(shotPath)) {
+                    shotBuffer = fs.readFileSync(shotPath);
+                  }
+                } else {
+                  const res = await page.screenshot({ fullPage: false });
+                  if (Buffer.isBuffer(res)) {
+                    shotBuffer = res;
+                  }
+                }
+
+                if (baselineDir && shotBuffer) {
+                  const baselinePath = path.join(baselineDir, filename);
+                  if (updateBaselines) {
+                    fs.writeFileSync(baselinePath, shotBuffer);
+                  } else if (fs.existsSync(baselinePath)) {
+                    const baselineBuf = fs.readFileSync(baselinePath);
+                    const diff = comparePngBuffers(baselineBuf, shotBuffer);
+                    if (diff.diffRatio > diffThreshold) {
+                      addLiveFinding(
+                        findings,
+                        'visual-regression',
+                        `Visual regression for ${filename}: ${(diff.diffRatio * 100).toFixed(2)}% pixels changed (> ${(diffThreshold * 100).toFixed(2)}% threshold).`,
+                        {
+                          theme: currentTheme,
+                          viewport: vp.name,
+                          ...(currentRoute ? { route: currentRoute } : {}),
+                          ...(currentPreset ? { preset: currentPreset } : {}),
+                          diffRatio: Number(diff.diffRatio.toFixed(4)),
+                        }
+                      );
+                    }
+                  }
+                }
               }
 
               const snapshot = await collectDomSnapshot(
