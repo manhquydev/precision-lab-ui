@@ -228,7 +228,7 @@ function RecipesWorkbenchPage() {
                     setCommittedQuery(val);
                   }
                 }}
-                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pr-10 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none md:text-sm"
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pr-12 pl-9 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none md:text-sm"
               />
               {searchInput && (
                 <button
@@ -238,7 +238,7 @@ function RecipesWorkbenchPage() {
                     setSearchInput('');
                     setCommittedQuery('');
                   }}
-                  className="absolute top-1/2 right-1 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  className="absolute top-1/2 right-1 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />
                 </button>
