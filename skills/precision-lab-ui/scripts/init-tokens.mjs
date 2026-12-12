@@ -11,7 +11,7 @@ export const PRESETS = {
   'a4-duo': {
     primary: '#0069FF',
     secondary: '#047857',
-    primaryDark: '#3387FF',
+    primaryDark: '#4D9AFF',
     secondaryDark: '#34D399',
   },
   'indigo-cyan': {

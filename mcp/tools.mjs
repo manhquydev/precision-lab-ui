@@ -2107,7 +2107,7 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
         id: d.id,
         title: d.title,
         terms: d.terms,
-        rule: d.rule,
+        summary: truncateCompact(d.summary, 140),
       })),
       disciplines: disciplines.map((d) => ({
         id: d.id,

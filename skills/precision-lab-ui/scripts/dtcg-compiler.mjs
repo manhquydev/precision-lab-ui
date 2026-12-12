@@ -1105,6 +1105,16 @@ export function compileDtcgTokens({
   }
 
   const model = createBaseModel(brand);
+  const initial = {
+    lightPrimary: model.light.brandPrimary,
+    lightSecondary: model.light.brandSecondary,
+    lightFg: model.light.brandForeground,
+    lightGradFg: model.light.onBrandGradient,
+    darkPrimary: model.dark.brandPrimary,
+    darkSecondary: model.dark.brandSecondary,
+    darkFg: model.dark.brandForeground,
+    darkGradFg: model.dark.onBrandGradient,
+  };
   let resolvedTokens;
 
   if (effectiveFormat === 'dtcg') {
@@ -1118,23 +1128,37 @@ export function compileDtcgTokens({
     resolvedTokens = parseResolverIntoModel(rawResolver, model, selection, baseDir);
   }
 
-  if (!model.light.brandForeground) {
-    model.light.brandForeground = pickReadableForeground(model.light.brandPrimary).hex;
+  if (
+    !model.light.brandForeground ||
+    ((model.light.brandPrimary !== initial.lightPrimary) && model.light.brandForeground === initial.lightFg)
+  ) {
+    model.light.brandForeground = pickReadableForeground(model.light.brandPrimary);
   }
-  if (!model.dark.brandForeground) {
-    model.dark.brandForeground = pickReadableForeground(model.dark.brandPrimary).hex;
+  if (
+    !model.dark.brandForeground ||
+    ((model.dark.brandPrimary !== initial.darkPrimary) && model.dark.brandForeground === initial.darkFg)
+  ) {
+    model.dark.brandForeground = pickReadableForeground(model.dark.brandPrimary);
   }
-  if (!model.light.onBrandGradient) {
+  if (
+    !model.light.onBrandGradient ||
+    ((model.light.brandPrimary !== initial.lightPrimary || model.light.brandSecondary !== initial.lightSecondary) &&
+      model.light.onBrandGradient === initial.lightGradFg)
+  ) {
     model.light.onBrandGradient = pickGradientForeground(
       model.light.brandPrimary,
       model.light.brandSecondary
-    ).hex;
+    );
   }
-  if (!model.dark.onBrandGradient) {
+  if (
+    !model.dark.onBrandGradient ||
+    ((model.dark.brandPrimary !== initial.darkPrimary || model.dark.brandSecondary !== initial.darkSecondary) &&
+      model.dark.onBrandGradient === initial.darkGradFg)
+  ) {
     model.dark.onBrandGradient = pickGradientForeground(
       model.dark.brandPrimary,
       model.dark.brandSecondary
-    ).hex;
+    );
   }
 
   const contrastReport = evaluateContrast(model);

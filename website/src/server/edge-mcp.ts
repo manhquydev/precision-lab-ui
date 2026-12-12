@@ -1,4 +1,5 @@
 import {
+  ADAPTED_RECIPES_DATA,
   DESIGN_TEMPLATE_MD,
   INTERACTION_BLUEPRINTS_DATA,
   MCP_PROMPTS_META,
@@ -49,7 +50,7 @@ const PRESETS = {
   'a4-duo': {
     primary: '#0069FF',
     secondary: '#047857',
-    primaryDark: '#3387FF',
+    primaryDark: '#4D9AFF',
     secondaryDark: '#34D399',
   },
   'indigo-cyan': {
@@ -2246,7 +2247,7 @@ function defaultPolaritySurface(mode: 'light' | 'dark'): CompiledPolaritySurface
     text: '#FAFAFA',
     textMuted: '#A1A1AA',
     border: '#27272A',
-    primary: '#3387FF',
+    primary: '#4D9AFF',
     secondary: '#34D399',
     primaryForeground: '#09090B',
     secondaryForeground: '#09090B',
@@ -2895,271 +2896,24 @@ function adaptFilenameForFramework(filename: string, framework: TargetFramework)
   return `${base}.element.ts`;
 }
 
-function toPascalCase(id: string): string {
-  return String(id || 'precision-pattern')
-    .split(/[^a-zA-Z0-9]+/)
-    .filter(Boolean)
-    .map((part) => part[0].toUpperCase() + part.slice(1))
-    .join('');
+function truncateCompact(str: unknown, maxLen: number): string {
+  if (typeof str !== 'string') return '';
+  if (str.length <= maxLen) return str;
+  return `${str.slice(0, maxLen - 3).trimEnd()}...`;
 }
-
-function toKebabCase(id: string): string {
-  const clean = String(id || 'precision-pattern')
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return clean.includes('-') ? clean : `pl-${clean || 'pattern'}`;
-}
-
-const PATTERN_ADAPTER_GUIDANCE: Record<string, { addendum: string; landmark: string; controlLabel: string }> = {
-  'footer-architectures': {
-    addendum:
-      'Include 5 IA footer archetypes (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) and a compact StatusPill legal-bar pattern (single /api/health mount fetch + manual refresh).',
-    landmark: 'footer',
-    controlLabel: 'Operational Status',
-  },
-  'navigation-chrome': {
-    addendum:
-      'Include SkipToContent (#main-content), BackToTop (prefers-reduced-motion guard), semantic Breadcrumbs (aria-current="page"), ScrollSpyToc, and tabular-nums Pagination.',
-    landmark: 'nav',
-    controlLabel: 'Back to top',
-  },
-  'feedback-primitives': {
-    addendum:
-      'Include aria-live="polite" ToastRegion, role="tooltip" Tooltip, click-triggered Popover with Escape dismiss, EmptyState with recovery CTA, and CopyCodeButton.',
-    landmark: 'section',
-    controlLabel: 'Copy snippet',
-  },
-};
 
 function adaptPatternForFramework(
   recipe: { slug: string; name: string; description: string; code?: string },
   framework: TargetFramework = 'react'
 ): { framework: TargetFramework; promptAddendum: string; starterCode: string } {
-  const rawId = recipe.slug;
-  const componentName = toPascalCase(rawId);
-  const tagName = toKebabCase(rawId);
-  const title = recipe.name || componentName;
-  const summary = recipe.description || 'Precision Lab UI pattern';
-  const patternMeta = PATTERN_ADAPTER_GUIDANCE[rawId];
-  const extraAddendum = patternMeta ? ` ${patternMeta.addendum}` : '';
-  const tag = patternMeta?.landmark || 'section';
-  const actionLabel = patternMeta?.controlLabel || title;
-
-  if (framework === 'vue') {
-    return {
-      framework,
-      promptAddendum:
-        `Target Vue 3 Composition API (<script setup lang="ts">) with ref/computed reactivity, ` +
-        `Precision Lab semantic CSS variables (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-        `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
-      starterCode: `<script setup lang="ts">
-import { ref, computed } from 'vue';
-
-export interface ${componentName}Props {
-  title?: string;
-  active?: boolean;
-}
-
-const props = withDefaults(defineProps<${componentName}Props>(), {
-  title: ${JSON.stringify(title)},
-  active: false,
-});
-
-const emit = defineEmits<{ (e: 'action'): void }>();
-const engaged = ref(props.active);
-const statusLabel = computed(() => (engaged.value ? 'Active' : 'Ready'));
-
-function handleTrigger() {
-  engaged.value = !engaged.value;
-  emit('action');
-}
-</script>
-
-<template>
-  <${tag}
-    class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
-    aria-label="${title}"
-  >
-    <header class="flex items-center justify-between gap-4">
-      <h2 class="text-lg font-semibold tracking-tight">${title}</h2>
-      <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">${'{{'} statusLabel ${'}}'}</span>
-    </header>
-    <p class="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
-    <button
-      type="button"
-      class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
-      @click="handleTrigger"
-    >
-      ${actionLabel}
-    </button>
-  </${tag}>
-</template>`,
-    };
+  const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[framework];
+  if (!adapted) {
+    throw new Error(`Missing adapted recipe "${recipe.slug}" for framework "${framework}".`);
   }
-
-  if (framework === 'svelte') {
-    return {
-      framework,
-      promptAddendum:
-        `Target Svelte 5 runes ($props, $state, $derived) with <script lang="ts">, ` +
-        `Precision Lab semantic CSS variables (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-        `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
-      starterCode: `<script lang="ts">
-  interface Props {
-    title?: string;
-    initialActive?: boolean;
-    onAction?: () => void;
-  }
-
-  let { title = ${JSON.stringify(title)}, initialActive = false, onAction }: Props = $props();
-  let engaged = $state(initialActive);
-  let statusLabel = $derived(engaged ? 'Active' : 'Ready');
-
-  function handleTrigger() {
-    engaged = !engaged;
-    onAction?.();
-  }
-</script>
-
-<${tag}
-  class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
-  aria-label="${title}"
->
-  <header class="flex items-center justify-between gap-4">
-    <h2 class="text-lg font-semibold tracking-tight">{title}</h2>
-    <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{statusLabel}</span>
-  </header>
-  <p class="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
-  <button
-    type="button"
-    onclick={handleTrigger}
-    class="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
-  >
-    ${actionLabel} ({title})
-  </button>
-</${tag}>`,
-    };
-  }
-
-  if (framework === 'web-components') {
-    return {
-      framework,
-      promptAddendum:
-        `Target a zero-dependency native HTMLElement Web Component with Shadow DOM, ` +
-        `inheriting Precision Lab CSS custom properties (--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-        `>= 44px touch targets (touch-action: manipulation), and @media (prefers-reduced-motion: reduce).${extraAddendum}`,
-      starterCode: `export class ${componentName}Element extends HTMLElement {
-  static observedAttributes = ['title', 'active'];
-
-  #active = false;
-  #root: ShadowRoot;
-
-  constructor() {
-    super();
-    this.#root = this.attachShadow({ mode: 'open' });
-  }
-
-  connectedCallback() {
-    this.#active = this.hasAttribute('active');
-    this.render();
-  }
-
-  attributeChangedCallback() {
-    this.#active = this.hasAttribute('active');
-    this.render();
-  }
-
-  render() {
-    const label = this.getAttribute('title') || ${JSON.stringify(title)};
-    this.#root.innerHTML = \`
-      <style>
-        :host { display: block; min-width: 0; font-family: inherit; }
-        .card {
-          border: 1px solid var(--border-hairline, #e4e4e7);
-          background: var(--surface-elevated, #f4f4f5);
-          color: var(--text-primary, #09090b);
-          border-radius: 0.75rem;
-          padding: 1.5rem;
-        }
-        .btn {
-          min-height: 44px;
-          padding: 0 1rem;
-          border: 0;
-          border-radius: 0.5rem;
-          background: var(--brand-primary, #0069ff);
-          color: var(--brand-foreground, #ffffff);
-          font-weight: 500;
-          cursor: pointer;
-          touch-action: manipulation;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          * { transition: none !important; animation: none !important; }
-        }
-      </style>
-      <${tag} class="card" aria-label="\${label}">
-        <h2>\${label}</h2>
-        <p>${summary}</p>
-        <button type="button" class="btn" aria-pressed="\${String(this.#active)}">
-          ${actionLabel}: \${this.#active ? 'Active' : 'Ready'}
-        </button>
-      </${tag}>
-    \`;
-    this.#root.querySelector('button')?.addEventListener('click', () => {
-      this.#active = !this.#active;
-      this.dispatchEvent(new CustomEvent('precision-action', { detail: { active: this.#active }, bubbles: true }));
-      this.render();
-    });
-  }
-}
-
-if (!customElements.get('${tagName}')) {
-  customElements.define('${tagName}', ${componentName}Element);
-}`,
-    };
-  }
-
   return {
-    framework: 'react',
-    promptAddendum:
-      `Target React 18/19 + TypeScript with Precision Lab semantic CSS variables ` +
-      `(--surface-elevated, --text-primary, --brand-primary, --brand-foreground), ` +
-      `>= 44px touch targets (touch-manipulation), and motion-reduce fallbacks.${extraAddendum}`,
-    starterCode: `import * as React from 'react';
-
-export interface ${componentName}Props {
-  title?: string;
-  onAction?: () => void;
-}
-
-export function ${componentName}({ title = ${JSON.stringify(title)}, onAction }: ${componentName}Props) {
-  const [engaged, setEngaged] = React.useState(false);
-
-  return (
-    <${tag}
-      className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-[var(--text-primary)]"
-      aria-label={title}
-    >
-      <header className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-          {engaged ? 'Active' : 'Ready'}
-        </span>
-      </header>
-      <p className="mt-2 text-sm text-[var(--text-muted)] [text-wrap:pretty]">${summary}</p>
-      <button
-        type="button"
-        onClick={() => {
-          setEngaged((prev) => !prev);
-          onAction?.();
-        }}
-        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] touch-manipulation transition-opacity hover:opacity-90 motion-reduce:transition-none"
-      >
-        ${actionLabel}
-      </button>
-    </${tag}>
-  );
-}`,
+    framework,
+    promptAddendum: adapted.promptAddendum,
+    starterCode: adapted.code,
   };
 }
 
@@ -3168,7 +2922,11 @@ function adaptRecipeCodeForFramework(
   framework: TargetFramework
 ): string {
   if (framework === 'react') return recipe.code;
-  return adaptPatternForFramework(recipe, framework).starterCode;
+  const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[framework];
+  if (!adapted) {
+    throw new Error(`Missing adapted recipe "${recipe.slug}" for framework "${framework}".`);
+  }
+  return adapted.code;
 }
 
 function handleSearchPatternRegistry(rawArgs: unknown) {
@@ -3179,7 +2937,10 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   const targetAgent = args.targetAgent ?? 'generic';
   const frameworkArg = args.framework ?? 'react';
   const includeCode = Boolean(args.includeCode);
-  const compact = args.compact === undefined ? true : Boolean(args.compact);
+  if (args.compact !== undefined && typeof args.compact !== 'boolean') {
+    return toolError('Invalid parameter "compact": expected boolean.');
+  }
+  const compact = !includeCode && (args.compact === undefined ? true : Boolean(args.compact));
 
   if (typeof query !== 'string') return toolError('Invalid parameter "query": expected string.');
   if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(String(category))) {
@@ -3208,33 +2969,45 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
     return haystack.includes(needle);
   });
 
+  if (compact) {
+    const compactItems = matched.map((item) => ({
+      slug: item.slug,
+      name: item.name,
+      category: item.category,
+      description: truncateCompact(item.description, 44),
+      aesthetics: item.aesthetics,
+    }));
+    return toolSuccess(
+      `${compactItems.length} pattern(s) (compact). Pass compact:false or get_component_recipe for code.`,
+      {
+        version: SKILL_VERSION,
+        targetAgent,
+        framework,
+        compact: true,
+        totalMatches: compactItems.length,
+        nextAction: 'search_pattern_registry({query,compact:false}) or get_component_recipe({kind:"recipe",name})',
+        items: compactItems,
+      }
+    );
+  }
+
   const items = matched.map((item) => {
     const adapted = adaptPatternForFramework(item, framework);
-    const entry: Record<string, unknown> = compact
-      ? {
-          slug: item.slug,
-          name: item.name,
-          filename: adaptFilenameForFramework(item.filename, framework),
-          category: item.category,
-          framework,
-          motionLevel: item.motionLevel ?? 'calm-zero-motion',
-          description: item.description,
-          agentPrompt: formatAgentPromptForTarget(item, targetAgent),
-        }
-      : {
-          slug: item.slug,
-          name: item.name,
-          filename: adaptFilenameForFramework(item.filename, framework),
-          category: item.category,
-          framework,
-          tags: item.tags,
-          aesthetics: item.aesthetics,
-          motionLevel: item.motionLevel ?? 'calm-zero-motion',
-          description: item.description,
-          dependencies: adaptDependenciesForFramework(item.dependencies, framework),
-          agentPrompt: `${formatAgentPromptForTarget(item, targetAgent)}\n\nFramework (${framework}): ${adapted.promptAddendum}`,
-          starterCode: adapted.starterCode,
-        };
+    const adaptedMeta = ADAPTED_RECIPES_DATA[item.slug]?.[framework];
+    const entry: Record<string, unknown> = {
+      slug: item.slug,
+      name: item.name,
+      filename: adaptedMeta?.filename ?? adaptFilenameForFramework(item.filename, framework),
+      category: item.category,
+      framework,
+      tags: item.tags,
+      aesthetics: item.aesthetics,
+      motionLevel: item.motionLevel ?? 'calm-zero-motion',
+      description: item.description,
+      dependencies: adaptedMeta?.dependencies ?? adaptDependenciesForFramework(item.dependencies, framework),
+      agentPrompt: `${formatAgentPromptForTarget(item, targetAgent)}\n\nFramework (${framework}): ${adapted.promptAddendum}`,
+      starterCode: adapted.starterCode,
+    };
     if (includeCode) {
       entry.code = adaptRecipeCodeForFramework(item, framework);
     }
@@ -3250,6 +3023,7 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
     version: SKILL_VERSION,
     targetAgent,
     framework,
+    compact: false,
     totalMatches: items.length,
     items,
   });
@@ -3279,6 +3053,9 @@ function handleLookupUiTerminology(rawArgs: unknown) {
   const comparePair = args.comparePair;
   const slug = args.slug;
   const limit = args.limit ?? 8;
+  if (args.compact !== undefined && typeof args.compact !== 'boolean') {
+    return toolError('Invalid parameter "compact": expected boolean.');
+  }
   const compact = args.compact === undefined ? true : Boolean(args.compact);
 
   if (typeof query !== 'string') {
@@ -3438,9 +3215,8 @@ function handleLookupUiTerminology(rawArgs: unknown) {
         slug: m.slug,
         category: m.category,
         disciplines: m.disciplines,
-        summary: m.summary,
-        whenToUse: m.whenToUse,
-        avoidWhen: m.avoidWhen,
+        summary: truncateCompact(m.summary, 100),
+        confusedWith: m.confusedWith,
         recipeSlug: m.recipeSlug,
         blueprintSurface: m.blueprintSurface,
         matchScore: m.matchScore,
@@ -3466,31 +3242,51 @@ function handleLookupUiTerminology(rawArgs: unknown) {
       id: d.id,
       title: d.title,
       terms: d.terms,
-      summary: d.summary,
+      summary: truncateCompact(d.summary, 140),
     }));
   }
 
-  let disciplines: typeof allDisciplines = [];
-  if (!compact || normDiscipline) {
-    if (normDiscipline) {
-      disciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
-    } else if (slicedMatches.length > 0) {
-      const referencedIds = new Set(slicedMatches.flatMap((m) => m.disciplines || []));
-      disciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
-    } else if (!normQuery && !normCategory && !normPair && !normSlug) {
-      disciplines = allDisciplines;
-    }
+  let rawDisciplines: typeof allDisciplines = [];
+  if (normDiscipline) {
+    rawDisciplines = allDisciplines.filter((d) => normalizeVietnamese(d.id) === normDiscipline);
+  } else if (slicedMatches.length > 0) {
+    const referencedIds = new Set(slicedMatches.flatMap((m) => m.disciplines || []));
+    rawDisciplines = allDisciplines.filter((d) => referencedIds.has(d.id));
+  } else if (!normQuery && !normCategory && !normPair && !normSlug) {
+    rawDisciplines = allDisciplines;
   }
 
-  const result = {
-    query: query.trim(),
-    version: TERMINOLOGY_DATA?.version ?? '5.0.0',
-    totalTerms: allTerms.length,
-    totalMatches,
-    matches,
-    disambiguations,
-    disciplines,
-  };
+  const disciplines = compact
+    ? rawDisciplines.map((d) => ({
+        id: d.id,
+        name: d.name,
+        shortName: d.shortName,
+      }))
+    : rawDisciplines;
+
+  const result = compact
+    ? {
+        query: query.trim(),
+        version: TERMINOLOGY_DATA?.version ?? '5.0.0',
+        compact: true,
+        totalTerms: allTerms.length,
+        totalMatches,
+        nextAction:
+          'lookup_ui_terminology({slug,compact:false}) for full EN/VI details, whenToUse, a11yNotes, and aiPrompt.',
+        matches,
+        disambiguations,
+        disciplines,
+      }
+    : {
+        query: query.trim(),
+        version: TERMINOLOGY_DATA?.version ?? '5.0.0',
+        compact: false,
+        totalTerms: allTerms.length,
+        totalMatches,
+        matches,
+        disambiguations,
+        disciplines,
+      };
 
   const summary =
     result.totalMatches === 0
@@ -3952,9 +3748,10 @@ export function buildShadcnRegistryItem(slug: string, framework: TargetFramework
   if (!recipe) return null;
 
   const targetFramework: TargetFramework = SUPPORTED_FRAMEWORKS.includes(framework) ? framework : 'react';
-  const filename = adaptFilenameForFramework(recipe.filename, targetFramework);
+  const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[targetFramework];
+  const filename = adapted?.filename ?? adaptFilenameForFramework(recipe.filename, targetFramework);
   const content = adaptRecipeCodeForFramework(recipe, targetFramework);
-  const dependencies = adaptDependenciesForFramework(recipe.dependencies, targetFramework);
+  const dependencies = adapted?.dependencies ?? adaptDependenciesForFramework(recipe.dependencies, targetFramework);
 
   return {
     $schema: 'https://ui.shadcn.com/schema/registry-item.json',
