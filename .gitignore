@@ -9,3 +9,4 @@ website/.wrangler/
 website/.tanstack/
 website/.output/
 website/coverage/
+website/project.inlang/cache/

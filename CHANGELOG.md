@@ -5,6 +5,25 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-12
+
+### Added
+- **Static Rule #15 (`oklch-apca-palette-contrast`, `'warn'`) in `audit-ui.mjs`:**
+  - Inspects CSS selector blocks defining `--brand-primary` + `--brand-foreground` or `--surface-canvas` + `--text-primary` (hex or `oklch(L C H)`) and verifies WCAG AA >= 4.5:1 & APCA Lc contrast.
+- **Live Checks #12 & #13 (`cls-threshold`, `visual-regression`, `'warn'`) in `audit-live.mjs`:**
+  - Measures CLS via `PerformanceObserver` (`layout-shift`, ignoring `hadRecentInput`) and flags `cls-threshold` when CLS > 0.1.
+  - Added `--baseline-dir`, `--update-baselines`, and `--diff-threshold` (default `0.02`) using pure-Node `zlib` PNG decoding (0 npm deps).
+- **W3C DTCG 2025.10 Bidirectional Compiler (`dtcg-compiler.mjs` + MCP Tool #11 `compile_dtcg_tokens`):**
+  - Compiles bidirectionally across `'dtcg'`, `'css'` (Tailwind v4 `@theme`), and `'design-md'` with WCAG AA & APCA Lc verification.
+- **Multi-Framework Adapter (`framework-adapters.mjs` + `search_pattern_registry` upgrade):**
+  - Added optional `framework: 'react' | 'vue' | 'svelte' | 'web-components'` parameter emitting tailored prompts and idiomatic starter code.
+- **Closed-Loop Auto-Remediation (`audit_ux_surface`):**
+  - Added `suggestedPatches` (`file`, `line`, `rule`, `severity`, `replacementHint`, `patchExample`) to `audit_ux_surface` output and `outputSchema`.
+
+### Changed
+- **Version 4.0.0 Release Alignment:**
+  - Bumped version `3.3.0` -> `4.0.0` across `package.json` (0 runtime / 0 devDependencies), `mcp/server.mjs` (11 tools), `SKILL.md` (15 static rules, 13 live checks, 11 MCP tools), `registry.json`, `routing-cases.json`, `creative-engine.mjs`, all 6 provider manifests, `README.md`, `README.vi.md`, `docs/ROADMAP.md`, and test suites.
+
 ## [3.3.0] - 2026-12-12
 
 ### Added

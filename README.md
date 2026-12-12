@@ -144,12 +144,13 @@ Start locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 suppo
 | :--- | :--- |
 | `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
-| `search_pattern_registry` | Search all 12 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` (`targetAgent`, `includeCode`) |
+| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA Lc verification (`inputFormat`, `content`, `brand`, `outputFormats`) |
+| `search_pattern_registry` | Search all 12 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
-| `audit_ui_code` | Run all 14 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
+| `audit_ui_code` | Run all 15 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
 | `get_component_recipe` | Fetch any of the 12 React recipes or 11 design references (`kind`: `"recipe" \| "reference"`, `name`) |
-| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM & computed-style audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Run 14 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score & remediation |
+| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `playwrightFrom`, `screenshotDir`, `timeout`) |
+| `audit_ux_surface` | Run 15 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 8 surfaces including `sticky-docs-shell` (`surface`) |
 

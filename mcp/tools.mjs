@@ -13,6 +13,15 @@ import {
   MOTION_ARCHETYPES,
   synthesizeDesignDirection,
 } from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
+import {
+  DTCG_INPUT_FORMATS,
+  DTCG_OUTPUT_FORMATS,
+  compileDtcgTokens,
+} from '../skills/precision-lab-ui/scripts/dtcg-compiler.mjs';
+import {
+  SUPPORTED_FRAMEWORKS,
+  adaptPatternForFramework,
+} from '../skills/precision-lab-ui/scripts/framework-adapters.mjs';
 import * as auditUiModule from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -413,7 +422,7 @@ export const TOOL_DEFINITIONS = [
     name: 'audit_ux_surface',
     title: 'Audit UX & 3D Interaction Surface',
     description:
-      'Run all 14 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation.',
+      'Run all 15 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation and suggestedPatches.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -442,7 +451,7 @@ export const TOOL_DEFINITIONS = [
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation'],
+      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'],
       properties: {
         mode: { type: 'string', enum: ['path', 'content'] },
         scannedFiles: { type: 'integer' },
@@ -453,6 +462,21 @@ export const TOOL_DEFINITIONS = [
         strict: { type: 'boolean' },
         findings: { type: 'array' },
         remediation: { type: 'array', items: { type: 'string' } },
+        suggestedPatches: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['file', 'line', 'rule', 'severity', 'replacementHint', 'patchExample'],
+            properties: {
+              file: { type: 'string' },
+              line: { type: 'integer' },
+              rule: { type: 'string' },
+              severity: { type: 'string' },
+              replacementHint: { type: 'string' },
+              patchExample: { type: 'string' },
+            },
+          },
+        },
       },
     },
     annotations: {
@@ -677,6 +701,12 @@ export const TOOL_DEFINITIONS = [
           default: 'generic',
           description: 'Target coding agent format for the returned behavior prompt.',
         },
+        framework: {
+          type: 'string',
+          enum: SUPPORTED_FRAMEWORKS,
+          default: 'react',
+          description: 'Target UI framework for starter code and prompt guidance.',
+        },
         includeCode: {
           type: 'boolean',
           default: false,
@@ -687,10 +717,11 @@ export const TOOL_DEFINITIONS = [
     outputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
-      required: ['version', 'targetAgent', 'totalMatches', 'items'],
+      required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'],
       properties: {
         version: { type: 'string' },
         targetAgent: { type: 'string' },
+        framework: { type: 'string' },
         totalMatches: { type: 'integer' },
         items: {
           type: 'array',
@@ -707,6 +738,7 @@ export const TOOL_DEFINITIONS = [
               'description',
               'dependencies',
               'agentPrompt',
+              'starterCode',
             ],
             properties: {
               slug: { type: 'string' },
@@ -719,8 +751,74 @@ export const TOOL_DEFINITIONS = [
               description: { type: 'string' },
               dependencies: { type: 'array', items: { type: 'string' } },
               agentPrompt: { type: 'string' },
+              starterCode: { type: 'string' },
               code: { type: 'string' },
             },
+          },
+        },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'compile_dtcg_tokens',
+    title: 'Compile W3C DTCG 2025.10 Design Tokens',
+    description:
+      'Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, and DESIGN.md token matrices with WCAG AA & APCA Lc contrast verification.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      required: ['inputFormat', 'content'],
+      properties: {
+        inputFormat: {
+          type: 'string',
+          enum: DTCG_INPUT_FORMATS,
+          description: 'Source format: dtcg, css, or design-md.',
+        },
+        content: {
+          type: 'string',
+          description: 'Source token document string (JSON for dtcg, CSS for css, Markdown for design-md).',
+        },
+        brand: {
+          type: 'string',
+          default: 'Precision Lab',
+          description: 'Brand name for output headers and descriptions.',
+        },
+        outputFormats: {
+          type: 'array',
+          items: { type: 'string', enum: DTCG_OUTPUT_FORMATS },
+          default: DTCG_OUTPUT_FORMATS,
+          description: 'Target output formats to emit.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['brand', 'inputFormat', 'outputFormats', 'contrastReport', 'outputs'],
+      properties: {
+        brand: { type: 'string' },
+        inputFormat: { type: 'string' },
+        outputFormats: { type: 'array', items: { type: 'string' } },
+        contrastReport: {
+          type: 'object',
+          required: ['passed', 'checks'],
+          properties: {
+            passed: { type: 'boolean' },
+            checks: { type: 'array' },
+          },
+        },
+        outputs: {
+          type: 'object',
+          properties: {
+            css: { type: 'string' },
+            dtcg: { type: 'object' },
+            designMd: { type: 'string' },
           },
         },
       },
@@ -1097,12 +1195,113 @@ const UX_REMEDIATION = {
   'content-visibility-trap': 'Remove `content-visibility: auto` on dynamic sections to avoid scroll-jump glitches.',
   'missing-touch-action': 'Add `touch-action: manipulation` on base `button, a` rules to prevent 300ms double-tap zoom delay.',
   'hardcoded-accent-foreground': 'Use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]` instead of hardcoded `text-white`/`text-black` on accent surfaces.',
+  'oklch-apca-palette-contrast': 'Adjust foreground or background lightness so `--brand-foreground`/`--brand-primary` and `--text-primary`/`--surface-canvas` meet >= 4.5:1 WCAG AA.',
   'raf-lifecycle-guard': 'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
   'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
   'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
   'flex-overflow-risk': 'Add `min-w-0` on flex children containing `<code>`/`<pre>` or long unbroken text.',
   'sticky-ancestor-overflow': 'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` rails stay pinned.',
 };
+
+const UX_PATCH_EXAMPLES = {
+  'no-ui-emoji': {
+    replacementHint: 'Replace emoji character with a crisp stroke SVG or Lucide icon component.',
+    patchExample: '<Sparkles className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />',
+  },
+  'ios-input-zoom': {
+    replacementHint: 'Use `text-base md:text-sm` on form controls so mobile computed font-size is >= 16px.',
+    patchExample: 'className="min-h-11 text-base md:text-sm"',
+  },
+  'touch-target-44': {
+    replacementHint: 'Ensure interactive controls meet >= 44x44px hit area with `touch-manipulation`.',
+    patchExample: 'className="inline-flex min-h-11 min-w-11 items-center justify-center touch-manipulation"',
+  },
+  'dvh-viewport': {
+    replacementHint: 'Replace `100vh`/`90vh` with `100dvh`/`90dvh`.',
+    patchExample: 'className="min-h-[100dvh]"',
+  },
+  'reduced-motion-guard': {
+    replacementHint: 'Wrap animations/rAF loops in a `prefers-reduced-motion: reduce` guard.',
+    patchExample: '@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }',
+  },
+  'forbidden-surface-gradient': {
+    replacementHint: 'Replace surface gradient on tables/inputs/sidebars with solid `bg-[var(--surface-elevated)]`.',
+    patchExample: 'className="bg-[var(--surface-elevated)] border border-[var(--border-hairline)]"',
+  },
+  'shadow-stacking': {
+    replacementHint: 'Replace `shadow-2xl` or stacked shadows with a crisp 1px hairline border.',
+    patchExample: 'className="border border-[var(--border-hairline)] shadow-sm"',
+  },
+  'no-raw-template-leak': {
+    replacementHint: 'Replace unresolved `{{...}}` template tokens with actual values.',
+    patchExample: 'const label = brandName;',
+  },
+  'ime-safe-enter-submit': {
+    replacementHint: 'Guard `Enter` key handlers against IME composition (`isComposing` / `keyCode === 229`).',
+    patchExample: 'if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { onSubmit(); }',
+  },
+  'color-scheme-meta-sync': {
+    replacementHint: 'Sync `document.documentElement.style.colorScheme` and `meta[name="color-scheme"]` on theme change.',
+    patchExample: 'document.documentElement.style.colorScheme = nextTheme;',
+  },
+  'overflow-risk-layout': {
+    replacementHint: 'Add `overflow-x-auto` or `whitespace-pre-wrap` on `<pre>` and `overflow-x-clip` on negative-offset wrappers.',
+    patchExample: '<pre className="overflow-x-auto max-w-full">',
+  },
+  'content-visibility-trap': {
+    replacementHint: 'Remove `content-visibility: auto` from dynamic height sections.',
+    patchExample: '/* Remove content-visibility: auto; */',
+  },
+  'missing-touch-action': {
+    replacementHint: 'Add `touch-action: manipulation;` to base `button, a` CSS rules.',
+    patchExample: 'button, a { touch-action: manipulation; }',
+  },
+  'hardcoded-accent-foreground': {
+    replacementHint: 'Bind accent foreground text to `text-[var(--brand-foreground)]` or `text-[var(--on-brand-gradient)]`.',
+    patchExample: 'className="bg-[var(--brand-primary)] text-[var(--brand-foreground)]"',
+  },
+  'oklch-apca-palette-contrast': {
+    replacementHint: 'Use `pickReadableForeground` or adjust lightness so foreground/background contrast is >= 4.5:1.',
+    patchExample: '--brand-foreground: #09090b;',
+  },
+  'raf-lifecycle-guard': {
+    replacementHint: 'Gate `requestAnimationFrame` with `IntersectionObserver`, `visibilitychange`, and `prefers-reduced-motion`.',
+    patchExample: 'if (document.hidden || reducedMotion) return;',
+  },
+  'dialog-dismiss-guard': {
+    replacementHint: 'Add `closedby="any"` and `overscroll-contain` to `<dialog>`.',
+    patchExample: '<dialog closedby="any" className="overscroll-contain">',
+  },
+  'icon-button-aria-label': {
+    replacementHint: 'Add a descriptive `aria-label` to icon-only `<button>` elements.',
+    patchExample: '<button type="button" aria-label="Close panel" className="min-h-11 min-w-11">',
+  },
+  'flex-overflow-risk': {
+    replacementHint: 'Add `min-w-0` on flex/grid children containing code or long text.',
+    patchExample: '<div className="min-w-0 flex-1">',
+  },
+  'sticky-ancestor-overflow': {
+    replacementHint: 'Replace `overflow-hidden` / `overflow-x-hidden` on sticky ancestors with `overflow-x-clip`.',
+    patchExample: '<div className="overflow-x-clip">',
+  },
+};
+
+function buildSuggestedPatches(findings) {
+  return findings.map((f) => {
+    const patch = UX_PATCH_EXAMPLES[f.rule] || {
+      replacementHint: UX_REMEDIATION[f.rule] || f.message,
+      patchExample: '// Review finding and apply Precision Lab UI token/guard',
+    };
+    return {
+      file: f.file,
+      line: f.line,
+      rule: f.rule,
+      severity: f.severity,
+      replacementHint: patch.replacementHint,
+      patchExample: patch.patchExample,
+    };
+  });
+}
 
 function collectUxHeuristics(filePath, content) {
   const findings = [];
@@ -1278,6 +1477,7 @@ function handleAuditUxSurface(rawArgs) {
   const remediation = Array.from(
     new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
   );
+  const suggestedPatches = buildSuggestedPatches(findings);
 
   const text =
     `UX surface audit (${mode}, ${scannedFiles} file(s)): score=${uxScore}/100, ` +
@@ -1293,6 +1493,7 @@ function handleAuditUxSurface(rawArgs) {
     strict,
     findings,
     remediation,
+    suggestedPatches,
   });
 }
 
@@ -1836,6 +2037,7 @@ function handleSearchPatternRegistry(rawArgs) {
   const category = args.category;
   const aesthetic = args.aesthetic;
   const targetAgent = args.targetAgent ?? 'generic';
+  const framework = args.framework ?? 'react';
   const includeCode = Boolean(args.includeCode);
 
   if (typeof query !== 'string') {
@@ -1849,6 +2051,9 @@ function handleSearchPatternRegistry(rawArgs) {
   }
   if (typeof targetAgent !== 'string' || !TARGET_AGENTS.includes(targetAgent)) {
     return toolError(`Invalid parameter "targetAgent": expected one of ${TARGET_AGENTS.join(', ')}.`);
+  }
+  if (typeof framework !== 'string' || !SUPPORTED_FRAMEWORKS.includes(framework)) {
+    return toolError(`Invalid parameter "framework": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`);
   }
 
   if (!fs.existsSync(REGISTRY_PATH)) {
@@ -1876,6 +2081,7 @@ function handleSearchPatternRegistry(rawArgs) {
   });
 
   const items = matched.map((item) => {
+    const adapted = adaptPatternForFramework(item, framework);
     const entry = {
       slug: item.slug,
       name: item.name,
@@ -1886,7 +2092,8 @@ function handleSearchPatternRegistry(rawArgs) {
       motionLevel: item.motionLevel,
       description: item.description,
       dependencies: item.dependencies,
-      agentPrompt: formatAgentPromptForTarget(item, targetAgent),
+      agentPrompt: `${formatAgentPromptForTarget(item, targetAgent)}\n\nFramework (${framework}): ${adapted.promptAddendum}`,
+      starterCode: adapted.starterCode,
     };
     if (includeCode) {
       const recipePath = path.join(RECIPES_DIR, item.filename);
@@ -1900,14 +2107,35 @@ function handleSearchPatternRegistry(rawArgs) {
   const summary =
     items.length === 0
       ? `No pattern recipes matched (query="${query}").`
-      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}": ${items.map((i) => i.slug).join(', ')}`;
+      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}", framework="${framework}": ${items.map((i) => i.slug).join(', ')}`;
 
   return toolSuccess(summary, {
     version: registry.version,
     targetAgent,
+    framework,
     totalMatches: items.length,
     items,
   });
+}
+
+function handleCompileDtcgTokens(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  const { inputFormat, content, brand = 'Precision Lab', outputFormats = DTCG_OUTPUT_FORMATS } = args;
+  if (typeof inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(inputFormat)) {
+    return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
+  }
+  if (typeof content !== 'string' || !content.trim()) {
+    return toolError('Invalid parameter "content": expected non-empty string.');
+  }
+  try {
+    const result = compileDtcgTokens({ inputFormat, content, brand, outputFormats });
+    const summary =
+      `Compiled ${inputFormat} -> [${result.outputFormats.join(', ')}] for "${result.brand}" ` +
+      `(contrast=${result.contrastReport.passed ? 'PASS' : 'WARN'}).`;
+    return toolSuccess(summary, result);
+  } catch (err) {
+    return toolError(err.message);
+  }
 }
 
 export async function callTool(name, args) {
@@ -1932,6 +2160,8 @@ export async function callTool(name, args) {
       return handleSynthesizeDesignDirection(args);
     case 'search_pattern_registry':
       return handleSearchPatternRegistry(args);
+    case 'compile_dtcg_tokens':
+      return handleCompileDtcgTokens(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }

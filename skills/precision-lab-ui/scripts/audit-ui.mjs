@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { contrastRatio, apcaContrast, normalizeHex } from './init-tokens.mjs';
+import { oklchToHex } from './creative-engine.mjs';
 
 const DEFAULT_IGNORES = new Set([
   'node_modules',
@@ -30,6 +32,7 @@ export const RULE_SEVERITY = {
   'content-visibility-trap': 'warn',
   'missing-touch-action': 'warn',
   'hardcoded-accent-foreground': 'error',
+  'oklch-apca-palette-contrast': 'warn',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -100,6 +103,92 @@ function addFinding(findings, file, line, rule, message) {
     severity: RULE_SEVERITY[rule],
     message,
   });
+}
+
+function parseCssColorToHex(rawValue) {
+  const cleaned = String(rawValue || '')
+    .replace(/!important/gi, '')
+    .trim();
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(cleaned)) {
+    return normalizeHex(cleaned);
+  }
+  const oklchMatch = cleaned.match(
+    /^oklch\(\s*([\d.]+%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?(?:\s*\/\s*[\d.]+%?)?\s*\)$/i
+  );
+  if (oklchMatch) {
+    const rawL = oklchMatch[1];
+    const L = rawL.endsWith('%') ? parseFloat(rawL) / 100 : parseFloat(rawL);
+    const C = parseFloat(oklchMatch[2]);
+    const H = parseFloat(oklchMatch[3]);
+    if (Number.isFinite(L) && Number.isFinite(C) && Number.isFinite(H)) {
+      return oklchToHex(L, C, H);
+    }
+  }
+  return null;
+}
+
+const CSS_PALETTE_PAIRS = [
+  ['--brand-foreground', '--brand-primary'],
+  ['--text-primary', '--surface-canvas'],
+];
+
+function checkCssPaletteContrast(content, filePath, findings) {
+  // Strip CSS comments while preserving newlines for accurate line numbers
+  const stripped = content.replace(/\/\*[\s\S]*?\*\//g, (m) =>
+    m.replace(/[^\n]/g, ' ')
+  );
+  const stack = [];
+  let line = 1;
+  let tokenStart = 0;
+
+  for (let i = 0; i < stripped.length; i++) {
+    const ch = stripped[i];
+    if (ch === '\n') {
+      line += 1;
+    } else if (ch === '{') {
+      stack.push({ declarations: new Map(), startLine: line });
+      tokenStart = i + 1;
+    } else if (ch === '}') {
+      const blockBody = stripped.slice(tokenStart, i);
+      const top = stack.pop();
+      if (top) {
+        const bodyStartLine = line - (blockBody.match(/\n/g)?.length || 0);
+        let declLine = bodyStartLine;
+        for (const rawDecl of blockBody.split(';')) {
+          const propMatch = rawDecl.match(/(--(?:brand-primary|brand-foreground|surface-canvas|text-primary))\s*:\s*([^;]+)/);
+          if (propMatch) {
+            const offsetLines = rawDecl.slice(0, propMatch.index).match(/\n/g)?.length || 0;
+            top.declarations.set(propMatch[1], {
+              value: propMatch[2].trim(),
+              line: declLine + offsetLines,
+            });
+          }
+          declLine += rawDecl.match(/\n/g)?.length || 0;
+        }
+
+        for (const [fgVar, bgVar] of CSS_PALETTE_PAIRS) {
+          const fgDecl = top.declarations.get(fgVar);
+          const bgDecl = top.declarations.get(bgVar);
+          if (!fgDecl || !bgDecl) continue;
+          const fgHex = parseCssColorToHex(fgDecl.value);
+          const bgHex = parseCssColorToHex(bgDecl.value);
+          if (!fgHex || !bgHex) continue;
+          const wcag = contrastRatio(fgHex, bgHex);
+          if (wcag < 4.5) {
+            const lc = Math.round(Math.abs(apcaContrast(fgHex, bgHex)));
+            addFinding(
+              findings,
+              filePath,
+              fgDecl.line,
+              'oklch-apca-palette-contrast',
+              `Palette pair ${fgVar} (${fgHex}) on ${bgVar} (${bgHex}) fails WCAG AA (${wcag.toFixed(2)}:1 < 4.5:1, APCA Lc ${lc}).`
+            );
+          }
+        }
+      }
+      tokenStart = i + 1;
+    }
+  }
 }
 
 /**
@@ -257,6 +346,8 @@ export function auditFileContent(filePath, content) {
         'Global CSS entry defines `:root` and `button`/`a` rules without `touch-action: manipulation`.'
       );
     }
+    // 15. oklch-apca-palette-contrast
+    checkCssPaletteContrast(content, filePath, findings);
   } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);

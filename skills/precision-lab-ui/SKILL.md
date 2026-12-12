@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "3.3.0"
+  version: "4.0.0"
 ---
 
 # Precision Lab UI
@@ -85,7 +85,7 @@ Load only the reference or asset that matches the current task:
 
 ---
 
-## MCP Tool Routing (10 Tools)
+## MCP Tool Routing (11 Tools)
 
 When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, prefer its tools:
 
@@ -93,12 +93,13 @@ When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, pre
 | :--- | :--- |
 | `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, auto-contrast foregrounds, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
 | `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` |
-| `search_pattern_registry` | Search all 12 recipes in `registry.json` by query, category, or aesthetic with agent-formatted prompts |
+| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA verification |
+| `search_pattern_registry` | Search all 12 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
 | `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
 | `get_component_recipe` | Fetch any of the 12 TSX recipes or 11 reference guides |
-| `audit_ui_code` | Run 14 static WCAG 2.2 AA, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
-| `audit_live_ui` | Run multi-device/preset Playwright layout, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
-| `audit_ux_surface` | Run static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score |
+| `audit_ui_code` | Run 15 static WCAG 2.2 AA, OKLCH/APCA contrast, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
+| `audit_live_ui` | Run 13 multi-device/preset Playwright layout, CLS, visual regression, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
+| `audit_ux_surface` | Run 15 static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score with `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized Playwright mobile UX config and multi-device spec |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer blueprints for key interactive surfaces |
 

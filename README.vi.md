@@ -144,12 +144,13 @@ Khởi chạy cục bộ bằng `npm run mcp` (`node mcp/server.mjs`, giao thứ
 | :--- | :--- |
 | `get_design_tokens` | Trả về CSS tokens & biến giao diện gồm `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Tổng hợp định hướng thẩm mỹ/bố cục/chuyển động, bảng màu OKLCH 2 cực, báo cáo WCAG/APCA, CSS, W3C DTCG JSON và `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
-| `search_pattern_registry` | Tìm kiếm toàn bộ 12 recipe trong `registry.json` theo `query`, `category`, hoặc `aesthetic` kèm `agentPrompt` định dạng sẵn (`targetAgent`, `includeCode`) |
+| `compile_dtcg_tokens` | Biên dịch hai chiều giữa W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS và `DESIGN.md` kèm kiểm tra tương phản WCAG AA & APCA Lc (`inputFormat`, `content`, `brand`, `outputFormats`) |
+| `search_pattern_registry` | Tìm kiếm toàn bộ 12 recipe trong `registry.json` theo `query`, `category`, hoặc `aesthetic` kèm `agentPrompt` và mã khởi tạo theo framework (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Sinh `precision-tokens.css`, `precision-modern-ui.css` và `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
-| `audit_ui_code` | Kiểm tra tĩnh 14 quy tắc trên thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
+| `audit_ui_code` | Kiểm tra tĩnh 15 quy tắc trên thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
 | `get_component_recipe` | Lấy 1 trong 12 recipe React hoặc 11 tài liệu tham khảo (`kind`: `"recipe" \| "reference"`, `name`) |
-| `audit_live_ui` | Kiểm tra DOM & computed-style đa thiết bị/route/preset qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Kiểm tra 14 quy tắc tĩnh + heuristic UX/3D/tương tác chuyên sâu (`targetPath` hoặc `content` + `filename`, `strict`), trả về điểm UX và hướng sửa |
+| `audit_live_ui` | Kiểm tra DOM, CLS và visual regression đa thiết bị/route/preset qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `playwrightFrom`, `screenshotDir`, `timeout`) |
+| `audit_ux_surface` | Kiểm tra 15 quy tắc tĩnh + heuristic UX/3D/tương tác chuyên sâu (`targetPath` hoặc `content` + `filename`, `strict`), trả về điểm UX, `remediation` và `suggestedPatches` |
 | `scaffold_mobile_qa` | Sinh `playwright.mobile.config.ts` và `e2e/mobile-ux-audit.spec.ts` tham số hóa (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline/Footer cho 8 bề mặt gồm `sticky-docs-shell` (`surface`) |
 
