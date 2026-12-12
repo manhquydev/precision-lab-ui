@@ -77,13 +77,18 @@ test('synthesizeDesignDirection produces contrast-verified palettes, CSS tokens,
       `Dark primary contrast failed for ${aesthetic}`
     );
 
-    // CSS & DTCG outputs
+    // CSS, DTCG & dynamic DESIGN.md outputs
     assert.match(res.cssTokens, /--brand-foreground:/);
     assert.match(res.cssTokens, /--on-brand-gradient:/);
     assert.equal(res.dtcgTokens.color.light.brandPrimary.$type, 'color');
     assert.equal(res.dtcgTokens.color.dark.onBrandGradient.$type, 'color');
     assert.equal(res.dtcgTokens.radius.md.$type, 'dimension');
     assert.equal(res.dtcgTokens.typography.display.$type, 'fontFamily');
+    assert.equal(typeof res.designMd, 'string');
+    assert.match(res.designMd, /# Helios Studio — DESIGN\.md/);
+    assert.match(res.designMd, new RegExp(`\\\`${aesthetic}\\\``));
+    assert.match(res.designMd, /WCAG 2\.2 AA & APCA/);
+    assert.match(res.designMd, /Layer 1 Invariant Laws/);
   }
 });
 

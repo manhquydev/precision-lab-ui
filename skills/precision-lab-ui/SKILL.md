@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "3.0.0"
+  version: "3.2.0"
 ---
 
 # Precision Lab UI
@@ -34,7 +34,7 @@ metadata:
 
 ---
 
-## Conditional Routing (11 References, 9 Recipes)
+## Conditional Routing (11 References, 12 Recipes)
 
 Load only the reference or asset that matches the current task:
 
@@ -53,7 +53,8 @@ Load only the reference or asset that matches the current task:
 | Reviewing PRs or avoiding regressions (`min-w-0`, `content-visibility`, IME, `fixedOverlaps`) | [references/anti-patterns-and-scar-tissue.md](references/anti-patterns-and-scar-tissue.md) |
 | Generating project `DESIGN.md` from brand parameters | [assets/DESIGN.template.md](assets/DESIGN.template.md) |
 | Modern CSS primitives (`@starting-style`, 3D tilt, border-beam, touch guards) | [assets/precision-modern-ui.css](assets/precision-modern-ui.css) |
-| Copy-ready React + Tailwind v4 recipes (9 total) | [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx) |
+| Pattern Registry JSON (12 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
+| Copy-ready React + Tailwind v4 recipes (12 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx) |
 
 ---
 
@@ -84,16 +85,17 @@ Load only the reference or asset that matches the current task:
 
 ---
 
-## MCP Tool Routing (9 Tools)
+## MCP Tool Routing (10 Tools)
 
 When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, prefer its tools:
 
 | Tool | Purpose |
 | :--- | :--- |
 | `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, auto-contrast foregrounds, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
-| `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, and W3C DTCG JSON |
+| `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` |
+| `search_pattern_registry` | Search all 12 recipes in `registry.json` by query, category, or aesthetic with agent-formatted prompts |
 | `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
-| `get_component_recipe` | Fetch any of the 9 TSX recipes or 11 reference guides |
+| `get_component_recipe` | Fetch any of the 12 TSX recipes or 11 reference guides |
 | `audit_ui_code` | Run 14 static WCAG 2.2 AA, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
 | `audit_live_ui` | Run multi-device/preset Playwright layout, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
 | `audit_ux_surface` | Run static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score |

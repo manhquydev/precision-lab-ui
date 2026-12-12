@@ -71,6 +71,13 @@ export function listResources() {
       description: 'Parameterized DESIGN.md template for brand tokens, polarity, typography, and core UI laws.',
       mimeType: 'text/markdown',
     },
+    {
+      uri: 'precision-lab://registry/json',
+      name: 'registry.json',
+      title: 'Precision Lab Pattern Registry',
+      description: 'Single Source of Truth JSON registry for all 12 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
+      mimeType: 'application/json',
+    },
   ];
 
   const refResources = getReferenceSlugs().map((slug) => ({
@@ -101,6 +108,9 @@ export function readResource(uri) {
   } else if (uri === 'precision-lab://design-template/md') {
     filePath = path.join(ASSETS_DIR, 'DESIGN.template.md');
     mimeType = 'text/markdown';
+  } else if (uri === 'precision-lab://registry/json') {
+    filePath = path.join(ASSETS_DIR, 'registry.json');
+    mimeType = 'application/json';
   } else if (uri.startsWith('precision-lab://references/')) {
     const slug = uri.slice('precision-lab://references/'.length);
     if (!/^[a-z0-9-]+$/.test(slug)) {

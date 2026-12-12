@@ -7,7 +7,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)
 [![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)
 
-> Read in Vietnamese: **[README.vi.md](README.vi.md)**
+> Read in Vietnamese: **[README.vi.md](README.vi.md)** | Architecture & North Star: **[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md)** | Roadmap: **[docs/ROADMAP.md](docs/ROADMAP.md)**
 
 `precision-lab-ui` gives frontend teams and AI coding agents a complete, production-hardened UI system built for Next.js, React 19, and Tailwind CSS v4. It pairs strict Swiss editorial minimalism and WCAG 2.2 AA mobile ergonomics with zero-dependency CLI guardrails and an embedded Model Context Protocol (MCP) server.
 
@@ -139,16 +139,17 @@ Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supp
 | MCP Tool | Purpose & Key Arguments |
 | :--- | :--- |
 | `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
-| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, and W3C DTCG JSON (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
+| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
+| `search_pattern_registry` | Search all 12 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` (`targetAgent`, `includeCode`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
 | `audit_ui_code` | Run all 14 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |
-| `get_component_recipe` | Fetch a copy-ready React recipe or design reference (`kind`: `"recipe" \| "reference"`, `name`) |
+| `get_component_recipe` | Fetch any of the 12 React recipes or 11 design references (`kind`: `"recipe" \| "reference"`, `name`) |
 | `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM & computed-style audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `playwrightFrom`, `screenshotDir`, `timeout`) |
 | `audit_ux_surface` | Run 14 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score & remediation |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint (`surface`) |
 
-Also exposes 14 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
+Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 
 ---
 
@@ -163,14 +164,18 @@ Also exposes 14 MCP resources (`precision-lab://tokens/css`, `precision-lab://mo
 | `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |
 | `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |
 
-### Ready-to-Adapt React + Tailwind v4 Recipes
+### Ready-to-Adapt React + Tailwind v4 Recipes (12 Total)
 
-Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/):
+Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/) and indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json):
+- `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.
+- `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.
+- `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.
 - `command-palette.tsx` — `⌘K` modal palette with keyboard navigation and zero-emoji icons.
 - `cinematic-wordmark.tsx` — 4-layer optical spotlight wordmark with `IntersectionObserver` gating.
 - `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton`, and `CopyMorphButton`.
 - `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.
 - `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.
+- `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx` — Zero-WebGL 3D Canvas, 2.5D depth, View Transitions, and native `<dialog>` overlays.
 
 ---
 

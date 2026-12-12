@@ -92,7 +92,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
-    assert.equal(initRes.result.serverInfo.version, '3.0.0');
+    assert.equal(initRes.result.serverInfo.version, '3.2.0');
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -102,9 +102,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.serverInfo.version, '3.0.0');
-    assert.equal(discoverRes.result.tools.length, 9);
-    assert.ok(discoverRes.result.resources.length >= 14);
+    assert.equal(discoverRes.result.serverInfo.version, '3.2.0');
+    assert.equal(discoverRes.result.tools.length, 10);
+    assert.ok(discoverRes.result.resources.length >= 15);
     assert.equal(discoverRes.result.prompts.length, 6);
 
     // 3. tools/list
@@ -120,6 +120,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       'scaffold_mobile_qa',
       'get_interaction_blueprint',
       'synthesize_design_direction',
+      'search_pattern_registry',
     ]);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -209,7 +210,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 9);
+    assert.equal(listRecipes.result.structuredContent.items.length, 12);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -353,6 +354,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(synthRes.result.structuredContent.direction.brand, 'Kinetix');
     assert.equal(synthRes.result.structuredContent.direction.aesthetic, 'neo-brutalist');
     assert.equal(synthRes.result.structuredContent.contrastReport.dark.bodyOnCanvas.aaPass, true);
+    assert.match(synthRes.result.structuredContent.designMd, /# Kinetix — DESIGN\.md/);
 
     const synthInvalid = await client.request('tools/call', {
       name: 'synthesize_design_direction',
@@ -360,14 +362,41 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(synthInvalid.result.isError, true);
 
+    // 4j. search_pattern_registry (filter, targetAgent formatting, includeCode)
+    const searchRes = await client.request('tools/call', {
+      name: 'search_pattern_registry',
+      arguments: {
+        category: 'ai-agent',
+        targetAgent: 'claude',
+        includeCode: true,
+      },
+    });
+    assert.equal(searchRes.result.isError, undefined);
+    assert.equal(searchRes.result.structuredContent.version, '3.2.0');
+    assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
+    assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
+    const aiSurfaceItem = searchRes.result.structuredContent.items.find(
+      (i) => i.slug === 'ai-agent-surface'
+    );
+    assert.ok(aiSurfaceItem);
+    assert.match(aiSurfaceItem.agentPrompt, /<precision_lab_pattern slug="ai-agent-surface"/);
+    assert.match(aiSurfaceItem.code, /AiStreamingMessageCard/);
+
     // 5. resources/list & resources/read (valid + -32602)
     const resList = await client.request('resources/list');
     const uris = resList.result.resources.map((r) => r.uri);
     assert.ok(uris.includes('precision-lab://tokens/css'));
     assert.ok(uris.includes('precision-lab://modern-ui/css'));
     assert.ok(uris.includes('precision-lab://design-template/md'));
+    assert.ok(uris.includes('precision-lab://registry/json'));
     assert.ok(uris.includes('precision-lab://references/admin-ux-law'));
-    assert.ok(uris.length >= 9);
+    assert.ok(uris.length >= 15);
+
+    const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
+    assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
+    const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
+    assert.equal(parsedRegistry.version, '3.2.0');
+    assert.equal(parsedRegistry.items.length, 12);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
     assert.equal(resRead.result.contents[0].mimeType, 'text/css');

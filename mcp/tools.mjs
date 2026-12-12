@@ -19,6 +19,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SKILL_ROOT = path.resolve(__dirname, '..', 'skills', 'precision-lab-ui');
 const ASSETS_DIR = path.join(SKILL_ROOT, 'assets');
+const REGISTRY_PATH = path.join(ASSETS_DIR, 'registry.json');
 const RECIPES_DIR = path.join(ASSETS_DIR, 'recipes');
 const REFERENCES_DIR = path.join(SKILL_ROOT, 'references');
 const AUDIT_LIVE_PATH = path.join(SKILL_ROOT, 'scripts', 'audit-live.mjs');
@@ -209,7 +210,7 @@ export const TOOL_DEFINITIONS = [
     name: 'audit_ui_code',
     title: 'Audit UI Code (Static)',
     description:
-      'Run all 13 Precision Lab UI static rules (no-ui-emoji, ios-input-zoom, touch-target-44, dvh-viewport, reduced-motion-guard, forbidden-surface-gradient, shadow-stacking, no-raw-template-leak, ime-safe-enter-submit, color-scheme-meta-sync, overflow-risk-layout, content-visibility-trap, missing-touch-action) on a directory/file or inline content.',
+      'Run all 14 Precision Lab UI static rules (no-ui-emoji, ios-input-zoom, touch-target-44, dvh-viewport, reduced-motion-guard, forbidden-surface-gradient, shadow-stacking, no-raw-template-leak, ime-safe-enter-submit, color-scheme-meta-sync, overflow-risk-layout, content-visibility-trap, missing-touch-action, hardcoded-accent-foreground) on a directory/file or inline content.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -272,7 +273,7 @@ export const TOOL_DEFINITIONS = [
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
     description:
-      'List or retrieve Precision Lab UI React/Tailwind v4 component recipes or Markdown design references.',
+      'List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -563,7 +564,7 @@ export const TOOL_DEFINITIONS = [
     name: 'synthesize_design_direction',
     title: 'Synthesize Creative Design Direction',
     description:
-      'Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, and W3C DTCG JSON).',
+      'Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, W3C DTCG JSON, and bespoke DESIGN.md).',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -624,6 +625,7 @@ export const TOOL_DEFINITIONS = [
         'contrastReport',
         'cssTokens',
         'dtcgTokens',
+        'designMd',
         'invariantLaws',
         'antiCookieCutterNotes',
       ],
@@ -633,8 +635,93 @@ export const TOOL_DEFINITIONS = [
         contrastReport: { type: 'object' },
         cssTokens: { type: 'string' },
         dtcgTokens: { type: 'object' },
+        designMd: { type: 'string' },
         invariantLaws: { type: 'array', items: { type: 'string' } },
         antiCookieCutterNotes: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'search_pattern_registry',
+    title: 'Search Pattern Registry',
+    description:
+      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Optional keyword to match against slug, name, description, or tags.',
+        },
+        category: {
+          type: 'string',
+          enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'],
+          description: 'Optional pattern category filter.',
+        },
+        aesthetic: {
+          type: 'string',
+          enum: AESTHETIC_NAMES,
+          description: 'Optional aesthetic archetype compatibility filter.',
+        },
+        targetAgent: {
+          type: 'string',
+          enum: ['generic', 'claude', 'codex', 'cursor', 'antigravity'],
+          default: 'generic',
+          description: 'Target coding agent format for the returned behavior prompt.',
+        },
+        includeCode: {
+          type: 'boolean',
+          default: false,
+          description: 'When true, include the full TSX reference code for each matched pattern.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['version', 'targetAgent', 'totalMatches', 'items'],
+      properties: {
+        version: { type: 'string' },
+        targetAgent: { type: 'string' },
+        totalMatches: { type: 'integer' },
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: [
+              'slug',
+              'name',
+              'filename',
+              'category',
+              'tags',
+              'aesthetics',
+              'motionLevel',
+              'description',
+              'dependencies',
+              'agentPrompt',
+            ],
+            properties: {
+              slug: { type: 'string' },
+              name: { type: 'string' },
+              filename: { type: 'string' },
+              category: { type: 'string' },
+              tags: { type: 'array', items: { type: 'string' } },
+              aesthetics: { type: 'array', items: { type: 'string' } },
+              motionLevel: { type: 'string' },
+              description: { type: 'string' },
+              dependencies: { type: 'array', items: { type: 'string' } },
+              agentPrompt: { type: 'string' },
+              code: { type: 'string' },
+            },
+          },
+        },
       },
     },
     annotations: {
@@ -1671,6 +1758,105 @@ function handleGetInteractionBlueprint(rawArgs) {
   return toolSuccess(text, payload);
 }
 
+const TARGET_AGENTS = ['generic', 'claude', 'codex', 'cursor', 'antigravity'];
+
+function formatAgentPromptForTarget(item, targetAgent) {
+  const header = `Pattern: ${item.name} (${item.slug}) | Category: ${item.category} | Motion: ${item.motionLevel}`;
+  const constraints = item.agentPrompt;
+  switch (targetAgent) {
+    case 'claude':
+      return `<precision_lab_pattern slug="${item.slug}" category="${item.category}">\n${header}\n${constraints}\nReference: skills/precision-lab-ui/assets/recipes/${item.filename}\n</precision_lab_pattern>`;
+    case 'codex':
+      return `# ${header}\n${constraints}\n\nVerify with: node skills/precision-lab-ui/scripts/audit-ui.mjs <targetDir> --strict`;
+    case 'cursor':
+      return `---\npattern: ${item.slug}\ncategory: ${item.category}\naesthetics: ${item.aesthetics.join(', ')}\n---\n${constraints}`;
+    case 'antigravity':
+      return `[Precision Lab Pattern: ${item.slug}]\n${header}\n${constraints}\nVerification: audit_ui_code(strict=true)`;
+    default:
+      return `${header}\n${constraints}`;
+  }
+}
+
+function handleSearchPatternRegistry(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  const query = args.query ?? '';
+  const category = args.category;
+  const aesthetic = args.aesthetic;
+  const targetAgent = args.targetAgent ?? 'generic';
+  const includeCode = Boolean(args.includeCode);
+
+  if (typeof query !== 'string') {
+    return toolError('Invalid parameter "query": expected string.');
+  }
+  if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(category)) {
+    return toolError('Invalid parameter "category": expected ai-agent, controls, motion-3d, or editorial-ops.');
+  }
+  if (aesthetic !== undefined && !AESTHETIC_NAMES.includes(aesthetic)) {
+    return toolError(`Invalid parameter "aesthetic": expected one of ${AESTHETIC_NAMES.join(', ')}.`);
+  }
+  if (typeof targetAgent !== 'string' || !TARGET_AGENTS.includes(targetAgent)) {
+    return toolError(`Invalid parameter "targetAgent": expected one of ${TARGET_AGENTS.join(', ')}.`);
+  }
+
+  if (!fs.existsSync(REGISTRY_PATH)) {
+    return toolError('Missing pattern registry: skills/precision-lab-ui/assets/registry.json');
+  }
+
+  const registry = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+  const needle = query.trim().toLowerCase();
+
+  const matched = (registry.items || []).filter((item) => {
+    if (category && item.category !== category) return false;
+    if (aesthetic && (!Array.isArray(item.aesthetics) || !item.aesthetics.includes(aesthetic))) {
+      return false;
+    }
+    if (!needle) return true;
+    const haystack = [
+      item.slug,
+      item.name,
+      item.description,
+      ...(Array.isArray(item.tags) ? item.tags : []),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(needle);
+  });
+
+  const items = matched.map((item) => {
+    const entry = {
+      slug: item.slug,
+      name: item.name,
+      filename: item.filename,
+      category: item.category,
+      tags: item.tags,
+      aesthetics: item.aesthetics,
+      motionLevel: item.motionLevel,
+      description: item.description,
+      dependencies: item.dependencies,
+      agentPrompt: formatAgentPromptForTarget(item, targetAgent),
+    };
+    if (includeCode) {
+      const recipePath = path.join(RECIPES_DIR, item.filename);
+      if (fs.existsSync(recipePath)) {
+        entry.code = fs.readFileSync(recipePath, 'utf8');
+      }
+    }
+    return entry;
+  });
+
+  const summary =
+    items.length === 0
+      ? `No pattern recipes matched (query="${query}").`
+      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}": ${items.map((i) => i.slug).join(', ')}`;
+
+  return toolSuccess(summary, {
+    version: registry.version,
+    targetAgent,
+    totalMatches: items.length,
+    items,
+  });
+}
+
 export async function callTool(name, args) {
   switch (name) {
     case 'get_design_tokens':
@@ -1691,6 +1877,8 @@ export async function callTool(name, args) {
       return handleGetInteractionBlueprint(args);
     case 'synthesize_design_direction':
       return handleSynthesizeDesignDirection(args);
+    case 'search_pattern_registry':
+      return handleSearchPatternRegistry(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
