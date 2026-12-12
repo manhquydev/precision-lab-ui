@@ -7,7 +7,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)
 [![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)
 
-> Read in English: **[README.md](README.md)**
+> Read in English: **[README.md](README.md)** | Kiến Trúc & Định Hướng: **[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md)** | Lộ Trình: **[docs/ROADMAP.md](docs/ROADMAP.md)**
 
 `precision-lab-ui` cung cấp cho đội ngũ frontend và AI coding agent một hệ thống giao diện hoàn chỉnh cho Next.js, React 19 và Tailwind CSS v4. Hệ thống kết hợp chủ nghĩa tối giản Swiss Editorial, chuẩn ergonomics di động WCAG 2.2 AA, bộ CLI kiểm thử không phụ thuộc thư viện ngoài và máy chủ Model Context Protocol (MCP) tích hợp sẵn.
 
@@ -61,6 +61,8 @@ Kiểm tra tĩnh (`audit-ui.mjs`, hỗ trợ nhận diện thẻ JSX nhiều dò
 | `overflow-risk-layout` | Tĩnh (`warn`) | Dịch chuyển ngang âm thiếu `overflow-hidden`/`overflow-x-clip` hoặc `<pre>` thiếu `overflow-x-auto` |
 | `content-visibility-trap` | Tĩnh (`warn`) | Dùng `content-visibility: auto` gây lỗi nhảy cuộn và đo kích thước |
 | `missing-touch-action` | Tĩnh (`warn`) | CSS gốc `:root` + `button`/`a` thiếu `touch-action: manipulation` |
+| `hardcoded-accent-foreground` | Tĩnh (`error`) | Bề mặt nhấn/gradient ghép cặp cứng với `text-white`/`text-black`/`text-[#fff\|#000]` |
+| `accent-contrast-aa` | Trực tiếp (`audit-live`) | Độ tương phản chữ trên nền đơn/gradient thấp hơn chuẩn WCAG AA (`4.5:1` / `3.0:1` chữ lớn) |
 | Kiểm thử đa thiết bị | Trực tiếp (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, tràn ngang, chữ `<16px`, chạm `<40/<44px` |
 | Ổn định runtime & đè nút | Trực tiếp (`audit-live`) | `pageerror`, lỗi hydration React, ảnh lỗi, phần tử `position: fixed` đè lên nút điều khiển |
 | Tương phản & giảm chuyển động | Trực tiếp (`audit-live`) | Sai lệch tương phản Obsidian Dark / Crisp Light hoặc chuyển động không thu gọn |
@@ -116,7 +118,8 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 - Tham số `init-tokens.mjs`: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
 - Tham số `audit-ui.mjs`: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (lặp lại được), `--help`.
-- Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
+- Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
+- Tham số `creative-engine.mjs`: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.
 
 ### Máy Chủ MCP Tích Hợp
 
@@ -135,16 +138,18 @@ Khởi chạy trực tiếp bằng `npm run mcp` (`node mcp/server.mjs`, giao th
 
 | Công Cụ MCP | Chức Năng & Tham Số Chính |
 | :--- | :--- |
-| `get_design_tokens` | Trả về CSS tokens & biến giao diện gồm `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
+| `get_design_tokens` | Trả về CSS tokens & biến giao diện gồm `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
+| `synthesize_design_direction` | Tổng hợp định hướng thẩm mỹ/bố cục/chuyển động, bảng màu OKLCH 2 cực, báo cáo WCAG/APCA, CSS, W3C DTCG JSON và `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
+| `search_pattern_registry` | Tìm kiếm toàn bộ 12 recipe trong `registry.json` theo `query`, `category`, hoặc `aesthetic` kèm `agentPrompt` định dạng sẵn (`targetAgent`, `includeCode`) |
 | `scaffold_design_system` | Sinh `precision-tokens.css`, `precision-modern-ui.css` và `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
-| `audit_ui_code` | Kiểm tra tĩnh 13 quy tắc trên thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
-| `get_component_recipe` | Lấy mẫu React sẵn sàng dùng hoặc tài liệu tham khảo (`kind`: `"recipe" \| "reference"`, `name`) |
-| `audit_live_ui` | Kiểm tra DOM & computed-style đa thiết bị/đa route qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Kiểm tra 13 quy tắc tĩnh + heuristic UX/3D chuyên sâu (`targetPath` hoặc `content` + `filename`, `strict`), trả về điểm UX và hướng sửa |
+| `audit_ui_code` | Kiểm tra tĩnh 14 quy tắc trên thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
+| `get_component_recipe` | Lấy 1 trong 12 recipe React hoặc 11 tài liệu tham khảo (`kind`: `"recipe" \| "reference"`, `name`) |
+| `audit_live_ui` | Kiểm tra DOM & computed-style đa thiết bị/route/preset qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `playwrightFrom`, `screenshotDir`, `timeout`) |
+| `audit_ux_surface` | Kiểm tra 14 quy tắc tĩnh + heuristic UX/3D/tương tác chuyên sâu (`targetPath` hoặc `content` + `filename`, `strict`), trả về điểm UX và hướng sửa |
 | `scaffold_mobile_qa` | Sinh `playwright.mobile.config.ts` và `e2e/mobile-ux-audit.spec.ts` tham số hóa (`baseUrl`, `routes`, `outDir`, `dryRun`) |
-| `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline (`surface`) |
+| `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline/Footer cho 8 bề mặt gồm `sticky-docs-shell` (`surface`) |
 
-Máy chủ cũng cung cấp 12 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, 9 `precision-lab://references/<slug>`) và 5 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`).
+Máy chủ cũng cung cấp 15 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, và 11 tài liệu `precision-lab://references/<slug>`) và 6 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 
 ---
 
@@ -159,14 +164,18 @@ Máy chủ cũng cung cấp 12 tài nguyên (`precision-lab://tokens/css`, `prec
 | `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Studio sáng tạo & trang biên tập tương phản cao |
 | `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Tài liệu kỹ thuật & giao diện đơn sắc Swiss |
 
-### 5 Recipe React + Tailwind v4 Sẵn Sàng Tùy Biến
+### 12 Recipe React + Tailwind v4 Sẵn Sàng Tùy Biến
 
-Nằm trong [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/):
+Nằm trong [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/) và được lập chỉ mục trong [`registry.json`](skills/precision-lab-ui/assets/registry.json):
+- `ai-agent-surface.tsx` — Thẻ tin nhắn AI streaming, chỉ báo suy nghĩ giảm chuyển động, nhãn theo dõi tool-call và trích dẫn nội tuyến.
+- `tactile-controls.tsx` — `SegmentedControl` trượt trên compositor, `BudgetMeter` `tabular-nums`, `TactileSwitch` và `FeedbackActionPill`.
+- `adaptive-bento-grid.tsx` — Ma trận tính năng Bento bất đối xứng `2x2` / `2x1` / `1x1` điều khiển thuần bằng biến CSS ngữ nghĩa.
 - `command-palette.tsx` — Bảng lệnh `⌘K` điều hướng bàn phím, không dùng emoji.
 - `cinematic-wordmark.tsx` — Wordmark ánh sáng 4 lớp điều tiết bởi `IntersectionObserver`.
 - `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton` và `CopyMorphButton`.
 - `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.
 - `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.
+- `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx` — 3D Canvas không cần WebGL, chiều sâu 2.5D, View Transitions và hộp thoại `<dialog>` nguyên bản.
 
 ---
 

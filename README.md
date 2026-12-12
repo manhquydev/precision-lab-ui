@@ -147,7 +147,7 @@ Start directly via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supp
 | `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM & computed-style audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `playwrightFrom`, `screenshotDir`, `timeout`) |
 | `audit_ux_surface` | Run 14 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score & remediation |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
-| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint (`surface`) |
+| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 8 surfaces including `sticky-docs-shell` (`surface`) |
 
 Also exposes 15 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, and 11 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 

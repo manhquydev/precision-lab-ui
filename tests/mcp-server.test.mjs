@@ -358,6 +358,41 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(bpFooter.result.isError, undefined);
     assert.equal(bpFooter.result.structuredContent.surface, 'editorial-footer');
 
+    const bpStickyDocs = await client.request('tools/call', {
+      name: 'get_interaction_blueprint',
+      arguments: { surface: 'sticky-docs-shell' },
+    });
+    assert.equal(bpStickyDocs.result.isError, undefined);
+    assert.equal(bpStickyDocs.result.structuredContent.surface, 'sticky-docs-shell');
+    assert.ok(bpStickyDocs.result.structuredContent.cssPrimitives.some((p) => p.includes('overflow-x-clip')));
+
+    const uxStickyTrap = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: {
+        filename: 'docs-shell.tsx',
+        content:
+          '<div className="min-h-dvh overflow-x-hidden"><aside className="md:sticky md:top-20">Nav</aside><main className="min-w-0">Body</main></div>',
+      },
+    });
+    assert.equal(uxStickyTrap.result.isError, undefined);
+    assert.ok(
+      uxStickyTrap.result.structuredContent.findings.some((f) => f.rule === 'sticky-ancestor-overflow')
+    );
+
+    const uxStickyClipClean = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: {
+        filename: 'docs-shell.tsx',
+        content:
+          '<div className="min-h-dvh overflow-x-clip"><aside className="md:sticky md:top-20">Nav</aside><main className="min-w-0">Body</main></div>',
+      },
+    });
+    assert.equal(uxStickyClipClean.result.isError, undefined);
+    assert.equal(
+      uxStickyClipClean.result.structuredContent.findings.some((f) => f.rule === 'sticky-ancestor-overflow'),
+      false
+    );
+
     // 4i. synthesize_design_direction (valid & invalid)
     const synthRes = await client.request('tools/call', {
       name: 'synthesize_design_direction',
@@ -469,6 +504,27 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
 
     const unknownTool = await client.request('tools/call', { name: 'unknown_tool', arguments: {} });
     assert.equal(unknownTool.error.code, -32602);
+  } finally {
+    const exitInfo = await client.close();
+    assert.equal(exitInfo.code, 0);
+    assert.equal(exitInfo.stderr, '');
+  }
+});
+
+test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', async () => {
+  const client = new McpStdioClient();
+
+  try {
+    const initRes = await client.request('initialize', {
+      protocolVersion: '2026-07-28',
+      capabilities: {},
+      clientInfo: { name: 'test-client-2026', version: '1.0.0' },
+    });
+    assert.equal(initRes.result.protocolVersion, '2026-07-28');
+    assert.equal(initRes.result.serverInfo.version, '3.2.0');
+    assert.match(initRes.result.instructions, /synthesize_design_direction/);
+    assert.match(initRes.result.instructions, /search_pattern_registry/);
+    assert.match(initRes.result.instructions, /get_interaction_blueprint/);
   } finally {
     const exitInfo = await client.close();
     assert.equal(exitInfo.code, 0);

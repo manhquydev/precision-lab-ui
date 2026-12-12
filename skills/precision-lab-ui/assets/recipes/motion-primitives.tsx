@@ -13,6 +13,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 
+function isMotionReduced(reducedMq: MediaQueryList): boolean {
+  const pref = document.documentElement.dataset.motion;
+  if (pref === 'full') return false;
+  if (pref === 'reduced') return true;
+  return reducedMq.matches;
+}
+
 export function SpotlightGrid({
   children,
   className = '',
@@ -28,7 +35,7 @@ export function SpotlightGrid({
 
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!canHover.matches || reduced.matches) return;
+    let motionAllowed = canHover.matches && !isMotionReduced(reduced);
 
     let rect = el.getBoundingClientRect();
     let rafId = 0;
@@ -42,6 +49,7 @@ export function SpotlightGrid({
     window.addEventListener('resize', updateRect, { passive: true });
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!motionAllowed) return;
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -56,14 +64,32 @@ export function SpotlightGrid({
       el.dataset.spotlightActive = 'false';
     };
 
+    const syncMotion = () => {
+      motionAllowed = canHover.matches && !isMotionReduced(reduced);
+      if (!motionAllowed) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        el.dataset.spotlightActive = 'false';
+      }
+    };
+
+    const mo = new MutationObserver(syncMotion);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    canHover.addEventListener('change', syncMotion);
+    reduced.addEventListener('change', syncMotion);
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerleave', onPointerLeave);
 
     return () => {
       ro.disconnect();
+      mo.disconnect();
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateRect);
       window.removeEventListener('resize', updateRect);
+      canHover.removeEventListener('change', syncMotion);
+      reduced.removeEventListener('change', syncMotion);
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);
     };
@@ -109,9 +135,10 @@ export function Tilt3DCard({
     if (!el) return;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!canHover.matches || reduced.matches) return;
+    let motionAllowed = canHover.matches && !isMotionReduced(reduced);
 
     const onMove = (event: PointerEvent) => {
+      if (!motionAllowed) return;
       const rect = el.getBoundingClientRect();
       const relX = (event.clientX - rect.left) / Math.max(rect.width, 1);
       const relY = (event.clientY - rect.top) / Math.max(rect.height, 1);
@@ -136,9 +163,21 @@ export function Tilt3DCard({
       }
     };
 
+    const syncMotion = () => {
+      motionAllowed = canHover.matches && !isMotionReduced(reduced);
+      if (!motionAllowed) onLeave();
+    };
+
+    const mo = new MutationObserver(syncMotion);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    canHover.addEventListener('change', syncMotion);
+    reduced.addEventListener('change', syncMotion);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
     return () => {
+      mo.disconnect();
+      canHover.removeEventListener('change', syncMotion);
+      reduced.removeEventListener('change', syncMotion);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
@@ -192,9 +231,10 @@ export function MagneticButton({
     if (!el) return;
     const canHover = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (!canHover.matches || reduced.matches) return;
+    let motionAllowed = canHover.matches && !isMotionReduced(reduced);
 
     const onMove = (event: PointerEvent) => {
+      if (!motionAllowed) return;
       const rect = el.getBoundingClientRect();
       const dx = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * maxOffset * 2;
       const dy = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * maxOffset * 2;
@@ -204,9 +244,21 @@ export function MagneticButton({
       el.style.translate = '0px 0px';
     };
 
+    const syncMotion = () => {
+      motionAllowed = canHover.matches && !isMotionReduced(reduced);
+      if (!motionAllowed) onLeave();
+    };
+
+    const mo = new MutationObserver(syncMotion);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] });
+    canHover.addEventListener('change', syncMotion);
+    reduced.addEventListener('change', syncMotion);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerleave', onLeave);
     return () => {
+      mo.disconnect();
+      canHover.removeEventListener('change', syncMotion);
+      reduced.removeEventListener('change', syncMotion);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };

@@ -5,6 +5,35 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-12
+
+### Added
+- **Sticky Docs Shell Blueprint & Heuristic (`mcp/tools.mjs`):**
+  - Added `sticky-docs-shell` to `BLUEPRINT_SURFACES` (8 total surfaces) and `INTERACTION_BLUEPRINTS['sticky-docs-shell']` covering desktop sticky left rails (`md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain`), `overflow-x-clip` ancestor containment, `<md` collapsible disclosure (`min-h-11`, `aria-expanded`), `aria-current="page"`, `scroll-mt-24`, and `min-w-0` reading columns.
+  - Added `sticky-ancestor-overflow` warning in `audit_ux_surface` when `sticky` is paired with `overflow-hidden` or `overflow-x-hidden` on layout/shell containers without `overflow-x-clip` / `overflow-clip`.
+- **Interactive `data-motion` Runtime Overrides (`motion-primitives.tsx`, `parallax-depth-stage.tsx`):**
+  - Honored `document.documentElement.dataset.motion === 'full'` / `'reduced'` and reacted to `data-motion` attribute changes via `MutationObserver` alongside `prefers-reduced-motion: reduce`.
+- **Docs & References:**
+  - Added `sticky-docs-shell` and `overflow-x: clip` guidance to `mobile-a11y-and-modern-css.md` and `anti-patterns-and-scar-tissue.md`.
+  - Brought `README.vi.md` to 100% parity with `README.md` v3.2.0 and updated `README.md` for 8 blueprint surfaces.
+
+### Changed
+- **MCP Protocol Negotiation & Instructions (`mcp/server.mjs`):**
+  - Updated `initialize` to negotiate `2026-07-28` when requested, `2025-06-18`, or default `2025-11-25`.
+  - Updated `SERVER_INSTRUCTIONS` to document all 10 v3.2.0 tools and the recommended design-to-audit workflow.
+
+## [3.1.0] - 2026-12-11
+
+### Added
+- **Creative Direction Engine (`creative-engine.mjs`, `synthesize_design_direction`):**
+  - Added OKLCH dual-polarity palette synthesis, WCAG/APCA contrast verification, CSS token generation, W3C DTCG JSON export, and `DESIGN.md` output across aesthetic, layout, and motion archetypes.
+- **Pattern Registry & Search (`registry.json`, `search_pattern_registry`):**
+  - Indexed all 12 React + Tailwind v4 recipes (`ai-agent-surface.tsx`, `tactile-controls.tsx`, `adaptive-bento-grid.tsx`, `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx`, and core primitives) with agent-targeted prompts.
+- **Contrast Guardrails (`hardcoded-accent-foreground`, `accent-contrast-aa`):**
+  - Added the 14th static audit rule (`hardcoded-accent-foreground`) and live `accent-contrast-aa` + `--presets` sweep in `audit-live.mjs`, plus `--brand-foreground` / `--on-brand-gradient` token emission in `init-tokens.mjs`.
+- **MCP Server v3.1 (`10` tools, `15` resources, `6` prompts):**
+  - Expanded `mcp/server.mjs`, `mcp/tools.mjs`, and `mcp/resources.mjs` with `synthesize_design_direction`, `search_pattern_registry`, `precision-lab://registry/json`, and `synthesize-creative-direction`.
+
 ## [3.0.0] - 2026-12-11
 
 ### Added

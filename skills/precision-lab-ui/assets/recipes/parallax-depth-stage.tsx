@@ -128,7 +128,10 @@ export function ParallaxDepthStage({
     };
 
     const syncCapabilities = () => {
-      const reduced = forcedReduced || Boolean(reducedMq?.matches);
+      const motionPref = document.documentElement.dataset.motion;
+      const reduced =
+        forcedReduced ||
+        (motionPref === 'full' ? false : motionPref === 'reduced' ? true : Boolean(reducedMq?.matches));
       stateRef.current.reducedMotion = reduced;
       stateRef.current.pointerEnabled = Boolean(hoverMq?.matches) && !reduced;
       if (reduced || !stateRef.current.pointerEnabled) {
@@ -139,6 +142,12 @@ export function ParallaxDepthStage({
       applyTransforms();
     };
 
+    const motionObserver = new MutationObserver(syncCapabilities);
+    motionObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    });
+
     syncCapabilities();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
@@ -146,6 +155,7 @@ export function ParallaxDepthStage({
     reducedMq?.addEventListener?.('change', syncCapabilities);
 
     return () => {
+      motionObserver.disconnect();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);

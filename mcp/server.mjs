@@ -18,7 +18,7 @@ const SERVER_INFO = {
 };
 
 const SERVER_INSTRUCTIONS =
-  'Precision Lab UI MCP server: Obsidian Dark & Crisp Light design tokens, React/Tailwind v4 component recipes, static UI audit, and optional live Playwright QA.';
+  'Precision Lab UI v3.2.0 MCP server (10 tools): recommended workflow: synthesize_design_direction -> search_pattern_registry -> scaffold_design_system / get_design_tokens -> get_interaction_blueprint -> get_component_recipe -> scaffold_mobile_qa -> audit_ui_code / audit_ux_surface / audit_live_ui.';
 
 function writeResponse(payload) {
   process.stdout.write(`${JSON.stringify(payload)}\n`);
@@ -57,7 +57,10 @@ export async function handleJsonRpcMessage(msg) {
 
     case 'initialize': {
       const requested = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '2025-11-25';
-      const protocolVersion = requested === '2025-06-18' ? '2025-06-18' : '2025-11-25';
+      const protocolVersion =
+        requested === '2026-07-28' || requested === '2025-06-18'
+          ? requested
+          : '2025-11-25';
       return {
         protocolVersion,
         capabilities: {

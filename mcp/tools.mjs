@@ -37,6 +37,7 @@ const BLUEPRINT_SURFACES = [
   'theme-transition',
   'bilingual-form',
   'editorial-footer',
+  'sticky-docs-shell',
 ];
 
 function hasPathTraversal(inputPath) {
@@ -1100,6 +1101,7 @@ const UX_REMEDIATION = {
   'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
   'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
   'flex-overflow-risk': 'Add `min-w-0` on flex children containing `<code>`/`<pre>` or long unbroken text.',
+  'sticky-ancestor-overflow': 'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` rails stay pinned.',
 };
 
 function collectUxHeuristics(filePath, content) {
@@ -1185,6 +1187,29 @@ function collectUxHeuristics(filePath, content) {
           message: 'Flex row containing `<code>`/`<pre>` lacks `min-w-0`, risking horizontal overflow on narrow screens.',
         });
       }
+    }
+  }
+
+  // 5. Sticky ancestor overflow trap (sticky + overflow-hidden / overflow-x-hidden on layout/shell containers without overflow-x-clip / overflow-clip)
+  const hasSticky = /\bsticky\b|position\s*:\s*sticky/.test(content);
+  const hasOverflowClip = /\boverflow-(?:x-)?clip\b/.test(content);
+  if (hasSticky && !hasOverflowClip) {
+    const layoutHintRe = /\b(?:html|body|main|app|shell|layout|wrapper|container|min-h-|max-w-|flex|grid)\b/i;
+    const stickyOverflowLine = lines.findIndex((l) => {
+      if (/\boverflow-x-hidden\b/.test(l)) return true;
+      if (/\boverflow-hidden\b/.test(l) && layoutHintRe.test(l) && !/\brounded-/.test(l)) {
+        return true;
+      }
+      return false;
+    });
+    if (stickyOverflowLine !== -1) {
+      findings.push({
+        file: filePath,
+        line: stickyOverflowLine + 1,
+        rule: 'sticky-ancestor-overflow',
+        severity: 'warn',
+        message: 'File uses `sticky` alongside `overflow-hidden` or `overflow-x-hidden` on a layout/shell container without `overflow-x-clip` / `overflow-clip`, which breaks `position: sticky`.',
+      });
     }
   }
 
@@ -1717,6 +1742,34 @@ const INTERACTION_BLUEPRINTS = {
     verificationChecklist: [
       'audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.',
       'audit_live_ui passes `accent-contrast-aa` across all presets including `monochrome-ink`.',
+    ],
+  },
+  'sticky-docs-shell': {
+    title: 'Sticky Docs Shell & Overflow-Clip Layout',
+    summary: 'Two-column documentation shell with a pinned desktop left navigation rail, collapsible mobile disclosure, and overflow-x-clip ancestor containment.',
+    architecture: [
+      'Desktop sticky left rail (`md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain`) that stays pinned while reading long guides.',
+      'Ancestor `overflow-x-clip` law: never apply `overflow-hidden` or `overflow-x-hidden` on `html`, `body`, or layout/shell wrappers because they create a scroll container that silently breaks `position: sticky`.',
+      'Mobile collapsible disclosure (`<md`): render a `min-h-11` trigger button with `aria-expanded` and `aria-controls` above the reading column.',
+      'Reading column uses `min-w-0` so code blocks and tables never blow out the grid/flex track, plus `scroll-mt-24` on anchored headings.',
+    ],
+    cssPrimitives: [
+      'overflow-x-clip on html, body, and outer page shells (never overflow-x-hidden or overflow-hidden)',
+      'md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain',
+      'min-w-0 on the main reading column and scroll-mt-24 on section headings',
+      'min-h-11 on mobile disclosure trigger and all sidebar navigation links',
+    ],
+    a11yAndMotion: [
+      'Mark the active route/section link with `aria-current="page"` for screen readers and visual active styling.',
+      'Bind `aria-expanded` on the mobile `<md` disclosure trigger and close on route change.',
+    ],
+    antiPatterns: [
+      'Using `overflow-hidden` or `overflow-x-hidden` on `html`, `body`, or `<main>` wrappers around a sticky sidebar.',
+      'Omitting `md:self-start` or `md:max-h-[calc(100dvh-6rem)]` on the sticky rail, which prevents sticky pinning or clips long nav lists.',
+    ],
+    verificationChecklist: [
+      'audit_ux_surface reports 0 `sticky-ancestor-overflow` and 0 `flex-overflow-risk` warnings.',
+      'Scroll down a long docs page at >=1024px and verify the left rail remains pinned while `scroll-mt-24` clears the fixed header on anchor jumps.',
     ],
   },
 };

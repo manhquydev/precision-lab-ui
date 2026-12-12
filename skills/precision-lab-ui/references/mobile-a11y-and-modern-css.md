@@ -55,3 +55,9 @@ dialog::backdrop {
   - `@view-transition { navigation: auto; }` (180ms ease-out).
   - Circular `clipPath` ripple via `document.startViewTransition` (`triggerThemeTransition`), syncing both `<meta name="color-scheme">` and `documentElement.style.colorScheme`.
   - Wrap same-origin link clicks with `prefers-reduced-motion: reduce` bypass; disable continuous animations under `@media (prefers-reduced-motion: reduce)` without using a global `0.01ms` reset.
+
+### Sticky Docs Shell & `overflow-x: clip` Law
+
+- **Never use `overflow-hidden` or `overflow-x-hidden` on `html`, `body`, or layout/shell wrappers:** CSS `overflow-x: hidden` implicitly turns the ancestor into a scroll container, silently breaking `position: sticky` on sidebars and rails. Use `overflow-x-clip` (`overflow-x: clip`) instead.
+- **Desktop Sticky Rail:** Pin the left rail with `md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain` and mark active items with `aria-current="page"`.
+- **Mobile Disclosure & Reading Column:** On `<md`, collapse the rail behind a `min-h-11` trigger with `aria-expanded`; give the reading column `min-w-0` and anchored headings `scroll-mt-24`.

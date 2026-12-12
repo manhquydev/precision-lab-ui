@@ -14,6 +14,7 @@ Every rule below traces directly to a real production regression or cleanup comm
 | **Clipped parallax veil edges** | Placing a radial-gradient dark scrim inside `.container-custom` created visible rectangular cutoff edges on wide viewports. | Mount the scrim on a full-bleed `absolute inset-0 z-30` layer outside the inner container. |
 | **Hover lift clobbering 3D tilt** | Using `transform: translateY(-2px)` on `.lab-card:hover` overwrote `.tilt-3d-root`'s `transform: perspective(1000px) rotateX(...) rotateY(...)`. | Use the independent CSS `translate: 0 -2px` property so hover lift and 3D tilt compose cleanly. |
 | **Heavy custom SVG/graphic bloat & glassmorphism orbs** | Multi-hundred-line illustrations and floating blurred orbs added visual noise and GPU overdraw. | Use Swiss editorial typography, `tabular-nums` metrics, 1px hairlines, and a 48px masked coordinate grid. |
+| **`overflow-x: hidden` / `overflow-hidden` sticky trap** | Applying `overflow-hidden` or `overflow-x-hidden` on `html`, `body`, or outer layout shells creates an implicit scroll container that silently unpins `position: sticky` docs rails. | Use `overflow-x-clip` on ancestors, `md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain` on the rail, `min-w-0` on the reading column, and `scroll-mt-24` on headings. |
 
 ---
 
