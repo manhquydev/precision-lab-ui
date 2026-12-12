@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -53,47 +56,68 @@ describe('MarkdownReader', () => {
 });
 
 describe('docs-data MCP SSOT parity', () => {
-  it('exports exact 12 MCP tools, 18 resources, and 6 prompts from generated content', () => {
+  it('exports exact 12 MCP tools, 19 resources, and 6 prompts from generated content', () => {
     expect(MCP_TOOLS).toHaveLength(12);
     expect(MCP_TOOLS.map((t) => t.name)).toEqual(MCP_TOOLS_META.map((t) => t.name));
 
-    expect(MCP_RESOURCES).toHaveLength(18);
+    expect(MCP_RESOURCES).toHaveLength(19);
     expect(MCP_RESOURCES).toEqual(MCP_RESOURCES_META.map((r) => r.uri));
 
     expect(MCP_PROMPTS).toHaveLength(6);
     expect(MCP_PROMPTS.map((p) => p.name)).toEqual(MCP_PROMPTS_META.map((p) => p.name));
   });
 
-  it('provides accented Vietnamese descriptions for all tools and prompts with zero stale 13/9 counts', () => {
+  it('provides accented Vietnamese descriptions for all tools and prompts with zero stale counts', () => {
     for (const tool of MCP_TOOLS) {
       expect(VIETNAMESE_DIACRITIC_RE.test(tool.descVi)).toBe(true);
-      expect(tool.descVi).not.toMatch(/\b13\s+quy tắc\b/i);
-      expect(tool.descVi).not.toMatch(/\b9\s+(mẫu|tài liệu)\b/i);
+      expect(tool.descVi).not.toMatch(/\b(13|15)\s+quy tắc\b/i);
+      expect(tool.descVi).not.toMatch(/\b(9|12|15)\s+(mẫu|tài liệu)\b/i);
     }
 
     for (const prompt of MCP_PROMPTS) {
       expect(VIETNAMESE_DIACRITIC_RE.test(prompt.descVi)).toBe(true);
-      expect(prompt.descVi).not.toMatch(/\b13\s+quy tắc\b/i);
-      expect(prompt.descVi).not.toMatch(/\b9\s+(mẫu|tài liệu)\b/i);
+      expect(prompt.descVi).not.toMatch(/\b(13|15)\s+quy tắc\b/i);
+      expect(prompt.descVi).not.toMatch(/\b(9|12|15)\s+(mẫu|tài liệu)\b/i);
     }
 
     const enCopy = getDocsCopy('en');
     const viCopy = getDocsCopy('vi');
     expect(enCopy.mcpToolsLabel).toBe('Tools (12)');
-    expect(enCopy.mcpResourcesLabel).toBe('Resources (18)');
+    expect(enCopy.mcpResourcesLabel).toBe('Resources (19)');
     expect(enCopy.mcpPromptsLabel).toBe('Prompts (6)');
     expect(viCopy.mcpToolsLabel).toBe('Công cụ (12)');
-    expect(viCopy.mcpResourcesLabel).toBe('Tài nguyên (18)');
+    expect(viCopy.mcpResourcesLabel).toBe('Tài nguyên (19)');
     expect(viCopy.mcpPromptsLabel).toBe('Prompt (6)');
   });
 
-  it('localizes v4.1.0 reference docs across all 6 locales', () => {
-    for (const slug of ['navigation-and-feedback-chrome', 'ui-terminology-and-disciplines']) {
+  it('localizes v4.1.0 and v5.0.0 reference docs across all 6 locales and uses dynamic recipe count in DocsOverview', () => {
+    for (const slug of [
+      'navigation-and-feedback-chrome',
+      'ui-terminology-and-disciplines',
+      'core-interactive-primitives',
+    ]) {
       for (const locale of SUPPORTED_LOCALES) {
         const localized = getLocalizedReference(slug, locale, slug, 'Fallback summary');
         expect(localized.title.trim().length).toBeGreaterThan(0);
         expect(localized.summary.trim().length).toBeGreaterThan(0);
+        if (locale !== 'en') {
+          expect(localized.title).not.toBe(slug);
+          expect(localized.summary).not.toBe('Fallback summary');
+        }
       }
     }
+
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const docsOverviewSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/components/docs/DocsOverview.tsx'),
+      'utf8'
+    );
+    expect(docsOverviewSrc).toContain('SYSTEM_COUNTS.recipes');
+    expect(docsOverviewSrc).not.toContain('all 12 recipes');
+    expect(docsOverviewSrc).not.toContain('12 mẫu thành phần');
+    expect(docsOverviewSrc).not.toContain('12 个组件配方');
+    expect(docsOverviewSrc).not.toContain('12 レシピ');
+    expect(docsOverviewSrc).not.toContain('12개 레시피');
+    expect(docsOverviewSrc).not.toContain('las 12 recetas');
   });
 });

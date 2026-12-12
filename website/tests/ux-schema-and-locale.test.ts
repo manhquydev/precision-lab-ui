@@ -147,4 +147,17 @@ describe('CreativeDirectionPlayground MCP & DTCG schema parity', () => {
       expect(content).not.toContain('precision-lab-mcp');
     }
   });
+
+  it('excludes dead footer_probe* keys and stale v4.1.0 counts from EN dictionary and DocsOverview', () => {
+    const footerKeys = Object.keys(DICTIONARIES.en.footer);
+    expect(footerKeys).not.toContain('colHealthTitle');
+    expect(footerKeys.some((k) => k.startsWith('probe'))).toBe(false);
+
+    const docsOverview = fs.readFileSync(
+      path.join(REPO_ROOT, 'website/src/components/docs/DocsOverview.tsx'),
+      'utf8'
+    );
+    expect(docsOverview).toContain('SYSTEM_COUNTS.recipes');
+    expect(docsOverview).not.toContain('all 12 recipes');
+  });
 });
