@@ -18,17 +18,18 @@ Every AI coding agent can emit working JSX, yet most AI-generated interfaces col
 - **Dynamic Multi-Aesthetic `DESIGN.md`:** `synthesizeDesignDirection()` emits a bespoke, portable `DESIGN.md` tailored to the brand, domain, archetype, layout grammar, and motion tier—actively countering AI-slop cookie-cutter defaults.
 
 ### Pillar 2: Agent-First Pattern Registry
-Adapted from the best ideas in **DesignBookmark Motion** (visual behavior recipes) and **shadcn Registry** (single-source machine-readable catalog):
-- **Single Source of Truth (`registry.json`):** One canonical manifest drives the MCP server (`search_pattern_registry`, `precision-lab://registry/json`), skill documentation, and web workbench.
+Adapted from the best ideas in **DesignBookmark Motion** (visual behavior recipes), **shadcn Registry** (single-source machine-readable catalog), and **NameThatUI** (reverse-lookup component terminology):
+- **Single Source of Truth (`registry.json` & `terminology.json`):** Canonical manifests drive the MCP server (`search_pattern_registry`, `lookup_ui_terminology`, `precision-lab://registry/json`, `precision-lab://terminology`), skill documentation, and web workbench.
 - **Stack-Agnostic Behavior Prompts:** Every pattern ships with a concise `Copy for Claude / Codex / Agent` behavior prompt describing layout invariants, compositor-only motion, and accessibility constraints—usable in React, Next.js, Vue, Svelte, or vanilla HTML/CSS.
-- **Executable React 19 + Tailwind v4 References:** 12 production-tested `.tsx` reference recipes that pass `--strict` static auditing out of the box.
+- **Executable React 19 + Tailwind v4 References:** 15 production-tested `.tsx` reference recipes (including 5-archetype `FooterSystem`, WCAG `navigation-chrome`, and `feedback-primitives`) that pass `--strict` static auditing out of the box.
+- **Bilingual Reverse-Lookup Glossary & 13 Disciplines:** `terminology.json` maps 41 canonical UI elements, 12 classic "vs." disambiguations, and 13 cross-discipline profiles (`UI`, `UX`, `IA`, `IxD`, `A11y`, `AX`, `Design Tokens`, `Visual Hierarchy`, `Laws of UX`, `Motion`, `Content Design`, `Performance UX`, `DX`) from everyday English/Vietnamese descriptions directly to `recipeSlug` and `blueprintSurface`.
 
 ### Pillar 3: Objective Engineering Critic
 - **Non-Negotiable Contrast:** WCAG 2.2 AA (>= 4.5:1 normal, >= 3.0:1 large) and APCA-W3 Lc verification with automatic `--brand-foreground` and `--on-brand-gradient` ink selection.
 - **Mobile & Touch Ergonomics:** >= 44x44px coarse-pointer touch targets, `touch-action: manipulation`, >= 16px inputs (`text-base md:text-sm`) to prevent iOS Safari auto-zoom, and `dvh` viewport discipline.
 - **Vietnamese & IME Safety:** `isComposing || keyCode === 229` Enter-submit guards and diacritic-safe line-height/font stacks (`Be Vietnam Pro` / `Space Grotesk` / `Inter`).
 - **iOS `WKWebView` GPU/VRAM Budgets:** Zero mobile `backdrop-blur` on large/stacked surfaces, compositor-only animations (`transform`, `opacity`), and strict `prefers-reduced-motion` fallbacks.
-- **Automated Enforcement:** **14 static rules** (`audit-ui.mjs`) + **11 multi-device Playwright checks** (`audit-live.mjs`) exposed over CLI and MCP.
+- **Automated Enforcement:** **15 static rules** (`audit-ui.mjs`) + **13 multi-device Playwright checks** (`audit-live.mjs`, including `cls-threshold` & `visual-regression`) exposed over CLI and **12 MCP tools** (`18` resources, `6` prompts, `10` interaction blueprints).
 
 ---
 
@@ -51,3 +52,4 @@ Precision Lab UI is **Web-First** and **framework-agnostic** at the token, promp
 | **`DESIGN.md` / getdesign** | Human/agent-readable design direction documents | Upgrades static templates into dynamic OKLCH-synthesized `DESIGN.md` paired with W3C DTCG JSON and contrast proofs |
 | **Motion Primitives** | Focused React motion building blocks | Adds compositor-only / `WKWebView` VRAM budgets, `(hover: hover)` gating, and non-React prompt portability |
 | **Shopify Polaris** | Mature enterprise admin ergonomics & accessibility rigor | Generalizes object-first Admin Ops + editorial/spatial archetypes without locking teams into a single commerce React package |
+| **NameThatUI** | Visual reverse-lookup dictionary for everyday UI descriptions & AI prompt snippets | Delivers an open MIT bilingual EN/VI SSOT (`terminology.json`) wired directly to MCP tool #12 (`lookup_ui_terminology`), 13 beyond-UI/UX disciplines, 12 disambiguations, recipe slugs, and live dual-polarity `/glossary` |
