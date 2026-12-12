@@ -136,7 +136,7 @@ export const HOME_COPY: Record<Locale, HomeCopy> = {
       index: '02',
       title: 'Interactive Recipes',
       subtitle:
-        'Nine copy-ready React 19 + Tailwind CSS v4 primitives engineered for zero hydration mismatch, ViewTransition polarity ripples, and 0% offscreen CPU.',
+        `${SYSTEM_COUNTS.recipes} copy-ready React 19 + Tailwind CSS v4 primitives engineered for zero hydration mismatch, ViewTransition polarity ripples, and 0% offscreen CPU.`,
       cta: 'Open Recipes Lab',
       previewLabel: 'Contract & Snippet',
       items: [
@@ -700,7 +700,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       index: '02',
       title: 'Mẫu Thành Phần Tương Tác',
       subtitle:
-        'Chín thành phần React 19 + Tailwind CSS v4 sẵn sàng sao chép, hiệu ứng chuyển cực ViewTransition, tránh lệch hydration và 0% CPU khi nằm ngoài khung nhìn.',
+        `${SYSTEM_COUNTS.recipes} thành phần React 19 + Tailwind CSS v4 sẵn sàng sao chép, hiệu ứng chuyển cực ViewTransition, tránh lệch hydration và 0% CPU khi nằm ngoài khung nhìn.`,
       cta: 'Mở Phòng Mẫu',
       previewLabel: 'Đặc tả & Mã nguồn',
       items: [

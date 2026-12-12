@@ -47,6 +47,7 @@ interface CanvasFrameState {
   height: number;
   dpr: number;
   dt: number;
+  elapsed: number;
   isDark: boolean;
   isCoarsePointer: boolean;
   isReducedMotion: boolean;
@@ -77,9 +78,20 @@ function useCanvasLoop(
     const reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const coarseMq = window.matchMedia?.('(pointer: coarse)');
 
-    let isReducedMotion = reducedMq?.matches ?? false;
+    const computeReducedMotion = () => {
+      const motionAttr = document.documentElement.dataset.motion;
+      if (motionAttr === 'full') return false;
+      if (motionAttr === 'reduced') return true;
+      return reducedMq?.matches ?? false;
+    };
+
+    const computeIsDark = () =>
+      document.documentElement.classList.contains('dark') ||
+      document.documentElement.dataset.theme === 'dark';
+
+    let isReducedMotion = computeReducedMotion();
     let isCoarsePointer = coarseMq?.matches ?? false;
-    let isDark = document.documentElement.classList.contains('dark');
+    let isDark = computeIsDark();
     let isIntersecting = true;
     let isHidden = document.hidden;
     let width = 0;
@@ -87,6 +99,7 @@ function useCanvasLoop(
     let dpr = 1;
     let rafId = 0;
     let lastTs = 0;
+    let elapsed = 0;
 
     const computeDpr = () => {
       const cap = isCoarsePointer ? 1.25 : 2;
@@ -95,7 +108,7 @@ function useCanvasLoop(
 
     const drawStaticFrame = () => {
       if (width <= 0 || height <= 0) return;
-      onFrameRef.current({ ctx, width, height, dpr, dt: 0, isDark, isCoarsePointer, isReducedMotion });
+      onFrameRef.current({ ctx, width, height, dpr, dt: 0, elapsed, isDark, isCoarsePointer, isReducedMotion });
     };
 
     const stopLoop = () => {
@@ -116,8 +129,9 @@ function useCanvasLoop(
       const rawDt = lastTs === 0 ? 0.016 : (now - lastTs) / 1000;
       lastTs = now;
       const dt = Math.min(Math.max(rawDt, 0), isCoarsePointer ? 0.08 : 0.05);
+      elapsed += dt;
       if (width > 0 && height > 0) {
-        onFrameRef.current({ ctx, width, height, dpr, dt, isDark, isCoarsePointer, isReducedMotion });
+        onFrameRef.current({ ctx, width, height, dpr, dt, elapsed, isDark, isCoarsePointer, isReducedMotion });
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -144,15 +158,23 @@ function useCanvasLoop(
       const nextW = Math.max(1, Math.round(rect.width || canvas.clientWidth || 300));
       const nextH = Math.max(1, Math.round(rect.height || canvas.clientHeight || 220));
       const nextDpr = computeDpr();
-      if (nextW === width && nextH === height && nextDpr === dpr) return;
+      const maxBackingW = isCoarsePointer ? 640 : 1280;
+      const maxBackingH = isCoarsePointer ? 400 : 720;
+      const backingW = Math.min(maxBackingW, Math.round(nextW * nextDpr));
+      const backingH = Math.min(maxBackingH, Math.round(nextH * nextDpr));
+      if (
+        nextW === width &&
+        nextH === height &&
+        nextDpr === dpr &&
+        canvas.width === backingW &&
+        canvas.height === backingH
+      ) {
+        return;
+      }
 
       width = nextW;
       height = nextH;
       dpr = nextDpr;
-      const maxBackingW = isCoarsePointer ? 640 : 1280;
-      const maxBackingH = isCoarsePointer ? 400 : 720;
-      const backingW = Math.min(maxBackingW, Math.round(width * dpr));
-      const backingH = Math.min(maxBackingH, Math.round(height * dpr));
       canvas.width = backingW;
       canvas.height = backingH;
       ctx.setTransform(backingW / Math.max(1, width), 0, 0, backingH / Math.max(1, height), 0, 0);
@@ -180,22 +202,28 @@ function useCanvasLoop(
     const mo =
       typeof MutationObserver !== 'undefined'
         ? new MutationObserver(() => {
-            isDark = document.documentElement.classList.contains('dark');
+            const prevReduced = isReducedMotion;
+            isReducedMotion = computeReducedMotion();
+            isDark = computeIsDark();
             onThemeRef.current?.();
-            if (isReducedMotion || !isIntersecting || isHidden) drawStaticFrame();
+            if (prevReduced !== isReducedMotion) {
+              syncPlayback();
+            } else if (isReducedMotion || !isIntersecting || isHidden) {
+              drawStaticFrame();
+            }
           })
         : null;
     mo?.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['class', 'data-preset', 'data-theme'],
+      attributeFilter: ['class', 'data-preset', 'data-theme', 'data-motion'],
     });
 
     const onVisibility = () => {
       isHidden = document.hidden;
       syncPlayback();
     };
-    const onReduced = (e: MediaQueryListEvent) => {
-      isReducedMotion = e.matches;
+    const onReduced = () => {
+      isReducedMotion = computeReducedMotion();
       syncPlayback();
     };
     const onCoarse = (e: MediaQueryListEvent) => {
@@ -254,7 +282,9 @@ export function Tactical3DCanvasDemo() {
   const syncPalette = useCallback(() => {
     if (typeof window === 'undefined') return;
     const cs = getComputedStyle(document.documentElement);
-    const isDark = document.documentElement.classList.contains('dark');
+    const isDark =
+      document.documentElement.classList.contains('dark') ||
+      document.documentElement.dataset.theme === 'dark';
     paletteRef.current = {
       primary: parseColorToRgbTuple(
         cs.getPropertyValue('--brand-primary'),
@@ -372,11 +402,19 @@ export function Tactical3DCanvasDemo() {
 
     const coarseMq = window.matchMedia?.('(pointer: coarse)');
     const reducedMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if (coarseMq?.matches || reducedMq?.matches) {
+    if (coarseMq?.matches) {
       return () => window.removeEventListener(TELEMETRY_PULSE_EVENT, handler);
     }
 
+    const isMotionDisabled = () => {
+      const motionAttr = document.documentElement.dataset.motion;
+      if (motionAttr === 'full') return false;
+      if (motionAttr === 'reduced') return true;
+      return reducedMq?.matches ?? false;
+    };
+
     const handlePointerMove = (event: PointerEvent) => {
+      if (isMotionDisabled()) return;
       const canvas = canvasRef.current;
       if (!canvas) return;
       const rect = canvas.getBoundingClientRect();
@@ -404,7 +442,7 @@ export function Tactical3DCanvasDemo() {
 
   useCanvasLoop(canvasRef, {
     onThemeChange: syncPalette,
-    onFrame: ({ ctx, width, height, dt, isDark, isCoarsePointer, isReducedMotion }) => {
+    onFrame: ({ ctx, width, height, dt, elapsed, isDark, isCoarsePointer, isReducedMotion }) => {
       const s = stateRef.current;
       if (!s) return;
 
@@ -414,8 +452,9 @@ export function Tactical3DCanvasDemo() {
       ctx.clearRect(0, 0, width, height);
 
       if (!isReducedMotion) {
-        s.yaw += dt * (0.18 + s.pulseBoost * 0.45);
-        s.pitch += (s.targetPitch - s.pitch) * Math.min(1, dt * 4);
+        s.yaw += dt * (0.40 + s.pulseBoost * 0.45);
+        const breathingTarget = s.targetPitch + Math.sin(elapsed * 0.85) * 0.06;
+        s.pitch += (breathingTarget - s.pitch) * Math.min(1, dt * 4);
         s.pulseBoost = s.pulseBoost > 0.01 ? s.pulseBoost * Math.exp(-2.8 * dt) : 0;
       }
 
@@ -479,10 +518,10 @@ export function Tactical3DCanvasDemo() {
         ctx.stroke();
       };
 
-      drawOrbitalRing(1.18, 0.34, 0.14, primary, (isDark ? 0.24 : 0.18) + s.pulseBoost * 0.12);
-      drawOrbitalRing(1.06, -0.58, 0.48, secondary, (isDark ? 0.2 : 0.15) + s.pulseBoost * 0.1);
+      drawOrbitalRing(1.18, 0.34, 0.14, primary, (isDark ? 0.28 : 0.34) + s.pulseBoost * 0.12);
+      drawOrbitalRing(1.06, -0.58, 0.48, secondary, (isDark ? 0.24 : 0.28) + s.pulseBoost * 0.1);
 
-      ctx.strokeStyle = `rgba(${activeRgb}, ${(isDark ? 0.28 : 0.2) + s.pulseBoost * 0.25})`;
+      ctx.strokeStyle = `rgba(${activeRgb}, ${(isDark ? 0.32 : 0.36) + s.pulseBoost * 0.25})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i < s.edgeA.length; i++) {
@@ -509,11 +548,11 @@ export function Tactical3DCanvasDemo() {
           const px = s.projX[a] + (s.projX[b] - s.projX[a]) * p.progress;
           const py = s.projY[a] + (s.projY[b] - s.projY[a]) * p.progress;
           const rgb = p.tone === 'secondary' ? secondary : primary;
-          ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.24 : 0.18})`;
+          ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.26 : 0.30})`;
           ctx.beginPath();
           ctx.arc(px, py, 5.2, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.95 : 0.88})`;
+          ctx.fillStyle = `rgba(${rgb}, ${isDark ? 0.95 : 0.92})`;
           ctx.beginPath();
           ctx.arc(px, py, 2.0, 0, Math.PI * 2);
           ctx.fill();

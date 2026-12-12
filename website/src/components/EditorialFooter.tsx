@@ -308,7 +308,7 @@ export function EditorialFooter() {
         </div>
 
         {/* Collapsible $ tree ./precision-lab-ui Explorer */}
-        <div className="border-b border-[var(--border-hairline)] py-6">
+        <div className="py-6">
           <button
             type="button"
             aria-expanded={treeOpen}
@@ -424,15 +424,16 @@ export function EditorialFooter() {
           )}
         </div>
 
-        {/* Viewport-gated Cinematic Wordmark + Legal Bar */}
-        <div className="pt-6">
-          <CinematicWordmark variant="monolith" wordmark="PRECISION LAB" />
-          <div className="mt-4 flex flex-col items-start justify-between gap-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
-            <p>{t.footer.tagline}</p>
-            <p className="font-mono tabular-nums">
-              {t.brand} v{SKILL_VERSION} - {t.footer.license}
-            </p>
-          </div>
+      </div>
+
+      {/* Full-Bleed Viewport-gated Cinematic Wordmark + Legal Bar */}
+      <div className="w-full border-t border-[var(--border-hairline)]">
+        <CinematicWordmark variant="monolith" wordmark="PRECISION LAB" className="px-4" />
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 pb-8 pt-2 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:px-6">
+          <p>{t.footer.tagline}</p>
+          <p className="font-mono tabular-nums">
+            {t.brand} v{SKILL_VERSION} - {t.footer.license}
+          </p>
         </div>
       </div>
     </footer>

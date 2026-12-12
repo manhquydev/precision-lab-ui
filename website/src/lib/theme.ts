@@ -1,18 +1,29 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 export type ThemePolarity = 'dark' | 'light';
 export type PresetId = 'a4-duo' | 'indigo-cyan' | 'amber-rose' | 'monochrome-ink';
+export type MotionPreference = 'system' | 'full' | 'reduced';
 
 export const THEME_STORAGE_KEY = 'pl-theme';
 export const PRESET_STORAGE_KEY = 'pl-preset';
+export const MOTION_STORAGE_KEY = 'pl-motion';
+
+type ViewTransitionHandle = {
+  ready: Promise<void>;
+  finished: Promise<void>;
+};
 
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (callback: () => void) => {
-    ready: Promise<void>;
-    finished: Promise<void>;
-  };
+  startViewTransition?: (
+    callbackOrOptions:
+      | (() => void)
+      | { update: () => void; types?: string[] }
+  ) => ViewTransitionHandle;
 };
+
+let activeTransitionId = 0;
+let fallbackTimer: number | undefined;
 
 export interface TriggerThemeTransitionOptions {
   x?: number;
@@ -75,6 +86,12 @@ export function isValidPreset(value: string | null | undefined): value is Preset
   );
 }
 
+export function isValidMotionPreference(
+  value: string | null | undefined
+): value is MotionPreference {
+  return value === 'system' || value === 'full' || value === 'reduced';
+}
+
 export function resolveInitialTheme(): ThemePolarity {
   if (typeof window === 'undefined') return 'dark';
   try {
@@ -101,10 +118,22 @@ export function resolveInitialPreset(): PresetId {
   return 'a4-duo';
 }
 
+export function resolveInitialMotionPreference(): MotionPreference {
+  if (typeof window === 'undefined') return 'system';
+  try {
+    const stored = window.localStorage.getItem(MOTION_STORAGE_KEY);
+    if (isValidMotionPreference(stored)) {
+      return stored;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'system';
+}
+
 export function applyThemeToDocument(theme: ThemePolarity): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (theme === 'dark') {
     root.classList.add('dark');
     root.classList.remove('light');
@@ -115,7 +144,26 @@ export function applyThemeToDocument(theme: ThemePolarity): void {
     root.setAttribute('data-theme', 'light');
   }
   root.style.colorScheme = theme;
-  if (meta) meta.content = theme;
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="color-scheme"]');
+  metas.forEach((meta) => {
+    meta.content = theme;
+  });
+}
+
+export function applyMotionToDocument(motion: MotionPreference): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.motion = motion;
+}
+
+export function isMotionReduced(): boolean {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return false;
+  const motionAttr = document.documentElement.dataset.motion;
+  if (motionAttr === 'full') return false;
+  if (motionAttr === 'reduced') return true;
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 export function triggerThemeTransition({
@@ -123,21 +171,25 @@ export function triggerThemeTransition({
   y,
   nextTheme,
   setTheme,
-  duration = 380,
+  duration = 500,
 }: TriggerThemeTransitionOptions): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     setTheme(nextTheme);
     return;
   }
 
-  const prefersReducedMotion =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+  const transitionId = ++activeTransitionId;
   const doc = document as DocumentWithViewTransition;
   const root = document.documentElement;
 
-  if (prefersReducedMotion) {
+  if (fallbackTimer !== undefined) {
+    window.clearTimeout(fallbackTimer);
+    fallbackTimer = undefined;
+    root.classList.remove('theme-transition-fallback');
+  }
+
+  if (isMotionReduced()) {
+    delete root.dataset.themeTransition;
     setTheme(nextTheme);
     applyThemeToDocument(nextTheme);
     return;
@@ -147,9 +199,12 @@ export function triggerThemeTransition({
     root.classList.add('theme-transition-fallback');
     setTheme(nextTheme);
     applyThemeToDocument(nextTheme);
-    window.setTimeout(() => {
-      root.classList.remove('theme-transition-fallback');
-    }, 240);
+    fallbackTimer = window.setTimeout(() => {
+      if (transitionId === activeTransitionId) {
+        root.classList.remove('theme-transition-fallback');
+        fallbackTimer = undefined;
+      }
+    }, 340);
     return;
   }
 
@@ -166,16 +221,26 @@ export function triggerThemeTransition({
 
   root.dataset.themeTransition = 'true';
 
-  try {
-    const transition = doc.startViewTransition(() => {
-      flushSync(() => {
-        setTheme(nextTheme);
-      });
-      applyThemeToDocument(nextTheme);
+  const update = () => {
+    flushSync(() => {
+      setTheme(nextTheme);
     });
+    applyThemeToDocument(nextTheme);
+  };
+
+  try {
+    const vtProto = (
+      window as unknown as { ViewTransition?: { prototype?: object } }
+    ).ViewTransition?.prototype;
+    const supportsVtTypes = Boolean(vtProto && 'types' in vtProto);
+
+    const transition = supportsVtTypes
+      ? doc.startViewTransition({ update, types: ['theme-switch'] })
+      : doc.startViewTransition(update);
 
     transition.ready
       .then(() => {
+        if (transitionId !== activeTransitionId) return;
         if (typeof root.animate === 'function') {
           root.animate(
             {
@@ -186,7 +251,7 @@ export function triggerThemeTransition({
             },
             {
               duration,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
               pseudoElement: '::view-transition-new(root)',
             }
           );
@@ -196,11 +261,15 @@ export function triggerThemeTransition({
 
     transition.finished
       .finally(() => {
-        delete root.dataset.themeTransition;
+        if (transitionId === activeTransitionId) {
+          delete root.dataset.themeTransition;
+        }
       })
       .catch(() => {});
   } catch {
-    delete root.dataset.themeTransition;
+    if (transitionId === activeTransitionId) {
+      delete root.dataset.themeTransition;
+    }
     setTheme(nextTheme);
     applyThemeToDocument(nextTheme);
   }
@@ -215,7 +284,7 @@ export function applyPresetToDocument(preset: PresetId): void {
  * Inline <head> script that runs before first paint to prevent FOUC and honor
  * prefers-color-scheme: light when no explicit localStorage override exists.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('pl-theme');var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');var r=document.documentElement;if(t==='dark'){r.classList.add('dark');r.classList.remove('light');r.setAttribute('data-theme','dark');}else{r.classList.remove('dark');r.classList.add('light');r.setAttribute('data-theme','light');}r.style.colorScheme=t;var m=document.querySelector('meta[name="color-scheme"]');if(m){m.setAttribute('content',t);}var p=localStorage.getItem('pl-preset');if(p==='a4-duo'||p==='indigo-cyan'||p==='amber-rose'||p==='monochrome-ink'){r.setAttribute('data-preset',p);}else{r.setAttribute('data-preset','a4-duo');}}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('pl-theme');var t=(s==='light'||s==='dark')?s:(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');var r=document.documentElement;if(t==='dark'){r.classList.add('dark');r.classList.remove('light');r.setAttribute('data-theme','dark');}else{r.classList.remove('dark');r.classList.add('light');r.setAttribute('data-theme','light');}r.style.colorScheme=t;var ms=document.querySelectorAll('meta[name="color-scheme"]');for(var i=0;i<ms.length;i++){ms[i].setAttribute('content',t);}var p=localStorage.getItem('pl-preset');if(p==='a4-duo'||p==='indigo-cyan'||p==='amber-rose'||p==='monochrome-ink'){r.setAttribute('data-preset',p);}else{r.setAttribute('data-preset','a4-duo');}var mp=localStorage.getItem('pl-motion');r.setAttribute('data-motion',(mp==='system'||mp==='full'||mp==='reduced')?mp:'system');}catch(e){}})();`;
 
 export interface ThemeContextValue {
   mounted: boolean;
@@ -228,6 +297,9 @@ export interface ThemeContextValue {
   toggleTheme: (origin?: { x?: number; y?: number }) => void;
   preset: PresetId;
   setPreset: (preset: PresetId) => void;
+  motionPreference: MotionPreference;
+  systemReducedMotion: boolean;
+  setMotionPreference: (motion: MotionPreference) => void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue>({
@@ -238,6 +310,9 @@ export const ThemeContext = createContext<ThemeContextValue>({
   toggleTheme: () => {},
   preset: 'a4-duo',
   setPreset: () => {},
+  motionPreference: 'system',
+  systemReducedMotion: false,
+  setMotionPreference: () => {},
 });
 
 export function useTheme(): ThemeContextValue {
@@ -248,14 +323,22 @@ export function useThemeState(): ThemeContextValue {
   const [mounted, setMounted] = useState(false);
   const [theme, setThemeState] = useState<ThemePolarity>('dark');
   const [preset, setPresetState] = useState<PresetId>('a4-duo');
+  const [motionPreference, setMotionPreferenceState] = useState<MotionPreference>('system');
+  const [systemReducedMotion, setSystemReducedMotion] = useState(false);
 
   useEffect(() => {
     const initialTheme = resolveInitialTheme();
     const initialPreset = resolveInitialPreset();
+    const initialMotion = resolveInitialMotionPreference();
     setThemeState(initialTheme);
     setPresetState(initialPreset);
+    setMotionPreferenceState(initialMotion);
     applyThemeToDocument(initialTheme);
     applyPresetToDocument(initialPreset);
+    applyMotionToDocument(initialMotion);
+
+    const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setSystemReducedMotion(reducedMq.matches);
     setMounted(true);
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
@@ -270,11 +353,18 @@ export function useThemeState(): ThemeContextValue {
       setThemeState(nextTheme);
       applyThemeToDocument(nextTheme);
     };
+    const handleReducedChange = (event: MediaQueryListEvent) => {
+      setSystemReducedMotion(event.matches);
+    };
     mediaQuery.addEventListener('change', handleMediaChange);
-    return () => mediaQuery.removeEventListener('change', handleMediaChange);
+    reducedMq.addEventListener('change', handleReducedChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleMediaChange);
+      reducedMq.removeEventListener('change', handleReducedChange);
+    };
   }, []);
 
-  const setTheme = (nextTheme: ThemePolarity) => {
+  const setTheme = useCallback((nextTheme: ThemePolarity) => {
     setThemeState(nextTheme);
     applyThemeToDocument(nextTheme);
     try {
@@ -282,32 +372,35 @@ export function useThemeState(): ThemeContextValue {
     } catch {
       // Ignore
     }
-  };
+  }, []);
 
-  const setThemeWithTransition = (
-    nextTheme: ThemePolarity,
-    origin?: { x?: number; y?: number }
-  ) => {
-    if (nextTheme === theme) return;
-    triggerThemeTransition({
-      x: origin?.x,
-      y: origin?.y,
-      nextTheme,
-      setTheme,
-    });
-  };
+  const setThemeWithTransition = useCallback(
+    (nextTheme: ThemePolarity, origin?: { x?: number; y?: number }) => {
+      if (nextTheme === theme) return;
+      triggerThemeTransition({
+        x: origin?.x,
+        y: origin?.y,
+        nextTheme,
+        setTheme,
+      });
+    },
+    [theme, setTheme]
+  );
 
-  const toggleTheme = (origin?: { x?: number; y?: number }) => {
-    const nextTheme: ThemePolarity = theme === 'dark' ? 'light' : 'dark';
-    triggerThemeTransition({
-      x: origin?.x,
-      y: origin?.y,
-      nextTheme,
-      setTheme,
-    });
-  };
+  const toggleTheme = useCallback(
+    (origin?: { x?: number; y?: number }) => {
+      const nextTheme: ThemePolarity = theme === 'dark' ? 'light' : 'dark';
+      triggerThemeTransition({
+        x: origin?.x,
+        y: origin?.y,
+        nextTheme,
+        setTheme,
+      });
+    },
+    [theme, setTheme]
+  );
 
-  const setPreset = (nextPreset: PresetId) => {
+  const setPreset = useCallback((nextPreset: PresetId) => {
     setPresetState(nextPreset);
     applyPresetToDocument(nextPreset);
     try {
@@ -315,15 +408,42 @@ export function useThemeState(): ThemeContextValue {
     } catch {
       // Ignore
     }
-  };
+  }, []);
 
-  return {
-    mounted,
-    theme,
-    setTheme,
-    setThemeWithTransition,
-    toggleTheme,
-    preset,
-    setPreset,
-  };
+  const setMotionPreference = useCallback((nextMotion: MotionPreference) => {
+    setMotionPreferenceState(nextMotion);
+    applyMotionToDocument(nextMotion);
+    try {
+      window.localStorage.setItem(MOTION_STORAGE_KEY, nextMotion);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  return useMemo(
+    () => ({
+      mounted,
+      theme,
+      setTheme,
+      setThemeWithTransition,
+      toggleTheme,
+      preset,
+      setPreset,
+      motionPreference,
+      systemReducedMotion,
+      setMotionPreference,
+    }),
+    [
+      mounted,
+      theme,
+      setTheme,
+      setThemeWithTransition,
+      toggleTheme,
+      preset,
+      setPreset,
+      motionPreference,
+      systemReducedMotion,
+      setMotionPreference,
+    ]
+  );
 }
