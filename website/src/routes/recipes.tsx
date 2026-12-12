@@ -16,6 +16,9 @@ import { EditorialOverlaysDemo } from '@/components/recipes/EditorialOverlaysDem
 import { AiAgentSurfaceDemo } from '@/components/recipes/AiAgentSurfaceDemo';
 import { TactileControlsDemo } from '@/components/recipes/TactileControlsDemo';
 import { AdaptiveBentoGridDemo } from '@/components/recipes/AdaptiveBentoGridDemo';
+import { FooterArchitecturesDemo } from '@/components/recipes/FooterArchitecturesDemo';
+import { NavigationChromeDemo } from '@/components/recipes/NavigationChromeDemo';
+import { FeedbackPrimitivesDemo } from '@/components/recipes/FeedbackPrimitivesDemo';
 import {
   RECIPES_COPY,
   type RecipeCategory,
@@ -105,6 +108,24 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Editorial & Ops',
     fallbackTags: ['bento', 'grid', 'asymmetric', 'responsive'],
     renderDemo: () => <AdaptiveBentoGridDemo />,
+  },
+  {
+    slug: 'footer-architectures',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['footer', 'status-pill', 'health-probe', 'archetypes'],
+    renderDemo: () => <FooterArchitecturesDemo />,
+  },
+  {
+    slug: 'navigation-chrome',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['skip-to-content', 'back-to-top', 'breadcrumbs', 'scroll-spy'],
+    renderDemo: () => <NavigationChromeDemo />,
+  },
+  {
+    slug: 'feedback-primitives',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['toast', 'popover', 'empty-state', 'copy-code'],
+    renderDemo: () => <FeedbackPrimitivesDemo />,
   },
 ];
 

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Menu, X } from 'lucide-react';
+import { BackToTop } from '@/components/chrome/BackToTop';
+import { SkipToContent } from '@/components/chrome/SkipToContent';
+import { ToastProvider, ToastRegion } from '@/components/chrome/ToastProvider';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
 import { EditorialFooter } from '@/components/EditorialFooter';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
@@ -49,6 +52,7 @@ export function LayoutShell({
       { to: '/' as const, label: t.nav.overview },
       { to: '/recipes' as const, label: t.nav.recipes },
       { to: '/audit' as const, label: t.nav.audit },
+      { to: '/glossary' as const, label: t.nav.glossary },
       { to: '/docs' as const, label: t.nav.docs },
     ],
     [t]
@@ -107,11 +111,22 @@ export function LayoutShell({
       },
     }));
 
+    const glossaryCommand: CommandItem = {
+      id: 'glossary-index',
+      label: t.nav.glossary,
+      section: t.commandSections.glossary,
+      keywords: 'glossary terminology ui ux ia ixd a11y ax disambiguation',
+      onSelect: () => {
+        void navigate({ to: '/glossary' });
+      },
+    };
+
     return [
       ...navCommands,
       themeCommand,
       ...presetCommands,
       ...localeCommands,
+      glossaryCommand,
       ...docCommands,
       ...recipeCommands,
     ];
@@ -124,8 +139,10 @@ export function LayoutShell({
     : t.actions.switchThemeToLight;
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      <div aria-hidden="true" className="reading-progress-bar" />
+    <ToastProvider>
+      <div className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+        <SkipToContent />
+        <div aria-hidden="true" className="reading-progress-bar" />
       <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-4">
@@ -356,11 +373,14 @@ export function LayoutShell({
         </div>
       </dialog>
 
-      <main className="mx-auto min-h-[calc(100dvh-9rem)] max-w-6xl px-4 py-8 sm:px-6">
+      <main id="main-content" className="mx-auto min-h-[calc(100dvh-9rem)] max-w-6xl px-4 py-8 sm:px-6">
         {children}
       </main>
 
       <EditorialFooter />
+      <BackToTop />
+      <ToastRegion />
     </div>
+    </ToastProvider>
   );
 }

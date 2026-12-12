@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { MarkdownReader } from '@/components/docs/MarkdownReader';
+import { Breadcrumbs } from '@/components/chrome/Breadcrumbs';
+import { ScrollSpyToc } from '@/components/chrome/ScrollSpyToc';
+import { extractMarkdownHeadings, MarkdownReader } from '@/components/docs/MarkdownReader';
 import { getDocsCopy, getLocalizedReference } from '@/components/docs/docs-data';
 import { REFERENCES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
@@ -11,11 +14,15 @@ export const Route = createFileRoute('/docs/$slug')({
 
 function DocSlugPage() {
   const { slug } = Route.useParams();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const copy = getDocsCopy(locale);
 
   const index = REFERENCES.findIndex((item) => item.slug === slug);
   const doc = index >= 0 ? REFERENCES[index] : undefined;
+  const tocItems = useMemo(
+    () => (doc ? extractMarkdownHeadings(doc.content) : []),
+    [doc]
+  );
 
   if (!doc) {
     return (
@@ -37,7 +44,15 @@ function DocSlugPage() {
   const localized = getLocalizedReference(doc.slug, locale, doc.title, doc.summary);
 
   return (
-    <article className="space-y-8">
+    <article className="space-y-6">
+      <Breadcrumbs
+        items={[
+          { label: t.nav.overview, to: '/' },
+          { label: t.nav.docs, to: '/docs' },
+          { label: localized.title },
+        ]}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <Link
           to="/docs"
@@ -69,7 +84,12 @@ function DocSlugPage() {
         </div>
       )}
 
-      <MarkdownReader content={doc.content} />
+      <div className={tocItems.length > 0 ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8' : ''}>
+        <ScrollSpyToc items={tocItems} />
+        <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-1">
+          <MarkdownReader content={doc.content} />
+        </div>
+      </div>
 
       <nav
         aria-label="Specification pagination"

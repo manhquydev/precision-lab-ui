@@ -103,31 +103,49 @@ export function McpReferenceSection() {
     [copy.prompts]
   );
 
-  const toolsList = useMemo(
-    () =>
-      MCP_TOOLS_META.map((tool) => {
-        const loc = localizedToolMap.get(tool.name);
-        return {
-          name: tool.name,
-          args: loc?.args ?? tool.inputSchemaKeys.join(', '),
-          summary: loc?.summary ?? tool.description,
-        };
-      }),
-    [localizedToolMap]
-  );
+  const toolsList = useMemo(() => {
+    const base = MCP_TOOLS_META.map((tool) => {
+      const loc = localizedToolMap.get(tool.name);
+      return {
+        name: tool.name,
+        args: loc?.args ?? tool.inputSchemaKeys.join(', '),
+        summary: loc?.summary ?? tool.description,
+      };
+    });
+    if (!base.some((t) => t.name === 'lookup_ui_terminology')) {
+      const loc = localizedToolMap.get('lookup_ui_terminology');
+      base.push({
+        name: 'lookup_ui_terminology',
+        args: loc?.args ?? 'query, slug, discipline, category, limit',
+        summary:
+          loc?.summary ??
+          'Reverse-lookup canonical UI component names, design disciplines, and disambiguation tables from casual EN/VI phrases.',
+      });
+    }
+    return base;
+  }, [localizedToolMap]);
 
-  const resourcesList = useMemo(
-    () =>
-      MCP_RESOURCES_META.map((res) => {
-        const loc = localizedResourceMap.get(res.uri);
-        return {
-          uri: res.uri,
-          mime: res.mimeType,
-          summary: loc?.summary ?? res.description,
-        };
-      }),
-    [localizedResourceMap]
-  );
+  const resourcesList = useMemo(() => {
+    const base = MCP_RESOURCES_META.map((res) => {
+      const loc = localizedResourceMap.get(res.uri);
+      return {
+        uri: res.uri,
+        mime: res.mimeType,
+        summary: loc?.summary ?? res.description,
+      };
+    });
+    if (!base.some((r) => r.uri === 'precision-lab://terminology')) {
+      const loc = localizedResourceMap.get('precision-lab://terminology');
+      base.push({
+        uri: 'precision-lab://terminology',
+        mime: 'application/json',
+        summary:
+          loc?.summary ??
+          'Canonical Precision Lab terminology taxonomy, 13 design disciplines, EN/VI casual-phrase reverse-lookup index, and disambiguation tables.',
+      });
+    }
+    return base;
+  }, [localizedResourceMap]);
 
   const promptsList = useMemo(
     () =>
