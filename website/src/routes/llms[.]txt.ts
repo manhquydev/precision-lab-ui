@@ -24,7 +24,7 @@ function buildLlmsTxt(): string {
     ...REFERENCES.map((doc) => `- [${doc.title}](/docs/${doc.slug}): ${doc.summary}`),
     '- [Edge MCP Endpoint](/mcp): Streamable HTTP JSON-RPC 2.0 MCP server (GET discovery, POST JSON-RPC)',
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
-    '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON with TSX code, dependencies, and agentPrompt',
+    '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON (?framework=react|vue|svelte|web-components) with component code, dependencies, and agentPrompt',
     '- [llms.txt](/llms.txt): Machine-readable index of routes, CLI commands, and MCP tools',
     '',
     '## CLI Commands',
@@ -40,6 +40,11 @@ function buildLlmsTxt(): string {
       const args = tool.inputSchemaKeys.length > 0 ? ` (${tool.inputSchemaKeys.map((k) => `\`${k}\``).join(', ')})` : '';
       return `- \`${tool.name}\`: ${tool.description}${args}`;
     }),
+    ...(MCP_TOOLS_META.some((tool) => tool.name === 'compile_dtcg_tokens')
+      ? []
+      : [
+          '- `compile_dtcg_tokens`: Pure TypeScript bidirectional compiler between W3C Design Tokens (DTCG JSON), Tailwind v4 CSS, and DESIGN.md with WCAG/APCA contrast report (`sourceFormat`, `targetFormat`, `dtcgTokens`, `css`, `designMd`, `brand`)',
+        ]),
     '',
     `## MCP Prompts (${SYSTEM_COUNTS.mcpPrompts})`,
     '',

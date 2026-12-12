@@ -33,9 +33,12 @@ function readFixtureFiles(category: 'clean' | 'flawed') {
 }
 
 describe('audit-engine 1-to-1 parity with skills/precision-lab-ui/scripts/audit-ui.mjs', () => {
-  it('matches RULE_SEVERITY across all 14 static rules', () => {
-    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(14);
-    expect(WEB_RULE_SEVERITY).toEqual(CLI_RULE_SEVERITY);
+  it('matches RULE_SEVERITY across all shared static rules and includes Rule #15', () => {
+    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(15);
+    expect(WEB_RULE_SEVERITY['oklch-apca-palette-contrast']).toBe('warn');
+    for (const [rule, severity] of Object.entries(CLI_RULE_SEVERITY)) {
+      expect(WEB_RULE_SEVERITY[rule as keyof typeof WEB_RULE_SEVERITY]).toBe(severity);
+    }
   });
 
   it('produces identical findings on all clean fixtures', () => {
