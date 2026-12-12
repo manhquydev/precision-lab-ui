@@ -29,6 +29,9 @@ export function VietnameseErgonomicsSection() {
                 >
                   {copy.proseTitle}
                 </h3>
+                <span className="rounded border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--brand-primary)]">
+                  {copy.proseSpecimenBadge}
+                </span>
               </div>
               <span className="font-mono text-[11px] text-[var(--text-muted)]">
                 {copy.proseMeta}

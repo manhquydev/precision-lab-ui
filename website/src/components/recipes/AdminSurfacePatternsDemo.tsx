@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type Locale } from '@/lib/i18n';
 import { RECIPES_COPY } from './recipes-copy';
 
 interface OrderRecord {
@@ -22,32 +22,51 @@ interface OrderRecord {
   amountVnd: number;
 }
 
-const INITIAL_ORDERS: OrderRecord[] = [
-  {
-    id: 'ORD-4091',
-    customer: 'Cong ty Co phan Sao Bac',
-    tier: 'Enterprise',
-    region: 'HAN-01',
-    slaPriority: 'Priority',
-    amountVnd: 12500000,
-  },
-  {
-    id: 'ORD-4092',
-    customer: 'Kien Truc So Phuong Nam',
-    tier: 'Growth',
-    region: 'SGN-02',
-    slaPriority: 'Standard',
-    amountVnd: 4200000,
-  },
-  {
-    id: 'ORD-4093',
-    customer: 'Studio Minh Khai',
-    tier: 'Starter',
-    region: 'SIN-01',
-    slaPriority: 'Standard',
-    amountVnd: 2200000,
-  },
-];
+const INITIAL_CUSTOMERS: Record<string, Record<Locale, string>> = {
+  'ORD-4091': { en: 'Northstar Systems Inc.', vi: 'Công ty Cổ phần Sao Bắc' },
+  'ORD-4092': { en: 'Meridian Digital Labs', vi: 'Kiến Trúc Số Phương Nam' },
+  'ORD-4093': { en: 'Vanguard Studio', vi: 'Studio Minh Khai' },
+};
+
+function getInitialOrders(locale: Locale): OrderRecord[] {
+  return [
+    {
+      id: 'ORD-4091',
+      customer: INITIAL_CUSTOMERS['ORD-4091'][locale],
+      tier: 'Enterprise',
+      region: 'HAN-01',
+      slaPriority: 'Priority',
+      amountVnd: 12500000,
+    },
+    {
+      id: 'ORD-4092',
+      customer: INITIAL_CUSTOMERS['ORD-4092'][locale],
+      tier: 'Growth',
+      region: 'SGN-02',
+      slaPriority: 'Standard',
+      amountVnd: 4200000,
+    },
+    {
+      id: 'ORD-4093',
+      customer: INITIAL_CUSTOMERS['ORD-4093'][locale],
+      tier: 'Starter',
+      region: 'SIN-01',
+      slaPriority: 'Standard',
+      amountVnd: 2200000,
+    },
+  ];
+}
+
+function syncOrdersLocale(prev: OrderRecord[], locale: Locale): OrderRecord[] {
+  return prev.map((row) => {
+    const defaults = INITIAL_CUSTOMERS[row.id];
+    if (!defaults) return row;
+    if (row.customer === defaults.en || row.customer === defaults.vi) {
+      return { ...row, customer: defaults[locale] };
+    }
+    return row;
+  });
+}
 
 function formatVnd(amount: number): string {
   return `₫${amount.toLocaleString('en-US')}`;
@@ -225,12 +244,14 @@ export function AdminModal({
   open,
   title,
   subtitle,
+  closeLabel = 'Close modal',
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
   subtitle?: string;
+  closeLabel?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -266,7 +287,7 @@ export function AdminModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close modal"
+          aria-label={closeLabel}
           className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--surface-muted)]"
         >
           <X className="h-4 w-4" strokeWidth={1.75} />
@@ -320,9 +341,18 @@ export function ConfirmDialog({
 export function AdminSurfacePatternsDemo() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].adminSurface;
+  const closeModalLabel = locale === 'vi' ? 'Đóng hộp thoại' : 'Close modal';
+  const closePopoverLabel = locale === 'vi' ? 'Đóng cấu hình' : 'Close popover';
+  const defaultCustomerPlaceholder =
+    locale === 'vi' ? 'Công ty Cổ phần Sao Bắc' : 'Acme Systems Inc.';
 
-  const [savedOrders, setSavedOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
-  const [orders, setOrders] = useState<OrderRecord[]>(INITIAL_ORDERS);
+  const [savedOrders, setSavedOrders] = useState<OrderRecord[]>(() => getInitialOrders(locale));
+  const [orders, setOrders] = useState<OrderRecord[]>(() => getInitialOrders(locale));
+
+  useEffect(() => {
+    setSavedOrders((prev) => syncOrdersLocale(prev, locale));
+    setOrders((prev) => syncOrdersLocale(prev, locale));
+  }, [locale]);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -374,7 +404,7 @@ export function AdminSurfacePatternsDemo() {
 
   const handleCreateOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    const customerName = newCustomer.trim() || 'Acme Vietnam JSC';
+    const customerName = newCustomer.trim() || defaultCustomerPlaceholder;
     const parsedAmount = Number.parseInt(newAmount, 10);
     const amountVnd = Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 3500000;
     const nextOrder: OrderRecord = {
@@ -394,8 +424,9 @@ export function AdminSurfacePatternsDemo() {
   };
 
   const handleRestoreDefaults = () => {
-    setOrders(INITIAL_ORDERS);
-    setSavedOrders(INITIAL_ORDERS);
+    const initial = getInitialOrders(locale);
+    setOrders(initial);
+    setSavedOrders(initial);
     setPopoverRowId(null);
   };
 
@@ -588,7 +619,7 @@ export function AdminSurfacePatternsDemo() {
                             <button
                               type="button"
                               onClick={() => setPopoverRowId(null)}
-                              aria-label="Close popover"
+                              aria-label={closePopoverLabel}
                               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-muted)]"
                             >
                               <X className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -665,6 +696,7 @@ export function AdminSurfacePatternsDemo() {
         open={createOpen}
         title={copy.modalTitle}
         subtitle={copy.modalSubtitle}
+        closeLabel={closeModalLabel}
         onClose={() => setCreateOpen(false)}
       >
         <form onSubmit={handleCreateOrder} className="space-y-4">
@@ -680,7 +712,7 @@ export function AdminSurfacePatternsDemo() {
               type="text"
               value={newCustomer}
               onChange={(e) => setNewCustomer(e.target.value)}
-              placeholder="Acme Vietnam JSC"
+              placeholder={defaultCustomerPlaceholder}
               className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)]"
             />
           </div>

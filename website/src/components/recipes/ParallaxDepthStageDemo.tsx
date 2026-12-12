@@ -7,11 +7,20 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+function isSystemMotionReduced(): boolean {
+  if (typeof window === 'undefined') return true;
+  const motion = document.documentElement.dataset.motion;
+  if (motion === 'full') return false;
+  if (motion === 'reduced') return true;
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
 export function ParallaxDepthStageDemo() {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].parallaxStage;
   const [progress, setProgress] = useState(0.35);
   const [reducedOverride, setReducedOverride] = useState(false);
+  const [motionTick, setMotionTick] = useState(0);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -21,11 +30,24 @@ export function ParallaxDepthStageDemo() {
   const pointerRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
-    const reducedMq =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const isReduced = reducedOverride || Boolean(reducedMq);
+    if (typeof window === 'undefined') return;
+    const trigger = () => setMotionTick((t) => t + 1);
+    const mo = new MutationObserver(trigger);
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    });
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    mq?.addEventListener?.('change', trigger);
+    return () => {
+      mo.disconnect();
+      mq?.removeEventListener?.('change', trigger);
+    };
+  }, []);
 
+  const isReduced = reducedOverride || isSystemMotionReduced();
+
+  useEffect(() => {
     if (isReduced) {
       if (sceneRef.current) sceneRef.current.style.transform = 'translate3d(0,0,0) scale(1.04)';
       if (titleRef.current) titleRef.current.style.transform = 'translate3d(0,0,0)';
@@ -48,10 +70,10 @@ export function ParallaxDepthStageDemo() {
     if (nearRef.current) {
       nearRef.current.style.transform = `translate3d(${(x * -22).toFixed(2)}px, ${(c * -68 + y * -12).toFixed(2)}px, 0) scale(1.12)`;
     }
-  }, [progress, reducedOverride]);
+  }, [progress, isReduced, motionTick]);
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reducedOverride || !stageRef.current) return;
+    if (isReduced || !stageRef.current) return;
     if (typeof window !== 'undefined' && !window.matchMedia('(hover: hover)').matches) return;
     const rect = stageRef.current.getBoundingClientRect();
     const px = clamp(((e.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2, -1, 1);
@@ -75,7 +97,7 @@ export function ParallaxDepthStageDemo() {
 
   const handlePointerLeave = () => {
     pointerRef.current = { x: 0, y: 0 };
-    if (reducedOverride) return;
+    if (isReduced) return;
     const c = progress - 0.5;
     if (sceneRef.current) {
       sceneRef.current.style.transform = `translate3d(0px, ${(c * 24).toFixed(2)}px, 0) scale(1.08)`;

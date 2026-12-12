@@ -41,6 +41,7 @@ export interface RecipesCopy {
     clearFilters: string;
     showingLabel: string;
   };
+  categories: Record<Exclude<RecipeCategory, 'All'>, string>;
   sections: Record<
     RecipeSlug,
     {
@@ -199,11 +200,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copiedPrompt: 'Prompt copied',
       sourceFileLabel: 'Source',
       interactiveLabel: 'Live Demo',
-      searchPlaceholder: 'Search recipes (e.g. bento, streaming, vietnamese)...',
+      searchPlaceholder: 'Search recipes (e.g. bento, streaming, dialog)...',
       allCategory: 'All',
       emptyFilter: 'No recipes match the current filter.',
       clearFilters: 'Reset filters',
       showingLabel: 'Showing',
+    },
+    categories: {
+      'AI & Agent': 'AI & Agent',
+      Controls: 'Controls',
+      'Motion & 3D': 'Motion & 3D',
+      'Editorial & Ops': 'Editorial & Ops',
     },
     sections: {
       'command-palette': {
@@ -295,11 +302,11 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       triggerLabel: 'Open Recipe Palette',
       shortcutHint: 'Global Cmd/Ctrl+K opens header palette',
       inlineSearchLabel: 'Live bilingual accent-insensitive filter',
-      placeholder: 'Try "kiem dinh", "mau", "tok", or "dark"...',
+      placeholder: 'Try "audit", "preset", "tokens", or "dark"...',
       tryHint: 'Quick queries:',
       sampleChips: [
-        { label: 'kiem dinh', query: 'kiem dinh' },
-        { label: 'bang mau', query: 'bang mau' },
+        { label: 'audit', query: 'audit' },
+        { label: 'preset', query: 'preset' },
         { label: 'tokens', query: 'tokens' },
         { label: 'dark', query: 'dark' },
       ],
@@ -461,6 +468,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       emptyFilter: 'Không có mẫu nào khớp với bộ lọc hiện tại.',
       clearFilters: 'Đặt lại bộ lọc',
       showingLabel: 'Đang hiển thị',
+    },
+    categories: {
+      'AI & Agent': 'AI & Agent',
+      Controls: 'Điều khiển',
+      'Motion & 3D': 'Chuyển động & 3D',
+      'Editorial & Ops': 'Biên tập & Vận hành',
     },
     sections: {
       'command-palette': {

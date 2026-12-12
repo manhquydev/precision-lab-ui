@@ -167,7 +167,7 @@ export function AiAgentSurfaceDemo() {
               {active ? (
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" strokeWidth={1.75} />
               ) : (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--text-muted)]" strokeWidth={1.75} />
+                <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin text-[var(--text-muted)]" strokeWidth={1.75} />
               )}
               <span className="tabular-nums text-[11px] text-[var(--text-muted)]">
                 {tool.duration}

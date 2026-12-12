@@ -15,8 +15,8 @@ import {
 const MCP_CONFIG_SNIPPET = `{
   "mcpServers": {
     "precision-lab-ui": {
-      "command": "npx",
-      "args": ["-y", "precision-lab-mcp"]
+      "command": "node",
+      "args": ["mcp/server.mjs"]
     }
   }
 }`;
@@ -164,8 +164,8 @@ export function DocsOverview() {
           </pre>
           <p className="mt-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
             {locale === 'vi'
-              ? 'Dùng từ bản clone cục bộ: đặt "command": "node" và "args": ["<path-to-repo>/mcp/server.mjs"].'
-              : 'For a local repo checkout, set "command": "node" and "args": ["<path-to-repo>/mcp/server.mjs"].'}
+              ? 'Chạy từ thư mục gốc của repo đã clone, hoặc thay "mcp/server.mjs" bằng đường dẫn tuyệt đối tới bản cục bộ.'
+              : 'Run from the cloned repository root, or replace "mcp/server.mjs" with the absolute path to your local checkout.'}
           </p>
         </div>
 

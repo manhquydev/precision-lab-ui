@@ -143,9 +143,11 @@ function RecipesWorkbenchPage() {
       }
       if (!q) return true;
       const meta = copy.sections[entry.slug];
+      const localizedCategory =
+        copy.categories[category as Exclude<RecipeCategory, 'All'>] ?? category;
       const tags = (recipe?.tags ?? entry.fallbackTags).join(' ');
       const haystack = normalizeVietnamese(
-        `${entry.slug} ${meta.title} ${meta.summary} ${category} ${tags}`
+        `${entry.slug} ${meta.title} ${meta.summary} ${category} ${localizedCategory} ${tags}`
       );
       return haystack.includes(q);
     });
@@ -182,7 +184,8 @@ function RecipesWorkbenchPage() {
           >
             {CATEGORIES.map((category) => {
               const isSelected = selectedCategory === category;
-              const label = category === 'All' ? copy.page.allCategory : category;
+              const label =
+                category === 'All' ? copy.page.allCategory : copy.categories[category];
               return (
                 <button
                   key={category}

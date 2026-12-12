@@ -95,7 +95,7 @@ export function LayoutShell({
       section: t.commandSections.recipes,
       keywords: `${recipe.slug} ${recipe.description}`,
       onSelect: () => {
-        void navigate({ to: '/recipes' });
+        void navigate({ to: '/recipes', hash: recipe.slug });
       },
     }));
 

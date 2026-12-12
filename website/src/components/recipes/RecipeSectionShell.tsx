@@ -27,6 +27,8 @@ export function RecipeSectionShell({
   const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   const category = recipe?.category ?? fallbackCategory ?? 'Editorial & Ops';
+  const categoryLabel =
+    copy.categories[category as Exclude<RecipeCategory, 'All'>] ?? category;
   const tags = recipe?.tags?.length ? recipe.tags : (fallbackTags ?? []);
 
   const agentPromptText =
@@ -67,7 +69,7 @@ export function RecipeSectionShell({
               {meta.index}
             </span>
             <span className="inline-flex items-center rounded-md border border-[var(--brand-primary)]/30 bg-[var(--brand-primary)]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--brand-primary)]">
-              {category}
+              {categoryLabel}
             </span>
             <h2
               id={`${slug}-heading`}

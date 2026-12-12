@@ -58,7 +58,7 @@ function DocSlugPage() {
       {locale === 'vi' && vi && (
         <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--brand-primary)]">
-            Tóm tắt tiếng Việt
+            {copy.viSummaryBadge}
           </p>
           <p className="mt-1 font-site-display text-base font-semibold text-[var(--text-primary)]">
             {vi.titleVi}

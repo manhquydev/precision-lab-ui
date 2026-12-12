@@ -209,6 +209,8 @@ export interface DocsCopy {
   prevSpec: string;
   nextSpec: string;
   notFound: string;
+  viSummaryBadge: string;
+  mobileNavToggle: string;
   philosophyHeading: string;
   philosophyDesc: string;
   philosophyPillars: Array<{
@@ -244,6 +246,8 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     prevSpec: 'Previous',
     nextSpec: 'Next',
     notFound: 'Specification not found.',
+    viSummaryBadge: 'Vietnamese Summary',
+    mobileNavToggle: 'Browse Specs',
     philosophyHeading: '00 / Product Philosophy — AI Design Operating System',
     philosophyDesc:
       'Three core pillars guiding Precision Lab UI from static tokens to agent-ready design verification.',
@@ -293,6 +297,8 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
     prevSpec: 'Trước',
     nextSpec: 'Tiếp',
     notFound: 'Không tìm thấy tài liệu đặc tả.',
+    viSummaryBadge: 'Tóm tắt tiếng Việt',
+    mobileNavToggle: 'Danh mục tài liệu',
     philosophyHeading: '00 / Triết lý sản phẩm — Hệ điều hành thiết kế AI',
     philosophyDesc:
       'Ba trụ cột cốt lõi định hướng Precision Lab UI từ bộ token tĩnh đến kiểm định thiết kế tự động cho AI.',

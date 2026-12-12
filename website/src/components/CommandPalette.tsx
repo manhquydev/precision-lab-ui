@@ -189,23 +189,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
             <ul className="space-y-1">
               {filtered.map((item, idx) => {
                 const isActive = idx === activeIndex;
-                const runAfterClose = (onSelect: () => void) => {
-    dialogRef.current?.close();
-    setOpen(false);
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches &&
-      document.documentElement.dataset.motion !== 'full'
-    ) {
-      onSelect();
-      return;
-    }
-    window.requestAnimationFrame(() => {
-      onSelect();
-    });
-  };
-
-  return (
+                return (
                   <li key={item.id}>
                     <button
                       type="button"

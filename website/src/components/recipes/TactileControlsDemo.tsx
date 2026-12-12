@@ -118,8 +118,10 @@ export function TactileControlsDemo() {
               }`}
             >
               <span
-                className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                  strictGuardrails ? 'translate-x-6' : 'translate-x-1'
+                className={`inline-block h-5 w-5 rounded-full shadow-sm transition-transform duration-200 ${
+                  strictGuardrails
+                    ? 'translate-x-6 bg-[var(--brand-foreground)]'
+                    : 'translate-x-1 bg-[var(--text-primary)]'
                 }`}
               />
             </span>

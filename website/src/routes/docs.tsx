@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router';
-import { BookOpen, Terminal } from 'lucide-react';
+import { BookOpen, ChevronDown, Terminal } from 'lucide-react';
 import { DocsOverview } from '@/components/docs/DocsOverview';
 import { getDocsCopy, REFERENCE_LOCALIZED } from '@/components/docs/docs-data';
 import { REFERENCES } from '@/generated/content';
@@ -14,13 +15,43 @@ function DocsLayout() {
   const copy = getDocsCopy(locale);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isOverview = pathname === '/docs' || pathname === '/docs/';
+  const [mobileNavOpen, setMobileNavOpen] = useState(isOverview);
+
+  useEffect(() => {
+    setMobileNavOpen(isOverview);
+  }, [isOverview, pathname]);
 
   return (
     <div className="grid gap-8 md:grid-cols-[17rem_1fr]">
-      <aside className="space-y-4 md:border-r md:border-[var(--border-hairline)] md:pr-6">
-        <nav aria-label="Documentation" className="space-y-1">
+      <aside className="space-y-4 md:sticky md:top-20 md:self-start md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:overscroll-contain md:border-r md:border-[var(--border-hairline)] md:pr-4">
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen((prev) => !prev)}
+          aria-expanded={mobileNavOpen}
+          aria-controls="docs-sidebar-nav"
+          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] md:hidden"
+        >
+          <span className="inline-flex items-center gap-2">
+            <BookOpen className="h-4 w-4 text-[var(--brand-primary)]" strokeWidth={1.75} />
+            <span>{copy.mobileNavToggle}</span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 text-[var(--text-muted)] transition-transform ${
+              mobileNavOpen ? 'rotate-180' : ''
+            }`}
+            strokeWidth={1.75}
+          />
+        </button>
+
+        <nav
+          id="docs-sidebar-nav"
+          aria-label="Documentation"
+          className={`${mobileNavOpen ? 'block' : 'hidden'} space-y-1 md:block`}
+        >
           <Link
             to="/docs"
+            aria-current={isOverview ? 'page' : undefined}
+            onClick={() => setMobileNavOpen(false)}
             className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors ${
               isOverview
                 ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
@@ -43,6 +74,8 @@ function DocsLayout() {
                 key={doc.slug}
                 to="/docs/$slug"
                 params={{ slug: doc.slug }}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => setMobileNavOpen(false)}
                 className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors ${
                   active
                     ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] font-medium text-[var(--text-primary)]'
