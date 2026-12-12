@@ -9,7 +9,7 @@ export function MultilineCleanPanel() {
         type="button"
         onClick={() => setFilter('')}
         aria-label="Reset filter"
-        className="inline-flex h-9 w-9 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg brand-gradient-surface text-white"
+        className="inline-flex h-9 w-9 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg brand-gradient-surface text-[var(--on-brand-gradient)]"
       >
         Reset
       </button>

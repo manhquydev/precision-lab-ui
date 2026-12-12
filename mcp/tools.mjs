@@ -7,17 +7,37 @@ import {
   generateTokensCss,
   renderDesignDoc,
 } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
+import {
+  AESTHETIC_ARCHETYPES,
+  LAYOUT_GRAMMARS,
+  MOTION_ARCHETYPES,
+  synthesizeDesignDirection,
+} from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
 import * as auditUiModule from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const SKILL_ROOT = path.resolve(__dirname, '..', 'skills', 'precision-lab-ui');
 const ASSETS_DIR = path.join(SKILL_ROOT, 'assets');
+const REGISTRY_PATH = path.join(ASSETS_DIR, 'registry.json');
 const RECIPES_DIR = path.join(ASSETS_DIR, 'recipes');
 const REFERENCES_DIR = path.join(SKILL_ROOT, 'references');
 const AUDIT_LIVE_PATH = path.join(SKILL_ROOT, 'scripts', 'audit-live.mjs');
 
 const PRESET_NAMES = Object.keys(PRESETS);
+const AESTHETIC_NAMES = Object.keys(AESTHETIC_ARCHETYPES);
+const LAYOUT_NAMES = Object.keys(LAYOUT_GRAMMARS);
+const MOTION_NAMES = Object.keys(MOTION_ARCHETYPES);
+const DEVICE_NAMES = ['iphone-se', 'iphone-15', 'iphone-15-pro-max', 'pixel-7', 'mobile', 'desktop'];
+const BLUEPRINT_SURFACES = [
+  'hero-3d',
+  'parallax-story',
+  'admin-object-ops',
+  'mobile-drawer-nav',
+  'theme-transition',
+  'bilingual-form',
+  'editorial-footer',
+];
 
 function hasPathTraversal(inputPath) {
   if (typeof inputPath !== 'string' || !inputPath.trim() || inputPath.includes('\0')) {
@@ -190,7 +210,7 @@ export const TOOL_DEFINITIONS = [
     name: 'audit_ui_code',
     title: 'Audit UI Code (Static)',
     description:
-      'Run Precision Lab UI static rules (no-ui-emoji, ios-input-zoom, touch-target-44, dvh-viewport, reduced-motion-guard, forbidden-surface-gradient, shadow-stacking, no-raw-template-leak) on a directory/file or inline content.',
+      'Run all 14 Precision Lab UI static rules (no-ui-emoji, ios-input-zoom, touch-target-44, dvh-viewport, reduced-motion-guard, forbidden-surface-gradient, shadow-stacking, no-raw-template-leak, ime-safe-enter-submit, color-scheme-meta-sync, overflow-risk-layout, content-visibility-trap, missing-touch-action, hardcoded-accent-foreground) on a directory/file or inline content.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -253,7 +273,7 @@ export const TOOL_DEFINITIONS = [
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
     description:
-      'List or retrieve Precision Lab UI React/Tailwind v4 component recipes or Markdown design references.',
+      'List or retrieve any of the 12 Precision Lab UI React/Tailwind v4 component recipes or 11 Markdown design references.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -303,7 +323,7 @@ export const TOOL_DEFINITIONS = [
     name: 'audit_live_ui',
     title: 'Audit Live UI (Playwright)',
     description:
-      'Run live DOM/computed-style checks (375px/1440px horizontal overflow, <16px mobile inputs, <44px touch targets, dark/light polarity, reduced-motion collapse) against a running URL via opt-in Playwright.',
+      'Run live multi-device and multi-route DOM/computed-style checks (horizontal overflow, <16px mobile inputs, <40/<44px touch targets, dark/light polarity, reduced-motion collapse, pageerror, hydration mismatch, broken images, fixed overlap) against a running URL via opt-in Playwright.',
     inputSchema: {
       $schema: 'https://json-schema.org/draft/2020-12/schema',
       type: 'object',
@@ -325,6 +345,31 @@ export const TOOL_DEFINITIONS = [
           enum: ['mobile', 'desktop', 'both'],
           default: 'both',
           description: 'Viewport sizes to check (mobile=375px, desktop=1440px).',
+        },
+        devices: {
+          type: 'array',
+          items: {
+            type: 'string',
+            enum: DEVICE_NAMES,
+          },
+          description: 'Optional list of device presets (e.g. ["iphone-se", "iphone-15", "pixel-7"]).',
+        },
+        routes: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional list of relative routes to audit (e.g. ["/", "/about", "/contact"]).',
+        },
+        presets: {
+          type: 'array',
+          items: {
+            type: 'string',
+            enum: PRESET_NAMES,
+          },
+          description: 'Optional list of token presets to sweep (e.g. ["a4-duo", "monochrome-ink"]).',
+        },
+        playwrightFrom: {
+          type: 'string',
+          description: 'Optional directory containing package.json/node_modules with playwright installed.',
         },
         screenshotDir: {
           type: 'string',
@@ -355,6 +400,328 @@ export const TOOL_DEFINITIONS = [
         screenshots: { type: 'array', items: { type: 'string' } },
         message: { type: 'string' },
         installHint: { type: 'string' },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'audit_ux_surface',
+    title: 'Audit UX & 3D Interaction Surface',
+    description:
+      'Run all 13 static rules plus deep UX/3D/interaction heuristics (rAF lifecycle & reduced-motion guards, <dialog> closedby/overscroll, icon-only button aria-label, flex/code overflow risk) and return a UX score with remediation.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        targetPath: {
+          type: 'string',
+          description: 'File or directory path to audit (mutually exclusive with content).',
+        },
+        content: {
+          type: 'string',
+          description: 'Inline UI source code to audit (mutually exclusive with targetPath).',
+        },
+        filename: {
+          type: 'string',
+          default: 'component.tsx',
+          description: 'Virtual filename with extension when auditing inline content.',
+        },
+        strict: {
+          type: 'boolean',
+          default: false,
+          description: 'When true, warnings also cause passed=false.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation'],
+      properties: {
+        mode: { type: 'string', enum: ['path', 'content'] },
+        scannedFiles: { type: 'integer' },
+        uxScore: { type: 'integer' },
+        errors: { type: 'integer' },
+        warnings: { type: 'integer' },
+        passed: { type: 'boolean' },
+        strict: { type: 'boolean' },
+        findings: { type: 'array' },
+        remediation: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'scaffold_mobile_qa',
+    title: 'Scaffold Multi-Device Mobile QA Suite',
+    description:
+      'Generate parameterized playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts covering 4 mobile devices, horizontal overflow, tap targets, fixedOverlaps, hydrationErrors, brokenImages, and interactive drawer/tab checks.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        baseUrl: {
+          type: 'string',
+          default: 'http://127.0.0.1:3000',
+          description: 'Default HTTP/HTTPS base URL for Playwright mobile QA.',
+        },
+        routes: {
+          type: 'array',
+          items: { type: 'string' },
+          default: ['/', '/about', '/contact'],
+          description: 'Routes to audit on each mobile device.',
+        },
+        outDir: {
+          type: 'string',
+          default: '.',
+          description: 'Output directory for playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts.',
+        },
+        dryRun: {
+          type: 'boolean',
+          default: true,
+          description: 'When true (default), return planned file paths and previews without writing files.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['dryRun', 'baseUrl', 'routes', 'files'],
+      properties: {
+        dryRun: { type: 'boolean' },
+        baseUrl: { type: 'string' },
+        routes: { type: 'array', items: { type: 'string' } },
+        files: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['path', 'bytes'],
+            properties: {
+              path: { type: 'string' },
+              bytes: { type: 'integer' },
+            },
+          },
+        },
+        previews: { type: 'object' },
+      },
+    },
+    annotations: {
+      readOnlyHint: false,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'get_interaction_blueprint',
+    title: 'Get Interaction & UX Blueprint',
+    description:
+      'Return a structured UX, 3D, or Modern Web Baseline architectural blueprint for a target surface.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      required: ['surface'],
+      properties: {
+        surface: {
+          type: 'string',
+          enum: BLUEPRINT_SURFACES,
+          description: 'Target interaction surface blueprint.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'],
+      properties: {
+        surface: { type: 'string' },
+        title: { type: 'string' },
+        summary: { type: 'string' },
+        architecture: { type: 'array', items: { type: 'string' } },
+        cssPrimitives: { type: 'array', items: { type: 'string' } },
+        a11yAndMotion: { type: 'array', items: { type: 'string' } },
+        antiPatterns: { type: 'array', items: { type: 'string' } },
+        verificationChecklist: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'synthesize_design_direction',
+    title: 'Synthesize Creative Design Direction',
+    description:
+      'Generate a bespoke, anti-cookie-cutter design direction (aesthetic archetype, layout grammar, motion archetype, OKLCH dual-polarity palette, auto-contrast foreground tokens, WCAG/APCA contrast report, CSS custom properties, W3C DTCG JSON, and bespoke DESIGN.md).',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        brand: {
+          type: 'string',
+          default: 'Precision Lab',
+          description: 'Brand or product name.',
+        },
+        domain: {
+          type: 'string',
+          default: 'developer-platform',
+          description: 'Product domain (e.g. developer-platform, fintech, editorial-media, ai-workspace).',
+        },
+        aesthetic: {
+          type: 'string',
+          enum: AESTHETIC_NAMES,
+          default: 'swiss-editorial',
+          description: 'Aesthetic archetype.',
+        },
+        hue: {
+          type: 'number',
+          minimum: 0,
+          maximum: 360,
+          description: 'Optional primary OKLCH hue (0-360).',
+        },
+        secondaryHue: {
+          type: 'number',
+          minimum: 0,
+          maximum: 360,
+          description: 'Optional secondary OKLCH hue (0-360).',
+        },
+        polarity: {
+          type: 'string',
+          enum: ['dark-first', 'light-first', 'dual-polarity'],
+          default: 'dark-first',
+          description: 'Theme polarity strategy.',
+        },
+        layoutGrammar: {
+          type: 'string',
+          enum: LAYOUT_NAMES,
+          description: 'Optional layout grammar override.',
+        },
+        motionArchetype: {
+          type: 'string',
+          enum: MOTION_NAMES,
+          description: 'Optional motion archetype override.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: [
+        'direction',
+        'palette',
+        'contrastReport',
+        'cssTokens',
+        'dtcgTokens',
+        'designMd',
+        'invariantLaws',
+        'antiCookieCutterNotes',
+      ],
+      properties: {
+        direction: { type: 'object' },
+        palette: { type: 'object' },
+        contrastReport: { type: 'object' },
+        cssTokens: { type: 'string' },
+        dtcgTokens: { type: 'object' },
+        designMd: { type: 'string' },
+        invariantLaws: { type: 'array', items: { type: 'string' } },
+        antiCookieCutterNotes: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+    },
+  },
+  {
+    name: 'search_pattern_registry',
+    title: 'Search Pattern Registry',
+    description:
+      'Search the 12 Precision Lab UI pattern recipes in registry.json by query, category, or aesthetic archetype, returning stack-agnostic agent prompts formatted for the target agent and optional TSX reference code.',
+    inputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Optional keyword to match against slug, name, description, or tags.',
+        },
+        category: {
+          type: 'string',
+          enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'],
+          description: 'Optional pattern category filter.',
+        },
+        aesthetic: {
+          type: 'string',
+          enum: AESTHETIC_NAMES,
+          description: 'Optional aesthetic archetype compatibility filter.',
+        },
+        targetAgent: {
+          type: 'string',
+          enum: ['generic', 'claude', 'codex', 'cursor', 'antigravity'],
+          default: 'generic',
+          description: 'Target coding agent format for the returned behavior prompt.',
+        },
+        includeCode: {
+          type: 'boolean',
+          default: false,
+          description: 'When true, include the full TSX reference code for each matched pattern.',
+        },
+      },
+    },
+    outputSchema: {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      type: 'object',
+      required: ['version', 'targetAgent', 'totalMatches', 'items'],
+      properties: {
+        version: { type: 'string' },
+        targetAgent: { type: 'string' },
+        totalMatches: { type: 'integer' },
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: [
+              'slug',
+              'name',
+              'filename',
+              'category',
+              'tags',
+              'aesthetics',
+              'motionLevel',
+              'description',
+              'dependencies',
+              'agentPrompt',
+            ],
+            properties: {
+              slug: { type: 'string' },
+              name: { type: 'string' },
+              filename: { type: 'string' },
+              category: { type: 'string' },
+              tags: { type: 'array', items: { type: 'string' } },
+              aesthetics: { type: 'array', items: { type: 'string' } },
+              motionLevel: { type: 'string' },
+              description: { type: 'string' },
+              dependencies: { type: 'array', items: { type: 'string' } },
+              agentPrompt: { type: 'string' },
+              code: { type: 'string' },
+            },
+          },
+        },
       },
     },
     annotations: {
@@ -650,6 +1017,39 @@ async function handleAuditLiveUi(rawArgs) {
     return toolError('Invalid parameter "timeout": expected integer between 1000 and 120000 ms.');
   }
 
+  let devices = null;
+  if (args.devices !== undefined) {
+    if (!Array.isArray(args.devices) || args.devices.some((d) => !DEVICE_NAMES.includes(d))) {
+      return toolError(`Invalid parameter "devices": expected array of ${DEVICE_NAMES.join(', ')}.`);
+    }
+    devices = args.devices;
+  }
+
+  let routes = null;
+  if (args.routes !== undefined) {
+    if (!Array.isArray(args.routes) || args.routes.some((r) => typeof r !== 'string' || !r.trim())) {
+      return toolError('Invalid parameter "routes": expected array of non-empty route strings.');
+    }
+    routes = args.routes;
+  }
+
+  let presets = null;
+  if (args.presets !== undefined) {
+    if (!Array.isArray(args.presets) || args.presets.some((p) => !PRESET_NAMES.includes(p))) {
+      return toolError(`Invalid parameter "presets": expected array of ${PRESET_NAMES.join(', ')}.`);
+    }
+    presets = args.presets;
+  }
+
+  let playwrightFrom = null;
+  if (args.playwrightFrom !== undefined) {
+    try {
+      playwrightFrom = resolveSafePath(args.playwrightFrom, 'playwrightFrom');
+    } catch (err) {
+      return toolError(err.message);
+    }
+  }
+
   if (!fs.existsSync(AUDIT_LIVE_PATH)) {
     const fallback = {
       status: 'playwright_unavailable',
@@ -665,6 +1065,10 @@ async function handleAuditLiveUi(rawArgs) {
     url: args.url,
     theme,
     viewports,
+    devices,
+    routes,
+    presets,
+    playwrightFrom,
     screenshotDir,
     timeout,
   });
@@ -675,6 +1079,782 @@ async function handleAuditLiveUi(rawArgs) {
       : `Live audit for ${args.url}: status=${result.status}, passed=${Boolean(result.passed)}.`;
 
   return toolSuccess(text, result);
+}
+
+const UX_REMEDIATION = {
+  'no-ui-emoji': 'Replace UI emojis with crisp 1.6-2px stroke SVG/Lucide icons.',
+  'ios-input-zoom': 'Use `text-base md:text-sm` (>=16px on mobile) on form inputs/textareas/selects.',
+  'touch-target-44': 'Add `min-h-[44px] min-w-[44px]` to interactive buttons/links/tabs.',
+  'dvh-viewport': 'Replace static `vh` units with `dvh` (e.g. `min-h-[100dvh]`, `max-h-[90dvh]`).',
+  'reduced-motion-guard': 'Guard CSS animations and `requestAnimationFrame` loops with `prefers-reduced-motion: reduce`.',
+  'forbidden-surface-gradient': 'Remove gradients from tables, inputs, and sidebars; reserve gradients for hero/action surfaces.',
+  'shadow-stacking': 'Use 1px hairline borders instead of stacked or `shadow-2xl` shadows.',
+  'no-raw-template-leak': 'Replace leftover `{{...}}` template placeholders with real content.',
+  'ime-safe-enter-submit': 'Guard Enter submission with `!e.nativeEvent.isComposing && e.keyCode !== 229`.',
+  'color-scheme-meta-sync': 'Sync `document.documentElement.style.colorScheme` and `meta[name="color-scheme"]` on theme toggle.',
+  'overflow-risk-layout': 'Wrap negative horizontal offsets in `overflow-hidden`/`overflow-x-clip` and add `overflow-x-auto` or `whitespace-pre-wrap` to `<pre>`.',
+  'content-visibility-trap': 'Remove `content-visibility: auto` on dynamic sections to avoid scroll-jump glitches.',
+  'missing-touch-action': 'Add `touch-action: manipulation` on base `button, a` rules to prevent 300ms double-tap zoom delay.',
+  'hardcoded-accent-foreground': 'Use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]` instead of hardcoded `text-white`/`text-black` on accent surfaces.',
+  'raf-lifecycle-guard': 'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
+  'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
+  'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
+  'flex-overflow-risk': 'Add `min-w-0` on flex children containing `<code>`/`<pre>` or long unbroken text.',
+};
+
+function collectUxHeuristics(filePath, content) {
+  const findings = [];
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.css') return findings;
+
+  const lines = content.split(/\r?\n/);
+
+  // 1. rAF lifecycle guard (IntersectionObserver + visibilitychange + reduced-motion)
+  if (/\brequestAnimationFrame\s*\(/.test(content)) {
+    const hasIo = /\bIntersectionObserver\b/.test(content);
+    const hasVis = /\bvisibilitychange\b/.test(content);
+    const hasRm = /prefers-reduced-motion|reducedMotion/i.test(content);
+    if (!hasIo || !hasVis || !hasRm) {
+      const missing = [
+        !hasIo && 'IntersectionObserver',
+        !hasVis && 'visibilitychange',
+        !hasRm && 'prefers-reduced-motion',
+      ].filter(Boolean);
+      const rafLine = lines.findIndex((l) => /\brequestAnimationFrame\s*\(/.test(l)) + 1 || 1;
+      findings.push({
+        file: filePath,
+        line: rafLine,
+        rule: 'raf-lifecycle-guard',
+        severity: 'warn',
+        message: `\`requestAnimationFrame\` loop missing lifecycle guard(s): ${missing.join(', ')}.`,
+      });
+    }
+  }
+
+  // 2. <dialog> closedby / backdrop dismiss + overscroll-behavior
+  const dialogExts = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
+  if (dialogExts.has(ext) && /<dialog\b/i.test(content)) {
+    const hasDismiss = /\bclosedby\b|\bonClick\b|\bonCancel\b|\bonClose\b/i.test(content);
+    const hasOverscroll = /\boverscroll-(?:contain|y-contain|none)\b|overscroll-behavior/i.test(content);
+    if (!hasDismiss || !hasOverscroll) {
+      const dlgLine = lines.findIndex((l) => /<dialog\b/i.test(l)) + 1 || 1;
+      findings.push({
+        file: filePath,
+        line: dlgLine,
+        rule: 'dialog-dismiss-guard',
+        severity: 'warn',
+        message: '`<dialog>` element should include `closedby="any"`/backdrop dismiss and `overscroll-behavior: contain` (`overscroll-contain`).',
+      });
+    }
+  }
+
+  // 3. Icon-only <button> missing aria-label / sr-only
+  const buttonBlockRe = /<button\b([\s\S]*?)>([\s\S]*?)<\/button>/gi;
+  let btnMatch;
+  while ((btnMatch = buttonBlockRe.exec(content)) !== null) {
+    const attrs = btnMatch[1] || '';
+    const inner = btnMatch[2] || '';
+    const hasAccessibleName =
+      /\b(aria-label|aria-labelledby|title)\s*=/.test(attrs) || /\bsr-only\b/.test(inner);
+    if (hasAccessibleName) continue;
+    const strippedText = inner.replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').trim();
+    const hasIconChild = /<(?:svg|[A-Z][A-Za-z0-9]*Icon)\b/.test(inner);
+    if (hasIconChild && strippedText.length === 0) {
+      const line = content.slice(0, btnMatch.index).split(/\r?\n/).length;
+      findings.push({
+        file: filePath,
+        line,
+        rule: 'icon-button-aria-label',
+        severity: 'error',
+        message: 'Icon-only `<button>` is missing `aria-label`, `aria-labelledby`, or `.sr-only` text.',
+      });
+    }
+  }
+
+  // 4. Flex container with code/pre missing min-w-0
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/\bflex\b/.test(line) && !/\bflex-col\b/.test(line)) {
+      const windowSlice = lines.slice(i, Math.min(lines.length, i + 6)).join('\n');
+      if (/<(?:code|pre)\b/.test(windowSlice) && !/\bmin-w-0\b/.test(windowSlice)) {
+        findings.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'flex-overflow-risk',
+          severity: 'warn',
+          message: 'Flex row containing `<code>`/`<pre>` lacks `min-w-0`, risking horizontal overflow on narrow screens.',
+        });
+      }
+    }
+  }
+
+  return findings;
+}
+
+function handleAuditUxSurface(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  const strict = args.strict ?? false;
+  if (typeof strict !== 'boolean') {
+    return toolError('Invalid parameter "strict": expected boolean.');
+  }
+
+  const hasTarget = args.targetPath !== undefined;
+  const hasContent = args.content !== undefined;
+  if (!hasTarget && !hasContent) {
+    return toolError('Provide either "targetPath" or "content" to audit.');
+  }
+  if (hasTarget && hasContent) {
+    return toolError('Provide either "targetPath" or "content", not both.');
+  }
+
+  let mode = 'content';
+  let scannedFiles = 1;
+  let findings = [];
+
+  if (hasTarget) {
+    mode = 'path';
+    let resolvedTarget;
+    try {
+      resolvedTarget = resolveSafePath(args.targetPath, 'targetPath');
+    } catch (err) {
+      return toolError(err.message);
+    }
+
+    try {
+      const baseReport = auditUiModule.auditDirectory(resolvedTarget);
+      scannedFiles = baseReport.scannedFiles;
+      findings.push(...baseReport.findings);
+      const files = auditUiModule.collectFiles(resolvedTarget);
+      for (const file of files) {
+        const fileContent = fs.readFileSync(file, 'utf8');
+        const rel = path.relative(process.cwd(), file) || file;
+        findings.push(...collectUxHeuristics(rel, fileContent));
+      }
+    } catch (err) {
+      return toolError(err.message);
+    }
+  } else {
+    if (typeof args.content !== 'string') {
+      return toolError('Invalid parameter "content": expected string.');
+    }
+    const filename = args.filename ?? 'component.tsx';
+    if (typeof filename !== 'string' || hasPathTraversal(filename)) {
+      return toolError('Invalid parameter "filename": path traversal is not allowed.');
+    }
+    const baseInline = auditUiModule.auditContent(args.content, filename);
+    findings.push(...baseInline.findings, ...collectUxHeuristics(filename, args.content));
+  }
+
+  findings.sort((a, b) => a.line - b.line);
+  const errors = findings.filter((f) => f.severity === 'error').length;
+  const warnings = findings.filter((f) => f.severity === 'warn').length;
+  const passed = strict ? errors === 0 && warnings === 0 : errors === 0;
+  const uxScore = Math.max(0, 100 - errors * 15 - warnings * 5);
+  const remediation = Array.from(
+    new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
+  );
+
+  const text =
+    `UX surface audit (${mode}, ${scannedFiles} file(s)): score=${uxScore}/100, ` +
+    `${errors} error(s), ${warnings} warning(s) [${passed ? 'PASS' : 'FAIL'}].`;
+
+  return toolSuccess(text, {
+    mode,
+    scannedFiles,
+    uxScore,
+    errors,
+    warnings,
+    passed,
+    strict,
+    findings,
+    remediation,
+  });
+}
+
+function generateMobilePlaywrightConfig(baseUrl) {
+  return `import fs from 'node:fs';
+import { defineConfig } from '@playwright/test';
+
+const chromePath = '/usr/bin/google-chrome';
+const hasChrome = fs.existsSync(chromePath);
+
+const IOS_SAFARI_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const PIXEL_CHROME_UA =
+  'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
+const browserConfig = {
+  browserName: 'chromium' as const,
+  launchOptions: hasChrome ? { executablePath: chromePath } : undefined,
+};
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: 'mobile-ux-audit.spec.ts',
+  fullyParallel: true,
+  retries: 0,
+  workers: 4,
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
+  reporter: [['list'], ['json', { outputFile: 'test-results/mobile-qa/results.json' }]],
+  use: {
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || ${JSON.stringify(baseUrl)},
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      name: 'iphone-se',
+      use: {
+        ...browserConfig,
+        viewport: { width: 375, height: 667 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: IOS_SAFARI_UA,
+      },
+    },
+    {
+      name: 'iphone-15',
+      use: {
+        ...browserConfig,
+        viewport: { width: 390, height: 844 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: IOS_SAFARI_UA,
+      },
+    },
+    {
+      name: 'iphone-15-pro-max',
+      use: {
+        ...browserConfig,
+        viewport: { width: 430, height: 932 },
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: IOS_SAFARI_UA,
+      },
+    },
+    {
+      name: 'pixel-7',
+      use: {
+        ...browserConfig,
+        viewport: { width: 412, height: 915 },
+        deviceScaleFactor: 2.625,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: PIXEL_CHROME_UA,
+      },
+    },
+  ],
+});
+`;
+}
+
+function generateMobileAuditSpec(routes) {
+  const routesLiteral = JSON.stringify(routes, null, 2);
+  return `import { test, expect, type Page } from '@playwright/test';
+
+const ROUTES = ${routesLiteral} as const;
+
+async function collectRouteDiagnostics(page: Page, device: string, route: string, pageErrors: string[], hydrationErrors: string[]) {
+  const metrics = await page.evaluate(() => {
+    const buildSelector = (el: Element): string => {
+      if (el.id) return \`#\${el.id}\`;
+      const tag = el.tagName.toLowerCase();
+      const aria = el.getAttribute('aria-label');
+      if (aria) return \`\${tag}[aria-label="\${aria.slice(0, 40)}"]\`;
+      return tag;
+    };
+
+    const isVisible = (el: Element): boolean => {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+
+    const innerWidth = window.innerWidth;
+    const docScrollWidth = document.documentElement.scrollWidth;
+
+    const brokenImages = Array.from(document.querySelectorAll('img'))
+      .filter(isVisible)
+      .filter((img) => img.complete && img.naturalWidth === 0)
+      .map((img) => ({ src: img.currentSrc || img.getAttribute('src') || '(no src)', alt: img.getAttribute('alt') || '' }));
+
+    const inputZoomIssues = Array.from(document.querySelectorAll('input, textarea, select'))
+      .filter((el) => !(el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'hidden'))
+      .filter(isVisible)
+      .map((el) => ({ selector: buildSelector(el), fontSize: parseFloat(window.getComputedStyle(el).fontSize) }))
+      .filter((item) => Number.isFinite(item.fontSize) && item.fontSize < 16);
+
+    const touchTargetLt40: Array<{ selector: string; width: number; height: number }> = [];
+    const touchTargetLt44: Array<{ selector: string; width: number; height: number }> = [];
+    for (const el of Array.from(document.querySelectorAll('button, a, [role="tab"]'))) {
+      if (!isVisible(el)) continue;
+      if (el.tagName === 'A' && el.closest('p, li')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) {
+        touchTargetLt40.push({ selector: buildSelector(el), width: Math.round(rect.width), height: Math.round(rect.height) });
+      } else if (rect.width < 44 || rect.height < 44) {
+        touchTargetLt44.push({ selector: buildSelector(el), width: Math.round(rect.width), height: Math.round(rect.height) });
+      }
+    }
+
+    const fixedOverlaps: Array<{ fixedSelector: string; targetSelector: string; intersectionArea: number }> = [];
+    const fixedEls = Array.from(document.querySelectorAll('*')).filter((el) => isVisible(el) && window.getComputedStyle(el).position === 'fixed');
+    const primaryControls = Array.from(document.querySelectorAll('input:not([type="hidden"]), textarea, select, button[type="submit"], [role="tab"]')).filter(isVisible);
+    for (const fEl of fixedEls) {
+      const fRect = fEl.getBoundingClientRect();
+      for (const tEl of primaryControls) {
+        if (fEl === tEl || fEl.contains(tEl)) continue;
+        const tRect = tEl.getBoundingClientRect();
+        const ox = Math.max(0, Math.min(fRect.right, tRect.right) - Math.max(fRect.left, tRect.left));
+        const oy = Math.max(0, Math.min(fRect.bottom, tRect.bottom) - Math.max(fRect.top, tRect.top));
+        if (ox * oy > 0) {
+          fixedOverlaps.push({ fixedSelector: buildSelector(fEl), targetSelector: buildSelector(tEl), intersectionArea: Math.round(ox * oy) });
+        }
+      }
+    }
+
+    return { innerWidth, docScrollWidth, brokenImages, inputZoomIssues, touchTargetLt40, touchTargetLt44, fixedOverlaps };
+  });
+
+  return { device, route, ...metrics, pageErrors, hydrationErrors };
+}
+
+test.describe('Precision Lab Mobile UX Audit', () => {
+  for (const route of ROUTES) {
+    test(\`audit route \${route}\`, async ({ page }, testInfo) => {
+      const pageErrors: string[] = [];
+      const hydrationErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+      page.on('console', (msg) => {
+        if (msg.type() === 'error' || msg.type() === 'warning') {
+          const text = msg.text();
+          if (/hydration/i.test(text) || /Minified React error #(418|423|425)/i.test(text)) {
+            hydrationErrors.push(text);
+          }
+        }
+      });
+
+      const response = await page.goto(route, { waitUntil: 'load' });
+      expect(response).not.toBeNull();
+      expect(response!.status()).toBeLessThan(400);
+
+      const diagnostics = await collectRouteDiagnostics(page, testInfo.project.name, route, pageErrors, hydrationErrors);
+      expect(diagnostics.docScrollWidth).toBeLessThanOrEqual(diagnostics.innerWidth);
+      expect(diagnostics.pageErrors).toEqual([]);
+      expect(diagnostics.hydrationErrors).toEqual([]);
+      expect(diagnostics.brokenImages).toEqual([]);
+      expect(diagnostics.fixedOverlaps).toEqual([]);
+      expect(diagnostics.touchTargetLt40).toEqual([]);
+    });
+  }
+
+  test('interactive flow: mobile nav drawer and tabs when present', async ({ page }) => {
+    await page.goto(ROUTES[0], { waitUntil: 'load' });
+    const menuToggle = page.locator('header button[aria-expanded]').first();
+    if (await menuToggle.count()) {
+      await menuToggle.click();
+      await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
+      await menuToggle.click();
+    }
+    const tabs = page.locator('[role="tab"]');
+    if ((await tabs.count()) >= 2) {
+      await tabs.nth(1).click();
+      await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+    }
+  });
+});
+`;
+}
+
+function handleScaffoldMobileQa(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  const baseUrl = args.baseUrl ?? 'http://127.0.0.1:3000';
+  const routes = args.routes ?? ['/', '/about', '/contact'];
+  const outDirRaw = args.outDir ?? '.';
+  const dryRun = args.dryRun ?? true;
+
+  if (typeof baseUrl !== 'string' || !baseUrl.trim()) {
+    return toolError('Invalid parameter "baseUrl": expected non-empty URL string.');
+  }
+  let parsedBase;
+  try {
+    parsedBase = new URL(baseUrl);
+  } catch {
+    return toolError(`Invalid parameter "baseUrl": "${baseUrl}".`);
+  }
+  if (!['http:', 'https:'].includes(parsedBase.protocol)) {
+    return toolError(`Unsupported protocol "${parsedBase.protocol}" for baseUrl.`);
+  }
+
+  if (!Array.isArray(routes) || routes.length === 0 || routes.some((r) => typeof r !== 'string' || !r.startsWith('/'))) {
+    return toolError('Invalid parameter "routes": expected non-empty array of routes starting with "/".');
+  }
+  if (typeof dryRun !== 'boolean') {
+    return toolError('Invalid parameter "dryRun": expected boolean.');
+  }
+
+  let outDir;
+  try {
+    outDir = resolveSafePath(outDirRaw, 'outDir');
+  } catch (err) {
+    return toolError(err.message);
+  }
+
+  const configContent = generateMobilePlaywrightConfig(baseUrl);
+  const specContent = generateMobileAuditSpec(routes);
+
+  const outputs = [
+    { path: path.join(outDir, 'playwright.mobile.config.ts'), content: configContent },
+    { path: path.join(outDir, 'e2e', 'mobile-ux-audit.spec.ts'), content: specContent },
+  ];
+
+  const fileSummaries = outputs.map((f) => ({
+    path: f.path,
+    bytes: Buffer.byteLength(f.content, 'utf8'),
+  }));
+
+  if (!dryRun) {
+    for (const file of outputs) {
+      fs.mkdirSync(path.dirname(file.path), { recursive: true });
+      fs.writeFileSync(file.path, file.content, 'utf8');
+    }
+  }
+
+  const verb = dryRun ? 'Dry-run mobile QA plan' : 'Scaffolded mobile QA suite';
+  const text = `${verb} (${routes.length} route(s), 4 devices):\n` + fileSummaries.map((f) => `- ${f.path} (${f.bytes} bytes)`).join('\n');
+
+  return toolSuccess(text, {
+    dryRun,
+    baseUrl,
+    routes,
+    files: fileSummaries,
+    previews: {
+      config: configContent,
+      spec: specContent,
+    },
+  });
+}
+
+const INTERACTION_BLUEPRINTS = {
+  'hero-3d': {
+    title: 'Tactical 3D / Canvas Hero',
+    summary: 'GPU-budgeted interactive WebGL/Canvas hero with crisp Swiss typography and instant reduced-motion fallback.',
+    architecture: [
+      'Render static SVG/CSS fallback immediately for SSR/LCP; hydrate Canvas/WebGL layer asynchronously.',
+      'Cap DPR at `Math.min(window.devicePixelRatio, 2)` and pause `requestAnimationFrame` when off-screen or hidden.',
+      'Use `--spot-rgb`, `--beam-c1`, and `--beam-c2` tokens so dark/light polarity stays coherent.',
+    ],
+    cssPrimitives: [
+      'min-h-[100dvh] or min-h-[82dvh] (never static 100vh)',
+      'overflow-x-clip on hero wrapper for decorative radial/beam layers',
+      'pointer-events-none on background canvas layer',
+    ],
+    a11yAndMotion: [
+      'Check `window.matchMedia("(prefers-reduced-motion: reduce)")` before starting rAF loop.',
+      'Pause animation on `IntersectionObserver` exit and `document.visibilitychange`.',
+      'Keep hero CTA buttons >= 44x44px with high-contrast text.',
+    ],
+    antiPatterns: [
+      'Unbounded `devicePixelRatio` or continuous 60fps rAF when tab is backgrounded.',
+      'Blocking LCP on heavy 3D bundle before text renders.',
+    ],
+    verificationChecklist: [
+      'audit_ux_surface passes with 0 `raf-lifecycle-guard` warnings.',
+      'audit_live_ui passes `reduced-motion-guard` and `horizontal-overflow` at 375px.',
+    ],
+  },
+  'parallax-story': {
+    title: 'Scroll-Driven Parallax Story',
+    summary: 'Progressive-enhancement CSS `animation-timeline: view()` storytelling with compositor-only transforms.',
+    architecture: [
+      'Use CSS scroll-driven animations (`animation-timeline: view()`) with `@supports (animation-timeline: view())`.',
+      'Animate only `transform` and `opacity` (compositor-only, zero layout thrash).',
+    ],
+    cssPrimitives: [
+      'animation-timeline: view()',
+      'animation-range: entry 0% cover 35%',
+      'overflow-x: clip on story sections',
+    ],
+    a11yAndMotion: [
+      'Collapse all scroll-driven motion under `@media (prefers-reduced-motion: reduce)`.',
+      'Avoid `content-visibility: auto` on sections with scroll-linked measurements.',
+    ],
+    antiPatterns: [
+      'Scroll event listeners mutating `top`/`height`/`margin` on every frame.',
+      'Negative `-left-*`/`-right-*` offsets without `overflow-x-clip`.',
+    ],
+    verificationChecklist: [
+      'Zero `content-visibility-trap` or `overflow-risk-layout` findings.',
+      'Readable static layout when `prefers-reduced-motion: reduce` is active.',
+    ],
+  },
+  'admin-object-ops': {
+    title: 'Object-First Admin Ops Surface',
+    summary: 'High-density 1px hairline data table, detail lens drawer, and StickySaveBar 4-rung edit ladder.',
+    architecture: [
+      'Keep primary list in a 1px hairline table (`--border-hairline`), never gradient cards.',
+      'Open record inspection in a slide-over detail lens or `<dialog closedby="any">`.',
+      'Surface unsaved form edits via a bottom `StickySaveBar` with explicit Save/Discard.',
+    ],
+    cssPrimitives: [
+      'tabular-nums on numeric columns and timestamps',
+      'overscroll-contain on drawer/dialog scroll containers',
+      'text-base md:text-sm on all filter/edit inputs',
+    ],
+    a11yAndMotion: [
+      'Enforce >= 44px touch targets on row actions and pagination buttons.',
+      'Use `!e.nativeEvent.isComposing && e.keyCode !== 229` on inline search/edit Enter handlers.',
+    ],
+    antiPatterns: [
+      'Applying `linear-gradient` or `shadow-2xl` to tables, inputs, or sidebars.',
+      'Fixed bottom save bars overlapping form inputs on 375px mobile.',
+    ],
+    verificationChecklist: [
+      'audit_live_ui reports 0 `fixed-overlap` and 0 `ios-input-zoom` findings.',
+      'audit_ui_code passes with 0 `forbidden-surface-gradient` errors.',
+    ],
+  },
+  'mobile-drawer-nav': {
+    title: 'Mobile Drawer Navigation',
+    summary: 'Accessible `<dialog>` or ARIA drawer with focus management, scroll containment, and >=44px targets.',
+    architecture: [
+      'Use native `<dialog>` with `closedby="any"` (or Escape + backdrop click) and `aria-expanded` on trigger.',
+      'Place close button inside the drawer header with explicit `aria-label`.',
+    ],
+    cssPrimitives: [
+      'max-h-[100dvh] overscroll-y-contain',
+      'touch-action: manipulation on nav buttons and links',
+      'min-h-[44px] min-w-[44px] on menu toggle and close button',
+    ],
+    a11yAndMotion: [
+      'Trap or restore focus to the header toggle button on close.',
+      'Use `@starting-style` for entry transition with `prefers-reduced-motion: reduce` collapse.',
+    ],
+    antiPatterns: [
+      'Using `100vh` (clips behind iOS Safari bottom bar).',
+      'Icon-only hamburger/close button without `aria-label`.',
+    ],
+    verificationChecklist: [
+      'Interactive drawer open/close test passes on iPhone SE (375x667) and Pixel 7 (412x915).',
+      'Zero `icon-button-aria-label` or `dvh-viewport` findings.',
+    ],
+  },
+  'theme-transition': {
+    title: 'Dual-Polarity Theme Transition',
+    summary: 'Flicker-free Obsidian Dark / Crisp Light switching synced with `color-scheme` and `localStorage`.',
+    architecture: [
+      'Apply `.dark`/`.light` class, `data-theme`, `document.documentElement.style.colorScheme`, and `<meta name="color-scheme">` together.',
+      'Persist choice in `localStorage` and hydrate in an inline `<head>` script before first paint.',
+    ],
+    cssPrimitives: [
+      'color-scheme: dark / color-scheme: light on :root, .dark, .light',
+      '::view-transition-old(root) / ::view-transition-new(root) when supported',
+    ],
+    a11yAndMotion: [
+      'Skip View Transitions API circular reveal when `prefers-reduced-motion: reduce` is active.',
+      'Maintain WCAG 2.2 AA contrast in both Obsidian Dark (#09090B) and Crisp Light (#FFFFFF).',
+    ],
+    antiPatterns: [
+      'Toggling `classList.toggle("dark")` without updating `colorScheme` (breaks native scrollbars/inputs).',
+      'Hardcoding dark-only hex colors without light-mode token parity.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `color-scheme-meta-sync` warnings.',
+      'audit_live_ui passes `theme-polarity` in both `dark` and `light` modes.',
+    ],
+  },
+  'bilingual-form': {
+    title: 'Bilingual (EN/VI) IME-Safe Form',
+    summary: 'Vietnamese-diacritic-friendly form with >=16px mobile inputs, IME Enter safety, and clear validation.',
+    architecture: [
+      'Guard Enter-to-submit with `!e.nativeEvent.isComposing && e.keyCode !== 229` for Telex/VNI IME users.',
+      'Use `Be Vietnam Pro` / `Inter` with `line-height: 1.7+` for stacked Vietnamese diacritics.',
+    ],
+    cssPrimitives: [
+      'text-base md:text-sm on all <input>, <textarea>, <select>',
+      'min-h-[44px] on submit buttons and tab switches',
+    ],
+    a11yAndMotion: [
+      'Associate every control with visible `<label>` and `aria-describedby` for inline errors.',
+      'Never rely on placeholder text alone for field labels.',
+    ],
+    antiPatterns: [
+      'Submitting form on `e.key === "Enter"` during IME composition.',
+      'Using `text-sm` or `text-xs` on mobile inputs (triggers iOS Safari auto-zoom).',
+    ],
+    verificationChecklist: [
+      'audit_ui_code passes with 0 `ime-safe-enter-submit` and 0 `ios-input-zoom` errors.',
+      'audit_live_ui verifies >=16px computed font-size across all mobile viewports.',
+    ],
+  },
+  'editorial-footer': {
+    title: 'Editorial Monolith Footer',
+    summary: '4-column utility grid, optional CTA band, collapsible IME-safe `$ tree` route sitemap, `/api/health` probe pill, and bottom wordmark/legal bar.',
+    architecture: [
+      'Optional top CTA band using `brand-gradient-surface text-[var(--on-brand-gradient)]` for guaranteed AA contrast across all presets.',
+      '4-column utility grid (`grid-cols-2 sm:grid-cols-4`) with 1px hairline dividers (`--border-hairline`).',
+      'Collapsible `$ tree ./routes` sitemap with live filter input (`text-base md:text-sm`, IME-safe Enter guard) and `aria-expanded`.',
+      'Lightweight `/api/health` probe pill (`tabular-nums`, single fetch on mount + manual refresh button).',
+    ],
+    cssPrimitives: [
+      'min-h-[44px] on every footer link, refresh button, and tree toggle',
+      'tabular-nums on health latency pill',
+      'brand-gradient-surface + text-[var(--on-brand-gradient)] on CTA button',
+    ],
+    a11yAndMotion: [
+      'Never auto-poll `/api/health` in a background timer; fetch once on mount and provide explicit manual refresh.',
+      'Use `aria-expanded` on `$ tree` toggle and `aria-label` on icon-only refresh button.',
+    ],
+    antiPatterns: [
+      'Hardcoding personal brand leaks or UI emojis in footer status badges.',
+      'Using `text-xs` or `text-sm` without `text-base md:text-sm` on the route filter input.',
+    ],
+    verificationChecklist: [
+      'audit_ui_code reports 0 `hardcoded-accent-foreground`, 0 `ios-input-zoom`, and 0 `touch-target-44` findings.',
+      'audit_live_ui passes `accent-contrast-aa` across all presets including `monochrome-ink`.',
+    ],
+  },
+};
+
+function handleSynthesizeDesignDirection(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  try {
+    const result = synthesizeDesignDirection({
+      brand: args.brand,
+      domain: args.domain,
+      aesthetic: args.aesthetic,
+      hue: args.hue,
+      secondaryHue: args.secondaryHue,
+      polarity: args.polarity,
+      layoutGrammar: args.layoutGrammar,
+      motionArchetype: args.motionArchetype,
+    });
+    const summary =
+      `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):\n` +
+      `- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})\n` +
+      `- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`;
+    return toolSuccess(summary, result);
+  } catch (err) {
+    return toolError(err.message);
+  }
+}
+
+function handleGetInteractionBlueprint(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  const surface = args.surface;
+  if (typeof surface !== 'string' || !BLUEPRINT_SURFACES.includes(surface)) {
+    return toolError(
+      `Invalid parameter "surface": expected one of ${BLUEPRINT_SURFACES.join(', ')}.`
+    );
+  }
+  const bp = INTERACTION_BLUEPRINTS[surface];
+  const payload = { surface, ...bp };
+  const text = `${bp.title} (${surface}): ${bp.summary}`;
+  return toolSuccess(text, payload);
+}
+
+const TARGET_AGENTS = ['generic', 'claude', 'codex', 'cursor', 'antigravity'];
+
+function formatAgentPromptForTarget(item, targetAgent) {
+  const header = `Pattern: ${item.name} (${item.slug}) | Category: ${item.category} | Motion: ${item.motionLevel}`;
+  const constraints = item.agentPrompt;
+  switch (targetAgent) {
+    case 'claude':
+      return `<precision_lab_pattern slug="${item.slug}" category="${item.category}">\n${header}\n${constraints}\nReference: skills/precision-lab-ui/assets/recipes/${item.filename}\n</precision_lab_pattern>`;
+    case 'codex':
+      return `# ${header}\n${constraints}\n\nVerify with: node skills/precision-lab-ui/scripts/audit-ui.mjs <targetDir> --strict`;
+    case 'cursor':
+      return `---\npattern: ${item.slug}\ncategory: ${item.category}\naesthetics: ${item.aesthetics.join(', ')}\n---\n${constraints}`;
+    case 'antigravity':
+      return `[Precision Lab Pattern: ${item.slug}]\n${header}\n${constraints}\nVerification: audit_ui_code(strict=true)`;
+    default:
+      return `${header}\n${constraints}`;
+  }
+}
+
+function handleSearchPatternRegistry(rawArgs) {
+  const args = assertObjectArgs(rawArgs);
+  const query = args.query ?? '';
+  const category = args.category;
+  const aesthetic = args.aesthetic;
+  const targetAgent = args.targetAgent ?? 'generic';
+  const includeCode = Boolean(args.includeCode);
+
+  if (typeof query !== 'string') {
+    return toolError('Invalid parameter "query": expected string.');
+  }
+  if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(category)) {
+    return toolError('Invalid parameter "category": expected ai-agent, controls, motion-3d, or editorial-ops.');
+  }
+  if (aesthetic !== undefined && !AESTHETIC_NAMES.includes(aesthetic)) {
+    return toolError(`Invalid parameter "aesthetic": expected one of ${AESTHETIC_NAMES.join(', ')}.`);
+  }
+  if (typeof targetAgent !== 'string' || !TARGET_AGENTS.includes(targetAgent)) {
+    return toolError(`Invalid parameter "targetAgent": expected one of ${TARGET_AGENTS.join(', ')}.`);
+  }
+
+  if (!fs.existsSync(REGISTRY_PATH)) {
+    return toolError('Missing pattern registry: skills/precision-lab-ui/assets/registry.json');
+  }
+
+  const registry = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+  const needle = query.trim().toLowerCase();
+
+  const matched = (registry.items || []).filter((item) => {
+    if (category && item.category !== category) return false;
+    if (aesthetic && (!Array.isArray(item.aesthetics) || !item.aesthetics.includes(aesthetic))) {
+      return false;
+    }
+    if (!needle) return true;
+    const haystack = [
+      item.slug,
+      item.name,
+      item.description,
+      ...(Array.isArray(item.tags) ? item.tags : []),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(needle);
+  });
+
+  const items = matched.map((item) => {
+    const entry = {
+      slug: item.slug,
+      name: item.name,
+      filename: item.filename,
+      category: item.category,
+      tags: item.tags,
+      aesthetics: item.aesthetics,
+      motionLevel: item.motionLevel,
+      description: item.description,
+      dependencies: item.dependencies,
+      agentPrompt: formatAgentPromptForTarget(item, targetAgent),
+    };
+    if (includeCode) {
+      const recipePath = path.join(RECIPES_DIR, item.filename);
+      if (fs.existsSync(recipePath)) {
+        entry.code = fs.readFileSync(recipePath, 'utf8');
+      }
+    }
+    return entry;
+  });
+
+  const summary =
+    items.length === 0
+      ? `No pattern recipes matched (query="${query}").`
+      : `Found ${items.length} pattern(s) for targetAgent="${targetAgent}": ${items.map((i) => i.slug).join(', ')}`;
+
+  return toolSuccess(summary, {
+    version: registry.version,
+    targetAgent,
+    totalMatches: items.length,
+    items,
+  });
 }
 
 export async function callTool(name, args) {
@@ -689,6 +1869,16 @@ export async function callTool(name, args) {
       return handleGetComponentRecipe(args);
     case 'audit_live_ui':
       return handleAuditLiveUi(args);
+    case 'audit_ux_surface':
+      return handleAuditUxSurface(args);
+    case 'scaffold_mobile_qa':
+      return handleScaffoldMobileQa(args);
+    case 'get_interaction_blueprint':
+      return handleGetInteractionBlueprint(args);
+    case 'synthesize_design_direction':
+      return handleSynthesizeDesignDirection(args);
+    case 'search_pattern_registry':
+      return handleSearchPatternRegistry(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }

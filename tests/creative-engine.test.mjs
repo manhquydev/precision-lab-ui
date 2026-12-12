@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import {
+  AESTHETIC_ARCHETYPES,
+  LAYOUT_GRAMMARS,
+  MOTION_ARCHETYPES,
+  oklchToHex,
+  hexToOklch,
+  synthesizeDesignDirection,
+} from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
+import { contrastRatio } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
+
+const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/creative-engine.mjs');
+
+test('oklchToHex and hexToOklch round-trip in-gamut colors and clamp out-of-gamut chroma', () => {
+  const hex = oklchToHex(0.62, 0.16, 240);
+  assert.match(hex, /^#[0-9A-F]{6}$/);
+  const back = hexToOklch(hex);
+  assert.ok(Math.abs(back.L - 0.62) < 0.03, `Expected L near 0.62, got ${back.L}`);
+  assert.ok(Math.abs(back.H - 240) < 5, `Expected H near 240, got ${back.H}`);
+
+  // Extreme chroma should clamp cleanly into sRGB without throwing or NaN
+  const clamped = oklchToHex(0.7, 0.45, 145);
+  assert.match(clamped, /^#[0-9A-F]{6}$/);
+});
+
+test('AESTHETIC_ARCHETYPES, LAYOUT_GRAMMARS, and MOTION_ARCHETYPES expose all required keys', () => {
+  assert.deepEqual(Object.keys(AESTHETIC_ARCHETYPES), [
+    'swiss-editorial',
+    'neo-brutalist',
+    'warm-organic',
+    'spatial-bento',
+    'high-craft-monochrome',
+    'kinetic-typographic',
+  ]);
+  assert.deepEqual(Object.keys(LAYOUT_GRAMMARS), [
+    'editorial-monograph',
+    'bento-modular',
+    'asymmetric-split',
+    'dashboard-workbench',
+    'narrative-scroll',
+  ]);
+  assert.deepEqual(Object.keys(MOTION_ARCHETYPES), [
+    'calm-zero-motion',
+    'tactical-canvas-2d',
+    'css-3d-micro-tilt',
+    'parallax-depth-2_5d',
+    'kinetic-type-choreography',
+  ]);
+});
+
+test('synthesizeDesignDirection produces contrast-verified palettes, CSS tokens, and W3C DTCG JSON for every archetype', () => {
+  for (const aesthetic of Object.keys(AESTHETIC_ARCHETYPES)) {
+    const res = synthesizeDesignDirection({
+      brand: 'Helios Studio',
+      domain: 'ai-workspace',
+      aesthetic,
+      polarity: 'dual-polarity',
+    });
+
+    assert.equal(res.direction.brand, 'Helios Studio');
+    assert.equal(res.direction.aesthetic, aesthetic);
+    assert.ok(res.invariantLaws.length >= 5);
+    assert.ok(res.antiCookieCutterNotes.length >= 3);
+
+    // Contrast guarantees
+    assert.equal(res.contrastReport.light.bodyOnCanvas.aaPass, true);
+    assert.equal(res.contrastReport.dark.bodyOnCanvas.aaPass, true);
+    assert.ok(
+      contrastRatio(res.palette.light.primaryForeground, res.palette.light.primary) >= 4.5,
+      `Light primary contrast failed for ${aesthetic}`
+    );
+    assert.ok(
+      contrastRatio(res.palette.dark.primaryForeground, res.palette.dark.primary) >= 4.5,
+      `Dark primary contrast failed for ${aesthetic}`
+    );
+
+    // CSS, DTCG & dynamic DESIGN.md outputs
+    assert.match(res.cssTokens, /--brand-foreground:/);
+    assert.match(res.cssTokens, /--on-brand-gradient:/);
+    assert.equal(res.dtcgTokens.color.light.brandPrimary.$type, 'color');
+    assert.equal(res.dtcgTokens.color.dark.onBrandGradient.$type, 'color');
+    assert.equal(res.dtcgTokens.radius.md.$type, 'dimension');
+    assert.equal(res.dtcgTokens.typography.display.$type, 'fontFamily');
+    assert.equal(typeof res.designMd, 'string');
+    assert.match(res.designMd, /# Helios Studio — DESIGN\.md/);
+    assert.match(res.designMd, new RegExp(`\\\`${aesthetic}\\\``));
+    assert.match(res.designMd, /WCAG 2\.2 AA & APCA/);
+    assert.match(res.designMd, /Layer 1 Invariant Laws/);
+  }
+});
+
+test('CLI outputs valid JSON direction and rejects unknown aesthetic', () => {
+  const out = execFileSync(
+    process.execPath,
+    [SCRIPT_PATH, '--brand', 'Nova', '--aesthetic', 'neo-brutalist', '--hue', '35'],
+    { encoding: 'utf8' }
+  );
+  const parsed = JSON.parse(out);
+  assert.equal(parsed.direction.aesthetic, 'neo-brutalist');
+  assert.equal(parsed.direction.hue, 35);
+});

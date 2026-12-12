@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { Check, Copy, SlidersHorizontal } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
+
+const MODES = [
+  { id: 'editorial', en: 'Editorial', vi: 'Biên tập', confidence: 96.4 },
+  { id: 'tactical', en: 'Tactical', vi: 'Chiến thuật', confidence: 92.8 },
+  { id: 'spatial', en: 'Spatial', vi: 'Không gian', confidence: 88.5 },
+] as const;
+
+export function TactileControlsDemo() {
+  const { locale } = useI18n();
+  const isVi = locale === 'vi';
+  const [selectedMode, setSelectedMode] = useState<(typeof MODES)[number]['id']>('editorial');
+  const [strictGuardrails, setStrictGuardrails] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  const activeIndex = MODES.findIndex((m) => m.id === selectedMode);
+  const currentMode = MODES[activeIndex] ?? MODES[0];
+
+  const handleCopyToken = async () => {
+    const snippet = `--pl-mode: ${currentMode.id}; --pl-strict: ${strictGuardrails ? '1' : '0'};`;
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard errors in restricted contexts
+    }
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      {/* Compositor Segmented Control + Confidence Meter */}
+      <div className="space-y-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--brand-primary)]" strokeWidth={1.75} />
+            {isVi ? 'Chế độ điều khiển' : 'Control Mode'}
+          </span>
+          <span className="font-mono text-xs tabular-nums text-[var(--brand-primary)]">
+            {currentMode.confidence.toFixed(1)}%
+          </span>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label={isVi ? 'Chế độ điều khiển' : 'Control Mode'}
+          className="relative grid grid-cols-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1"
+        >
+          {MODES.map((mode) => {
+            const isSelected = mode.id === selectedMode;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => setSelectedMode(mode.id)}
+                className={`relative z-10 inline-flex min-h-11 items-center justify-center rounded-md px-2 text-xs font-medium transition-colors ${
+                  isSelected
+                    ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isVi ? mode.vi : mode.en}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Confidence Meter */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-[var(--text-muted)]">
+              {isVi ? 'Độ tin cậy gợi ý' : 'Direction Confidence'}
+            </span>
+            <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+              {currentMode.confidence.toFixed(1)}%
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
+            <div
+              className="h-full origin-left rounded-full bg-[var(--brand-primary)] transition-transform duration-300"
+              style={{ transform: `scaleX(${currentMode.confidence / 100})` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Accessible Switch + Copy Feedback Pill */}
+      <div className="flex flex-col justify-between gap-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-[var(--text-primary)]">
+              {isVi ? 'Kiểm định nghiêm ngặt' : 'Strict Guardrail Mode'}
+            </p>
+            <p className="text-xs text-[var(--text-muted)]">
+              {isVi
+                ? 'Bắt buộc vùng chạm >= 44px và tương phản WCAG AA.'
+                : 'Enforce >= 44px touch targets and WCAG AA contrast.'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={strictGuardrails}
+            aria-label={isVi ? 'Bật kiểm định nghiêm ngặt' : 'Toggle strict guardrail mode'}
+            onClick={() => setStrictGuardrails((prev) => !prev)}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-1"
+          >
+            <span
+              className={`relative inline-flex h-7 w-12 items-center rounded-full border transition-colors ${
+                strictGuardrails
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-muted)]'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                  strictGuardrails ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-3">
+          <code className="truncate font-mono text-xs text-[var(--text-muted)]">
+            --pl-mode: {currentMode.id};
+          </code>
+          <button
+            type="button"
+            onClick={handleCopyToken}
+            className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 font-mono text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)]"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={1.75} />
+            ) : (
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+            )}
+            <span>{copied ? (isVi ? 'Đã chép' : 'Copied') : isVi ? 'Chép token' : 'Copy token'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

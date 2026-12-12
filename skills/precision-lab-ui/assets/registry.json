@@ -1,0 +1,217 @@
+{
+  "version": "3.2.0",
+  "schemaVersion": "1.0.0",
+  "counts": {
+    "recipes": 12,
+    "references": 11,
+    "mcpTools": 10,
+    "mcpResources": 15,
+    "mcpPrompts": 6,
+    "staticRules": 14,
+    "liveChecks": 11
+  },
+  "categories": [
+    "ai-agent",
+    "controls",
+    "motion-3d",
+    "editorial-ops"
+  ],
+  "items": [
+    {
+      "slug": "adaptive-bento-grid",
+      "name": "Adaptive Bento Grid",
+      "filename": "adaptive-bento-grid.tsx",
+      "category": "editorial-ops",
+      "tags": ["bento", "grid", "layout", "css-variables", "responsive"],
+      "aesthetics": [
+        "spatial-bento",
+        "swiss-editorial",
+        "neo-brutalist",
+        "high-craft-monochrome"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Asymmetric responsive Bento Feature Matrix (2x2, 2x1, 1x1) driven purely by semantic CSS variables with zero horizontal overflow at 375px.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build an asymmetric Bento feature matrix supporting 2x2, 2x1, and 1x1 spans on md+ viewports.\nCollapse to a single-column grid on 375px mobile with min-w-0 on every cell to prevent horizontal overflow.\nDrive all surfaces, borders, and text exclusively via semantic CSS variables (--surface-elevated, --border-hairline, --text-primary, --text-muted).\nFor accent highlight tiles, apply a 135deg gradient from --brand-primary to --brand-secondary and bind text to --on-brand-gradient.\nFormat numeric KPIs with monospace tabular-nums and keep interactive tile links >= 44px tall with touch-manipulation.\nGuard hover lift (-2px translateY) under motion-reduce:transition-none and motion-reduce:hover:translate-y-0."
+    },
+    {
+      "slug": "admin-surface-patterns",
+      "name": "Admin Surface Patterns",
+      "filename": "admin-surface-patterns.tsx",
+      "category": "editorial-ops",
+      "tags": ["admin", "table", "inspector", "save-bar", "object-first"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Object-first Admin Ops primitives including StickySaveBar, ObjectDetailLens, ActionConfirmDialog, and responsive metric/table panels.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Implement an object-first admin workspace using a 4-rung density ladder and crisp 1px hairline borders.\nUse a native <dialog> with closedby='any', backdrop pointerdown dismissal, and overscroll-behavior: contain for destructive confirmations.\nRender a StickySaveBar anchored cleanly with safe-area padding when dirty state is active, disabling submit while saving.\nEnsure every row action, filter pill, and icon button meets >= 44px coarse-pointer touch targets with touch-manipulation.\nUse text-base md:text-sm on all search/filter inputs to prevent iOS Safari auto-zoom, and guard Enter submit against IME composition.\nBind primary CTA text to --brand-foreground so monochrome dark (#FAFAFA) and vivid presets both pass WCAG AA."
+    },
+    {
+      "slug": "ai-agent-surface",
+      "name": "AI Agent Surface",
+      "filename": "ai-agent-surface.tsx",
+      "category": "ai-agent",
+      "tags": ["streaming", "thinking", "tool-trace", "citations", "ai-ui"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento",
+        "kinetic-typographic"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Compositor-only AI streaming message card, reduced-motion-safe thinking indicator, expandable tool-call trace pills, and inline citation chips.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Create an AI streaming message card with a monospace model header, live status indicator, tool-call trace pills, and inline citation chips.\nUse a role='status' aria-live='polite' thinking indicator whose ping animation is disabled under motion-reduce:animate-none.\nMake each tool-call trace pill expandable via a >= 44px button with aria-expanded, showing durationMs in tabular-nums.\nRender inline citation chips as >= 44px touch-manipulation links or buttons with a numbered badge using --brand-primary and --brand-foreground.\nAvoid mobile backdrop-blur and UI emojis; use 1.75-2px stroke icons and semantic surface tokens.\nKeep flex/grid children min-w-0 with truncate so long tool names never cause horizontal overflow at 375px."
+    },
+    {
+      "slug": "cinematic-wordmark",
+      "name": "Cinematic Wordmark",
+      "filename": "cinematic-wordmark.tsx",
+      "category": "motion-3d",
+      "tags": ["typography", "hero", "wordmark", "gradient", "kinetic"],
+      "aesthetics": [
+        "kinetic-typographic",
+        "swiss-editorial",
+        "neo-brutalist"
+      ],
+      "motionLevel": "kinetic-type-choreography",
+      "description": "High-contrast display wordmark and typographic hero lockup with compositor-only reveal and reduced-motion static fallback.",
+      "dependencies": [],
+      "agentPrompt": "Build a display wordmark hero lockup using tight display tracking (-0.03em to -0.04em) and text-wrap: balance.\nPair an uppercase monospace eyebrow badge with a bold geometric or editorial display title and concise subtitle (text-wrap: pretty).\nAnimate entrance strictly with compositor-only transform and opacity, collapsing to immediate full-opacity under prefers-reduced-motion.\nKeep gradient accents confined to text-clip or thin hairline rules rather than large unguarded surface gradients.\nParameterize brand name and accent stops via --brand-primary and --brand-secondary with zero hardcoded personal names."
+    },
+    {
+      "slug": "command-palette",
+      "name": "Command Palette",
+      "filename": "command-palette.tsx",
+      "category": "controls",
+      "tags": ["command-k", "dialog", "search", "keyboard", "ime"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Native top-layer <dialog> command palette with IME-safe Enter handling, keyboard navigation, and 44px touch-friendly result rows.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Implement a Command-K palette on top of native <dialog> with closedby='any', backdrop click-to-close, and overscroll-behavior: contain.\nUse text-base md:text-sm on the search input to prevent iOS Safari zoom and guard Enter/Escape with isComposing || keyCode === 229.\nSupport ArrowUp/ArrowDown keyboard selection and highlight the active item with semantic surface tokens.\nEnforce >= 44px row height and touch-manipulation on every result button for mobile usability.\nRender keyboard shortcut hints in JetBrains Mono keycaps without any UI emojis."
+    },
+    {
+      "slug": "editorial-overlays",
+      "name": "Editorial Overlays",
+      "filename": "editorial-overlays.tsx",
+      "category": "editorial-ops",
+      "tags": ["drawer", "modal", "navigation", "mobile", "dialog"],
+      "aesthetics": [
+        "swiss-editorial",
+        "warm-organic",
+        "neo-brutalist"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Responsive mobile navigation drawer and editorial modal overlays using native <dialog>, safe-area insets, and dvh height discipline.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build a mobile navigation drawer and editorial overlay using native <dialog> top-layer semantics.\nConstrain drawer height with 100dvh (never 100vh) and apply env(safe-area-inset-bottom) padding for notched devices.\nEnsure every navigation link, close button, and theme toggle meets >= 44x44px touch targets with touch-manipulation.\nAvoid mobile backdrop-blur on full-screen sheets to protect iOS WKWebView VRAM budgets; use solid --surface-canvas or --surface-elevated.\nCollapse slide-in transitions cleanly under prefers-reduced-motion: reduce."
+    },
+    {
+      "slug": "loading-system",
+      "name": "Loading System",
+      "filename": "loading-system.tsx",
+      "category": "ai-agent",
+      "tags": ["skeleton", "loading", "progress", "reduced-motion", "shimmer"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Zero-CLS skeleton placeholders, stepped progress indicators, and reduced-motion-safe loading states using semantic surface tokens.",
+      "dependencies": [],
+      "agentPrompt": "Design skeleton and loading indicators that reserve exact target dimensions to keep Cumulative Layout Shift (CLS) at zero.\nUse compositor-only opacity pulses or transform shimmers guarded by motion-reduce:animate-none.\nMark decorative skeletons aria-hidden='true' and expose a single polite aria-live status region for screen readers.\nStyle surfaces with --surface-elevated and --surface-muted so dark and light polarities remain balanced without harsh contrast flashes."
+    },
+    {
+      "slug": "motion-primitives",
+      "name": "Motion Primitives",
+      "filename": "motion-primitives.tsx",
+      "category": "motion-3d",
+      "tags": ["spotlight", "tilt-3d", "border-beam", "magnetic", "copy-morph"],
+      "aesthetics": [
+        "spatial-bento",
+        "kinetic-typographic",
+        "swiss-editorial"
+      ],
+      "motionLevel": "css-3d-micro-tilt",
+      "description": "Tactile motion primitives including SpotlightGrid, Tilt3DCard, Tilt3DLayer, BorderBeamCard, MagneticButton, and CopyMorphButton.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build tactile pointer-reactive primitives (SpotlightGrid, Tilt3DCard, BorderBeamCard, CopyMorphButton) using a single ResizeObserver-cached bounding rect and one rAF.\nGate all pointermove/tilt listeners behind window.matchMedia('(hover: hover) and (pointer: fine)') and prefers-reduced-motion: no-preference.\nUse individual CSS translate properties for hover lift so they never clobber 3D perspective/rotateX/rotateY transforms.\nKeep every interactive button >= 44px tall with touch-manipulation and bind solid accent text to --brand-foreground."
+    },
+    {
+      "slug": "parallax-depth-stage",
+      "name": "Parallax Depth Stage",
+      "filename": "parallax-depth-stage.tsx",
+      "category": "motion-3d",
+      "tags": ["parallax", "2.5d", "scroll", "depth", "storytelling"],
+      "aesthetics": [
+        "warm-organic",
+        "spatial-bento",
+        "kinetic-typographic"
+      ],
+      "motionLevel": "parallax-depth-2_5d",
+      "description": "Multi-layer 2.5D scroll-depth stage using passive scroll listeners or CSS scroll-driven transforms with static reduced-motion fallback.",
+      "dependencies": [],
+      "agentPrompt": "Create a 2.5D multi-plane depth stage that translates foreground, midground, and background layers strictly via transform: translate3d.\nDisable scroll-linked spatial translation when prefers-reduced-motion: reduce is active, rendering a clean static stack.\nAvoid overflow-x leaks on 375px mobile by clipping the stage container with overflow-x-clip.\nKeep text layers high-contrast against --surface-canvas and reserve GPU-heavy blur filters off mobile viewports."
+    },
+    {
+      "slug": "tactical-3d-canvas",
+      "name": "Tactical 3D Canvas",
+      "filename": "tactical-3d-canvas.tsx",
+      "category": "motion-3d",
+      "tags": ["canvas-2d", "zero-webgl", "lattice", "dpr", "raf"],
+      "aesthetics": [
+        "neo-brutalist",
+        "spatial-bento",
+        "high-craft-monochrome"
+      ],
+      "motionLevel": "tactical-canvas-2d",
+      "description": "Zero-WebGL Canvas 2D projected wireframe/lattice stage with DPR capping, IntersectionObserver pause, and static fallback.",
+      "dependencies": [],
+      "agentPrompt": "Render a Zero-WebGL 3D isometric or perspective lattice on HTML5 Canvas 2D without importing Three.js or WebGL shaders.\nCap devicePixelRatio at <= 2 (<= 1.5 on coarse pointers) to stay within iOS WKWebView VRAM budgets.\nPause the requestAnimationFrame loop when offscreen (IntersectionObserver), when document.hidden is true, or when prefers-reduced-motion: reduce is set (draw one static frame).\nKeep canvas containers non-blocking (pointer-events-none when decorative) and min-w-0 inside responsive layouts."
+    },
+    {
+      "slug": "tactile-controls",
+      "name": "Tactile Controls",
+      "filename": "tactile-controls.tsx",
+      "category": "controls",
+      "tags": ["segmented-control", "switch", "meter", "copy-pill", "micro-interaction"],
+      "aesthetics": [
+        "spatial-bento",
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "neo-brutalist"
+      ],
+      "motionLevel": "css-3d-micro-tilt",
+      "description": "Micro-interaction control kit featuring a compositor-sliding SegmentedControl, tabular-nums BudgetMeter, accessible TactileSwitch, and FeedbackActionPill.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Implement a micro-interaction control kit with SegmentedControl, BudgetMeter, TactileSwitch, and FeedbackActionPill.\nAnimate the SegmentedControl active thumb exclusively via transform: translateX(...) and BudgetMeter via transform: scaleX(...) with tabular-nums readouts.\nBuild TactileSwitch as a native <button role='switch' aria-checked={checked}> with >= 44px height and touch-manipulation.\nBind selected thumb text and active switch knob contrast to --brand-foreground over --brand-primary.\nDisable all transition animations cleanly with motion-reduce:transition-none."
+    },
+    {
+      "slug": "theme-view-transition",
+      "name": "Theme View Transition",
+      "filename": "theme-view-transition.tsx",
+      "category": "controls",
+      "tags": ["theme-toggle", "view-transition", "color-scheme", "dark-mode", "light-mode"],
+      "aesthetics": [
+        "swiss-editorial",
+        "high-craft-monochrome",
+        "warm-organic",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Dual-polarity theme toggle using document.startViewTransition when supported, syncing <meta name='color-scheme'> and documentElement.style.colorScheme.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Create a theme polarity toggle switching between Obsidian Dark and Crisp Light.\nWrap DOM theme updates in document.startViewTransition when available and prefers-reduced-motion is no-preference, falling back to an instant switch.\nSynchronize document.documentElement.style.colorScheme and <meta name='color-scheme'> on every theme change.\nEnforce a >= 44x44px touch-manipulation hit target with clear aria-label and aria-pressed state."
+    }
+  ]
+}

@@ -3,3 +3,9 @@ node_modules/
 *.log
 coverage/
 tmp/
+website/node_modules/
+website/dist/
+website/.wrangler/
+website/.tanstack/
+website/.output/
+website/coverage/

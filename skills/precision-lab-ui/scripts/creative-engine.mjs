@@ -1,0 +1,712 @@
+#!/usr/bin/env node
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  normalizeHex,
+  hexToRgb,
+  rgbToHex,
+  contrastRatio,
+  apcaContrast,
+  pickReadableForeground,
+  pickGradientForeground,
+  formatHslTriplet,
+  formatRgbTriplet,
+} from './init-tokens.mjs';
+
+export const AESTHETIC_ARCHETYPES = {
+  'swiss-editorial': {
+    id: 'swiss-editorial',
+    label: 'Swiss Editorial',
+    defaultLayout: 'editorial-monograph',
+    defaultMotion: 'calm-zero-motion',
+    defaultHue: 215,
+    defaultSecondaryHue: 160,
+    chromaScale: 0.9,
+    typography: {
+      display: "'Space Grotesk', 'Be Vietnam Pro', 'Inter', system-ui, sans-serif",
+      body: "'Inter', system-ui, -apple-system, sans-serif",
+      mono: "'JetBrains Mono', 'Consolas', monospace",
+      scaleRatio: 1.25,
+      trackingDisplay: '-0.03em',
+    },
+    radii: { sm: '2px', md: '6px', lg: '10px', pill: '9999px' },
+    borders: { hairlineWidth: '1px', style: 'solid', emphasis: '1px crisp structural grid' },
+    shadowPhilosophy: 'Zero-blur hairline separation; elevation expressed via surface contrast.',
+    antiCookieCutterNotes: [
+      'Avoid generic SaaS rounded-2xl cards with drop shadows; rely on 1px hairline rules and generous asymmetric whitespace.',
+      'Pair tight-tracked display headings with tabular-nums metadata and left-aligned editorial prose.',
+      'Use brand accent sparingly on primary CTAs, active indicators, and key data callouts.',
+    ],
+  },
+  'neo-brutalist': {
+    id: 'neo-brutalist',
+    label: 'Neo-Brutalist',
+    defaultLayout: 'asymmetric-split',
+    defaultMotion: 'tactical-canvas-2d',
+    defaultHue: 38,
+    defaultSecondaryHue: 348,
+    chromaScale: 1.15,
+    typography: {
+      display: "'Space Grotesk', 'Archivo Black', system-ui, sans-serif",
+      body: "'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+      scaleRatio: 1.333,
+      trackingDisplay: '-0.04em',
+    },
+    radii: { sm: '0px', md: '2px', lg: '4px', pill: '2px' },
+    borders: { hairlineWidth: '2px', style: 'solid', emphasis: '2px hard ink border' },
+    shadowPhilosophy: 'Hard-edged 4px 4px 0px offset ink shadows; zero Gaussian blur.',
+    antiCookieCutterNotes: [
+      'Reject soft glassmorphism and pastel gradients; use sharp 0-4px corners and 2px solid borders.',
+      'Anchor every card or CTA with a hard offset shadow or high-contrast ink block.',
+      'Keep typography bold, unapologetic, and tightly cropped.',
+    ],
+  },
+  'warm-organic': {
+    id: 'warm-organic',
+    label: 'Warm Organic',
+    defaultLayout: 'narrative-scroll',
+    defaultMotion: 'parallax-depth-2_5d',
+    defaultHue: 28,
+    defaultSecondaryHue: 145,
+    chromaScale: 0.78,
+    typography: {
+      display: "'Instrument Serif', 'Newsreader', Georgia, serif",
+      body: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+      scaleRatio: 1.25,
+      trackingDisplay: '-0.02em',
+    },
+    radii: { sm: '8px', md: '14px', lg: '22px', pill: '9999px' },
+    borders: { hairlineWidth: '1px', style: 'solid', emphasis: '1px warm stone hairline' },
+    shadowPhilosophy: 'Diffuse ambient shadows tinted toward warm umber rather than pure black.',
+    antiCookieCutterNotes: [
+      'Avoid cold pure-black (#000) or sterile neon cyan; warm the neutral ramp slightly while preserving AA/AAA contrast.',
+      'Combine editorial serif display headlines with humanist sans body copy.',
+      'Use organic cadence and staggered reveal pacing instead of rigid dashboard grids.',
+    ],
+  },
+  'spatial-bento': {
+    id: 'spatial-bento',
+    label: 'Spatial Bento',
+    defaultLayout: 'bento-modular',
+    defaultMotion: 'css-3d-micro-tilt',
+    defaultHue: 235,
+    defaultSecondaryHue: 185,
+    chromaScale: 0.95,
+    typography: {
+      display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
+      body: "'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+      scaleRatio: 1.2,
+      trackingDisplay: '-0.025em',
+    },
+    radii: { sm: '8px', md: '12px', lg: '18px', pill: '9999px' },
+    borders: { hairlineWidth: '1px', style: 'solid', emphasis: '1px luminous rim' },
+    shadowPhilosophy: 'Subtle top-edge specular highlight paired with restrained depth layering.',
+    antiCookieCutterNotes: [
+      'Vary bento cell aspect ratios (2x1, 1x2, 2x2) rather than uniform 3-column card grids.',
+      'Ensure every bento tile has a single clear focal metric or visual anchor—no cluttered multi-CTA tiles.',
+      'Keep CSS 3D micro-tilt strictly opt-in under hover-capable pointers and prefers-reduced-motion: no-preference.',
+    ],
+  },
+  'high-craft-monochrome': {
+    id: 'high-craft-monochrome',
+    label: 'High-Craft Monochrome',
+    defaultLayout: 'dashboard-workbench',
+    defaultMotion: 'calm-zero-motion',
+    defaultHue: 240,
+    defaultSecondaryHue: 240,
+    chromaScale: 0.08,
+    typography: {
+      display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
+      body: "'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+      scaleRatio: 1.2,
+      trackingDisplay: '-0.03em',
+    },
+    radii: { sm: '4px', md: '8px', lg: '12px', pill: '9999px' },
+    borders: { hairlineWidth: '1px', style: 'solid', emphasis: '1px precision ink hairline' },
+    shadowPhilosophy: 'No drop shadows; hierarchy relies on luminance steps and typographic weight.',
+    antiCookieCutterNotes: [
+      'Never pair a light monochrome accent (#FAFAFA) with white text; always bind --brand-foreground / --on-brand-gradient.',
+      'Use micro-contrast luminance steps (#09090B -> #111115 -> #18181B) instead of colored backgrounds.',
+      'Reserve saturated color strictly for semantic status (pass/fail/warning).',
+    ],
+  },
+  'kinetic-typographic': {
+    id: 'kinetic-typographic',
+    label: 'Kinetic Typographic',
+    defaultLayout: 'narrative-scroll',
+    defaultMotion: 'kinetic-type-choreography',
+    defaultHue: 265,
+    defaultSecondaryHue: 155,
+    chromaScale: 1.05,
+    typography: {
+      display: "'Syne', 'Space Grotesk', system-ui, sans-serif",
+      body: "'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+      scaleRatio: 1.333,
+      trackingDisplay: '-0.04em',
+    },
+    radii: { sm: '4px', md: '8px', lg: '14px', pill: '9999px' },
+    borders: { hairlineWidth: '1px', style: 'solid', emphasis: '1px rule divider' },
+    shadowPhilosophy: 'Flat graphic contrast with crisp typographic layering.',
+    antiCookieCutterNotes: [
+      'Let oversized display typography carry the hero composition instead of generic stock illustrations.',
+      'Keep kinetic transforms compositor-only (transform, opacity) and respect prefers-reduced-motion: reduce.',
+      'Maintain strict 4.5:1 / 3:1 contrast even during animated state transitions.',
+    ],
+  },
+};
+
+export const LAYOUT_GRAMMARS = {
+  'editorial-monograph': {
+    id: 'editorial-monograph',
+    label: 'Editorial Monograph',
+    structure: 'Single-column narrative spine with asymmetric 12-col pull-quotes and sticky index rail.',
+    maxMeasureCh: 68,
+    gridColumns: 12,
+  },
+  'bento-modular': {
+    id: 'bento-modular',
+    label: 'Bento Modular',
+    structure: 'Mixed-span CSS Grid (2x2 hero, 2x1 telemetry, 1x1 metric tiles) with uniform 16px-20px gutters.',
+    maxMeasureCh: 60,
+    gridColumns: 4,
+  },
+  'asymmetric-split': {
+    id: 'asymmetric-split',
+    label: 'Asymmetric Split',
+    structure: '42/58 sticky thesis column paired with scrolling visual proof or interactive workbench.',
+    maxMeasureCh: 58,
+    gridColumns: 12,
+  },
+  'dashboard-workbench': {
+    id: 'dashboard-workbench',
+    label: 'Dashboard Workbench',
+    structure: 'Compact top command bar, collapsible left rail, high-density tabular/inspector main canvas.',
+    maxMeasureCh: 72,
+    gridColumns: 12,
+  },
+  'narrative-scroll': {
+    id: 'narrative-scroll',
+    label: 'Narrative Scroll',
+    structure: 'Full-bleed chapter bands alternating typographic statements with interactive focal stages.',
+    maxMeasureCh: 64,
+    gridColumns: 12,
+  },
+};
+
+export const MOTION_ARCHETYPES = {
+  'calm-zero-motion': {
+    id: 'calm-zero-motion',
+    label: 'Calm Zero-Motion',
+    tier: 'static-first',
+    properties: ['opacity', 'color', 'border-color'],
+    durationMs: 140,
+    reducedMotionFallback: 'Immediate state switch (0ms) with zero spatial displacement.',
+  },
+  'tactical-canvas-2d': {
+    id: 'tactical-canvas-2d',
+    label: 'Tactical Canvas 2D',
+    tier: '2d-canvas',
+    properties: ['transform', 'opacity'],
+    durationMs: 180,
+    reducedMotionFallback: 'Static rendered grid/diagram frame without requestAnimationFrame loop.',
+  },
+  'css-3d-micro-tilt': {
+    id: 'css-3d-micro-tilt',
+    label: 'CSS 3D Micro-Tilt',
+    tier: 'css-3d',
+    properties: ['transform', 'opacity'],
+    durationMs: 220,
+    reducedMotionFallback: 'Flat 2D card with crisp border highlight on hover/focus.',
+  },
+  'parallax-depth-2_5d': {
+    id: 'parallax-depth-2_5d',
+    label: 'Parallax Depth 2.5D',
+    tier: 'scroll-depth',
+    properties: ['transform', 'opacity'],
+    durationMs: 320,
+    reducedMotionFallback: 'Stacked static sections with zero scroll-linked translation.',
+  },
+  'kinetic-type-choreography': {
+    id: 'kinetic-type-choreography',
+    label: 'Kinetic Type Choreography',
+    tier: 'typographic-motion',
+    properties: ['transform', 'opacity'],
+    durationMs: 260,
+    reducedMotionFallback: 'Full-opacity static display headline with instant reveal.',
+  },
+};
+
+export const INVARIANT_LAWS = [
+  'Zero UI emojis anywhere in product chrome; use crisp 1.6-2px stroke icons.',
+  'Enforce >= 44px touch targets on coarse pointers and >= 16px input font-size on mobile.',
+  'Every interactive solid or gradient surface must use auto-contrast foreground tokens (--brand-foreground / --on-brand-gradient) meeting WCAG AA (>= 4.5:1 normal, >= 3.0:1 large).',
+  'All motion primitives must honor prefers-reduced-motion: reduce and animate compositor-only properties (transform, opacity).',
+  'Never render unverified fake telemetry, personal contact leaks, or unguarded innerHTML/dangerouslySetInnerHTML.',
+];
+
+function oklchToLinearSrgb(L, C, H) {
+  const hRad = (H * Math.PI) / 180;
+  const a = C * Math.cos(hRad);
+  const b = C * Math.sin(hRad);
+
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  return {
+    r: +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    b: -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+  };
+}
+
+function inSrgbGamut({ r, g, b }) {
+  const eps = 1e-6;
+  return r >= -eps && r <= 1 + eps && g >= -eps && g <= 1 + eps && b >= -eps && b <= 1 + eps;
+}
+
+function linearToSrgbByte(c) {
+  const clamped = Math.max(0, Math.min(1, c));
+  const encoded = clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
+  return Math.round(encoded * 255);
+}
+
+/**
+ * Convert OKLCH (L in 0..1, C >= 0, H in 0..360) to sRGB hex with chroma gamut clamping.
+ * @param {number} L
+ * @param {number} C
+ * @param {number} H
+ * @returns {string}
+ */
+export function oklchToHex(L, C, H) {
+  const clampedL = Math.max(0, Math.min(1, Number(L)));
+  const normC = Math.max(0, Number(C));
+  const normH = ((Number(H) % 360) + 360) % 360;
+
+  let rgb = oklchToLinearSrgb(clampedL, normC, normH);
+  if (!inSrgbGamut(rgb) && normC > 0) {
+    let lo = 0;
+    let hi = normC;
+    for (let i = 0; i < 24; i += 1) {
+      const mid = (lo + hi) / 2;
+      const candidate = oklchToLinearSrgb(clampedL, mid, normH);
+      if (inSrgbGamut(candidate)) {
+        lo = mid;
+        rgb = candidate;
+      } else {
+        hi = mid;
+      }
+    }
+    rgb = oklchToLinearSrgb(clampedL, lo, normH);
+  }
+
+  return rgbToHex(
+    linearToSrgbByte(rgb.r),
+    linearToSrgbByte(rgb.g),
+    linearToSrgbByte(rgb.b)
+  );
+}
+
+/**
+ * Convert an sRGB hex color to OKLCH { L, C, H }.
+ * @param {string} hex
+ * @returns {{ L: number, C: number, H: number }}
+ */
+export function hexToOklch(hex) {
+  const { r, g, b } = hexToRgb(normalizeHex(hex));
+  const toLinear = (v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const rl = toLinear(r);
+  const gl = toLinear(g);
+  const bl = toLinear(b);
+
+  const l = 0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl;
+  const m = 0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl;
+  const s = 0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl;
+
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+
+  const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+  const bLab = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+  const C = Math.sqrt(a * a + bLab * bLab);
+  const H = C < 1e-5 ? 0 : ((Math.atan2(bLab, a) * 180) / Math.PI + 360) % 360;
+
+  return {
+    L: Number(L.toFixed(4)),
+    C: Number(C.toFixed(4)),
+    H: Number(H.toFixed(2)),
+  };
+}
+
+function measureContrast(fgHex, bgHex, largeText = false) {
+  const wcagRatio = Number(contrastRatio(fgHex, bgHex).toFixed(2));
+  const apcaLc = apcaContrast(fgHex, bgHex);
+  const threshold = largeText ? 3.0 : 4.5;
+  return {
+    foreground: fgHex,
+    background: bgHex,
+    wcagRatio,
+    apcaLc,
+    aaPass: wcagRatio >= threshold,
+  };
+}
+
+function tuneAccentForContrast(L, C, H, darkInk = '#09090B', lightInk = '#FFFFFF') {
+  let hex = oklchToHex(L, C, H);
+  let fg = pickReadableForeground(hex, darkInk, lightInk);
+  let ratio = contrastRatio(fg, hex);
+  if (ratio >= 4.5) {
+    return { hex, fg };
+  }
+  // Nudge lightness away from midpoint until >= 4.5:1 is guaranteed
+  const dir = fg === normalizeHex(lightInk) ? -0.04 : 0.04;
+  let candidateL = L;
+  for (let i = 0; i < 12; i += 1) {
+    candidateL = Math.max(0.15, Math.min(0.95, candidateL + dir));
+    hex = oklchToHex(candidateL, C, H);
+    fg = pickReadableForeground(hex, darkInk, lightInk);
+    ratio = contrastRatio(fg, hex);
+    if (ratio >= 4.5) break;
+  }
+  return { hex, fg };
+}
+
+/**
+ * Synthesize a complete, contrast-verified creative design direction from brand, domain, and aesthetic axes.
+ * @param {object} [options]
+ */
+export function synthesizeDesignDirection(options = {}) {
+  const brand = (options.brand || 'Precision Lab').trim() || 'Precision Lab';
+  const domain = (options.domain || 'developer-platform').trim() || 'developer-platform';
+  const aestheticKey = options.aesthetic || 'swiss-editorial';
+  const archetype = AESTHETIC_ARCHETYPES[aestheticKey];
+  if (!archetype) {
+    throw new Error(
+      `Unknown aesthetic "${aestheticKey}". Valid aesthetics: ${Object.keys(AESTHETIC_ARCHETYPES).join(', ')}`
+    );
+  }
+
+  const layoutKey = options.layoutGrammar || archetype.defaultLayout;
+  const layout = LAYOUT_GRAMMARS[layoutKey];
+  if (!layout) {
+    throw new Error(
+      `Unknown layoutGrammar "${layoutKey}". Valid grammars: ${Object.keys(LAYOUT_GRAMMARS).join(', ')}`
+    );
+  }
+
+  const motionKey = options.motionArchetype || archetype.defaultMotion;
+  const motion = MOTION_ARCHETYPES[motionKey];
+  if (!motion) {
+    throw new Error(
+      `Unknown motionArchetype "${motionKey}". Valid motion archetypes: ${Object.keys(MOTION_ARCHETYPES).join(', ')}`
+    );
+  }
+
+  const polarity = options.polarity || 'dark-first';
+  if (!['dark-first', 'light-first', 'dual-polarity'].includes(polarity)) {
+    throw new Error(`Unknown polarity "${polarity}". Expected dark-first, light-first, or dual-polarity.`);
+  }
+
+  const baseHue = options.hue !== undefined && options.hue !== null ? Number(options.hue) : archetype.defaultHue;
+  const secondaryHue =
+    options.secondaryHue !== undefined && options.secondaryHue !== null
+      ? Number(options.secondaryHue)
+      : (baseHue + (archetype.defaultSecondaryHue - archetype.defaultHue) + 360) % 360;
+
+  if (!Number.isFinite(baseHue) || !Number.isFinite(secondaryHue)) {
+    throw new Error('hue and secondaryHue must be finite numbers.');
+  }
+
+  const chromaBase = 0.17 * archetype.chromaScale;
+  const lightPrimary = tuneAccentForContrast(0.54, chromaBase, baseHue);
+  const lightSecondary = tuneAccentForContrast(0.64, chromaBase * 0.9, secondaryHue);
+  const darkPrimary = tuneAccentForContrast(0.70, chromaBase * 0.95, baseHue);
+  const darkSecondary = tuneAccentForContrast(0.76, chromaBase * 0.85, secondaryHue);
+
+  const isWarm = aestheticKey === 'warm-organic';
+  const lightSurface = {
+    canvas: isWarm ? '#FAF8F5' : '#FFFFFF',
+    elevated: isWarm ? '#F3EFE9' : '#FAFAFA',
+    muted: isWarm ? '#EAE4DC' : '#F4F4F5',
+    text: '#09090B',
+    textMuted: '#52525B',
+    border: isWarm ? '#DDD5CA' : '#E4E4E7',
+    primary: lightPrimary.hex,
+    secondary: lightSecondary.hex,
+    primaryForeground: lightPrimary.fg,
+    secondaryForeground: lightSecondary.fg,
+    onBrandGradient: pickGradientForeground(lightPrimary.hex, lightSecondary.hex),
+  };
+
+  const darkSurface = {
+    canvas: isWarm ? '#0E0C0A' : '#09090B',
+    elevated: isWarm ? '#161310' : '#111115',
+    muted: isWarm ? '#211C17' : '#1C1C22',
+    text: '#FAFAFA',
+    textMuted: '#A1A1AA',
+    border: isWarm ? '#2E2720' : '#27272A',
+    primary: darkPrimary.hex,
+    secondary: darkSecondary.hex,
+    primaryForeground: darkPrimary.fg,
+    secondaryForeground: darkSecondary.fg,
+    onBrandGradient: pickGradientForeground(darkPrimary.hex, darkSecondary.hex),
+  };
+
+  const contrastReport = {
+    light: {
+      bodyOnCanvas: measureContrast(lightSurface.text, lightSurface.canvas),
+      mutedOnCanvas: measureContrast(lightSurface.textMuted, lightSurface.canvas),
+      foregroundOnPrimary: measureContrast(lightSurface.primaryForeground, lightSurface.primary),
+      foregroundOnSecondary: measureContrast(lightSurface.secondaryForeground, lightSurface.secondary),
+      gradientWorstCase: {
+        foreground: lightSurface.onBrandGradient,
+        minWcagRatio: Number(
+          Math.min(
+            contrastRatio(lightSurface.onBrandGradient, lightSurface.primary),
+            contrastRatio(lightSurface.onBrandGradient, lightSurface.secondary)
+          ).toFixed(2)
+        ),
+        aaPass:
+          Math.min(
+            contrastRatio(lightSurface.onBrandGradient, lightSurface.primary),
+            contrastRatio(lightSurface.onBrandGradient, lightSurface.secondary)
+          ) >= 3.0,
+      },
+    },
+    dark: {
+      bodyOnCanvas: measureContrast(darkSurface.text, darkSurface.canvas),
+      mutedOnCanvas: measureContrast(darkSurface.textMuted, darkSurface.canvas),
+      foregroundOnPrimary: measureContrast(darkSurface.primaryForeground, darkSurface.primary),
+      foregroundOnSecondary: measureContrast(darkSurface.secondaryForeground, darkSurface.secondary),
+      gradientWorstCase: {
+        foreground: darkSurface.onBrandGradient,
+        minWcagRatio: Number(
+          Math.min(
+            contrastRatio(darkSurface.onBrandGradient, darkSurface.primary),
+            contrastRatio(darkSurface.onBrandGradient, darkSurface.secondary)
+          ).toFixed(2)
+        ),
+        aaPass:
+          Math.min(
+            contrastRatio(darkSurface.onBrandGradient, darkSurface.primary),
+            contrastRatio(darkSurface.onBrandGradient, darkSurface.secondary)
+          ) >= 3.0,
+      },
+    },
+  };
+
+  const cssTokens = [
+    `:root, .dark, [data-theme='dark'] {`,
+    `  --surface-canvas: ${darkSurface.canvas.toLowerCase()};`,
+    `  --surface-elevated: ${darkSurface.elevated.toLowerCase()};`,
+    `  --surface-muted: ${darkSurface.muted.toLowerCase()};`,
+    `  --text-primary: ${darkSurface.text.toLowerCase()};`,
+    `  --text-muted: ${darkSurface.textMuted.toLowerCase()};`,
+    `  --border-hairline: ${darkSurface.border.toLowerCase()};`,
+    `  --brand-primary: ${darkSurface.primary.toLowerCase()};`,
+    `  --brand-secondary: ${darkSurface.secondary.toLowerCase()};`,
+    `  --brand-primary-hsl: ${formatHslTriplet(darkSurface.primary)};`,
+    `  --brand-secondary-hsl: ${formatHslTriplet(darkSurface.secondary)};`,
+    `  --brand-foreground: ${darkSurface.primaryForeground.toLowerCase()};`,
+    `  --brand-secondary-foreground: ${darkSurface.secondaryForeground.toLowerCase()};`,
+    `  --on-brand-gradient: ${darkSurface.onBrandGradient.toLowerCase()};`,
+    `  --spot-rgb: ${formatRgbTriplet(darkSurface.primary)};`,
+    `}`,
+    ``,
+    `:root.light, .light, [data-theme='light'] {`,
+    `  --surface-canvas: ${lightSurface.canvas.toLowerCase()};`,
+    `  --surface-elevated: ${lightSurface.elevated.toLowerCase()};`,
+    `  --surface-muted: ${lightSurface.muted.toLowerCase()};`,
+    `  --text-primary: ${lightSurface.text.toLowerCase()};`,
+    `  --text-muted: ${lightSurface.textMuted.toLowerCase()};`,
+    `  --border-hairline: ${lightSurface.border.toLowerCase()};`,
+    `  --brand-primary: ${lightSurface.primary.toLowerCase()};`,
+    `  --brand-secondary: ${lightSurface.secondary.toLowerCase()};`,
+    `  --brand-primary-hsl: ${formatHslTriplet(lightSurface.primary)};`,
+    `  --brand-secondary-hsl: ${formatHslTriplet(lightSurface.secondary)};`,
+    `  --brand-foreground: ${lightSurface.primaryForeground.toLowerCase()};`,
+    `  --brand-secondary-foreground: ${lightSurface.secondaryForeground.toLowerCase()};`,
+    `  --on-brand-gradient: ${lightSurface.onBrandGradient.toLowerCase()};`,
+    `  --spot-rgb: ${formatRgbTriplet(lightSurface.primary)};`,
+    `}`,
+  ].join('\n');
+
+  const dtcgTokens = {
+    $description: `${brand} (${domain}) — ${archetype.label} W3C DTCG Design Tokens`,
+    color: {
+      light: {
+        canvas: { $value: lightSurface.canvas, $type: 'color', $description: 'Light mode page canvas' },
+        elevated: { $value: lightSurface.elevated, $type: 'color', $description: 'Light mode elevated surface' },
+        muted: { $value: lightSurface.muted, $type: 'color', $description: 'Light mode muted surface' },
+        text: { $value: lightSurface.text, $type: 'color', $description: 'Light mode primary text' },
+        border: { $value: lightSurface.border, $type: 'color', $description: 'Light mode hairline border' },
+        brandPrimary: { $value: lightSurface.primary, $type: 'color', $description: 'Light mode brand primary' },
+        brandSecondary: { $value: lightSurface.secondary, $type: 'color', $description: 'Light mode brand secondary' },
+        brandForeground: { $value: lightSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on light primary' },
+        onBrandGradient: { $value: lightSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on light brand gradient' },
+      },
+      dark: {
+        canvas: { $value: darkSurface.canvas, $type: 'color', $description: 'Dark mode page canvas' },
+        elevated: { $value: darkSurface.elevated, $type: 'color', $description: 'Dark mode elevated surface' },
+        muted: { $value: darkSurface.muted, $type: 'color', $description: 'Dark mode muted surface' },
+        text: { $value: darkSurface.text, $type: 'color', $description: 'Dark mode primary text' },
+        border: { $value: darkSurface.border, $type: 'color', $description: 'Dark mode hairline border' },
+        brandPrimary: { $value: darkSurface.primary, $type: 'color', $description: 'Dark mode brand primary' },
+        brandSecondary: { $value: darkSurface.secondary, $type: 'color', $description: 'Dark mode brand secondary' },
+        brandForeground: { $value: darkSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on dark primary' },
+        onBrandGradient: { $value: darkSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on dark brand gradient' },
+      },
+    },
+    radius: {
+      sm: { $value: archetype.radii.sm, $type: 'dimension', $description: 'Small interactive radius' },
+      md: { $value: archetype.radii.md, $type: 'dimension', $description: 'Default card/input radius' },
+      lg: { $value: archetype.radii.lg, $type: 'dimension', $description: 'Hero/container radius' },
+    },
+    typography: {
+      display: { $value: archetype.typography.display, $type: 'fontFamily', $description: 'Display heading font stack' },
+      body: { $value: archetype.typography.body, $type: 'fontFamily', $description: 'Body copy font stack' },
+      mono: { $value: archetype.typography.mono, $type: 'fontFamily', $description: 'Monospace/telemetry font stack' },
+    },
+  };
+
+  const designMd = [
+    `# ${brand} — DESIGN.md`,
+    ``,
+    `> Synthesized by Precision Lab UI Creative Engine (\`v3.2.0\`)`,
+    `> Domain: \`${domain}\` | Polarity: \`${polarity}\` | OKLCH Hues: \`${baseHue}° / ${secondaryHue}°\``,
+    ``,
+    `---`,
+    ``,
+    `## 1. Creative Direction`,
+    ``,
+    `- **Aesthetic Archetype:** ${archetype.label} (\`${archetype.id}\`)`,
+    `- **Layout Grammar:** ${layout.label} (\`${layout.id}\`) — ${layout.structure}`,
+    `- **Motion Archetype:** ${motion.label} (\`${motion.id}\`, tier: \`${motion.tier}\`, duration: \`${motion.durationMs}ms\`)`,
+    `- **Shadow Philosophy:** ${archetype.shadowPhilosophy}`,
+    `- **Reduced-Motion Fallback:** ${motion.reducedMotionFallback}`,
+    ``,
+    `---`,
+    ``,
+    `## 2. Dual-Polarity OKLCH Palette`,
+    ``,
+    `| Token | Crisp Light | Obsidian Dark |`,
+    `| :--- | :--- | :--- |`,
+    `| \`--surface-canvas\` | \`${lightSurface.canvas}\` | \`${darkSurface.canvas}\` |`,
+    `| \`--surface-elevated\` | \`${lightSurface.elevated}\` | \`${darkSurface.elevated}\` |`,
+    `| \`--surface-muted\` | \`${lightSurface.muted}\` | \`${darkSurface.muted}\` |`,
+    `| \`--text-primary\` | \`${lightSurface.text}\` | \`${darkSurface.text}\` |`,
+    `| \`--text-muted\` | \`${lightSurface.textMuted}\` | \`${darkSurface.textMuted}\` |`,
+    `| \`--border-hairline\` | \`${lightSurface.border}\` | \`${darkSurface.border}\` |`,
+    `| \`--brand-primary\` | \`${lightSurface.primary}\` | \`${darkSurface.primary}\` |`,
+    `| \`--brand-secondary\` | \`${lightSurface.secondary}\` | \`${darkSurface.secondary}\` |`,
+    `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` | \`${darkSurface.primaryForeground}\` |`,
+    `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` | \`${darkSurface.onBrandGradient}\` |`,
+    ``,
+    `---`,
+    ``,
+    `## 3. WCAG 2.2 AA & APCA Contrast Verification`,
+    ``,
+    `| Pair | Light WCAG / APCA | Dark WCAG / APCA | Status |`,
+    `| :--- | :--- | :--- | :--- |`,
+    `| Body on Canvas | ${contrastReport.light.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.bodyOnCanvas.apcaLc}) | ${contrastReport.dark.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.bodyOnCanvas.apcaLc}) | ${contrastReport.light.bodyOnCanvas.aaPass && contrastReport.dark.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Muted on Canvas | ${contrastReport.light.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.mutedOnCanvas.apcaLc}) | ${contrastReport.dark.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.mutedOnCanvas.apcaLc}) | ${contrastReport.light.mutedOnCanvas.aaPass && contrastReport.dark.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Foreground on Primary | ${contrastReport.light.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnPrimary.apcaLc}) | ${contrastReport.dark.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnPrimary.apcaLc}) | ${contrastReport.light.foregroundOnPrimary.aaPass && contrastReport.dark.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Foreground on Secondary | ${contrastReport.light.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnSecondary.apcaLc}) | ${contrastReport.dark.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnSecondary.apcaLc}) | ${contrastReport.light.foregroundOnSecondary.aaPass && contrastReport.dark.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Brand Gradient Worst-Case | ${contrastReport.light.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.dark.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.light.gradientWorstCase.aaPass && contrastReport.dark.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+    ``,
+    `---`,
+    ``,
+    `## 4. Typography, Radii & Borders`,
+    ``,
+    `- **Display Stack:** ${archetype.typography.display} (tracking \`${archetype.typography.trackingDisplay}\`, scale ratio \`${archetype.typography.scaleRatio}\`)`,
+    `- **Body Stack:** ${archetype.typography.body} (max measure \`${layout.maxMeasureCh}ch\`)`,
+    `- **Mono Stack:** ${archetype.typography.mono} (\`tabular-nums\` for metrics, IDs, timestamps)`,
+    `- **Radii:** \`sm: ${archetype.radii.sm}\`, \`md: ${archetype.radii.md}\`, \`lg: ${archetype.radii.lg}\`, \`pill: ${archetype.radii.pill}\``,
+    `- **Borders:** ${archetype.borders.hairlineWidth} ${archetype.borders.style} (${archetype.borders.emphasis})`,
+    ``,
+    `---`,
+    ``,
+    `## 5. Anti-Cookie-Cutter Notes`,
+    ``,
+    ...archetype.antiCookieCutterNotes.map((note) => `- ${note}`),
+    ``,
+    `---`,
+    ``,
+    `## 6. Layer 1 Invariant Laws (Non-Negotiable)`,
+    ``,
+    ...INVARIANT_LAWS.map((law, idx) => `${idx + 1}. ${law}`),
+    ``,
+  ].join('\n');
+
+  return {
+    direction: {
+      brand,
+      domain,
+      aesthetic: archetype.id,
+      aestheticLabel: archetype.label,
+      layoutGrammar: layout.id,
+      layoutLabel: layout.label,
+      layoutStructure: layout.structure,
+      motionArchetype: motion.id,
+      motionLabel: motion.label,
+      polarity,
+      hue: baseHue,
+      secondaryHue,
+      typography: archetype.typography,
+      radii: archetype.radii,
+      borders: archetype.borders,
+      shadowPhilosophy: archetype.shadowPhilosophy,
+      motionSpec: motion,
+    },
+    palette: {
+      light: lightSurface,
+      dark: darkSurface,
+    },
+    contrastReport,
+    cssTokens,
+    dtcgTokens,
+    designMd,
+    invariantLaws: [...INVARIANT_LAWS],
+    antiCookieCutterNotes: [...archetype.antiCookieCutterNotes],
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const args = process.argv.slice(2);
+  if (args.includes('--help') || args.includes('-h')) {
+    process.stdout.write(
+      `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--polarity dark-first|light-first|dual-polarity]\n`
+    );
+    process.exit(0);
+  }
+  const getFlag = (name) => {
+    const idx = args.indexOf(name);
+    return idx !== -1 ? args[idx + 1] : undefined;
+  };
+  const result = synthesizeDesignDirection({
+    brand: getFlag('--brand'),
+    domain: getFlag('--domain'),
+    aesthetic: getFlag('--aesthetic'),
+    hue: getFlag('--hue') !== undefined ? Number(getFlag('--hue')) : undefined,
+    secondaryHue: getFlag('--secondary-hue') !== undefined ? Number(getFlag('--secondary-hue')) : undefined,
+    polarity: getFlag('--polarity'),
+    layoutGrammar: getFlag('--layout'),
+    motionArchetype: getFlag('--motion'),
+  });
+  process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+}
