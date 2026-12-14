@@ -3399,7 +3399,8 @@ function buildEdgePromptMessages(name: string, args: Record<string, string> = {}
   switch (name) {
     case 'init-precision-ui': {
       const brand = args.brand || 'Precision Lab';
-      const preset = args.preset || 'a4-duo';
+      const preset = typeof args.preset === 'string' ? args.preset.trim() : '';
+      const requestedOutDir = typeof args.outDir === 'string' && args.outDir.trim() ? args.outDir : '';
       const outDir = args.outDir || './src/styles';
       return [
         {
@@ -3407,10 +3408,18 @@ function buildEdgePromptMessages(name: string, args: Record<string, string> = {}
           content: {
             type: 'text',
             text:
-              `Initialize Precision Lab UI for "${brand}" using preset "${preset}" into "${outDir}".\n\n` +
-              `1. Preview tokens first with \`scaffold_design_system\` (\`dryRun: true\`, \`brand: "${brand}"\`, \`preset: "${preset}"\`, \`outDir: "${outDir}"\`).\n` +
-              `2. Read \`precision-lab://references/design-tokens-and-polarity\` to confirm Obsidian Dark (#09090B) and Crisp Light (#FFFFFF) polarity rules.\n` +
-              `3. Write the files with \`scaffold_design_system\` (\`dryRun: false\`) and verify zero UI emojis or hardcoded personal brand names.`,
+              preset && !Object.hasOwn(PRESETS, preset)
+                ? `The requested preset is not supported. Explain that a bespoke palette is possible, ask one question to clarify whether the user wants a supported preset or a custom design, and wait for the answer. Do not run a scaffolder or write files.` +
+                  (requestedOutDir ? ` Requested output directory: ${JSON.stringify(requestedOutDir)}.` : '')
+                : !preset
+                ? `Help the user initialize Precision Lab UI for "${brand}".\n\n` +
+                  (requestedOutDir ? `Requested output directory: ${JSON.stringify(requestedOutDir)}.\n\n` : '') +
+                  `If the user has already approved a complete brief, follow it without asking again. Otherwise, ask one consequential design question about an undecided priority, explain the trade-off briefly, and wait for the answer before proposing or applying changes.\n` +
+                  `Do not select a preset for the user. Honor an approved single-theme brief (for example, light only); do not generate an unrequested second theme. Make changes only within the approved scope.`
+                : `Initialize Precision Lab UI for "${brand}" using preset "${preset}" into "${outDir}".\n\n` +
+                  `1. Preview tokens first with \`scaffold_design_system\` (\`dryRun: true\`, \`brand: "${brand}"\`, \`preset: "${preset}"\`, \`outDir: "${outDir}"\`).\n` +
+                  `2. Read \`precision-lab://references/design-tokens-and-polarity\` to confirm polarity rules for the approved themes. Honor an approved single-theme brief (for example, light only); do not generate an unrequested second theme. If the scaffold is incompatible with the brief, do not use it.\n` +
+                  `3. Only within the approved scope, and only after the user approves writing if not already authorized, write the files with \`scaffold_design_system\` (\`dryRun: false\`) and verify zero UI emojis or hardcoded personal brand names.`,
           },
         },
       ];
@@ -3493,18 +3502,29 @@ function buildEdgePromptMessages(name: string, args: Record<string, string> = {}
     }
     case 'synthesize-creative-direction': {
       const brand = args.brand || 'Precision Lab';
-      const domain = args.domain || 'developer-platform';
-      const aesthetic = args.aesthetic || 'swiss-editorial';
+      const requestedDomain = typeof args.domain === 'string' && args.domain.trim() ? args.domain : '';
+      const domain = requestedDomain;
+      const aesthetic = typeof args.aesthetic === 'string' ? args.aesthetic.trim() : '';
       return [
         {
           role: 'user',
           content: {
             type: 'text',
             text:
-              `Synthesize a bespoke creative design direction for "${brand}" (${domain}) using the "${aesthetic}" archetype.\n\n` +
-              `1. Call \`synthesize_design_direction\` with \`brand: "${brand}"\`, \`domain: "${domain}"\`, and \`aesthetic: "${aesthetic}"\`.\n` +
-              `2. Read \`precision-lab://references/creative-aesthetic-grammar\` to align typography, radii, shadows, and anti-cookie-cutter guardrails.\n` +
-              `3. Bind \`--brand-foreground\` and \`--on-brand-gradient\` on all solid/gradient interactive surfaces and verify AA contrast with \`audit_ui_code\`.`,
+              aesthetic && !Object.hasOwn(AESTHETIC_ARCHETYPES, aesthetic)
+                ? `The requested archetype is not supported. Ask one question about the intended aesthetic instead of substituting a built-in archetype, and wait for the answer. Do not invoke a generator or write files.` +
+                  (requestedDomain ? ` Product domain: ${JSON.stringify(requestedDomain)}.` : '')
+                : aesthetic && !domain
+                  ? `Keep the chosen "${aesthetic}" aesthetic for "${brand}". If the brief already specifies the domain, use it without asking again. If the approved brief is complete but a domain is not needed, follow it without using a domain-dependent tool. Otherwise, ask one question about the missing domain and wait for the answer. Do not invent a domain or invoke a generator that supplies one by default. Honor any approved single-theme constraint.`
+                  : !aesthetic
+                ? `Help the user choose a visual direction for "${brand}".\n\n` +
+                  (requestedDomain ? `Product domain: ${JSON.stringify(requestedDomain)}.\n\n` : '') +
+                  `If the user has already approved a complete brief, follow it without asking again or substituting an archetype. Otherwise, ask one consequential design question about an undecided priority (such as what visitors should do first), explain the trade-off briefly, and wait for the answer.\n` +
+                  `Do not select an archetype, invoke a design tool with an inferred preset, or make changes before the relevant user decision. Honor an approved single-theme brief and verify AA contrast in that theme.`
+                : `Synthesize a bespoke creative design direction for "${brand}" (${domain}) using the "${aesthetic}" archetype.\n\n` +
+                  `1. Use this explicit aesthetic to preview the direction; keep any approved single-theme constraint. Call \`synthesize_design_direction\` with \`brand: "${brand}"\`, \`domain: "${domain}"\`, and \`aesthetic: "${aesthetic}"\`.\n` +
+                  `2. Read \`precision-lab://references/creative-aesthetic-grammar\` to align typography, radii, shadows, and anti-cookie-cutter guardrails.\n` +
+                  `3. Bind \`--brand-foreground\` and \`--on-brand-gradient\` on all solid/gradient interactive surfaces and verify AA contrast with \`audit_ui_code\`.`,
           },
         },
       ];
