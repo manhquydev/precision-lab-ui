@@ -8,9 +8,88 @@ import {
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Accept, MCP-Protocol-Version',
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
   'Access-Control-Expose-Headers': 'MCP-Protocol-Version',
 };
+
+const VERSION_METADATA = 'io.modelcontextprotocol/protocolVersion';
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined;
+}
+
+function matchesMcpName(header: string | null, expected: unknown): boolean {
+  if (!header || typeof expected !== 'string' || !expected) return false;
+  const prefix = '=?base64?';
+  if (!header.startsWith(prefix) || !header.endsWith('?=')) {
+    return !/[^\t\x20-\x7e]/.test(header) && header === expected;
+  }
+  try {
+    const encoded = header.slice(prefix.length, -2);
+    const raw = atob(encoded);
+    // atob alone permits noncanonical padding and whitespace.
+    if (btoa(raw) !== encoded) return false;
+    const bytes = Uint8Array.from(raw, (char) => char.charCodeAt(0));
+    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    return decoder.decode(bytes) === expected;
+  } catch {
+    return false;
+  }
+}
+
+function validateRequestHeaders(request: Request, payload: unknown): {
+  modern: boolean;
+  error?: Response;
+} {
+  const message = record(payload);
+  if (message?.jsonrpc !== '2.0' || typeof message.method !== 'string') {
+    return { modern: false };
+  }
+
+  const header = request.headers.get('MCP-Protocol-Version');
+  const params = record(message.params);
+  const metadata = record(params?._meta);
+  const bodyVersion = metadata?.[VERSION_METADATA];
+  const versions = getEdgeDiscoveryMetadata().supportedProtocolVersions;
+  const modernVersion = versions[0];
+  const legacyHeader = header === null || versions.slice(1).some(version => version === header);
+  const modern = bodyVersion !== undefined || !legacyHeader;
+  if (!modern) return { modern };
+
+  const id = typeof message.id === 'string' || typeof message.id === 'number'
+    ? message.id : null;
+  const reject = (code: number, message: string, data?: Record<string, unknown>) => ({
+    modern,
+    error: new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message, data } }), {
+      status: 400,
+      headers: {
+        ...CORS_HEADERS,
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'MCP-Protocol-Version': modernVersion,
+      },
+    }),
+  });
+  if (!header || bodyVersion !== header) {
+    return reject(-32020, 'Protocol version header does not match request metadata');
+  }
+  if (header !== modernVersion) {
+    return reject(-32022, 'Unsupported protocol version', { supported: versions, requested: header });
+  }
+  const method = request.headers.get('Mcp-Method');
+  if (!method || method !== message.method || /[^\t\x20-\x7e]/.test(method)) {
+    return reject(-32020, 'Missing, malformed or mismatched Mcp-Method header');
+  }
+  if (method === 'tools/call' || method === 'resources/read' || method === 'prompts/get') {
+    const expected = method === 'resources/read' ? params?.uri : params?.name;
+    if (!matchesMcpName(request.headers.get('Mcp-Name'), expected)) {
+      return reject(-32020, 'Missing, malformed or mismatched Mcp-Name header');
+    }
+  }
+  return { modern };
+}
 
 function resolveProtocolHeader(request: Request, rpcResponse: unknown): string {
   if (
@@ -70,6 +149,9 @@ export const Route = createFileRoute('/mcp')({
           );
         }
 
+        const negotiation = validateRequestHeaders(request, payload);
+        if (negotiation.error) return negotiation.error;
+
         const rpcResponse = await handleEdgeMcpMessage(payload);
         const protocolHeader = resolveProtocolHeader(request, rpcResponse);
 
@@ -83,8 +165,9 @@ export const Route = createFileRoute('/mcp')({
           });
         }
 
+        const errorCode = record(record(rpcResponse)?.error)?.code;
         return new Response(JSON.stringify(rpcResponse), {
-          status: 200,
+          status: negotiation.modern && errorCode === RPC_ERRORS.METHOD_NOT_FOUND ? 404 : 200,
           headers: {
             ...CORS_HEADERS,
             'Content-Type': 'application/json; charset=utf-8',
