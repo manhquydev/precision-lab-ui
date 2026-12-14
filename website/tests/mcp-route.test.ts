@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Route } from '../src/routes/mcp';
+import * as edge from '../src/server/edge-mcp';
 
 // Keep the real route callbacks and dispatcher, without booting the app.
 vi.mock('@tanstack/react-router', () => ({
@@ -17,15 +18,64 @@ const modern = '2026-07-28';
 const legacy = '2025-11-25';
 const versionKey = 'io.modelcontextprotocol/protocolVersion';
 
-async function post(method: string, headers: Record<string, string>, params: object) {
+async function send(payload: unknown, headers: Record<string, string>) {
   const request = new Request('https://fixture.invalid/mcp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 'route', method, params }),
+    body: JSON.stringify(payload),
   });
-  const response = await handlers.POST({ request });
+  return handlers.POST({ request });
+}
+
+async function post(method: string, headers: Record<string, string>, params: object) {
+  const response = await send({ jsonrpc: '2.0', id: 'route', method, params }, headers);
   return { status: response.status, body: await response.json() };
 }
+
+describe('Streamable HTTP request envelope', () => {
+  const ping = {
+    jsonrpc: '2.0', id: 1, method: 'ping',
+    params: { _meta: { [versionKey]: modern, 'io.modelcontextprotocol/clientCapabilities': {} } },
+  };
+  const headers = { 'MCP-Protocol-Version': modern, 'Mcp-Method': 'ping' };
+
+  it.each([
+    { label: 'modern batch', payload: [ping], headers },
+    { label: 'legacy batch', payload: [{ ...ping, params: {} }], headers: { 'MCP-Protocol-Version': legacy } },
+    { label: 'empty batch', payload: [], headers },
+    { label: 'null', payload: null, headers },
+    { label: 'scalar', payload: true, headers },
+    { label: 'missing method', payload: { jsonrpc: '2.0' }, headers },
+    { label: 'response', payload: { jsonrpc: '2.0', id: 1, result: {} }, headers },
+    { label: 'mixed message', payload: { ...ping, result: {} }, headers },
+    { label: 'invalid id', payload: { ...ping, id: null }, headers },
+    { label: 'invalid params', payload: { ...ping, params: [] }, headers },
+  ])('rejects $label before dispatch', async ({ payload, headers }) => {
+    const dispatch = vi.spyOn(edge, 'handleEdgeMcpMessage').mockResolvedValue(undefined);
+    try {
+      const response = await send(payload, headers);
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(response.status).toBe(400);
+      const body = await response.json();
+      expect(body).toMatchObject({ jsonrpc: '2.0', error: { code: -32600 } });
+      expect(body).not.toHaveProperty('result');
+    } finally {
+      dispatch.mockRestore();
+    }
+  });
+
+  it('does not infer an unadvertised legacy version from a missing header', async () => {
+    const dispatch = vi.spyOn(edge, 'handleEdgeMcpMessage').mockResolvedValue(undefined);
+    try {
+      const response = await send({ ...ping, params: {} }, {});
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ id: 1, error: { code: -32020 } });
+    } finally {
+      dispatch.mockRestore();
+    }
+  });
+});
 
 describe('Streamable HTTP method header', () => {
   const version = { 'MCP-Protocol-Version': modern };
@@ -60,10 +110,14 @@ describe('Streamable HTTP method header', () => {
     expect(unsupported).toMatchObject({ status: 400, body: { error: { code: -32022, data: { requested: '2099-01-01' } } } });
   });
 
-  it('keeps legacy bootstrap and list requests working without Mcp-Method', async () => {
-    const init = await post('initialize', {}, { protocolVersion: legacy });
-    expect(init).toMatchObject({ status: 200, body: { result: { protocolVersion: legacy } } });
-    const list = await post('tools/list', { 'MCP-Protocol-Version': legacy }, {});
+  it.each([legacy, '2025-06-18'])('preserves the %s handshake without Mcp-Method', async (protocolVersion) => {
+    const init = await post('initialize', {}, { protocolVersion });
+    expect(init).toMatchObject({ status: 200, body: { result: { protocolVersion } } });
+    const headers = { 'MCP-Protocol-Version': protocolVersion };
+    const ready = await send({ jsonrpc: '2.0', method: 'notifications/initialized' }, headers);
+    expect(ready.status).toBe(202);
+    expect(await ready.text()).toBe('');
+    const list = await post('tools/list', headers, {});
     expect(list.status).toBe(200);
     expect(list.body.result.tools.length).toBeGreaterThan(0);
   });

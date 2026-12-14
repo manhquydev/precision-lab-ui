@@ -44,22 +44,19 @@ function validateRequestHeaders(request: Request, payload: unknown): {
   error?: Response;
 } {
   const message = record(payload);
-  if (message?.jsonrpc !== '2.0' || typeof message.method !== 'string') {
-    return { modern: false };
-  }
-
   const header = request.headers.get('MCP-Protocol-Version');
-  const params = record(message.params);
+  const params = record(message?.params);
   const metadata = record(params?._meta);
   const bodyVersion = metadata?.[VERSION_METADATA];
   const versions = getEdgeDiscoveryMetadata().supportedProtocolVersions;
   const modernVersion = versions[0];
-  const legacyHeader = header === null || versions.slice(1).some(version => version === header);
-  const modern = bodyVersion !== undefined || !legacyHeader;
-  if (!modern) return { modern };
-
-  const id = typeof message.id === 'string' || typeof message.id === 'number'
-    ? message.id : null;
+  const legacyVersions = versions.slice(1);
+  const id = typeof message?.id === 'string' || Number.isInteger(message?.id) ? message?.id : null;
+  // Only a legacy initialize request negotiates its revision before the header exists.
+  // This endpoint does not advertise the headerless 2025-03-26 transport.
+  const bootstrap = header === null && message?.method === 'initialize' && id !== null
+    && legacyVersions.some(version => version === params?.protocolVersion);
+  const modern = bodyVersion !== undefined || (!bootstrap && !legacyVersions.includes(header ?? ''));
   const reject = (code: number, message: string, data?: Record<string, unknown>) => ({
     modern,
     error: new Response(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message, data } }), {
@@ -68,10 +65,19 @@ function validateRequestHeaders(request: Request, payload: unknown): {
         ...CORS_HEADERS,
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
-        'MCP-Protocol-Version': modernVersion,
+        'MCP-Protocol-Version': modern ? modernVersion : header ?? modernVersion,
       },
     }),
   });
+  // Every advertised HTTP revision requires a single message. Never pass a
+  // batch to the shared dispatcher or mistake a malformed envelope for legacy.
+  if (message?.jsonrpc !== '2.0' || typeof message.method !== 'string'
+    || (message.id !== undefined && id === null)
+    || (message.params !== undefined && !params)
+    || 'result' in message || 'error' in message) {
+    return reject(RPC_ERRORS.INVALID_REQUEST, 'Expected a single JSON-RPC request or notification');
+  }
+  if (!modern) return { modern };
   if (!header || bodyVersion !== header) {
     return reject(-32020, 'Protocol version header does not match request metadata');
   }
