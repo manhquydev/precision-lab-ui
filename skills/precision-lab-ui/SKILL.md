@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "5.0.0"
+  version: "6.0.0"
 ---
 
 # Precision Lab UI

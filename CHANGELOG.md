@@ -5,6 +5,23 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] - 2026-12-15
+
+### Breaking changes and migration
+
+- **Static audits:** Scanning zero supported files now exits `1` with `passed: false`, even without `--strict`. In CI, skip optional workspaces explicitly, check ignore patterns, or target a generated directory directly. Do not suppress all exit codes: errors and strict warnings still fail the job. Both CLI and web audits now inspect `.mjs` and `.cjs` modules.
+- **Local MCP (stdio):** When a `targetPath` yields no supported files, `audit_ui_code` and `audit_ux_surface` return `isError: true` without `structuredContent`. Check `isError` before reading findings or scores. An empty scan is not a successful audit.
+- **HTTP clients upgrading to this server:** POST one JSON-RPC request or notification at a time. For `2026-07-28`, match `MCP-Protocol-Version` to `params._meta["io.modelcontextprotocol/protocolVersion"]` and `Mcp-Method` to the method. For `tools/call`, `prompts/get` and `resources/read`, mirror the name or resource URI in `Mcp-Name` using the [transport encoding rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http). Legacy `2025-06-18` and `2025-11-25` clients can still negotiate via `initialize` without a header; send the negotiated version header thereafter.
+
+### Changed
+
+- The skill and design prompts ask about unresolved design choices rather than silently choosing a preset. For unattended workflows provide the approved brief, or an explicit preset or aesthetic and domain.
+- The package includes the runtime, skill, provider manifests and documentation, not the website, CI or test tree. Use the repository for development.
+
+### Fixed
+
+- Installed CLI and MCP entry points run through symlinks. The local MCP server drains queued replies on end of input instead of truncating stdout.
+
 ## [5.0.0] - 2026-12-13
 
 ### Added

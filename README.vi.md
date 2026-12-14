@@ -99,6 +99,8 @@ Cài đặt vào công cụ lập trình AI chỉ với một lệnh:
 
 Toàn bộ script CLI và máy chủ MCP chạy trực tiếp trên **Node.js >= 20**, không cần cài đặt thêm thư viện runtime.
 
+> **Nâng cấp từ v5?** Nếu không quét được tệp nào thuộc định dạng hỗ trợ, công cụ sẽ báo lỗi. Xem [hướng dẫn chuyển đổi](CHANGELOG.md#breaking-changes-and-migration) trước khi cập nhật CI hoặc ứng dụng MCP.
+
 ### Các Lệnh CLI
 
 ```bash

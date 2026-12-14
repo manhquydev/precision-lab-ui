@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ADAPTED_RECIPES_DATA, RECIPES } from '../src/generated/content';
+import { ADAPTED_RECIPES_DATA, RECIPES, SKILL_VERSION } from '../src/generated/content';
+import { SKILL_VERSION as META_VERSION } from '../src/generated/meta';
 import { auditContent } from '../src/lib/audit-engine';
 import {
   buildShadcnRegistryIndex,
@@ -22,7 +23,11 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { protocolVersion: '2026-07-28' },
     })) as { result: { protocolVersion: string; serverInfo: { name: string }; instructions: string } };
     expect(init2026.result.protocolVersion).toBe('2026-07-28');
+    const release = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8')).version;
+    expect(SKILL_VERSION).toBe(release);
+    expect(META_VERSION).toBe(release);
     expect(init2026.result.serverInfo.name).toBe('precision-lab-ui');
+    expect(init2026.result.serverInfo).toMatchObject({ version: release });
     expect(init2026.result.instructions).toContain('12 tools');
 
     const init2025 = (await handleEdgeMcpMessage({
@@ -54,6 +59,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       };
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
+    expect(discover.result).toMatchObject({ serverInfo: { version: release } });
     expect(discover.result.tools).toHaveLength(12);
     expect(discover.result.resources).toHaveLength(19);
     expect(discover.result.prompts).toHaveLength(6);
@@ -726,7 +732,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     };
     expect(viRes.result.isError).toBeUndefined();
     expect(viRes.result.structuredContent.query).toBe('nút quay lên đầu trang');
-    expect(viRes.result.structuredContent.version).toBe('5.0.0');
+    expect(viRes.result.structuredContent.version).toBe(SKILL_VERSION);
     expect(viRes.result.structuredContent.compact).toBe(true);
     expect(viRes.result.structuredContent.nextAction).toBeTruthy();
     expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(43);

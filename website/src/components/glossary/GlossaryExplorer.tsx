@@ -60,7 +60,7 @@ export interface TerminologyDataset {
 }
 
 const EMPTY_TERMINOLOGY: TerminologyDataset = {
-  version: '4.1.0',
+  version: GeneratedContent.SKILL_VERSION,
   disciplines: [],
   disambiguations: [],
   terms: [],
