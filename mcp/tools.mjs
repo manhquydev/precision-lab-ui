@@ -480,6 +480,7 @@ function handleAuditUiCode(rawArgs) {
       return toolError(err.message);
     }
 
+    if (result.scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
     const passed = strict ? result.errors === 0 && result.warnings === 0 : result.errors === 0;
     const text =
       `Audited ${result.scannedFiles} file(s) at ${args.targetPath}: ` +
@@ -954,6 +955,7 @@ function handleAuditUxSurface(rawArgs) {
     try {
       const baseReport = auditUiModule.auditDirectory(resolvedTarget);
       scannedFiles = baseReport.scannedFiles;
+      if (scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
       findings.push(...baseReport.findings);
       const files = auditUiModule.collectFiles(resolvedTarget);
       for (const file of files) {

@@ -2,6 +2,16 @@
 
 Precision Lab UI separates **Layer 1 Invariant Laws** (WCAG 2.2 AA / APCA contrast, 44px touch targets, IME safety, reduced-motion, zero UI emojis) from **Layer 2 Creative Design Axes** so products look bespoke without sacrificing engineering rigor.
 
+## Design Interview
+
+Read the brief and existing project first. Skip the interview for a complete approved brief. For an audit-only request, report findings without editing or redesigning. Keep focused fixes within their original scope.
+
+Use the host's question UI if available; otherwise ask in chat. Do not require AgentKit, MCP, or a particular harness. Ask only unanswered questions that change what you build, one at a time. Start with who will use the page and what they should do first. Then clarify visual character or references to follow/avoid, and practical constraints (existing brand, mobile, density, dark/light, motion, and available assets) only as needed. Let the user answer freely, say “keep what we have,” or delegate a named decision.
+
+When there is a real choice, offer two distinct directions with specific examples of layout, color/type, and motion plus the tradeoff. Include “my own direction”; options are not tied to recipes or presets. Show a small visual preview or text wireframe when useful. Recap the page goal, chosen direction, what stays unchanged, and how the user will know it is done. Ask to confirm or edit the recap. A delegated choice is not approval to edit. If approval is missing, return the proposed brief and stop before selecting a preset or editing files. Save only the approved decisions into the project's existing design brief or `DESIGN.md`; mark delegated choices separately. Ask again only if a new visual decision materially changes the approved direction.
+
+Choose tokens and components **after** the decision. The archetypes below illustrate possibilities; invent or mix directions when the brief calls for it. Keep accessibility, contrast, keyboard navigation, visible focus, mobile and reduced-motion checks for every style.
+
 ## 1. Six Aesthetic Archetypes
 
 | Archetype | Default Layout | Default Motion | Visual Signature |
@@ -13,7 +23,7 @@ Precision Lab UI separates **Layer 1 Invariant Laws** (WCAG 2.2 AA / APCA contra
 | `high-craft-monochrome` | `dashboard-workbench` | `calm-zero-motion` | Luminance-stepped ink hierarchy, semantic-only color |
 | `kinetic-typographic` | `narrative-scroll` | `kinetic-type-choreography` | Oversized display type (`-0.04em`), compositor-only kinetic motion |
 
-### Archetype Selection Heuristic
+### Optional examples after approval
 - **Developer Tools, Docs & Engineering Consoles:** Start with `swiss-editorial` or `high-craft-monochrome` (`calm-zero-motion`).
 - **AI Workspaces & Feature Matrices:** Pair `spatial-bento` with `bento-modular` and `adaptive-bento-grid.tsx`.
 - **Editorial Launches & Storytelling:** Pair `warm-organic` or `kinetic-typographic` with `narrative-scroll` and `parallax-depth-stage.tsx`.
@@ -43,24 +53,27 @@ Every motion archetype MUST animate compositor-only properties (`transform`, `op
 
 ---
 
-## 3. OKLCH Dual-Polarity & Dynamic `DESIGN.md`
+## 3. Theme scope and optional OKLCH generation
 
-- Use `creative-engine.mjs` (`synthesizeDesignDirection`) or the MCP tool `synthesize_design_direction` to generate gamut-clamped OKLCH accents for both Crisp Light and Obsidian Dark polarities.
+- For a custom or single theme, skip dual-polarity generators. Preserve the approved palette, typography and modes in the project's tokens and brief. Do not add a second mode or theme switcher to a single-theme design.
+- Only if the user selected Precision Lab dual polarity: use `creative-engine.mjs` (`synthesizeDesignDirection`) or the MCP tool `synthesize_design_direction` for gamut-clamped OKLCH accents.
 - `synthesizeDesignDirection()` outputs:
   1. `palette` (Crisp Light & Obsidian Dark surfaces + accents),
   2. `contrastReport` (WCAG 2.2 AA ratio + APCA-W3 Lc),
   3. `cssTokens` (drop-in CSS custom properties),
   4. `dtcgTokens` (W3C Design Tokens Community Group JSON),
   5. `designMd` (a complete, portable `DESIGN.md` tailored to your brand, domain, archetype, layout, and motion tier).
-- Every solid or gradient accent surface must bind `--brand-foreground`, `--brand-secondary-foreground`, or `--on-brand-gradient`.
+- Use a contrasting foreground token on each accent surface. The Precision Lab equivalents are `--brand-foreground`, `--brand-secondary-foreground`, and `--on-brand-gradient`.
 - Never pair `brand-gradient-surface` or `bg-[var(--brand-primary)]` with hardcoded `text-white` or `text-black`—especially for `monochrome-ink` dark mode where primary is `#FAFAFA`.
 
 ---
 
 ## 4. Anti-Cookie-Cutter Guardrails
 
+Apply these Precision Lab examples only where they fit the approved direction. Do not substitute the example colors, layout or exports for the user's choices.
+
 1. **Reject Uniform 3-Column SaaS Card Grids:** Vary composition rhythm using `2x2` / `2x1` / `1x1` Bento spans (`adaptive-bento-grid.tsx`) or `42/58` asymmetric splits.
 2. **Surface Contrast Over Drop Shadows:** Express elevation through luminance steps (`#09090B` -> `#111115` -> `#1C1C22`) and `1px` hairline borders before reaching for blurred drop shadows.
 3. **Zero Mobile `backdrop-blur`:** Protect `iOS WKWebView` VRAM budgets by keeping frosted-glass blur off mobile sheets and stacked cards.
 4. **Single Source of Truth (`registry.json`):** Query `search_pattern_registry` or `precision-lab://registry/json` to pull stack-agnostic behavior prompts and verified TSX recipes aligned with your chosen archetype.
-5. **Dual Export:** Keep `cssTokens`, `dtcgTokens`, and `designMd` synchronized so design and engineering share one contract.
+5. **Exports:** Keep the requested outputs in sync; do not create extra formats.

@@ -540,7 +540,7 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
     checkThemeInlineVar(content, filePath, findings);
     // 18. focus-visible-ring (CSS)
     checkCssFocusVisible(content, filePath, findings);
-  } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
+  } else if (['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
     if (hasRaf && !hasGuard) {

@@ -374,3 +374,42 @@ test('auditDirectory reports 0 errors and 0 false positives on website/src', () 
   );
   assert.deepEqual(unexpected, []);
 });
+
+test('the CLI refuses empty or excluded inputs without breaking JSON output', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-audit-coverage-'));
+  try {
+    const dist = path.join(tmp, 'dist');
+    fs.mkdirSync(dist);
+    fs.writeFileSync(path.join(dist, 'index.html'), '<img src="/x" alt="">');
+    for (const args of [[], ['--strict']]) {
+      const run = spawnSync(process.execPath, [SCRIPT_PATH, tmp, '--format', 'json', ...args], { encoding: 'utf8' });
+      assert.equal(run.status, 1);
+      assert.match(run.stderr, /No supported UI files were scanned/);
+      const result = JSON.parse(run.stdout);
+      assert.equal(result.scannedFiles, 0);
+      assert.equal(result.passed, false);
+    }
+    const direct = spawnSync(process.execPath, [SCRIPT_PATH, dist, '--strict', '--format', 'json'], { encoding: 'utf8' });
+    assert.equal(direct.status, 0, direct.stderr);
+    assert.equal(JSON.parse(direct.stdout).scannedFiles, 1);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('the CLI scans native JS modules and applies static rules to both extensions', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-module-coverage-'));
+  try {
+    for (const ext of ['mjs', 'cjs']) fs.writeFileSync(path.join(tmp, `hero.${ext}`), 'requestAnimationFrame(step);');
+    const audit = auditDirectory(tmp);
+    assert.equal(audit.scannedFiles, 2);
+    assert.deepEqual(audit.findings.map(({ rule }) => rule), ['reduced-motion-guard', 'reduced-motion-guard']);
+    assert.ok(audit.findings.some(({ file }) => file.endsWith('.mjs')));
+    assert.ok(audit.findings.some(({ file }) => file.endsWith('.cjs')));
+    const one = spawnSync(process.execPath, [SCRIPT_PATH, path.join(tmp, 'hero.mjs'), '--strict', '--format', 'json'], { encoding: 'utf8' });
+    assert.equal(one.status, 1);
+    assert.equal(JSON.parse(one.stdout).scannedFiles, 1);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

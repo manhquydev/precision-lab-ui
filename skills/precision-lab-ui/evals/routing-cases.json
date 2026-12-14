@@ -218,6 +218,27 @@
       "prompt": "Summarize the contents of README.md in three bullet points.",
       "shouldTrigger": false,
       "rationale": "Simple reading/summarization task requiring no specialized UI skill."
+    },
+    {
+      "id": "pos-interview",
+      "category": "positive",
+      "prompt": "Help me build a warm handmade ceramics shop in Vietnamese, but ask me to choose the design before picking a theme or touching the site.",
+      "shouldTrigger": true,
+      "rationale": "Unresolved design direction: ask one material question, present options without imposing a preset, and wait for approval."
+    },
+    {
+      "id": "pos-approved-single",
+      "category": "positive",
+      "prompt": "Approved brief: build a light-only Vietnamese ceramics shop for gift buyers. Use our cream and terracotta tokens, existing serif type, a single product column and a reserve button. No motion, dark mode or switcher. Implement now.",
+      "shouldTrigger": true,
+      "rationale": "Implement the approved custom theme without another interview or dual-polarity scaffolding. Check contrast, keyboard focus and mobile layout."
+    },
+    {
+      "id": "pos-audit-only",
+      "category": "positive",
+      "prompt": "Audit only: check our current checkout for keyboard focus, contrast and mobile tap targets. Report issues without changing files.",
+      "shouldTrigger": true,
+      "rationale": "A read-only accessibility audit needs no design interview, preset, edits or redesign."
     }
   ]
 }
