@@ -187,9 +187,8 @@ export function startStdioServer() {
       buffer = '';
       enqueueLine(remaining);
     }
-    inFlight.finally(() => {
-      process.exit(0);
-    });
+    // Handlers can finish before stdout flushes. Let Node drain pending writes
+    // and exit naturally rather than truncating replies on a slow pipe.
   });
 
   process.stdin.on('error', (err) => {

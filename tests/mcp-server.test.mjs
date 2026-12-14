@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -761,5 +763,35 @@ test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', asy
     const exitInfo = await client.close();
     assert.equal(exitInfo.code, 0);
     assert.equal(exitInfo.stderr, '');
+  }
+});
+
+test('MCP stdio drains queued replies on stdin EOF with a slow reader', async () => {
+  const child = spawn(process.execPath, [SERVER_PATH], { cwd: REPO_ROOT, timeout: 10000 });
+  const closed = once(child, 'close');
+  let stderr = '';
+  child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+
+  // A small batch of read-only calls produces more output than the pipe can hold.
+  const requests = Array.from({ length: 128 }, (_, id) => ({ jsonrpc: '2.0', id, method: 'tools/list' }));
+  // Also exercise the final line without a trailing newline.
+  child.stdin.end(requests.map((request) => JSON.stringify(request)).join('\n'));
+  let stdout = '';
+  for await (const chunk of child.stdout.setEncoding('utf8')) {
+    if (!stdout) await delay(50); // Stall the reader once, without asserting on timing.
+    stdout += chunk;
+  }
+  const [code, signal] = await closed;
+  assert.equal(signal, null);
+  assert.equal(code, 0, stderr);
+  assert.equal(stderr, '');
+  const lines = stdout.split('\n');
+  assert.equal(lines.length - 1, requests.length, 'every reply must be newline-terminated');
+  assert.equal(lines.pop(), '');
+  for (const [id, line] of lines.entries()) {
+    const response = JSON.parse(line);
+    assert.equal(response.jsonrpc, '2.0');
+    assert.equal(response.id, id);
+    assert.ok(response.result.tools.length > 0);
   }
 });
