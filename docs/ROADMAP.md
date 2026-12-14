@@ -1,12 +1,20 @@
 # Precision Lab UI — Roadmap
 
-## Next (`v5.1.0+`)
+## Next
 
 - **Interactive Registry Preview:** Connect `website/` live previews directly to `registry.json` so all 20 recipes can be inspected across all 6 aesthetic archetypes and both polarities.
 
 ---
 
-## `v5.0.0` — Token-Pure Primitives, W3C DTCG 2025.10 Resolver & 18-Rule Audit (Current)
+## `v6.0.0` — User-led design and reliable audits (Current)
+
+- Ask about unresolved choices before applying a visual direction. Respect approved briefs and single-theme requests.
+- Reject empty audit targets, check JavaScript modules, and validate MCP HTTP headers. See the [upgrade notes](../CHANGELOG.md#breaking-changes-and-migration) for CI and MCP clients.
+- Verify the installed package in a clean consumer, including CLI entry points and MCP resources.
+
+---
+
+## `v5.0.0` — Token-Pure Primitives, W3C DTCG 2025.10 Resolver & 18-Rule Audit
 
 - **5 Token-Pure Core Interactive Primitives (`15 -> 20` Recipes, `13 -> 14` References):** Added `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, and `form-validation-kit.tsx` alongside `core-interactive-primitives.md` (`19` MCP resources) with `data-slot`/`data-state` hooks and zero hardcoded polarity hexes.
 - **W3C DTCG 2025.10 Resolver & Contrast Diff (`dtcg-compiler.mjs`):** Added `resolveDtcgResolver` (sets, modifiers, `resolutionOrder`, external `$ref`), `resolveDtcgAliases` cycle detection, Tailwind v4 `@theme inline` + `light-dark()` default emission, and `diffDtcgContrast`.

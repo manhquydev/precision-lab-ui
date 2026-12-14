@@ -590,13 +590,18 @@ const precisionTokensCss = readAssetRaw('skills/precision-lab-ui/assets/precisio
 const precisionModernUiCss = readAssetRaw('skills/precision-lab-ui/assets/precision-modern-ui.css');
 const designTemplateMd = readAssetRaw('skills/precision-lab-ui/assets/DESIGN.template.md');
 const registryJsonRaw = readAssetRaw('skills/precision-lab-ui/assets/registry.json');
+const pkgPath = path.join(repoRoot, 'package.json');
+const pkgVersion = fs.existsSync(pkgPath)
+  ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version || '6.0.0'
+  : '6.0.0';
+
 const terminologyJsonRaw = readAssetRaw('skills/precision-lab-ui/assets/terminology.json');
-let terminologyData = { version: '4.1.0', disciplines: [], disambiguations: [], terms: [] };
+let terminologyData = { version: pkgVersion, disciplines: [], disambiguations: [], terms: [] };
 if (terminologyJsonRaw) {
   try {
     const parsed = JSON.parse(terminologyJsonRaw);
     terminologyData = {
-      version: parsed.version || '4.1.0',
+      version: parsed.version || pkgVersion,
       disciplines: Array.isArray(parsed.disciplines) ? parsed.disciplines : [],
       disambiguations: Array.isArray(parsed.disambiguations) ? parsed.disambiguations : [],
       terms: Array.isArray(parsed.terms) ? parsed.terms : [],
@@ -636,11 +641,6 @@ const readmeContent = fs.existsSync(readmePath)
 
 const philosophyDoc = readOptionalDoc('docs/PHILOSOPHY.md', 'philosophy');
 const roadmapDoc = readOptionalDoc('docs/ROADMAP.md', 'roadmap');
-
-const pkgPath = path.join(repoRoot, 'package.json');
-const pkgVersion = fs.existsSync(pkgPath)
-  ? JSON.parse(fs.readFileSync(pkgPath, 'utf8')).version || '3.0.0'
-  : '3.0.0';
 
 const systemCounts = {
   recipes: recipes.length,

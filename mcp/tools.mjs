@@ -1652,7 +1652,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
 
   if (compact) {
     return {
-      version: registryData?.version ?? '5.0.0',
+      version: registryData?.version ?? '6.0.0',
       targetAgent,
       framework,
       compact: true,
@@ -1693,7 +1693,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
   });
 
   return {
-    version: registryData?.version ?? '5.0.0',
+    version: registryData?.version ?? '6.0.0',
     targetAgent,
     framework,
     compact: false,
@@ -2084,7 +2084,7 @@ export function lookupUiTerminology(terminologyData, rawArgs = {}) {
 
   const basePayload = {
     query: query.trim(),
-    version: terminologyData?.version ?? '5.0.0',
+    version: terminologyData?.version ?? '6.0.0',
     compact,
     totalTerms: allTerms.length,
     totalMatches,

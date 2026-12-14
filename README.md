@@ -99,6 +99,8 @@ Install into any supported AI coding environment in one command:
 
 All CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime dependencies.
 
+> **Upgrading from v5?** A scan with no supported files now fails. Check the [migration notes](CHANGELOG.md#breaking-changes-and-migration) before updating CI or MCP clients.
+
 ### CLI Commands
 
 ```bash

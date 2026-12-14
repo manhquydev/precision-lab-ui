@@ -81,7 +81,7 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "5.0.0";
+export const SKILL_VERSION = "6.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
   "recipes": 20,

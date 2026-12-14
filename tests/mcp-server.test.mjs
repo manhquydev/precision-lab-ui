@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
+const RELEASE_VERSION = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version;
 const SERVER_PATH = path.join(REPO_ROOT, 'mcp', 'server.mjs');
 
 class McpStdioClient {
@@ -94,7 +95,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(initRes.result.protocolVersion, '2025-11-25');
     assert.equal(initRes.result.serverInfo.name, 'precision-lab-ui');
-    assert.equal(initRes.result.serverInfo.version, '5.0.0');
+    assert.equal(initRes.result.serverInfo.version, RELEASE_VERSION);
     assert.ok(initRes.result.capabilities.tools);
     assert.ok(initRes.result.capabilities.resources);
     assert.ok(initRes.result.capabilities.prompts);
@@ -104,7 +105,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 2. 2026-07-28 server/discover
     const discoverRes = await client.request('server/discover', {});
     assert.equal(discoverRes.result.protocolVersion, '2026-07-28');
-    assert.equal(discoverRes.result.serverInfo.version, '5.0.0');
+    assert.equal(discoverRes.result.serverInfo.version, RELEASE_VERSION);
     assert.equal(discoverRes.result.tools.length, 12);
     assert.equal(discoverRes.result.resources.length, 19);
     assert.equal(discoverRes.result.prompts.length, 6);
@@ -460,6 +461,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(synthRes.result.structuredContent.direction.aesthetic, 'neo-brutalist');
     assert.equal(synthRes.result.structuredContent.contrastReport.dark.bodyOnCanvas.aaPass, true);
     assert.match(synthRes.result.structuredContent.designMd, /# Kinetix — DESIGN\.md/);
+    assert.ok(synthRes.result.structuredContent.designMd.includes('`v' + RELEASE_VERSION + '`'));
 
     const synthInvalid = await client.request('tools/call', {
       name: 'synthesize_design_direction',
@@ -491,7 +493,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       },
     });
     assert.equal(searchRes.result.isError, undefined);
-    assert.equal(searchRes.result.structuredContent.version, '5.0.0');
+    assert.equal(searchRes.result.structuredContent.version, RELEASE_VERSION);
     assert.equal(searchRes.result.structuredContent.targetAgent, 'claude');
     assert.equal(searchRes.result.structuredContent.framework, 'react');
     assert.ok(searchRes.result.structuredContent.totalMatches >= 2);
@@ -541,6 +543,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(compileRes.result.structuredContent.contrastReport.passed, true);
     assert.equal(compileRes.result.structuredContent.outputs.dtcg.$schema, 'https://tr.designtokens.org/format/');
     assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('# MCP Test — DESIGN.md'));
+    assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('`v' + RELEASE_VERSION + '`'));
     assert.equal(compileRes.result.structuredContent.sourceFormat, 'css');
     assert.ok(compileRes.result.structuredContent.tokenCount > 0);
     assert.ok(compileRes.result.structuredContent.cssTokens.includes('--brand-primary:'));
@@ -599,7 +602,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       arguments: { query: 'auto dismiss notification', compact: false },
     });
     assert.equal(termEnRes.result.isError, undefined);
-    assert.equal(termEnRes.result.structuredContent.version, '5.0.0');
+    assert.equal(termEnRes.result.structuredContent.version, RELEASE_VERSION);
     assert.equal(termEnRes.result.structuredContent.compact, false);
     assert.ok(termEnRes.result.structuredContent.matches[0].whenToUse);
     assert.ok(termEnRes.result.structuredContent.totalTerms >= 38);
@@ -669,13 +672,13 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
-    assert.equal(parsedRegistry.version, '5.0.0');
+    assert.equal(parsedRegistry.version, RELEASE_VERSION);
     assert.equal(parsedRegistry.items.length, 20);
 
     const termRead = await client.request('resources/read', { uri: 'precision-lab://terminology' });
     assert.equal(termRead.result.contents[0].mimeType, 'application/json');
     const parsedTerm = JSON.parse(termRead.result.contents[0].text);
-    assert.equal(parsedTerm.version, '5.0.0');
+    assert.equal(parsedTerm.version, RELEASE_VERSION);
     assert.ok(parsedTerm.terms.length >= 38);
 
     const resRead = await client.request('resources/read', { uri: 'precision-lab://tokens/css' });
@@ -754,7 +757,7 @@ test('MCP stdio server negotiates 2026-07-28 protocolVersion on initialize', asy
       clientInfo: { name: 'test-client-2026', version: '1.0.0' },
     });
     assert.equal(initRes.result.protocolVersion, '2026-07-28');
-    assert.equal(initRes.result.serverInfo.version, '5.0.0');
+    assert.equal(initRes.result.serverInfo.version, RELEASE_VERSION);
     assert.match(initRes.result.instructions, /lookup_ui_terminology/);
     assert.match(initRes.result.instructions, /synthesize_design_direction/);
     assert.match(initRes.result.instructions, /search_pattern_registry/);

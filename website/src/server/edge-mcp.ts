@@ -3267,7 +3267,7 @@ function handleLookupUiTerminology(rawArgs: unknown) {
   const result = compact
     ? {
         query: query.trim(),
-        version: TERMINOLOGY_DATA?.version ?? '5.0.0',
+        version: TERMINOLOGY_DATA?.version ?? SKILL_VERSION,
         compact: true,
         totalTerms: allTerms.length,
         totalMatches,
@@ -3279,7 +3279,7 @@ function handleLookupUiTerminology(rawArgs: unknown) {
       }
     : {
         query: query.trim(),
-        version: TERMINOLOGY_DATA?.version ?? '5.0.0',
+        version: TERMINOLOGY_DATA?.version ?? SKILL_VERSION,
         compact: false,
         totalTerms: allTerms.length,
         totalMatches,
