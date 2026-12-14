@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMainModule } from './is-main-module.mjs';
 import { contrastRatio, apcaContrast, normalizeHex } from './init-tokens.mjs';
 import { oklchToHex } from './creative-engine.mjs';
 
@@ -15,7 +15,9 @@ const DEFAULT_IGNORES = new Set([
   'generated',
 ]);
 
-const SCAN_EXTENSIONS = new Set(['.css', '.html', '.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);
+const SCAN_EXTENSIONS = new Set(['.css', '.html', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);
+
+export const NO_AUDIT_INPUT = 'No supported UI files were scanned. Check the target and ignore patterns; target a build directory directly if needed.';
 
 export const RULE_SEVERITY = {
   'no-ui-emoji': 'error',
@@ -428,7 +430,7 @@ export function auditFileContent(filePath, content) {
     checkThemeInlineVar(content, filePath, findings);
     // 18. focus-visible-ring (CSS)
     checkCssFocusVisible(content, filePath, findings);
-  } else if (['.js', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
+  } else if (SCAN_EXTENSIONS.has(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
     if (hasRaf && !hasGuard) {
@@ -796,6 +798,7 @@ export function printHelp() {
   process.stdout.write(`Usage: audit-ui.mjs [targetDir] [options]
 
 Static UI auditor for Precision Lab UI rules.
+An audit with no supported files exits with code 1.
 
 Options:
   --format <text|json>  Output format (default: text)
@@ -852,7 +855,9 @@ export function runAudit(argv = process.argv.slice(2)) {
   }
 
   const report = auditDirectory(opts.targetDir, { ignore: opts.ignore });
-  const failed = report.errors > 0 || (opts.strict && report.warnings > 0);
+  const noInput = report.scannedFiles === 0;
+  const failed = noInput || report.errors > 0 || (opts.strict && report.warnings > 0);
+  if (noInput) process.stderr.write(`${NO_AUDIT_INPUT}\n`);
 
   if (opts.format === 'json') {
     process.stdout.write(JSON.stringify({ ...report, strict: opts.strict, passed: !failed }, null, 2) + '\n');
@@ -868,7 +873,7 @@ export function runAudit(argv = process.argv.slice(2)) {
   return { exitCode: failed ? 1 : 0, report };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMainModule(import.meta.url)) {
   try {
     const res = runAudit();
     process.exit(res.exitCode);

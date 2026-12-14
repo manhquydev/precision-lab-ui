@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { pathToFileURL } from 'node:url';
-import path from 'node:path';
+import { isMainModule } from '../skills/precision-lab-ui/scripts/is-main-module.mjs';
 import { TOOL_DEFINITIONS, callTool } from './tools.mjs';
 import {
   McpRpcError,
@@ -199,6 +198,6 @@ export function startStdioServer() {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMainModule(import.meta.url)) {
   startStdioServer();
 }
