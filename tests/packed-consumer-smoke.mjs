@@ -25,7 +25,19 @@ try {
   const archive = join(temp, packed.filename);
   const digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
   console.log(`Packed ${packed.filename}: ${packed.files.length} files, SHA256 ${digest}, Node ${process.version}`);
+  const paths = new Set(packed.files.map(({ path }) => path));
+  for (const path of paths) {
+    assert.doesNotMatch(path, /^(website|tests|\.github)\//, 'development files must stay out of the package');
+  }
+  for (const path of [
+    'LICENSE', 'README.md', 'README.vi.md', 'CHANGELOG.md', 'docs/PHILOSOPHY.md', 'docs/ROADMAP.md',
+    'assets/icon.png', 'mcp_config.json',
+  ]) {
+    assert.ok(paths.has(path), `Missing packaged file: ${path}`);
+  }
   run('npm', ['install', archive, '--offline', '--ignore-scripts', '--no-audit', '--no-fund']);
+  // Validate manifests, routing evals, recipes and references from the installed package, not the checkout.
+  run(process.execPath, ['node_modules/precision-lab-ui/skills/precision-lab-ui/scripts/validate-skill.mjs']);
   bin('precision-lab-init', ['--brand', 'Packed Consumer', '--out', 'theme']);
   for (const name of ['precision-tokens.css', 'precision-modern-ui.css', 'DESIGN.md']) {
     assert.ok(readFileSync(join(consumer, 'theme', name), 'utf8').trim().length > 50, name);
