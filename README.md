@@ -121,7 +121,7 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 ```
 
 - `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
-- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`.
+- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`. The auditor scans `.mjs` and `.cjs` modules. A path with no supported files fails even without `--strict`; to audit a generated site, point directly to its `dist` directory.
 - `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
 - `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.
 

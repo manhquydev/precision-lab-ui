@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { isMainModule } from './is-main-module.mjs';
 import { PRESETS, resolveTokens } from './init-tokens.mjs';
 
 export const LIVE_RULE_SEVERITY = {
@@ -1436,7 +1436,7 @@ export async function runLiveAuditCli(argv = process.argv.slice(2)) {
   return result;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMainModule(import.meta.url)) {
   runLiveAuditCli()
     .then((res) => {
       process.exitCode = res.exitCode ?? 0;

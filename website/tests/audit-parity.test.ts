@@ -44,6 +44,15 @@ describe('audit-engine 1-to-1 parity with skills/precision-lab-ui/scripts/audit-
     }
   });
 
+  it('audits native JS module extensions consistently', () => {
+    for (const filename of ['hero.mjs', 'hero.cjs']) {
+      const content = 'requestAnimationFrame(step);';
+      const findings = webAuditFileContent(filename, content);
+      expect(findings).toEqual(cliAuditFileContent(filename, content));
+      expect(findings.map(({ rule }) => rule)).toEqual(['reduced-motion-guard']);
+    }
+  });
+
   it('produces identical findings on all clean fixtures', () => {
     const cleanFixtures = readFixtureFiles('clean');
     expect(cleanFixtures.length).toBeGreaterThan(0);

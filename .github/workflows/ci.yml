@@ -30,6 +30,9 @@ jobs:
       - name: Validate skill and provider manifests
         run: npm run validate
 
+      - name: Verify the packed package in an isolated consumer
+        run: node tests/packed-consumer-smoke.mjs
+
   website-check:
     runs-on: ubuntu-latest
     defaults:
