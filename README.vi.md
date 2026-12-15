@@ -88,10 +88,13 @@ Cài đặt vào công cụ lập trình AI chỉ với một lệnh:
 
 > **Cài Skill vs. Plugin:** `npx skills add manhquydev/precision-lab-ui` cài đặt skill độc lập + các script CLI vào `.agents/skills/precision-lab-ui/`. Cài đặt dạng plugin đầy đủ (`agy` / `claude` / `codex` / `gemini`) sẽ tự động kết nối thêm máy chủ MCP tích hợp sẵn.
 
-**Thử ngay các câu lệnh mẫu sau:**
-1. *"Khởi tạo token Precision Lab UI vào `./src/styles` với preset `indigo-cyan` cho thương hiệu 'Vector Ops' và tạo `DESIGN.md`."*
-2. *"Xây dựng trang chi tiết Đơn Hàng theo chuẩn Admin Ops hướng đối tượng với `AdminPageHeader`, `AdminStatCard`, `StickySaveBar` và giao diện di động đạt chuẩn `44px`."*
-3. *"Kiểm tra `./src/components` bằng `audit_ui_code` ở chế độ strict và sửa toàn bộ lỗi `ios-input-zoom`, `touch-target-44`, `no-ui-emoji`."*
+**Bắt đầu từ hướng thiết kế của bạn:**
+1. *"Giúp tôi thiết kế website cho một rạp phim độc lập. Giữ những gì tôi đã quyết, mỗi lần chỉ hỏi một câu về lựa chọn có thể làm thay đổi thiết kế. Đề xuất hai hướng và để tôi chọn hoặc đưa ra hướng riêng. Tóm tắt phương án và chờ tôi duyệt trước khi chọn preset hay sửa file."*
+2. *"Tôi đã chọn preset `indigo-cyan` cho Vector Ops. Hãy khởi tạo bộ token đó trong `./src/styles` và tạo `DESIGN.md`."*
+3. *"Xây dựng trang chi tiết Đơn Hàng theo chuẩn Admin Ops hướng đối tượng với `AdminPageHeader`, `AdminStatCard`, `StickySaveBar` và giao diện di động đạt chuẩn `44px`."*
+4. *"Kiểm tra `./src/components` bằng `audit_ui_code` ở chế độ strict. Báo các vấn đề tìm được, không sửa file."*
+
+Nếu phương án đã đầy đủ và được duyệt, không cần hỏi lại. Xem [hướng dẫn phỏng vấn thiết kế](skills/precision-lab-ui/references/creative-aesthetic-grammar.md#design-interview).
 
 ---
 

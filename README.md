@@ -88,10 +88,13 @@ Install into any supported AI coding environment in one command:
 
 > **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.
 
-**Try these prompts immediately:**
-1. *"Initialize Precision Lab UI tokens in `./src/styles` using the `indigo-cyan` preset for brand 'Vector Ops', and generate `DESIGN.md`."*
-2. *"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout."*
-3. *"Audit `./src/components` with `audit_ui_code` in strict mode and fix every `ios-input-zoom`, `touch-target-44`, and `no-ui-emoji` finding."*
+**Start with your own design direction:**
+1. *"Help me design a site for a local independent cinema. Reuse what I’ve already decided and ask one question at a time about choices that would change the design. Suggest two directions and let me choose or propose my own. Recap the brief and wait for my approval before choosing a preset or editing files."*
+2. *"I’ve chosen the `indigo-cyan` preset for Vector Ops. Initialize those tokens in `./src/styles` and generate `DESIGN.md`."*
+3. *"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout."*
+4. *"Audit `./src/components` with `audit_ui_code` in strict mode. Report findings without changing files."*
+
+A complete, approved brief does not need another interview. See the [design interview guide](skills/precision-lab-ui/references/creative-aesthetic-grammar.md#design-interview).
 
 ---
 
