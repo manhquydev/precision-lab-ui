@@ -103,6 +103,14 @@ All CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime de
 
 ### CLI Commands
 
+The commands below use paths relative to the Precision Lab UI checkout. To audit a separate application, run from that application and give Node the absolute path to the script in your checkout or installed skill folder. For a standalone skill installed inside your project, for example:
+
+```bash
+node "$PWD/.agents/skills/precision-lab-ui/scripts/audit-ui.mjs" ./src --format text --strict
+```
+
+For a local npm consumer, run `npm pack` in the checkout, install that local tarball in your application, and run `./node_modules/.bin/precision-lab-audit ./src --format text --strict`. This does not require a package published to npm.
+
 ```bash
 # 1. Scaffold brand tokens, modern-ui.css, and DESIGN.md
 node skills/precision-lab-ui/scripts/init-tokens.mjs \
@@ -129,7 +137,7 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 ### Built-in & Remote MCP Server
 
-Start locally via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):
+From the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):
 
 ```json
 {
