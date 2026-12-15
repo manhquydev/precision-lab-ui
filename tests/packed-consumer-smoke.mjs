@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // CI runs this check on Linux after source tests, with no network or lifecycle scripts.
@@ -18,10 +18,58 @@ function run(command, args, { cwd = consumer, status = 0, input } = {}) {
   return result.stdout;
 }
 const bin = (name, args, options) => run(join(consumer, 'node_modules', '.bin', name), args, options);
+
+const retain = process.env.PRECISION_RETAIN_VERIFIED_PACK === '1';
+
+function checkRetentionContext() {
+  const { GITHUB_ACTIONS, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, RUNNER_TEMP } = process.env;
+  assert.equal(GITHUB_ACTIONS, 'true', 'Retention requires GitHub Actions');
+  assert.equal(GITHUB_EVENT_NAME, 'push', 'Retention requires a push');
+  assert.equal(GITHUB_REF, 'refs/heads/main', 'Retention requires main');
+  assert.equal(process.versions.node.split('.')[0], '22', 'Retention requires the Node 22 job');
+  assert.match(GITHUB_SHA ?? '', /^[0-9a-f]{40}$/, 'Expected an exact GitHub commit SHA');
+  assert.equal(run('git', ['rev-parse', 'HEAD'], { cwd: root }).trim(), GITHUB_SHA);
+  run('git', ['diff', '--quiet', 'HEAD', '--'], { cwd: root });
+  assert.ok(RUNNER_TEMP && isAbsolute(RUNNER_TEMP), 'Expected absolute runner scratch directory');
+}
+
+// npm also includes untracked and ignored README.* files. A clean diff alone
+// does not prove package provenance; export the pinned commit, not the checkout.
+function packageSource() {
+  if (!retain) return root;
+  checkRetentionContext();
+  const source = join(temp, 'source');
+  const snapshot = join(temp, 'source.tar');
+  mkdirSync(source);
+  run('git', ['-c', 'tar.umask=0022', 'archive', '--format=tar', '--output', snapshot, process.env.GITHUB_SHA], { cwd: root });
+  run('tar', ['-xf', snapshot, '-C', source]);
+  return source;
+}
+
+function retainVerifiedPackage(archive, digest, packed) {
+  if (!retain) return;
+  checkRetentionContext();
+  const { GITHUB_SHA, RUNNER_TEMP } = process.env;
+  assert.equal(packed.filename, 'precision-lab-ui-' + packed.version + '.tgz');
+  const data = readFileSync(archive);
+  assert.equal(createHash('sha256').update(data).digest('hex'), digest, 'Verified archive changed during smoke');
+  const output = join(RUNNER_TEMP, 'precision-lab-verified-pack');
+  mkdirSync(output, { mode: 0o700 });
+  try {
+    writeFileSync(join(output, 'package.tgz'), data, { flag: 'wx' });
+    writeFileSync(join(output, 'manifest.json'), JSON.stringify({
+      commit: GITHUB_SHA, node: process.version, originalName: packed.filename,
+      bytes: data.length, files: packed.files.length, sha256: digest,
+    }, null, 2) + '\n', { flag: 'wx' });
+  } catch (error) {
+    rmSync(output, { recursive: true, force: true });
+    throw error;
+  }
+}
 try {
   mkdirSync(consumer);
   writeFileSync(join(consumer, 'package.json'), '{"private":true}\n');
-  const [packed] = JSON.parse(run('npm', ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', temp], { cwd: root }));
+  const [packed] = JSON.parse(run('npm', ['pack', '--offline', '--ignore-scripts', '--json', '--pack-destination', temp], { cwd: packageSource() }));
   const archive = join(temp, packed.filename);
   const digest = createHash('sha256').update(readFileSync(archive)).digest('hex');
   console.log(`Packed ${packed.filename}: ${packed.files.length} files, SHA256 ${digest}, Node ${process.version}`);
@@ -69,6 +117,7 @@ try {
   assert.ok(resource.text.trim().length > 50);
   assert.match(resource.text, /\bcombobox\b/i);
   assert.equal(responses[3].error.code, -32602);
+  retainVerifiedPackage(archive, digest, packed);
   console.log('PASS installed init, strict audit, live help and MCP resource access');
 } finally {
   rmSync(temp, { recursive: true, force: true });
