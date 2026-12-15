@@ -1621,7 +1621,7 @@ function handleAuditUiCode(rawArgs: unknown) {
     );
   }
 
-  if (typeof args.content !== 'string') return toolError('Invalid parameter "content": expected string.');
+  if (typeof args.content !== 'string' || !args.content.trim()) return toolError('Invalid parameter "content": expected non-empty string.');
   const filename = args.filename ?? 'component.tsx';
   if (typeof filename !== 'string' || hasPathTraversal(filename)) {
     return toolError('Invalid parameter "filename": path traversal is not allowed.');
@@ -1660,7 +1660,7 @@ function handleAuditUxSurface(rawArgs: unknown) {
     );
   }
 
-  if (typeof args.content !== 'string') return toolError('Invalid parameter "content": expected string.');
+  if (typeof args.content !== 'string' || !args.content.trim()) return toolError('Invalid parameter "content": expected non-empty string.');
   const filename = args.filename ?? 'component.tsx';
   if (typeof filename !== 'string' || hasPathTraversal(filename)) {
     return toolError('Invalid parameter "filename": path traversal is not allowed.');

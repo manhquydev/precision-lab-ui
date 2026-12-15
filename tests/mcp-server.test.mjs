@@ -227,6 +227,16 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       assert.match(empty.result.content[0].text, /No supported UI files were scanned/);
     }
 
+    for (const name of ['audit_ui_code', 'audit_ux_surface']) {
+      for (const [label, content] of [['empty', ''], ['ASCII whitespace', ' \t\r\n'], ['NBSP', '\u00a0']]) {
+        const blank = await client.request('tools/call', {
+          name, arguments: { content, filename: 'blank.tsx', strict: true },
+        });
+        assert.equal(blank.result.isError, true, `${name}: ${label}`);
+        assert.equal(blank.result.structuredContent, undefined, `${name}: ${label}`);
+      }
+    }
+
     const auditInvalid = await client.request('tools/call', {
       name: 'audit_ui_code',
       arguments: { strict: true },

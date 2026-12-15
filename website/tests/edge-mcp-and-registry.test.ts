@@ -154,6 +154,19 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(sc.designMd).toContain('# Edge Lab — DESIGN.md');
   });
 
+  it.each(['audit_ui_code', 'audit_ux_surface'])('rejects blank inline input in %s', async (name) => {
+    for (const content of ['', ' \t\r\n', '\u00a0']) {
+      const response = (await handleEdgeMcpMessage({
+        jsonrpc: '2.0',
+        id: 29,
+        method: 'tools/call',
+        params: { name, arguments: { content, filename: 'blank.tsx', strict: true } },
+      })) as { result: { isError?: boolean; structuredContent?: unknown } };
+      expect(response.result.isError).toBe(true);
+      expect(response.result.structuredContent).toBeUndefined();
+    }
+  });
+
   it('executes audit_ui_code, audit_ux_surface, and local-only tool hints', async () => {
     const auditRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',

@@ -497,8 +497,8 @@ function handleAuditUiCode(rawArgs) {
     });
   }
 
-  if (typeof args.content !== 'string') {
-    return toolError('Invalid parameter "content": expected string.');
+  if (typeof args.content !== 'string' || !args.content.trim()) {
+    return toolError('Invalid parameter "content": expected non-empty string.');
   }
   const filename = args.filename ?? 'component.tsx';
   if (typeof filename !== 'string' || hasPathTraversal(filename)) {
@@ -967,8 +967,8 @@ function handleAuditUxSurface(rawArgs) {
       return toolError(err.message);
     }
   } else {
-    if (typeof args.content !== 'string') {
-      return toolError('Invalid parameter "content": expected string.');
+    if (typeof args.content !== 'string' || !args.content.trim()) {
+      return toolError('Invalid parameter "content": expected non-empty string.');
     }
     const filename = args.filename ?? 'component.tsx';
     if (typeof filename !== 'string' || hasPathTraversal(filename)) {
