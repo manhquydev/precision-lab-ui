@@ -2,7 +2,12 @@
 
 ## Next
 
-- **Interactive Registry Preview:** Connect `website/` live previews directly to `registry.json` so all 20 recipes can be inspected across all 6 aesthetic archetypes and both polarities.
+- **User-led design pilot:** Help people already using an AI coding assistant move from a rough website brief to a mobile and desktop preview that reflects their decisions. Ask only about unresolved choices; do not pick a preset or write project files before approval. Complete approved briefs skip the interview. Start with the [design interview guide](../skills/precision-lab-ui/references/creative-aesthetic-grammar.md#design-interview).
+- **Pilot target:** At least four of five opt-in participants reach an approved preview without one-on-one coaching. Track unapproved edits separately (target: none). Synthetic and prompt tests do not count as participants. Start with the skill in existing tools; MCP remains optional.
+
+## Later
+
+- **Interactive Registry Preview:** Revisit expanded recipe previews after the pilot identifies what users need most. A separate website builder is out of scope for the pilot.
 
 ---
 
