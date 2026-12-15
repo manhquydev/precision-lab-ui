@@ -103,6 +103,14 @@ Toàn bộ script CLI và máy chủ MCP chạy trực tiếp trên **Node.js >=
 
 ### Các Lệnh CLI
 
+Các lệnh dưới đây dùng đường dẫn tính từ thư mục gốc của bản clone Precision Lab UI. Để kiểm tra một ứng dụng khác, chạy lệnh từ thư mục ứng dụng và truyền cho Node đường dẫn tuyệt đối tới script trong bản clone hoặc thư mục skill đã cài. Ví dụ khi skill được cài ngay trong dự án:
+
+```bash
+node "$PWD/.agents/skills/precision-lab-ui/scripts/audit-ui.mjs" ./src --format text --strict
+```
+
+Nếu dùng gói npm cục bộ, chạy `npm pack` trong bản clone, cài tệp tarball đó vào ứng dụng rồi chạy `./node_modules/.bin/precision-lab-audit ./src --format text --strict`. Cách này không cần gói đã phát hành lên npm.
+
 ```bash
 # 1. Khởi tạo CSS tokens, modern-ui.css và DESIGN.md theo thương hiệu
 node skills/precision-lab-ui/scripts/init-tokens.mjs \
@@ -129,7 +137,7 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 
 ### Máy Chủ MCP Tích Hợp & Từ Xa
 
-Khởi chạy cục bộ bằng `npm run mcp` (`node mcp/server.mjs`, giao thức stdio JSON-RPC 2.0 hỗ trợ MCP `2026-07-28` `server/discover` và `2025-11-25` `initialize`), hoặc kết nối trực tiếp tới **Remote Streamable HTTP MCP** (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):
+Từ thư mục gốc của bản clone Precision Lab UI, khởi chạy MCP cục bộ qua stdio bằng `npm run mcp` (`node mcp/server.mjs`, giao thức stdio JSON-RPC 2.0 hỗ trợ MCP `2026-07-28` `server/discover` và `2025-11-25` `initialize`), hoặc kết nối trực tiếp tới **Remote Streamable HTTP MCP** (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):
 
 ```json
 {

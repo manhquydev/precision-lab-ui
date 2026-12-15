@@ -58,12 +58,13 @@ function buildLlmsTxt(): string {
     '',
     '## CLI Commands',
     '',
-    '- `npx skills add manhquydev/precision-lab-ui`: Install standalone skill + CLI scripts',
+    '- `npx skills add manhquydev/precision-lab-ui`: Install standalone skill + CLI scripts; from your application use the absolute script path in the installed skill folder (for example, .agents/skills/precision-lab-ui/scripts/audit-ui.mjs)',
+    '- The relative script paths below assume the Precision Lab UI checkout. When running from another application, use an absolute script path and leave the working directory at your application.',
     '- `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "<Name>" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md`: Generate CSS tokens and DESIGN.md',
-    `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (exit 1 on violations)`,
+    `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (strict: exit 1 on findings or no supported files)`,
     `- \`node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 --theme both --viewports both --strict\`: Run ${SYSTEM_COUNTS.liveChecks}-check opt-in Playwright live browser audit`,
     '',
-    `## MCP Tools (${toolCount} — node mcp/server.mjs)`,
+    `## MCP Tools (${toolCount} — local stdio from the checkout: node mcp/server.mjs)`,
     '',
     ...MCP_TOOLS_META.map((tool) => {
       const args = tool.inputSchemaKeys.length > 0 ? ` (${tool.inputSchemaKeys.map((k) => `\`${k}\``).join(', ')})` : '';
