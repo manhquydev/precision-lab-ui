@@ -32,6 +32,18 @@ jobs:
 
       - name: Verify the packed package in an isolated consumer
         run: node tests/packed-consumer-smoke.mjs
+        env:
+          PRECISION_RETAIN_VERIFIED_PACK: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node-version == '22' && '1' || '0' }}
+
+      - name: Retain the exact package tested by the Node 22 consumer
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.node-version == '22' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: precision-lab-verified-pack-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/precision-lab-verified-pack/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
   website-check:
     runs-on: ubuntu-latest
