@@ -29,7 +29,7 @@ function buildLlmsTxt(): string {
       (hasCorePrimitivesResource ? 0 : 1),
     19
   );
-  const recipeCount = Math.max(SYSTEM_COUNTS.recipes, 26);
+  const recipeCount = Math.max(SYSTEM_COUNTS.recipes, 28);
   const referenceCount = Math.max(SYSTEM_COUNTS.references, 14);
   const staticRulesCount = Math.max(SYSTEM_COUNTS.staticRules, 18);
 
@@ -65,7 +65,7 @@ function buildLlmsTxt(): string {
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
     '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON (?framework=react|vue|svelte|web-components) with component code, dependencies, and agentPrompt',
     '- [llms.txt](/llms.txt): Machine-readable index of routes, CLI commands, and MCP tools',
-    `- [llms-full.txt](/llms-full.txt): Full-context bundle with v6.0.0 user-led design contract, governance docs, all ${referenceCount} reference specifications, all 10 interaction blueprints, and all ${recipeCount} recipe prompts`,
+    `- [llms-full.txt](/llms-full.txt): Full-context bundle with v6.1.0 user-led design contract, governance docs, all ${referenceCount} reference specifications, all 10 interaction blueprints, and all ${recipeCount} recipe prompts`,
     '- [robots.txt](/robots.txt): Crawler directives and agent discovery endpoints',
     '- [sitemap.xml](/sitemap.xml): XML sitemap covering all primary routes, governance docs, and reference specifications',
     '',

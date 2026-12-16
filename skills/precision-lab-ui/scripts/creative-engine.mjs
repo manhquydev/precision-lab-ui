@@ -751,7 +751,7 @@ export function synthesizeDesignDirection(options = {}) {
   const designMd = [
     `# ${brand} — DESIGN.md`,
     ``,
-    `> Synthesized by Precision Lab UI Creative Engine (\`v6.0.0\`)`,
+    `> Synthesized by Precision Lab UI Creative Engine (\`v6.1.0\`)`,
     `> Domain: \`${domain}\` | Polarity: \`${polarity}\` | OKLCH Hues: \`${baseHue}° / ${secondaryHue}°\``,
     ``,
     `---`,

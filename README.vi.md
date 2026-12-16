@@ -171,7 +171,7 @@ Từ thư mục gốc của bản clone Precision Lab UI, khởi chạy MCP cụ
 | `audit_ux_surface` | Kiểm tra 18 quy tắc tĩnh + 12 heuristic UX/3D/tương tác chuyên sâu (`targetPath`, `paths`, hoặc `content` + `filename`, `strict`), trả về điểm UX, `remediation` và `suggestedPatches` |
 | `scaffold_mobile_qa` | Sinh `playwright.mobile.config.ts` và `e2e/mobile-ux-audit.spec.ts` tham số hóa (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline/Footer cho 10 bề mặt gồm `sticky-docs-shell`, `navigation-chrome` và `feedback-primitives` (`surface`) |
-| `lookup_ui_terminology` | Tra cứu ngược 57 thuật ngữ UI chuẩn, 15 ma trận phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
+| `lookup_ui_terminology` | Tra cứu ngược 61 thuật ngữ UI chuẩn, 15 ma trận phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
 
 Máy chủ cũng cung cấp 19 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, và 14 tài liệu `precision-lab://references/<slug>`) và 6 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 

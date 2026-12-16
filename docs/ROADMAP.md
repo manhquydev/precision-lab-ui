@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.0.0` — User-led design and reliable audits (Current)
+## `v6.1.0` — Brownfield Adoption, 1-Command Registry & Deterministic Auto-Fix (Current)
+
+- **Wave 8 (`v6.1.0`):** Brownfield project UI scanner (`precision-lab-scan` / `scan-project.mjs`) + `/tokens?tab=brief` `components.json` importer, 1-command shadcn registry `cssVars` & `/r/theme.json`, 16 UX heuristics + deterministic `--fix` / `--emit-hook`, and 28 recipes / 61 canonical EN/VI terms (`ai-approval-and-diff-review`, `faceted-filter-and-wizard`).
+
+## `v6.0.0` — User-led design and reliable audits
 
 - Ask about unresolved choices before applying a visual direction. Respect approved briefs and single-theme requests.
 - Reject empty audit targets, check JavaScript modules, and validate MCP HTTP headers. See the [upgrade notes](../CHANGELOG.md#breaking-changes-and-migration) for CI and MCP clients.

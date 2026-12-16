@@ -13,7 +13,16 @@ import {
   TERMINOLOGY_DATA,
   type InteractionBlueprint,
 } from '@/generated/content';
-import { auditContent, collectUxHeuristics, type RepairTargetAgent } from '@/lib/audit-engine';
+import {
+  auditContent,
+  collectUxHeuristics,
+  applySafeUiFixes,
+  generateAgentHookConfig,
+  type AgentHookTarget,
+  type RepairTargetAgent,
+} from '@/lib/audit-engine';
+import { parseComponentsJsonInventory } from '@/lib/components-json-importer';
+import { buildShadcnCssVars, type RegistryPolarity } from '@/lib/shadcn-registry-vars';
 import { extractTailwindConfigColors } from '@/lib/tailwind-config-extractor';
 
 export const RPC_ERRORS = {
@@ -337,21 +346,16 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
     title: 'Get Design Tokens',
-    description: 'Generate Obsidian Dark & Crisp Light (or single-theme dark-only / light-only) CSS tokens and DESIGN.md from a preset or hex colors.',
+    description: 'Return Obsidian/Crisp Light CSS tokens and DESIGN.md.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
         preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
-        primary: { type: 'string', description: 'Light-mode primary hex (#RGB or #RRGGBB).' },
-        secondary: { type: 'string', description: 'Light-mode secondary hex (#RGB or #RRGGBB).' },
+        primary: { type: 'string' },
+        secondary: { type: 'string' },
         brand: { type: 'string', default: 'Precision Lab' },
-        polarity: {
-          type: 'string',
-          enum: ['dual', 'dark-only', 'light-only'],
-          default: 'dual',
-          description: 'Theme polarity: dual (default), dark-only, or light-only (single-theme :root with zero second-theme blocks).',
-        },
+        polarity: { type: 'string', enum: ['dual', 'dark-only', 'light-only'], default: 'dual' },
       },
     },
     outputSchema: { type: 'object', required: ['tokens', 'tokensCss', 'designDoc'] },
@@ -360,7 +364,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'scaffold_design_system',
     title: 'Scaffold Design System',
-    description: 'Preview (dryRun=true) or plan precision-tokens.css, precision-modern-ui.css, and DESIGN.md.',
+    description: 'Preview or write token CSS and DESIGN.md, with optional UI scan.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -369,14 +373,11 @@ export const EDGE_TOOL_DEFINITIONS = [
         preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
         primary: { type: 'string' },
         secondary: { type: 'string' },
-        polarity: {
-          type: 'string',
-          enum: ['dual', 'dark-only', 'light-only'],
-          default: 'dual',
-          description: 'Theme polarity: dual (default), dark-only, or light-only (single-theme :root with zero second-theme blocks).',
-        },
+        polarity: { type: 'string', enum: ['dual', 'dark-only', 'light-only'], default: 'dual' },
         outDir: { type: 'string', default: '.' },
         designDocPath: { type: 'string' },
+        scanProjectDir: { type: 'string' },
+        componentsJson: { type: 'string' },
         dryRun: { type: 'boolean', default: true },
       },
     },
@@ -386,7 +387,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code (Static)',
-    description: 'Run all 18 Precision Lab UI static rules on inline content or a path (CLI).',
+    description: 'Run 18 static rules (WCAG AA, zoom, touch, IME, motion, contrast, tokens).',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -403,14 +404,14 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
-    description: 'List or retrieve any of the 26 Precision Lab UI React/Tailwind v4 recipes or 14 Markdown design references.',
+    description: 'List or fetch 28 recipes (.tsx) or 14 references (.md).',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       required: ['kind'],
       properties: {
         kind: { type: 'string', enum: ['recipe', 'reference'] },
-        name: { type: 'string', description: 'Optional recipe or reference slug.' },
+        name: { type: 'string' },
       },
     },
     outputSchema: { type: 'object', required: ['kind'] },
@@ -419,7 +420,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_live_ui',
     title: 'Audit Live UI (Playwright)',
-    description: 'Run live multi-device DOM/computed-style checks via local stdio MCP / Playwright CLI.',
+    description: 'Run 13 Playwright layout, CLS, touch, polarity, contrast checks.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -442,7 +443,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX & 3D Surface',
-    description: 'Run all 18 static rules plus 12 deep UX/3D heuristics, returning uxScore, remediation, and suggestedPatches.',
+    description: 'Run 18 static + 16 UX heuristics; returns uxScore, patches, fixDryRun, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -451,6 +452,8 @@ export const EDGE_TOOL_DEFINITIONS = [
         content: { type: 'string' },
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
+        fixDryRun: { type: 'boolean', default: false },
+        emitHook: { type: 'string', enum: ['claude', 'cursor', 'git-pre-commit'] },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
       },
     },
@@ -460,7 +463,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'scaffold_mobile_qa',
     title: 'Scaffold Mobile QA Suite',
-    description: 'Generate playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts (local stdio MCP / CLI).',
+    description: 'Generate Playwright mobile config and spec (4 devices).',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -477,7 +480,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_interaction_blueprint',
     title: 'Get Interaction Blueprint',
-    description: 'Return a structured UX, 3D, or Modern Web Baseline blueprint for a target surface.',
+    description: 'Return UX, 3D, or Modern Web blueprint for a surface.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -492,7 +495,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'synthesize_design_direction',
     title: 'Synthesize Design Direction',
-    description: 'Generate an aesthetic archetype, layout/motion grammar, OKLCH palette, WCAG/APCA report, CSS, DTCG JSON, and DESIGN.md.',
+    description: 'Synthesize aesthetic/layout/motion, OKLCH, WCAG/APCA, CSS, DTCG, DESIGN.md.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -519,7 +522,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search the 26 Precision Lab UI recipes by query, category, or aesthetic, with framework adapters and compact mode.',
+    description: 'Search 28 recipes across 14 refs; compact=true (<5KB) default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -539,7 +542,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'compile_dtcg_tokens',
     title: 'Compile W3C DTCG 2025.10 Tokens',
-    description: 'Bidirectionally compile DTCG 2025.10 JSON, Resolver Modules, Tailwind v4 @theme inline + light-dark() CSS, tailwind.config, and DESIGN.md.',
+    description: 'Compile DTCG JSON, resolver, CSS, tailwind.config, DESIGN.md.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -557,7 +560,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         brand: { type: 'string', default: 'Precision Lab' },
         legacyThemeSyntax: { type: 'boolean', default: false },
         shadcnCompat: { type: 'boolean', default: false },
-        diffBefore: { type: 'string', description: 'Optional baseline DTCG JSON, CSS, or DESIGN.md content to diff contrast against.' },
+        diffBefore: { type: 'string' },
       },
     },
     outputSchema: { type: 'object', required: ['brand', 'inputFormat', 'outputFormats', 'outputs', 'contrastReport', 'sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'tokenCount'] },
@@ -566,7 +569,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'lookup_ui_terminology',
     title: 'Lookup UI Terminology & Atlas',
-    description: 'Reverse-lookup canonical UI/UX/IA/IxD/A11y/AX terms from EN/VI casual phrases, filter by discipline, and inspect disambiguations.',
+    description: 'Lookup 61 EN/VI UI/UX/A11y/AX terms; compact=true (<8KB) default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -1553,6 +1556,10 @@ const UX_REMEDIATION: Record<string, string> = {
   'dead-interactive-link': 'Replace dead `href="#"` or `javascript:` links with a `<button type="button">` for actions or a real route/fragment `#section-id`.',
   'z-index-arms-race': 'Replace arbitrary `z-[999]` / `zIndex: 9999` values with semantic layering tokens or `z-10`–`z-50`.',
   'unsized-img-cls': 'Add explicit `width` and `height` attributes (or `aspect-*`/`w-* h-*`/`size-*`/`fill`) on `<img>` elements to prevent Cumulative Layout Shift (CLS).',
+  'arbitrary-color-drift': 'Replace hardcoded arbitrary hex Tailwind utilities (`bg-[#...]`, `text-[#...]`) with semantic CSS variables (`var(--...)`).',
+  'unwrapped-wide-table': 'Wrap `<table>` in a container with `overflow-x-auto` (or `overflow-auto` / `overflow-x-scroll`) so wide tables scroll horizontally on mobile.',
+  'form-autocomplete-wiring': 'Add explicit `autoComplete` (`email`, `current-password`, `new-password`, `tel`) on email/password/tel `<input>` elements.',
+  'fixed-bottom-safe-area': 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
 };
 
 interface SuggestedPatch {
@@ -1668,6 +1675,22 @@ const UX_PATCH_EXAMPLES: Record<string, { replacementHint: string; patchExample:
   'unguarded-mobile-backdrop-blur': {
     replacementHint: 'Prefix heavy `backdrop-blur-*` with `md:` and provide a crisp opaque/translucent mobile surface.',
     patchExample: 'className="bg-[var(--surface-elevated)]/95 md:backdrop-blur-md"',
+  },
+  'arbitrary-color-drift': {
+    replacementHint: 'Consolidate arbitrary hex Tailwind color utilities into semantic CSS custom properties (`var(--surface-*)`, `var(--text-*)`).',
+    patchExample: 'className="bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-hairline)]"',
+  },
+  'unwrapped-wide-table': {
+    replacementHint: 'Wrap `<table>` in an `overflow-x-auto` container so wide tables do not cause horizontal page overflow.',
+    patchExample: '<div className="overflow-x-auto"><table className="w-full">...</table></div>',
+  },
+  'form-autocomplete-wiring': {
+    replacementHint: 'Wire `autoComplete` on email, password, and tel inputs for password managers and mobile autofill.',
+    patchExample: `<${'input'} id="email" type="email" autoComplete="email" className="min-h-11 text-base md:text-sm" />`,
+  },
+  'fixed-bottom-safe-area': {
+    replacementHint: 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` to `fixed bottom-0` bars for iOS/Android home-indicator clearance.',
+    patchExample: 'className="fixed bottom-0 inset-x-0 pb-[env(safe-area-inset-bottom)]"',
   },
 };
 
@@ -1977,8 +2000,27 @@ function handleScaffoldDesignSystem(rawArgs: unknown) {
   const baseOut = outDirRaw.replace(/\/+$/, '') || '.';
   const designDocPath = typeof args.designDocPath === 'string' ? args.designDocPath : `${baseOut}/DESIGN.md`;
   const customTokensCss = generateTokensCss(PRECISION_TOKENS_CSS, resolved);
-  const customDesignDoc = renderDesignDoc(DESIGN_TEMPLATE_MD, resolved);
+  let customDesignDoc = renderDesignDoc(DESIGN_TEMPLATE_MD, resolved);
   const tokens = formatPublicTokens(resolved);
+
+  let componentsInventory: ReturnType<typeof parseComponentsJsonInventory> | null = null;
+  if (args.componentsJson !== undefined) {
+    if (typeof args.componentsJson !== 'string' || !args.componentsJson.trim()) {
+      return toolError('Invalid parameter "componentsJson": expected non-empty JSON string.');
+    }
+    componentsInventory = parseComponentsJsonInventory(args.componentsJson);
+    if (!componentsInventory.valid) {
+      return toolError('Invalid parameter "componentsJson": unable to parse components.json.');
+    }
+    customDesignDoc = `${customDesignDoc.trimEnd()}\n\n${componentsInventory.guardrailBlock}\n`;
+  } else if (args.scanProjectDir !== undefined) {
+    if (typeof args.scanProjectDir !== 'string' || hasPathTraversal(args.scanProjectDir)) {
+      return toolError('Invalid parameter "scanProjectDir": path traversal ("..") or empty path is not allowed.');
+    }
+    customDesignDoc =
+      `${customDesignDoc.trimEnd()}\n\n## Existing UI Components Inventory (Reuse — Do Not Reinvent)\n\n` +
+      `- Local filesystem scanning (\`${args.scanProjectDir}\`) requires the local stdio MCP or \`precision-lab-scan\`; pass \`componentsJson\` on Edge.\n`;
+  }
 
   const encoder = new TextEncoder();
   const files = [
@@ -1995,6 +2037,7 @@ function handleScaffoldDesignSystem(rawArgs: unknown) {
     dryRun: true,
     tokens,
     files,
+    ...(componentsInventory ? { componentsInventory } : {}),
     previews: {
       tokensCss: customTokensCss,
       modernUiCss: PRECISION_MODERN_UI_CSS,
@@ -2056,6 +2099,15 @@ function handleAuditUxSurface(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const strict = args.strict ?? false;
   if (typeof strict !== 'boolean') return toolError('Invalid parameter "strict": expected boolean.');
+  const fixDryRun = args.fixDryRun ?? false;
+  if (typeof fixDryRun !== 'boolean') return toolError('Invalid parameter "fixDryRun": expected boolean.');
+  const emitHook = args.emitHook;
+  if (
+    emitHook !== undefined &&
+    (typeof emitHook !== 'string' || !['claude', 'cursor', 'git-pre-commit'].includes(emitHook))
+  ) {
+    return toolError('Invalid parameter "emitHook": expected claude, cursor, or git-pre-commit.');
+  }
   const rawTargetAgent = args.targetAgent ?? 'generic';
   if (
     typeof rawTargetAgent !== 'string' ||
@@ -2120,6 +2172,14 @@ function handleAuditUxSurface(rawArgs: unknown) {
     `UX surface audit (content, 1 file(s)): score=${uxScore}/100, ` +
     `${errors} error(s), ${warnings} warning(s) [${passed ? 'PASS' : 'FAIL'}].`;
 
+  const fixDryRunResult = fixDryRun ? applySafeUiFixes(args.content, filename) : undefined;
+  const hookConfig = emitHook
+    ? {
+        target: emitHook as AgentHookTarget,
+        content: generateAgentHookConfig(emitHook as AgentHookTarget),
+      }
+    : undefined;
+
   return toolSuccess(text, {
     mode: 'content',
     scannedFiles: 1,
@@ -2132,6 +2192,16 @@ function handleAuditUxSurface(rawArgs: unknown) {
     remediation,
     suggestedPatches,
     repairPrompt,
+    ...(fixDryRunResult
+      ? {
+          fixDryRun: {
+            changed: fixDryRunResult.changed,
+            appliedFixes: fixDryRunResult.appliedFixes,
+            fixedContent: fixDryRunResult.content,
+          },
+        }
+      : {}),
+    ...(hookConfig ? { hookConfig } : {}),
   });
 }
 
@@ -4335,7 +4405,7 @@ const TERMINOLOGY_RESOURCE_META = {
   name: 'terminology.json',
   title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (57 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (61 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
   mimeType: 'application/json',
 };
 
@@ -4760,7 +4830,19 @@ export function buildShadcnRegistryIndex() {
   };
 }
 
-export function buildShadcnRegistryItem(slug: string, framework: TargetFramework = 'react') {
+export interface ShadcnRegistryItemOptions {
+  preset?: string;
+  polarity?: RegistryPolarity;
+  primary?: string | null;
+  secondary?: string | null;
+  target?: 'default' | 'ui';
+}
+
+export function buildShadcnRegistryItem(
+  slug: string,
+  framework: TargetFramework = 'react',
+  options: ShadcnRegistryItemOptions = {}
+) {
   const cleanSlug = slug.replace(/\.json$/i, '').trim();
   const recipe = RECIPES.find((r) => r.slug === cleanSlug);
   if (!recipe) return null;
@@ -4770,6 +4852,21 @@ export function buildShadcnRegistryItem(slug: string, framework: TargetFramework
   const filename = adapted?.filename ?? adaptFilenameForFramework(recipe.filename, targetFramework);
   const content = adaptRecipeCodeForFramework(recipe, targetFramework);
   const dependencies = adapted?.dependencies ?? adaptDependenciesForFramework(recipe.dependencies, targetFramework);
+  const cssVars = buildShadcnCssVars({
+    preset: options.preset,
+    polarity: options.polarity,
+    primary: options.primary,
+    secondary: options.secondary,
+  });
+
+  const files = [
+    {
+      path: `components/precision-lab/${filename}`,
+      content,
+      type: 'registry:component',
+      ...(options.target === 'ui' ? { target: `@ui/precision-lab/${filename}` } : {}),
+    },
+  ];
 
   return {
     $schema: 'https://ui.shadcn.com/schema/registry-item.json',
@@ -4780,13 +4877,8 @@ export function buildShadcnRegistryItem(slug: string, framework: TargetFramework
     dependencies,
     categories: [recipe.category],
     docs: recipe.agentPrompt,
-    files: [
-      {
-        path: `components/precision-lab/${filename}`,
-        content,
-        type: 'registry:component',
-      },
-    ],
+    files,
+    cssVars,
     meta: {
       framework: targetFramework,
       aesthetics: recipe.aesthetics,

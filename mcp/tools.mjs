@@ -32,6 +32,10 @@ import {
   computeUxScore,
   buildAiRepairPrompt,
 } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
+import {
+  scanProjectUi,
+  formatAntiReinventionRules,
+} from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 
 export { collectUxHeuristics, buildAiRepairPrompt };
 
@@ -140,7 +144,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
     title: 'Get Design Tokens',
-    description: 'Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md from a preset or hex pair without writing files.',
+    description: 'Return Obsidian/Crisp Light CSS tokens and DESIGN.md.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -159,7 +163,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'scaffold_design_system',
     title: 'Scaffold Design System',
-    description: 'Preview (dryRun=true) or write precision-tokens.css, precision-modern-ui.css, and DESIGN.md.',
+    description: 'Preview or write token CSS and DESIGN.md, with optional UI scan.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -172,6 +176,8 @@ export const TOOL_DEFINITIONS = [
         secondary: { type: 'string' },
         outDir: { type: 'string', default: '.' },
         designDocPath: { type: 'string' },
+        scanProjectDir: { type: 'string' },
+        componentsJson: { type: 'string' },
         dryRun: { type: 'boolean', default: true },
       },
     },
@@ -181,7 +187,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code',
-    description: 'Run 18 static rules (WCAG 2.2 AA, iOS zoom, touch-44, IME, motion, contrast, tokens) on targetPath, paths, or content.',
+    description: 'Run 18 static rules (WCAG AA, zoom, touch, IME, motion, contrast, tokens).',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -200,7 +206,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe or Reference',
-    description: 'List or fetch any of the 26 recipes (.tsx) or 14 references (.md).',
+    description: 'List or fetch 28 recipes (.tsx) or 14 references (.md).',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -217,7 +223,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_live_ui',
     title: 'Audit Live UI',
-    description: 'Run 13 Playwright layout, CLS, visual regression, touch-target, polarity, and contrast checks against a URL.',
+    description: 'Run 13 Playwright layout, CLS, touch, polarity, contrast checks.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -241,7 +247,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 18 static rules + 12 UX/3D/rAF/<dialog>/sticky heuristics; returns uxScore and suggestedPatches.',
+    description: 'Run 18 static + 16 UX heuristics; returns uxScore, patches, fixDryRun, hook.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -252,6 +258,8 @@ export const TOOL_DEFINITIONS = [
         content: { type: 'string' },
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
+        fixDryRun: { type: 'boolean', default: false },
+        emitHook: { type: 'string', enum: ['claude', 'cursor', 'git-pre-commit'] },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
       },
     },
@@ -261,7 +269,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'scaffold_mobile_qa',
     title: 'Scaffold Mobile QA',
-    description: 'Generate playwright.mobile.config.ts and e2e/mobile-ux-audit.spec.ts for 4 mobile devices.',
+    description: 'Generate Playwright mobile config and spec (4 devices).',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -279,7 +287,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_interaction_blueprint',
     title: 'Get Interaction Blueprint',
-    description: 'Return structured UX, 3D, or Modern Web Baseline architectural blueprint for a surface.',
+    description: 'Return UX, 3D, or Modern Web blueprint for a surface.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -295,7 +303,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'synthesize_design_direction',
     title: 'Synthesize Design Direction',
-    description: 'Generate aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA contrast report, CSS, DTCG JSON, and DESIGN.md.',
+    description: 'Synthesize aesthetic/layout/motion, OKLCH, WCAG/APCA, CSS, DTCG, DESIGN.md.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -319,7 +327,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search 26 recipes across 14 references; compact=true (<5KB) by default, compact=false or includeCode=true for code.',
+    description: 'Search 28 recipes across 14 refs; compact=true (<5KB) default.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -340,7 +348,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'compile_dtcg_tokens',
     title: 'Compile DTCG Tokens',
-    description: 'Compile DTCG 2025.10 JSON, resolver, CSS, tailwind.config, or DESIGN.md to DTCG/Tailwind v4 CSS/DESIGN.md.',
+    description: 'Compile DTCG JSON, resolver, CSS, tailwind.config, DESIGN.md.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -369,7 +377,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'lookup_ui_terminology',
     title: 'Lookup UI Terminology',
-    description: 'Reverse-lookup EN/VI UI/UX/A11y/AX terms (diacritic-insensitive); compact=true (<8KB) by default, compact=false for full details.',
+    description: 'Lookup 61 EN/VI UI/UX/A11y/AX terms; compact=true (<8KB) default.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -487,7 +495,45 @@ function handleScaffoldDesignSystem(rawArgs, context = {}) {
   const designTemplate = fs.readFileSync(path.join(ASSETS_DIR, 'DESIGN.template.md'), 'utf8');
 
   const customTokensCss = generateTokensCss(baseTokensCss, tokens);
-  const customDesignDoc = renderDesignDoc(designTemplate, tokens);
+  let customDesignDoc = renderDesignDoc(designTemplate, tokens);
+
+  let projectScan = null;
+  if (args.scanProjectDir !== undefined) {
+    if (typeof args.scanProjectDir !== 'string' || !args.scanProjectDir.trim()) {
+      return toolError('Invalid parameter "scanProjectDir": expected non-empty string.');
+    }
+    let resolvedScanDir;
+    try {
+      resolvedScanDir = resolveSafePath(args.scanProjectDir, 'scanProjectDir', context);
+      projectScan = scanProjectUi(resolvedScanDir);
+    } catch (err) {
+      return toolError(err.message);
+    }
+    customDesignDoc = `${customDesignDoc.trimEnd()}\n\n${formatAntiReinventionRules(projectScan, 'design-md')}`;
+  } else if (args.componentsJson !== undefined) {
+    if (typeof args.componentsJson !== 'string' || !args.componentsJson.trim()) {
+      return toolError('Invalid parameter "componentsJson": expected non-empty JSON string.');
+    }
+    try {
+      const parsed = JSON.parse(args.componentsJson);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return toolError('Invalid parameter "componentsJson": expected a JSON object.');
+      }
+      const uiAlias = typeof parsed?.aliases?.ui === 'string' ? parsed.aliases.ui : '@/components/ui';
+      const style = typeof parsed?.style === 'string' ? parsed.style : 'default';
+      const rsc = typeof parsed?.rsc === 'boolean' ? parsed.rsc : null;
+      const guardrail = [
+        '## Existing UI Components Inventory (Reuse — Do Not Reinvent)',
+        '',
+        `- Reuse existing UI primitives in \`${uiAlias}\`. Do not create duplicate local wrappers; stop and ask if a primitive is missing.`,
+        `- shadcn/ui config detected (\`components.json\`, style: \`${style}\`${rsc !== null ? `, rsc: \`${rsc}\`` : ''}).`,
+      ].join('\n');
+      customDesignDoc = `${customDesignDoc.trimEnd()}\n\n${guardrail}\n`;
+      projectScan = { source: 'componentsJson', style, uiAlias, rsc };
+    } catch (err) {
+      return toolError(`Invalid parameter "componentsJson": ${err.message}`);
+    }
+  }
 
   const outputs = [
     { path: path.join(outDir, 'precision-tokens.css'), content: customTokensCss },
@@ -512,7 +558,12 @@ function handleScaffoldDesignSystem(rawArgs, context = {}) {
     `${verb} for "${tokens.brand}" (${tokens.preset}):\n` +
     fileSummaries.map((f) => `- ${f.path} (${f.bytes} bytes)`).join('\n');
 
-  return toolSuccess(text, { dryRun, tokens, files: fileSummaries });
+  return toolSuccess(text, {
+    dryRun,
+    tokens,
+    files: fileSummaries,
+    ...(projectScan ? { projectScan } : {}),
+  });
 }
 
 function handleAuditUiCode(rawArgs, context = {}) {
@@ -795,6 +846,17 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   if (typeof strict !== 'boolean') {
     return toolError('Invalid parameter "strict": expected boolean.');
   }
+  const fixDryRun = args.fixDryRun ?? false;
+  if (typeof fixDryRun !== 'boolean') {
+    return toolError('Invalid parameter "fixDryRun": expected boolean.');
+  }
+  const emitHook = args.emitHook;
+  if (
+    emitHook !== undefined &&
+    (typeof emitHook !== 'string' || !['claude', 'cursor', 'git-pre-commit'].includes(emitHook))
+  ) {
+    return toolError('Invalid parameter "emitHook": expected claude, cursor, or git-pre-commit.');
+  }
   const targetAgent = args.targetAgent ?? 'generic';
   if (
     typeof targetAgent !== 'string' ||
@@ -899,6 +961,44 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     `UX surface audit (${mode}, ${scannedFiles} file(s)): score=${uxScore}/100, ` +
     `${errors} error(s), ${warnings} warning(s) [${passed ? 'PASS' : 'FAIL'}].`;
 
+  let fixDryRunResult;
+  if (fixDryRun) {
+    if (mode === 'content') {
+      const res = auditUiModule.applySafeUiFixes(args.content, targetLabel);
+      fixDryRunResult = {
+        changed: res.changed,
+        appliedFixes: res.appliedFixes,
+        fixedContent: res.content,
+      };
+    } else {
+      const baseDir = resolveWorkspaceBaseDir(context);
+      const sourceFiles = hasPaths
+        ? args.paths.flatMap((p) => auditUiModule.collectFiles(resolveSafePath(p, 'paths', context)))
+        : auditUiModule.collectFiles(resolveSafePath(args.targetPath, 'targetPath', context));
+      const uniqueFiles = Array.from(new Set(sourceFiles));
+      const fixedFiles = [];
+      let totalFixes = 0;
+      for (const file of uniqueFiles) {
+        const raw = fs.readFileSync(file, 'utf8');
+        const rel = baseDir ? path.relative(baseDir, file) || file : file;
+        const res = auditUiModule.applySafeUiFixes(raw, rel);
+        if (res.changed) {
+          totalFixes += res.appliedFixes.length;
+          fixedFiles.push({ file: rel, appliedFixes: res.appliedFixes, fixedContent: res.content });
+        }
+      }
+      fixDryRunResult = { changedFiles: fixedFiles.length, totalFixes, files: fixedFiles };
+    }
+  }
+
+  let hookConfig;
+  if (emitHook) {
+    hookConfig = {
+      target: emitHook,
+      content: auditUiModule.generateAgentHookConfig(emitHook),
+    };
+  }
+
   return toolSuccess(text, {
     mode,
     scannedFiles,
@@ -911,6 +1011,8 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     remediation,
     suggestedPatches,
     repairPrompt,
+    ...(fixDryRunResult ? { fixDryRun: fixDryRunResult } : {}),
+    ...(hookConfig ? { hookConfig } : {}),
   });
 }
 

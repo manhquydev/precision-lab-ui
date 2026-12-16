@@ -115,6 +115,9 @@ try {
   assert.match(ghOut, /^::error file=slop\.tsx,line=\d+,title=Precision Lab UI \(icon-button-aria-label\)::/m);
   assert.match(ghOut, /^::notice title=Precision Lab UI Audit::Scanned 1 file\(s\):/m);
   assert.match(bin('precision-lab-audit-live', ['--help']), /Usage:/i);
+  assert.match(bin('precision-lab-scan', ['--help']), /Usage:\s*scan-project\.mjs/i);
+  const scanOut = JSON.parse(bin('precision-lab-scan', ['.', '--format', 'json']));
+  assert.equal(typeof scanOut.framework, 'string');
 
   const uri = 'precision-lab://references/core-interactive-primitives';
   const requests = [
