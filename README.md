@@ -161,7 +161,7 @@ From the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node m
 | :--- | :--- |
 | `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
-| `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON (with resolver sets/modifiers & alias cycle detection), Tailwind v4 `@theme inline` + `light-dark()` CSS, and `DESIGN.md` with WCAG AA, APCA Lc, and contrast diff verification (`inputFormat`, `content`, `brand`, `outputFormats`) |
+| `compile_dtcg_tokens` | Bidirectionally compile dual- or single-polarity W3C DTCG 2025.10 JSON (with resolver sets/modifiers & alias cycle detection), Tailwind v4 `@theme inline` + `light-dark()` CSS, and `DESIGN.md` with WCAG AA, APCA Lc, and optional `diffBefore` contrast diff verification (`inputFormat`, `content`, `brand`, `outputFormats`, `diffBefore`) |
 | `search_pattern_registry` | Search all 20 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
 | `audit_ui_code` | Run all 18 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |

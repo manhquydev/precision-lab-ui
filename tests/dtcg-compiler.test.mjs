@@ -579,3 +579,127 @@ test('compileDtcgTokens rejects invalid inputFormat or outputFormats', () => {
     /Unsupported outputFormat/
   );
 });
+
+test('compileDtcgTokens round-trips light-only and dark-only tokens with zero second-theme leak', () => {
+  const lightOnlyInput = {
+    $schema: DTCG_SCHEMA_URL,
+    color: {
+      light: {
+        canvas: { $value: '#FFFFFF', $type: 'color' },
+        text: { $value: '#09090B', $type: 'color' },
+        brandPrimary: { $value: '#0069FF', $type: 'color' },
+        brandForeground: { $value: '#FFFFFF', $type: 'color' },
+      },
+    },
+  };
+
+  const lightStep1 = compileDtcgTokens({
+    inputFormat: 'dtcg',
+    content: lightOnlyInput,
+    brand: 'Daylight Only',
+    outputFormats: ['css', 'dtcg', 'design-md'],
+  });
+  assert.equal(lightStep1.outputs.dtcg.color.dark, undefined);
+  assert.ok(lightStep1.outputs.dtcg.color.light);
+  assert.ok(lightStep1.outputs.css.includes('color-scheme: light;'));
+  assert.ok(!lightStep1.outputs.css.includes('light-dark('));
+  assert.ok(!lightStep1.outputs.css.includes('.dark'));
+  assert.ok(lightStep1.outputs.designMd.includes('## Single-Polarity Token Matrix (Crisp Light)'));
+  assert.ok(lightStep1.contrastReport.checks.every((c) => c.polarity === 'light'));
+  assert.equal(lightStep1.contrastReport.checks.length, 4);
+
+  const lightStep2 = compileDtcgTokens({
+    inputFormat: 'css',
+    content: lightStep1.outputs.css,
+    brand: 'Daylight Only',
+    outputFormats: ['design-md', 'dtcg'],
+  });
+  assert.equal(lightStep2.outputs.dtcg.color.dark, undefined);
+  assert.ok(lightStep2.outputs.designMd.includes('## Single-Polarity Token Matrix (Crisp Light)'));
+
+  const lightStep3 = compileDtcgTokens({
+    inputFormat: 'design-md',
+    content: lightStep2.outputs.designMd,
+    brand: 'Daylight Only',
+    outputFormats: ['dtcg'],
+  });
+  assert.equal(lightStep3.outputs.dtcg.color.dark, undefined);
+  assert.equal(lightStep3.outputs.dtcg.color.light.brandPrimary.$value, '#0069FF');
+
+  const darkOnlyInput = {
+    $schema: DTCG_SCHEMA_URL,
+    color: {
+      dark: {
+        canvas: { $value: '#09090B', $type: 'color' },
+        text: { $value: '#FAFAFA', $type: 'color' },
+        brandPrimary: { $value: '#F59E0B', $type: 'color' },
+        brandForeground: { $value: '#09090B', $type: 'color' },
+      },
+    },
+  };
+
+  const darkStep1 = compileDtcgTokens({
+    inputFormat: 'dtcg',
+    content: darkOnlyInput,
+    brand: 'Obsidian Only',
+    outputFormats: ['css', 'dtcg', 'design-md'],
+  });
+  assert.equal(darkStep1.outputs.dtcg.color.light, undefined);
+  assert.ok(darkStep1.outputs.dtcg.color.dark);
+  assert.ok(darkStep1.outputs.css.includes('color-scheme: dark;'));
+  assert.ok(!darkStep1.outputs.css.includes('light-dark('));
+  assert.ok(!darkStep1.outputs.css.includes('.dark'));
+  assert.ok(!darkStep1.outputs.css.includes('.light'));
+  assert.ok(darkStep1.outputs.designMd.includes('## Single-Polarity Token Matrix (Obsidian Dark)'));
+  assert.ok(darkStep1.contrastReport.checks.every((c) => c.polarity === 'dark'));
+  assert.equal(darkStep1.contrastReport.checks.length, 4);
+
+  const darkStep2 = compileDtcgTokens({
+    inputFormat: 'css',
+    content: darkStep1.outputs.css,
+    brand: 'Obsidian Only',
+    outputFormats: ['design-md', 'dtcg'],
+  });
+  assert.equal(darkStep2.outputs.dtcg.color.light, undefined);
+  assert.ok(darkStep2.outputs.designMd.includes('## Single-Polarity Token Matrix (Obsidian Dark)'));
+
+  const darkStep3 = compileDtcgTokens({
+    inputFormat: 'design-md',
+    content: darkStep2.outputs.designMd,
+    brand: 'Obsidian Only',
+    outputFormats: ['dtcg'],
+  });
+  assert.equal(darkStep3.outputs.dtcg.color.light, undefined);
+  assert.equal(darkStep3.outputs.dtcg.color.dark.brandPrimary.$value, '#F59E0B');
+});
+
+test('compileDtcgTokens parses multi-pair bullet lines in DESIGN.md and diffDtcgContrast handles single-polarity', () => {
+  const bulletMd = [
+    '# Amber Night — DESIGN.md',
+    '',
+    '## Tokens',
+    '- Dark canvas: #09090B, text: #FAFAFA, primary: #F59E0B, secondary: #FB7185',
+  ].join('\n');
+
+  const compiled = compileDtcgTokens({
+    inputFormat: 'design-md',
+    content: bulletMd,
+    brand: 'Amber Night',
+    outputFormats: ['dtcg', 'css'],
+  });
+  assert.equal(compiled.outputs.dtcg.color.light, undefined);
+  assert.equal(compiled.outputs.dtcg.color.dark.canvas.$value, '#09090B');
+  assert.equal(compiled.outputs.dtcg.color.dark.text.$value, '#FAFAFA');
+  assert.equal(compiled.outputs.dtcg.color.dark.brandPrimary.$value, '#F59E0B');
+  assert.equal(compiled.outputs.dtcg.color.dark.brandSecondary.$value, '#FB7185');
+  assert.ok(compiled.outputs.css.includes('color-scheme: dark;'));
+
+  const regressedMd = [
+    '# Amber Night — DESIGN.md',
+    '- Dark canvas: #09090B, text: #27272A, primary: #F59E0B',
+  ].join('\n');
+  const diff = diffDtcgContrast(bulletMd, regressedMd);
+  assert.equal(diff.hasRegressions, true);
+  assert.equal(diff.deltas.length, 4);
+  assert.ok(diff.regressions.some((r) => r.polarity === 'dark' && r.pair === 'text on canvas'));
+});

@@ -17,6 +17,7 @@ import {
   DTCG_INPUT_FORMATS,
   DTCG_OUTPUT_FORMATS,
   compileDtcgTokens,
+  diffDtcgContrast,
 } from '../skills/precision-lab-ui/scripts/dtcg-compiler.mjs';
 import {
   SUPPORTED_FRAMEWORKS,
@@ -327,6 +328,7 @@ export const TOOL_DEFINITIONS = [
         dtcgTokens: { type: 'object' },
         css: { type: 'string' },
         designMd: { type: 'string' },
+        diffBefore: { type: 'string' },
         brand: { type: 'string', default: 'Precision Lab' },
       },
     },
@@ -1778,6 +1780,9 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
   if (args.legacyThemeSyntax !== undefined && typeof args.legacyThemeSyntax !== 'boolean') {
     return toolError('Invalid parameter "legacyThemeSyntax": expected boolean.');
   }
+  if (args.diffBefore !== undefined && typeof args.diffBefore !== 'string') {
+    return toolError('Invalid parameter "diffBefore": expected string.');
+  }
   if (args.selection !== undefined && (!args.selection || typeof args.selection !== 'object' || Array.isArray(args.selection))) {
     return toolError('Invalid parameter "selection": expected object mapping modifier names to context strings.');
   }
@@ -1913,6 +1918,9 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
     };
     if (fullResult.resolvedTokens !== undefined) {
       payload.resolvedTokens = fullResult.resolvedTokens;
+    }
+    if (typeof args.diffBefore === 'string' && args.diffBefore.trim()) {
+      payload.contrastDiff = diffDtcgContrast(args.diffBefore, fullResult.outputs.dtcg, { brand });
     }
 
     return toolSuccess(summary, payload);

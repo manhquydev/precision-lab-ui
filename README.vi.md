@@ -161,7 +161,7 @@ Từ thư mục gốc của bản clone Precision Lab UI, khởi chạy MCP cụ
 | :--- | :--- |
 | `get_design_tokens` | Trả về CSS tokens & biến giao diện gồm `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Tổng hợp định hướng thẩm mỹ/bố cục/chuyển động, bảng màu OKLCH 2 cực, báo cáo WCAG/APCA, CSS, W3C DTCG JSON và `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
-| `compile_dtcg_tokens` | Biên dịch hai chiều giữa W3C DTCG 2025.10 JSON (hỗ trợ resolver sets/modifiers và phát hiện vòng lặp alias), Tailwind v4 `@theme inline` + `light-dark()` CSS và `DESIGN.md` kèm kiểm tra WCAG AA, APCA Lc và đối chiếu tương phản (`inputFormat`, `content`, `brand`, `outputFormats`) |
+| `compile_dtcg_tokens` | Biên dịch hai chiều token đơn cực hoặc hai cực giữa W3C DTCG 2025.10 JSON (hỗ trợ resolver sets/modifiers và phát hiện vòng lặp alias), Tailwind v4 `@theme inline` + `light-dark()` CSS và `DESIGN.md` kèm kiểm tra WCAG AA, APCA Lc và đối chiếu tương phản `diffBefore` (`inputFormat`, `content`, `brand`, `outputFormats`, `diffBefore`) |
 | `search_pattern_registry` | Tìm kiếm toàn bộ 20 recipe trong `registry.json` theo `query`, `category`, hoặc `aesthetic` kèm `agentPrompt` và mã khởi tạo theo framework (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Sinh `precision-tokens.css`, `precision-modern-ui.css` và `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
 | `audit_ui_code` | Kiểm tra tĩnh 18 quy tắc trên thư mục (`targetPath`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
