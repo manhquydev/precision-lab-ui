@@ -579,9 +579,24 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('# MCP Test — DESIGN.md'));
     assert.ok(compileRes.result.structuredContent.outputs.designMd.includes('`v' + RELEASE_VERSION + '`'));
     assert.equal(compileRes.result.structuredContent.sourceFormat, 'css');
-    assert.ok(compileRes.result.structuredContent.tokenCount > 0);
+    assert.equal(compileRes.result.structuredContent.tokenCount, 15);
     assert.ok(compileRes.result.structuredContent.cssTokens.includes('--brand-primary:'));
     assert.ok(compileRes.result.structuredContent.dtcgTokens.color);
+
+    const diffBeforeRes = await client.request('tools/call', {
+      name: 'compile_dtcg_tokens',
+      arguments: {
+        inputFormat: 'css',
+        content: ':root { color-scheme: dark; --surface-canvas: #09090b; --text-primary: #27272a; --brand-primary: #f59e0b; --brand-foreground: #09090b; }',
+        diffBefore: ':root { color-scheme: dark; --surface-canvas: #09090b; --text-primary: #fafafa; --brand-primary: #f59e0b; --brand-foreground: #09090b; }',
+        brand: 'Diff Test',
+        outputFormats: ['dtcg'],
+      },
+    });
+    assert.equal(diffBeforeRes.result.isError, undefined);
+    assert.equal(diffBeforeRes.result.structuredContent.tokenCount, 15);
+    assert.equal(diffBeforeRes.result.structuredContent.contrastDiff.hasRegressions, true);
+    assert.ok(diffBeforeRes.result.structuredContent.contrastDiff.regressions.length >= 1);
 
     const compileAliasRes = await client.request('tools/call', {
       name: 'compile_dtcg_tokens',

@@ -643,6 +643,7 @@ function createBaseModel(brand = 'Precision Lab') {
   const base = resolveTokens({ preset: 'a4-duo', brand });
   return {
     brand,
+    polarity: 'dual',
     light: {
       ...DEFAULT_SURFACE_LIGHT,
       brandPrimary: base.primary,
@@ -716,6 +717,15 @@ function parseDtcgInput(content, model) {
     throw new Error('DTCG input must be a JSON object.');
   }
   const resolved = resolveDtcgAliases(doc);
+  if (isPlainObject(resolved.color)) {
+    const hasLight = isPlainObject(resolved.color.light);
+    const hasDark = isPlainObject(resolved.color.dark);
+    if (hasLight && !hasDark) {
+      model.polarity = 'light-only';
+    } else if (hasDark && !hasLight) {
+      model.polarity = 'dark-only';
+    }
+  }
   applyDtcgTreeToModel(resolved, model);
 }
 
@@ -798,25 +808,72 @@ const CSS_VAR_TO_KEY = {
   '--color-on-brand-gradient': 'onBrandGradient',
 };
 
+const BULLET_ROLE_TO_KEY = {
+  canvas: 'canvas',
+  'surface-canvas': 'canvas',
+  surface_canvas: 'canvas',
+  bg: 'canvas',
+  background: 'canvas',
+  elevated: 'elevated',
+  'surface-elevated': 'elevated',
+  muted: 'muted',
+  'surface-muted': 'muted',
+  text: 'text',
+  'text-primary': 'text',
+  foreground: 'text',
+  fg: 'text',
+  ink: 'text',
+  border: 'border',
+  'border-hairline': 'border',
+  primary: 'brandPrimary',
+  brandprimary: 'brandPrimary',
+  'brand-primary': 'brandPrimary',
+  accent: 'brandPrimary',
+  secondary: 'brandSecondary',
+  brandsecondary: 'brandSecondary',
+  'brand-secondary': 'brandSecondary',
+  brandforeground: 'brandForeground',
+  'brand-foreground': 'brandForeground',
+  primaryforeground: 'brandForeground',
+  'primary-foreground': 'brandForeground',
+  onbrandgradient: 'onBrandGradient',
+  'on-brand-gradient': 'onBrandGradient',
+};
+
 function parseCssInput(content, model) {
   if (typeof content !== 'string' || !content.trim()) {
     throw new Error('CSS input must be a non-empty string.');
   }
   const stripped = content.replace(/\/\*[\s\S]*?\*\//g, '');
   const blockRe = /([^{}]+)\{([^{}]*)\}/g;
+  let sawLight = false;
+  let sawDark = false;
   let match;
   while ((match = blockRe.exec(stripped)) !== null) {
     const selector = match[1].trim().toLowerCase();
     const body = match[2];
-    const isDark =
+    const hasDualScheme = /color-scheme\s*:\s*(?:light\s+dark|dark\s+light)\b/i.test(body);
+    const hasDarkScheme = /color-scheme\s*:\s*dark\b/i.test(body) && !hasDualScheme;
+    const hasLightScheme = /color-scheme\s*:\s*light\b/i.test(body) && !hasDualScheme;
+
+    let isDarkBlock =
       selector.includes('.dark') ||
       selector.includes('data-theme="dark"') ||
       selector.includes("data-theme='dark'");
-    const isLight =
+    let isLightBlock =
       selector.includes('.light') ||
       selector.includes('data-theme="light"') ||
       selector.includes("data-theme='light'") ||
       selector.includes(':root');
+    if (selector.includes(':root')) {
+      if (hasDarkScheme) {
+        isDarkBlock = true;
+        isLightBlock = false;
+      } else if (hasLightScheme) {
+        isLightBlock = true;
+        isDarkBlock = false;
+      }
+    }
     const isTheme = selector.startsWith('@theme');
 
     for (const decl of body.split(';')) {
@@ -842,20 +899,34 @@ function parseCssInput(content, model) {
       if (lightDark) {
         const lightHex = parseColorValue(lightDark.lightRaw);
         const darkHex = parseColorValue(lightDark.darkRaw);
-        if (lightHex) model.light[key] = lightHex;
-        if (darkHex) model.dark[key] = darkHex;
+        if (lightHex) {
+          model.light[key] = lightHex;
+          sawLight = true;
+        }
+        if (darkHex) {
+          model.dark[key] = darkHex;
+          sawDark = true;
+        }
         continue;
       }
 
       const hex = parseColorValue(val);
       if (!hex) continue;
 
-      if (isDark && !isLight) {
+      if (isDarkBlock && !isLightBlock) {
         model.dark[key] = hex;
-      } else if (isLight || isTheme) {
+        sawDark = true;
+      } else if (isLightBlock || isTheme) {
         model.light[key] = hex;
+        sawLight = true;
       }
     }
+  }
+
+  if (sawLight && !sawDark) {
+    model.polarity = 'light-only';
+  } else if (sawDark && !sawLight) {
+    model.polarity = 'dark-only';
   }
 }
 
@@ -864,29 +935,127 @@ function parseDesignMdInput(content, model) {
     throw new Error('DESIGN.md input must be a non-empty string.');
   }
   const lines = content.split(/\r?\n/);
+  let sawLight = false;
+  let sawDark = false;
+  let sectionMode = 'dual';
+  let tableMode = 'dual';
+
   for (const line of lines) {
-    if (!line.trim().startsWith('|')) continue;
-    const cells = line
-      .split('|')
-      .map((c) => c.trim())
-      .filter(Boolean);
-    if (cells.length < 3) continue;
-    const tokenName = cells[0].replace(/[`*]/g, '').trim();
-    const key = CSS_VAR_TO_KEY[tokenName];
-    if (!key) continue;
-    const lightHex = parseColorValue(cells[1]);
-    const darkHex = parseColorValue(cells[2]);
-    if (lightHex) model.light[key] = lightHex;
-    if (darkHex) model.dark[key] = darkHex;
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    if (trimmed.startsWith('#')) {
+      const headingLower = trimmed.toLowerCase();
+      const mentionsDark = /\b(?:dark|obsidian)\b/.test(headingLower);
+      const mentionsLight = /\b(?:light|crisp)\b/.test(headingLower);
+      const mentionsDual = /\bdual\b/.test(headingLower);
+      if (mentionsDual || (mentionsDark && mentionsLight)) {
+        sectionMode = 'dual';
+        tableMode = 'dual';
+      } else if (mentionsDark) {
+        sectionMode = 'dark';
+        tableMode = 'dark';
+      } else if (mentionsLight) {
+        sectionMode = 'light';
+        tableMode = 'light';
+      }
+      continue;
+    }
+
+    if (trimmed.startsWith('|')) {
+      const cells = trimmed
+        .split('|')
+        .map((c) => c.trim())
+        .filter(Boolean);
+      if (cells.length < 2) continue;
+      if (cells.every((c) => /^:?-{2,}:?$/.test(c))) continue;
+
+      const tokenName = cells[0].replace(/[`*]/g, '').trim();
+      const key = CSS_VAR_TO_KEY[tokenName];
+      if (!key) {
+        const headerText = cells.slice(1).join(' ').toLowerCase();
+        if (cells.length >= 3) {
+          tableMode = 'dual';
+        } else if (/\b(?:dark|obsidian)\b/.test(headerText)) {
+          tableMode = 'dark';
+        } else if (/\b(?:light|crisp)\b/.test(headerText)) {
+          tableMode = 'light';
+        } else {
+          tableMode = sectionMode === 'dark' ? 'dark' : 'light';
+        }
+        continue;
+      }
+
+      if (cells.length >= 3) {
+        const lightHex = parseColorValue(cells[1]);
+        const darkHex = parseColorValue(cells[2]);
+        if (lightHex) {
+          model.light[key] = lightHex;
+          sawLight = true;
+        }
+        if (darkHex) {
+          model.dark[key] = darkHex;
+          sawDark = true;
+        }
+      } else {
+        const hex = parseColorValue(cells[1]);
+        if (!hex) continue;
+        const activeMode = tableMode === 'dual' ? (sectionMode === 'dark' ? 'dark' : 'light') : tableMode;
+        if (activeMode === 'dark') {
+          model.dark[key] = hex;
+          sawDark = true;
+        } else {
+          model.light[key] = hex;
+          sawLight = true;
+        }
+      }
+      continue;
+    }
+
+    if (/^\s*[-*]\s+/.test(line)) {
+      const prefixMatch = /^\s*[-*]\s+(?:\*\*)?(dark|light)\b/i.exec(line);
+      const linePolarity = prefixMatch
+        ? prefixMatch[1].toLowerCase()
+        : sectionMode === 'dark'
+          ? 'dark'
+          : 'light';
+      const pairRe = /([a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{3,6}|oklch\([^)]+\)|rgb\([^)]+\))/gi;
+      let pairMatch;
+      while ((pairMatch = pairRe.exec(line)) !== null) {
+        const roleKey = BULLET_ROLE_TO_KEY[pairMatch[1].toLowerCase()];
+        if (!roleKey) continue;
+        const hex = parseColorValue(pairMatch[2]);
+        if (!hex) continue;
+        if (linePolarity === 'dark') {
+          model.dark[roleKey] = hex;
+          sawDark = true;
+        } else {
+          model.light[roleKey] = hex;
+          sawLight = true;
+        }
+      }
+    }
+  }
+
+  if (sawLight && !sawDark) {
+    model.polarity = 'light-only';
+  } else if (sawDark && !sawLight) {
+    model.polarity = 'dark-only';
   }
 }
 
 function evaluateContrast(model) {
   const checks = [];
-  for (const [polarity, palette] of [
-    ['light', model.light],
-    ['dark', model.dark],
-  ]) {
+  const polarities =
+    model.polarity === 'light-only'
+      ? [['light', model.light]]
+      : model.polarity === 'dark-only'
+        ? [['dark', model.dark]]
+        : [
+            ['light', model.light],
+            ['dark', model.dark],
+          ];
+  for (const [polarity, palette] of polarities) {
     const pairs = [
       ['text on canvas', palette.text, palette.canvas],
       ['text on elevated', palette.text, palette.elevated],
@@ -913,26 +1082,61 @@ function evaluateContrast(model) {
   };
 }
 
+function buildThemeTokenLines(model) {
+  return [
+    `  --color-surface-canvas: var(--surface-canvas);`,
+    `  --color-surface-elevated: var(--surface-elevated);`,
+    `  --color-surface-muted: var(--surface-muted);`,
+    `  --color-text-primary: var(--text-primary);`,
+    `  --color-border-hairline: var(--border-hairline);`,
+    `  --color-brand-primary: var(--brand-primary);`,
+    `  --color-brand-secondary: var(--brand-secondary);`,
+    `  --color-brand-foreground: var(--brand-foreground);`,
+    `  --color-on-brand-gradient: var(--on-brand-gradient);`,
+    `  --radius-sm: ${model.radius.sm};`,
+    `  --radius-md: ${model.radius.md};`,
+    `  --radius-lg: ${model.radius.lg};`,
+    `  --font-display: ${model.typography.display};`,
+    `  --font-body: ${model.typography.body};`,
+    `  --font-mono: ${model.typography.mono};`,
+  ];
+}
+
 function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
+  const themeLines = buildThemeTokenLines(model);
+
+  if (model.polarity === 'light-only' || model.polarity === 'dark-only') {
+    const isDark = model.polarity === 'dark-only';
+    const palette = isDark ? model.dark : model.light;
+    const scheme = isDark ? 'dark' : 'light';
+    const label = isDark ? 'Dark-Only' : 'Light-Only';
+    const themeHeader = legacyThemeSyntax ? '@theme {' : '@theme inline {';
+    return [
+      `/* Precision Lab UI — Tailwind v4 ${legacyThemeSyntax ? '@theme' : '@theme inline'} & ${label} Tokens (${model.brand}) */`,
+      `:root {`,
+      `  color-scheme: ${scheme};`,
+      `  --surface-canvas: ${palette.canvas};`,
+      `  --surface-elevated: ${palette.elevated};`,
+      `  --surface-muted: ${palette.muted};`,
+      `  --text-primary: ${palette.text};`,
+      `  --border-hairline: ${palette.border};`,
+      `  --brand-primary: ${palette.brandPrimary};`,
+      `  --brand-secondary: ${palette.brandSecondary};`,
+      `  --brand-foreground: ${palette.brandForeground};`,
+      `  --on-brand-gradient: ${palette.onBrandGradient};`,
+      `}`,
+      ``,
+      themeHeader,
+      ...themeLines,
+      `}`,
+    ].join('\n');
+  }
+
   if (legacyThemeSyntax) {
     return [
       `/* Precision Lab UI — Tailwind v4 @theme & Dual-Polarity Tokens (${model.brand}) */`,
       `@theme {`,
-      `  --color-surface-canvas: var(--surface-canvas);`,
-      `  --color-surface-elevated: var(--surface-elevated);`,
-      `  --color-surface-muted: var(--surface-muted);`,
-      `  --color-text-primary: var(--text-primary);`,
-      `  --color-border-hairline: var(--border-hairline);`,
-      `  --color-brand-primary: var(--brand-primary);`,
-      `  --color-brand-secondary: var(--brand-secondary);`,
-      `  --color-brand-foreground: var(--brand-foreground);`,
-      `  --color-on-brand-gradient: var(--on-brand-gradient);`,
-      `  --radius-sm: ${model.radius.sm};`,
-      `  --radius-md: ${model.radius.md};`,
-      `  --radius-lg: ${model.radius.lg};`,
-      `  --font-display: ${model.typography.display};`,
-      `  --font-body: ${model.typography.body};`,
-      `  --font-mono: ${model.typography.mono};`,
+      ...themeLines,
       `}`,
       ``,
       `:root, [data-theme="light"] {`,
@@ -977,53 +1181,44 @@ function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
     `}`,
     ``,
     `@theme inline {`,
-    `  --color-surface-canvas: var(--surface-canvas);`,
-    `  --color-surface-elevated: var(--surface-elevated);`,
-    `  --color-surface-muted: var(--surface-muted);`,
-    `  --color-text-primary: var(--text-primary);`,
-    `  --color-border-hairline: var(--border-hairline);`,
-    `  --color-brand-primary: var(--brand-primary);`,
-    `  --color-brand-secondary: var(--brand-secondary);`,
-    `  --color-brand-foreground: var(--brand-foreground);`,
-    `  --color-on-brand-gradient: var(--on-brand-gradient);`,
-    `  --radius-sm: ${model.radius.sm};`,
-    `  --radius-md: ${model.radius.md};`,
-    `  --radius-lg: ${model.radius.lg};`,
-    `  --font-display: ${model.typography.display};`,
-    `  --font-body: ${model.typography.body};`,
-    `  --font-mono: ${model.typography.mono};`,
+    ...themeLines,
     `}`,
   ].join('\n');
 }
 
+function buildDtcgColorGroup(palette, modeLabel) {
+  return {
+    canvas: { $value: palette.canvas, $type: 'color', $description: `${modeLabel} mode page canvas` },
+    elevated: { $value: palette.elevated, $type: 'color', $description: `${modeLabel} mode elevated surface` },
+    muted: { $value: palette.muted, $type: 'color', $description: `${modeLabel} mode muted surface` },
+    text: { $value: palette.text, $type: 'color', $description: `${modeLabel} mode primary text` },
+    border: { $value: palette.border, $type: 'color', $description: `${modeLabel} mode hairline border` },
+    brandPrimary: { $value: palette.brandPrimary, $type: 'color', $description: `${modeLabel} mode brand primary` },
+    brandSecondary: { $value: palette.brandSecondary, $type: 'color', $description: `${modeLabel} mode brand secondary` },
+    brandForeground: { $value: palette.brandForeground, $type: 'color', $description: `Ink on ${modeLabel.toLowerCase()} primary` },
+    onBrandGradient: { $value: palette.onBrandGradient, $type: 'color', $description: `Ink on ${modeLabel.toLowerCase()} gradient` },
+  };
+}
+
 function emitDtcgJson(model) {
+  const polarityLabel =
+    model.polarity === 'light-only'
+      ? 'Light-Only'
+      : model.polarity === 'dark-only'
+        ? 'Dark-Only'
+        : 'Dual-Polarity';
+  const color = {};
+  if (model.polarity !== 'dark-only') {
+    color.light = buildDtcgColorGroup(model.light, 'Light');
+  }
+  if (model.polarity !== 'light-only') {
+    color.dark = buildDtcgColorGroup(model.dark, 'Dark');
+  }
+
   return {
     $schema: DTCG_SCHEMA_URL,
-    $description: `${model.brand} — W3C DTCG 2025.10 Dual-Polarity Design Tokens`,
-    color: {
-      light: {
-        canvas: { $value: model.light.canvas, $type: 'color', $description: 'Light mode page canvas' },
-        elevated: { $value: model.light.elevated, $type: 'color', $description: 'Light mode elevated surface' },
-        muted: { $value: model.light.muted, $type: 'color', $description: 'Light mode muted surface' },
-        text: { $value: model.light.text, $type: 'color', $description: 'Light mode primary text' },
-        border: { $value: model.light.border, $type: 'color', $description: 'Light mode hairline border' },
-        brandPrimary: { $value: model.light.brandPrimary, $type: 'color', $description: 'Light mode brand primary' },
-        brandSecondary: { $value: model.light.brandSecondary, $type: 'color', $description: 'Light mode brand secondary' },
-        brandForeground: { $value: model.light.brandForeground, $type: 'color', $description: 'Ink on light primary' },
-        onBrandGradient: { $value: model.light.onBrandGradient, $type: 'color', $description: 'Ink on light gradient' },
-      },
-      dark: {
-        canvas: { $value: model.dark.canvas, $type: 'color', $description: 'Dark mode page canvas' },
-        elevated: { $value: model.dark.elevated, $type: 'color', $description: 'Dark mode elevated surface' },
-        muted: { $value: model.dark.muted, $type: 'color', $description: 'Dark mode muted surface' },
-        text: { $value: model.dark.text, $type: 'color', $description: 'Dark mode primary text' },
-        border: { $value: model.dark.border, $type: 'color', $description: 'Dark mode hairline border' },
-        brandPrimary: { $value: model.dark.brandPrimary, $type: 'color', $description: 'Dark mode brand primary' },
-        brandSecondary: { $value: model.dark.brandSecondary, $type: 'color', $description: 'Dark mode brand secondary' },
-        brandForeground: { $value: model.dark.brandForeground, $type: 'color', $description: 'Ink on dark primary' },
-        onBrandGradient: { $value: model.dark.onBrandGradient, $type: 'color', $description: 'Ink on dark gradient' },
-      },
-    },
+    $description: `${model.brand} — W3C DTCG 2025.10 ${polarityLabel} Design Tokens`,
+    color,
     radius: {
       sm: { $value: model.radius.sm, $type: 'dimension' },
       md: { $value: model.radius.md, $type: 'dimension' },
@@ -1038,6 +1233,44 @@ function emitDtcgJson(model) {
 }
 
 function emitDesignMd(model, contrastReport) {
+  const contrastLines = contrastReport.checks.map(
+    (c) =>
+      `- **${c.polarity}** \`${c.pair}\` (\`${c.fg}\` on \`${c.bg}\`): **${c.wcagRatio}:1** (${c.wcagAA ? 'AA Pass' : 'AA Fail'}), APCA **Lc ${c.apcaLc}**`
+  );
+
+  if (model.polarity === 'light-only' || model.polarity === 'dark-only') {
+    const isDark = model.polarity === 'dark-only';
+    const palette = isDark ? model.dark : model.light;
+    const colLabel = isDark ? 'Obsidian Dark' : 'Crisp Light';
+    const rows = [
+      ['--surface-canvas', palette.canvas],
+      ['--surface-elevated', palette.elevated],
+      ['--surface-muted', palette.muted],
+      ['--text-primary', palette.text],
+      ['--border-hairline', palette.border],
+      ['--brand-primary', palette.brandPrimary],
+      ['--brand-secondary', palette.brandSecondary],
+      ['--brand-foreground', palette.brandForeground],
+      ['--on-brand-gradient', palette.onBrandGradient],
+    ];
+    return [
+      `# ${model.brand} — DESIGN.md`,
+      ``,
+      `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v6.0.0\`)`,
+      ``,
+      `## Single-Polarity Token Matrix (${colLabel})`,
+      ``,
+      `| Token | ${colLabel} |`,
+      `| :--- | :--- |`,
+      ...rows.map(([tok, val]) => `| \`${tok}\` | \`${val}\` |`),
+      ``,
+      `## Contrast Verification (WCAG AA + APCA)`,
+      ``,
+      `- **Overall Status:** ${contrastReport.passed ? 'PASS (all pairs >= 4.5:1)' : 'WARN (one or more pairs < 4.5:1)'}`,
+      ...contrastLines,
+    ].join('\n');
+  }
+
   const rows = [
     ['--surface-canvas', model.light.canvas, model.dark.canvas],
     ['--surface-elevated', model.light.elevated, model.dark.elevated],
@@ -1049,11 +1282,6 @@ function emitDesignMd(model, contrastReport) {
     ['--brand-foreground', model.light.brandForeground, model.dark.brandForeground],
     ['--on-brand-gradient', model.light.onBrandGradient, model.dark.onBrandGradient],
   ];
-
-  const contrastLines = contrastReport.checks.map(
-    (c) =>
-      `- **${c.polarity}** \`${c.pair}\` (\`${c.fg}\` on \`${c.bg}\`): **${c.wcagRatio}:1** (${c.wcagAA ? 'AA Pass' : 'AA Fail'}), APCA **Lc ${c.apcaLc}**`
-  );
 
   return [
     `# ${model.brand} — DESIGN.md`,
@@ -1194,10 +1422,10 @@ function extractContrastReportFromInput(input, options = {}) {
     const trimmed = parsed.trim();
     if (trimmed.startsWith('{')) {
       parsed = parseJsonInput(trimmed, 'tokens');
-    } else if (/^\s*(?::root|@theme|\.dark|\.light)/m.test(trimmed)) {
+    } else if (/^\s*(?:\/\*[\s\S]*?\*\/\s*)?(?::root|@theme|\.dark|\.light|\[data-theme)/m.test(trimmed)) {
       parseCssInput(trimmed, model);
       return evaluateContrast(model);
-    } else if (/^\|.*\|/m.test(trimmed)) {
+    } else if (/^\|.*\|/m.test(trimmed) || /(?:^|\n)\s*[-*]\s*(?:light|dark)\b/im.test(trimmed) || /^#\s+/m.test(trimmed)) {
       parseDesignMdInput(trimmed, model);
       return evaluateContrast(model);
     } else {
@@ -1217,6 +1445,15 @@ function extractContrastReportFromInput(input, options = {}) {
     parseResolverIntoModel(parsed, model, options.selection ?? {}, options.baseDir);
   } else {
     const resolved = resolveDtcgAliases(parsed);
+    if (isPlainObject(resolved.color)) {
+      const hasLight = isPlainObject(resolved.color.light);
+      const hasDark = isPlainObject(resolved.color.dark);
+      if (hasLight && !hasDark) {
+        model.polarity = 'light-only';
+      } else if (hasDark && !hasLight) {
+        model.polarity = 'dark-only';
+      }
+    }
     applyDtcgTreeToModel(resolved, model);
   }
 
