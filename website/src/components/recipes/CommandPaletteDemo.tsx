@@ -249,6 +249,7 @@ export function CommandPaletteDemo() {
           <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
           <input
             type="search"
+            aria-label={copy.placeholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.placeholder}

@@ -3,15 +3,22 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   FileCode2,
   Play,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { FIXTURES, type AuditFixture } from '@/generated/content';
-import { auditUxSurfaceContent } from '@/lib/audit-engine';
+import {
+  auditUxSurfaceContent,
+  buildAiRepairPrompt,
+  type RepairTargetAgent,
+} from '@/lib/audit-engine';
 import { useI18n } from '@/lib/i18n';
 import { auditCodeServerFn, type AuditServerResponse } from '@/server/audit';
 import { getAuditCopy, getRemediationHint } from './audit-copy';
@@ -45,6 +52,27 @@ function filenameForExt(ext: string): string {
   }
 }
 
+const TARGET_AGENT_OPTIONS: Array<{ value: RepairTargetAgent; label: string }> = [
+  { value: 'claude', label: 'Claude Code' },
+  { value: 'cursor', label: 'Cursor' },
+  { value: 'codex', label: 'Codex' },
+  { value: 'antigravity', label: 'Antigravity' },
+  { value: 'generic', label: 'Generic' },
+];
+
+const AI_SLOP_SAMPLE = [
+  'export function PricingModal({ onClose, selectPlan }: { onClose: () => void; selectPlan: () => void }) {',
+  '  return (',
+  '    <div className="fixed inset-0 flex items-center justify-center">',
+  '      <' + 'div onClick={selectPlan} className="backdrop-blur-' + 'xl rounded-xl border p-6">',
+  '        <' + 'button onClick={onClose}><X className="h-4 w-4" /></' + 'button>',
+  '        <' + 'input className="text-sm" placeholder="Work email" />',
+  '      </div>',
+  '    </div>',
+  '  );',
+  '}',
+].join('\n');
+
 function getUxScoreColor(score: number): string {
   if (score >= 85) return '#10B981';
   if (score >= 60) return '#F59E0B';
@@ -62,6 +90,8 @@ export function AuditSandbox() {
   const [code, setCode] = useState<string>(defaultFixture?.code ?? '');
   const [ext, setExt] = useState<string>(defaultFixture?.ext ?? '.tsx');
   const [strict, setStrict] = useState<boolean>(true);
+  const [targetAgent, setTargetAgent] = useState<RepairTargetAgent>('claude');
+  const [showPromptPreview, setShowPromptPreview] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedPatchKey, setCopiedPatchKey] = useState<string | null>(null);
@@ -159,7 +189,12 @@ export function AuditSandbox() {
     }
   }
 
-  async function executeWorkerAudit(nextCode: string, nextExt: string, nextStrict: boolean) {
+  async function executeWorkerAudit(
+    nextCode: string,
+    nextExt: string,
+    nextStrict: boolean,
+    nextAgent: RepairTargetAgent = targetAgent
+  ) {
     const requestId = ++requestIdRef.current;
     setRunning(true);
     setErrorMsg(null);
@@ -169,6 +204,7 @@ export function AuditSandbox() {
           code: nextCode,
           filename: filenameForExt(nextExt),
           strict: nextStrict,
+          targetAgent: nextAgent,
         },
       });
       if (requestId !== requestIdRef.current) return;
@@ -190,6 +226,24 @@ export function AuditSandbox() {
     setExt(fixture.ext);
     void executeWorkerAudit(fixture.code, fixture.ext, strict);
   }
+
+  function handleLoadAiSlop() {
+    setSelectedFixtureId('ai-slop-sample');
+    setCode(AI_SLOP_SAMPLE);
+    setExt('.tsx');
+    void executeWorkerAudit(AI_SLOP_SAMPLE, '.tsx', strict);
+  }
+
+  const activeRepairPrompt =
+    result.findings.length > 0
+      ? buildAiRepairPrompt({
+          file: result.file,
+          uxScore: result.uxScore,
+          findings: result.findings,
+          suggestedPatches: result.suggestedPatches,
+          targetAgent,
+        })
+      : '';
 
   function handleToggleStrict() {
     const nextStrict = !strict;
@@ -239,16 +293,27 @@ export function AuditSandbox() {
           <h2 className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
             {copy.fixturesLabel}
           </h2>
-          {cleanFixture && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => handleSelectFixture(cleanFixture)}
-              className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              data-testid="load-ai-slop-btn"
+              onClick={handleLoadAiSlop}
+              className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 font-mono text-xs text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
             >
-              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>{copy.resetClean}</span>
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>{copy.loadAiSlop}</span>
             </button>
-          )}
+            {cleanFixture && (
+              <button
+                type="button"
+                onClick={() => handleSelectFixture(cleanFixture)}
+                className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>{copy.resetClean}</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
@@ -447,6 +512,81 @@ export function AuditSandbox() {
             <h2 className="mb-3 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
               {copy.findingsHeading} ({result.file})
             </h2>
+
+            {activeRepairPrompt && (
+              <div
+                data-testid="ai-repair-prompt-bar"
+                className="mb-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                    {copy.repairPromptHeading}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label htmlFor="audit-target-agent-select" className="sr-only">
+                      {copy.targetAgentLabel}
+                    </label>
+                    <select
+                      id="audit-target-agent-select"
+                      aria-label={copy.targetAgentLabel}
+                      value={targetAgent}
+                      onChange={(e) => setTargetAgent(e.target.value as RepairTargetAgent)}
+                      className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 py-1.5 font-mono text-base md:text-xs text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+                    >
+                      {TARGET_AGENT_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+
+                    <button
+                      type="button"
+                      data-testid="copy-repair-prompt-btn"
+                      onClick={() => void handleCopyPatch('ai-repair-prompt', activeRepairPrompt)}
+                      className="brand-gradient-surface inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1.5 rounded-lg px-3 font-mono text-xs font-medium text-[var(--on-brand-gradient)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+                    >
+                      {copiedPatchKey === 'ai-repair-prompt' ? (
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      )}
+                      <span>
+                        {copiedPatchKey === 'ai-repair-prompt'
+                          ? copy.copiedRepairPrompt
+                          : copy.copyRepairPrompt}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="toggle-repair-prompt-preview"
+                      aria-expanded={showPromptPreview}
+                      onClick={() => setShowPromptPreview((prev) => !prev)}
+                      className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+                    >
+                      {showPromptPreview ? (
+                        <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      )}
+                      <span>
+                        {showPromptPreview ? copy.previewPromptHide : copy.previewPromptShow}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {showPromptPreview && (
+                  <pre
+                    data-testid="ai-repair-prompt-preview"
+                    className="mt-3 max-h-56 max-w-full overflow-x-auto overflow-y-auto rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]"
+                  >
+                    <code>{activeRepairPrompt}</code>
+                  </pre>
+                )}
+              </div>
+            )}
 
             {result.findings.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-hairline)] px-4 py-8 text-center">

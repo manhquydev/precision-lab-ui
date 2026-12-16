@@ -598,6 +598,7 @@ export function AdminSurfacePatternsDemo() {
                       {editingId === row.id ? (
                         <input
                           type="text"
+                          aria-label={`Edit ${row.customer}`}
                           value={editingDraft}
                           autoFocus
                           onChange={(e) => setEditingDraft(e.target.value)}

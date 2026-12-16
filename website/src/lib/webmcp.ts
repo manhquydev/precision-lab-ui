@@ -187,6 +187,10 @@ export function registerPrecisionLabWebMcp(
             description: 'Virtual filename with extension (default snippet.tsx)',
           },
           strict: { type: 'boolean', description: 'Strict mode (default true)' },
+          targetAgent: {
+            type: 'string',
+            description: 'Target AI agent for repair prompt (generic | claude | cursor | codex | antigravity)',
+          },
         },
       },
       execute: async (args) => {
@@ -197,15 +201,27 @@ export function registerPrecisionLabWebMcp(
           }
           const filename = asString(args?.filename) || 'snippet.tsx';
           const strict = typeof args?.strict === 'boolean' ? args.strict : true;
-          const result = auditUxSurfaceContent(code, filename, strict);
+          const rawAgent = asString(args?.targetAgent);
+          const targetAgent =
+            rawAgent === 'claude' ||
+            rawAgent === 'cursor' ||
+            rawAgent === 'codex' ||
+            rawAgent === 'antigravity' ||
+            rawAgent === 'generic'
+              ? rawAgent
+              : 'generic';
+          const result = auditUxSurfaceContent(code, filename, strict, targetAgent);
           const topFindings = result.findings
             .slice(0, 6)
             .map((f) => `- [${f.severity}] ${f.rule} (L${f.line}): ${f.message}`);
-          const summary = [
+          const summaryParts = [
             `Verdict: ${result.effectivePassed ? 'PASS' : 'FAIL'} | UX Score: ${result.uxScore}/100 | Errors: ${result.errors} | Warnings: ${result.warnings}`,
             ...topFindings,
-          ].join('\n');
-          return clampResponse(summary);
+          ];
+          if (result.repairPrompt) {
+            summaryParts.push('', 'Repair Prompt:', result.repairPrompt);
+          }
+          return clampResponse(summaryParts.join('\n'));
         } catch (err) {
           return clampResponse(
             `audit_ui_snippet error: ${err instanceof Error ? err.message : 'unknown'}`

@@ -225,9 +225,10 @@ export const TOOL_DEFINITIONS = [
         content: { type: 'string' },
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
+        targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches'] },
+    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches', 'repairPrompt'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
@@ -746,6 +747,9 @@ const UX_REMEDIATION = {
   'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
   'flex-overflow-risk': 'Add `min-w-0` on flex children containing `<code>`/`<pre>` or long unbroken text.',
   'sticky-ancestor-overflow': 'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` rails stay pinned.',
+  'non-semantic-click-handler': 'Replace clickable `<div>`/`<span>` with native `<button>` or add `role="button"`, `tabIndex={0}`, and `onKeyDown`.',
+  'unlabeled-form-control': 'Associate `<input>`, `<select>`, or `<textarea>` with a `<label htmlFor>`, `aria-label`, `aria-labelledby`, or `title`.',
+  'unguarded-mobile-backdrop-blur': 'Gate heavy `backdrop-blur-md`/`lg`/`xl`/`2xl`/`3xl` behind `md:` or use a solid/translucent surface.',
 };
 
 const UX_PATCH_EXAMPLES = {
@@ -829,7 +833,57 @@ const UX_PATCH_EXAMPLES = {
     replacementHint: 'Replace `overflow-hidden` / `overflow-x-hidden` on sticky ancestors with `overflow-x-clip`.',
     patchExample: '<div className="overflow-x-clip">',
   },
+  'non-semantic-click-handler': {
+    replacementHint: 'Use a native `<button type="button">` or add `role="button" tabIndex={0}` and `onKeyDown` handler.',
+    patchExample: '<button type="button" onClick={handleSelect} className="min-h-11 text-left">Select</button>',
+  },
+  'unlabeled-form-control': {
+    replacementHint: 'Add `id` paired with `<label htmlFor>`, or `aria-label` / `aria-labelledby` / `title`.',
+    patchExample: '<input id="work-email" type="email" aria-label="Work email" className="min-h-11 text-base md:text-sm" />',
+  },
+  'unguarded-mobile-backdrop-blur': {
+    replacementHint: 'Prefix heavy `backdrop-blur-*` with `md:` and provide a crisp opaque/translucent mobile surface.',
+    patchExample: 'className="bg-[var(--surface-elevated)]/95 md:backdrop-blur-md"',
+  },
 };
+
+const REPAIR_AGENT_HEADERS = {
+  generic: 'AI Coding Assistant — Surgical UX/A11y Repair',
+  claude: 'Claude Code — Surgical UX/A11y Repair',
+  cursor: 'Cursor Agent — Surgical UX/A11y Repair',
+  codex: 'Codex CLI — Surgical UX/A11y Repair',
+  antigravity: 'Antigravity Agent — Surgical UX/A11y Repair',
+};
+
+export function buildAiRepairPrompt({ file, uxScore, findings, suggestedPatches = [], targetAgent = 'generic' }) {
+  if (!Array.isArray(findings) || findings.length === 0) return '';
+  const agentKey = Object.prototype.hasOwnProperty.call(REPAIR_AGENT_HEADERS, targetAgent)
+    ? targetAgent
+    : 'generic';
+  const header = REPAIR_AGENT_HEADERS[agentKey];
+  const lines = [
+    `[${header}]`,
+    `Target: ${file} (UX Score: ${uxScore}/100, ${findings.length} finding(s))`,
+    '',
+    'Fix ONLY the Precision Lab UI findings listed below. Preserve 100% of existing props, state, event logic, data fetching, and API contracts—do not refactor unrelated code.',
+    '',
+    'Findings:',
+  ];
+  findings.forEach((f, idx) => {
+    const patch =
+      suggestedPatches[idx] ||
+      suggestedPatches.find((p) => p.rule === f.rule && p.line === f.line) ||
+      UX_PATCH_EXAMPLES[f.rule];
+    const hint = patch?.replacementHint || UX_REMEDIATION[f.rule] || f.message;
+    const loc = `${f.file || file}:${f.line}`;
+    lines.push(`${idx + 1}. [${String(f.severity || 'warn').toUpperCase()}] ${loc} — ${f.rule}`);
+    lines.push(`   Issue: ${f.message}`);
+    lines.push(`   Fix: ${hint}`);
+  });
+  lines.push('');
+  lines.push('After applying the minimal diffs, re-run the Precision Lab UI audit and verify 0 errors and 0 warnings.');
+  return lines.join('\n');
+}
 
 function buildSuggestedPatches(findings) {
   return findings.map((f) => {
@@ -848,7 +902,92 @@ function buildSuggestedPatches(findings) {
   });
 }
 
-function collectUxHeuristics(filePath, content) {
+function stripTagsBraceAware(inner) {
+  let out = '';
+  let inTag = false;
+  let braceDepth = 0;
+  let quote = null;
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+    if (!inTag) {
+      if (ch === '<' && inner[i + 1] && /[A-Za-z/!]/.test(inner[i + 1])) {
+        inTag = true;
+        braceDepth = 0;
+        quote = null;
+      } else {
+        out += ch;
+      }
+      continue;
+    }
+    if (quote) {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+    } else if (ch === '{') {
+      braceDepth += 1;
+    } else if (ch === '}') {
+      if (braceDepth > 0) braceDepth -= 1;
+    } else if (ch === '>' && braceDepth === 0) {
+      inTag = false;
+    }
+  }
+  return out;
+}
+
+function findButtonBlocks(content) {
+  const blocks = [];
+  const openRe = /<button\b/gi;
+  let m;
+  while ((m = openRe.exec(content)) !== null) {
+    const startIdx = m.index;
+    let j = startIdx + m[0].length;
+    let braceDepth = 0;
+    let quote = null;
+    let openEnd = -1;
+    let selfClosing = false;
+    while (j < content.length) {
+      const ch = content[j];
+      if (quote) {
+        if (ch === '\\') {
+          j += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+        j += 1;
+        continue;
+      }
+      if (ch === '"' || ch === "'" || ch === '`') {
+        quote = ch;
+      } else if (ch === '{') {
+        braceDepth += 1;
+      } else if (ch === '}') {
+        if (braceDepth > 0) braceDepth -= 1;
+      } else if (ch === '>' && braceDepth === 0) {
+        openEnd = j;
+        selfClosing = content[j - 1] === '/';
+        break;
+      }
+      j += 1;
+    }
+    if (openEnd === -1 || selfClosing) continue;
+    const attrs = content.slice(startIdx + m[0].length, openEnd);
+    const rest = content.slice(openEnd + 1);
+    const closeMatch = /<\/button>/i.exec(rest);
+    if (!closeMatch) continue;
+    const inner = rest.slice(0, closeMatch.index);
+    blocks.push({ index: startIdx, attrs, inner });
+    openRe.lastIndex = openEnd + 1 + closeMatch.index + closeMatch[0].length;
+  }
+  return blocks;
+}
+
+export function collectUxHeuristics(filePath, content) {
   const findings = [];
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.css') return findings;
@@ -895,18 +1034,14 @@ function collectUxHeuristics(filePath, content) {
   }
 
   // 3. Icon-only <button> missing aria-label / sr-only
-  const buttonBlockRe = /<button\b([\s\S]*?)>([\s\S]*?)<\/button>/gi;
-  let btnMatch;
-  while ((btnMatch = buttonBlockRe.exec(content)) !== null) {
-    const attrs = btnMatch[1] || '';
-    const inner = btnMatch[2] || '';
+  for (const btn of findButtonBlocks(content)) {
     const hasAccessibleName =
-      /\b(aria-label|aria-labelledby|title)\s*=/.test(attrs) || /\bsr-only\b/.test(inner);
+      /\b(aria-label|aria-labelledby|title)\s*=/.test(btn.attrs) || /\bsr-only\b/.test(btn.inner);
     if (hasAccessibleName) continue;
-    const strippedText = inner.replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').trim();
-    const hasIconChild = /<(?:svg|[A-Z][A-Za-z0-9]*Icon)\b/.test(inner);
+    const strippedText = stripTagsBraceAware(btn.inner).trim();
+    const hasIconChild = /<(?:svg|[A-Z][A-Za-z0-9_.]*)\b/.test(btn.inner);
     if (hasIconChild && strippedText.length === 0) {
-      const line = content.slice(0, btnMatch.index).split(/\r?\n/).length;
+      const line = content.slice(0, btn.index).split(/\r?\n/).length;
       findings.push({
         file: filePath,
         line,
@@ -957,6 +1092,73 @@ function collectUxHeuristics(filePath, content) {
     }
   }
 
+  // 6 & 7. Opening-tag heuristics: non-semantic-click-handler & unlabeled-form-control
+  const tags = auditUiModule.extractOpeningTags(content);
+  for (const tag of tags) {
+    const lowerTag = tag.tagName.toLowerCase();
+    if (lowerTag === 'div' || lowerTag === 'span') {
+      if (/(?:^|[\s\n])(?:onClick|@click|on:click)\s*=/.test(tag.text)) {
+        const isBackdropOrStop = /stopPropagation|inset-0|backdrop(?!-blur)/i.test(tag.text);
+        const isAriaHidden = /\baria-hidden\s*=\s*(?:"true"|'true'|\{\s*true\s*\})/i.test(tag.text);
+        const hasRole = /\brole\s*=/.test(tag.text);
+        const hasTabIndex = /\btabIndex\s*=|\btabindex\s*=/.test(tag.text);
+        const hasKeyHandler = /(?:^|[\s\n])(?:onKeyDown|@keydown|on:keydown)\s*=/i.test(tag.text);
+        if (!isBackdropOrStop && !isAriaHidden && (!hasRole || !hasTabIndex || !hasKeyHandler)) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'non-semantic-click-handler',
+            severity: 'warn',
+            message: `Clickable \`<${lowerTag}>\` should be a native \`<button>\` or include \`role\`, \`tabIndex\`, and keyboard handler (\`onKeyDown\`).`,
+          });
+        }
+      }
+    } else if (lowerTag === 'input' || lowerTag === 'select' || lowerTag === 'textarea') {
+      if (tag.text === `<${tag.tagName}>`) continue;
+      const lineText = lines[tag.startLine - 1] || '';
+      if (/^\s*(?:\*|\/\/|\/\*)/.test(lineText) || new RegExp('`<' + lowerTag + '\\b').test(lineText)) {
+        continue;
+      }
+      if (
+        lowerTag === 'input' &&
+        /\btype\s*=\s*["']?(?:hidden|submit|button|reset|image)\b/i.test(tag.text)
+      ) {
+        continue;
+      }
+      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(tag.text);
+      const hasLabelAttr = /\b(?:id|aria-label|aria-labelledby|title)\s*=/.test(tag.text);
+      if (!hasSpreadProps && !hasLabelAttr) {
+        const windowStart = Math.max(0, tag.startLine - 1 - 8);
+        const precedingLines = lines.slice(windowStart, tag.startLine).join('\n');
+        const lastOpenLabel = precedingLines.lastIndexOf('<label');
+        const lastCloseLabel = precedingLines.lastIndexOf('</label>');
+        const insideLabel = lastOpenLabel !== -1 && lastOpenLabel > lastCloseLabel;
+        if (!insideLabel) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'unlabeled-form-control',
+            severity: 'warn',
+            message: `\`<${lowerTag}>\` is missing \`id\` (for \`<label htmlFor>\`), \`aria-label\`, \`aria-labelledby\`, \`title\`, or an enclosing \`<label>\`.`,
+          });
+        }
+      }
+    }
+  }
+
+  // 8. Unguarded mobile backdrop-blur
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/(?<![:\w-])backdrop-blur-(?:md|lg|xl|2xl|3xl)\b/.test(lines[i])) {
+      findings.push({
+        file: filePath,
+        line: i + 1,
+        rule: 'unguarded-mobile-backdrop-blur',
+        severity: 'warn',
+        message: 'Unprefixed heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) hurts mobile GPU frame pacing; gate with `md:backdrop-blur-md` or use a solid/translucent surface.',
+      });
+    }
+  }
+
   return findings;
 }
 
@@ -965,6 +1167,15 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   const strict = args.strict ?? false;
   if (typeof strict !== 'boolean') {
     return toolError('Invalid parameter "strict": expected boolean.');
+  }
+  const targetAgent = args.targetAgent ?? 'generic';
+  if (
+    typeof targetAgent !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(REPAIR_AGENT_HEADERS, targetAgent)
+  ) {
+    return toolError(
+      'Invalid parameter "targetAgent": expected generic, claude, cursor, codex, or antigravity.'
+    );
   }
 
   const hasTarget = args.targetPath !== undefined;
@@ -978,10 +1189,12 @@ function handleAuditUxSurface(rawArgs, context = {}) {
 
   let mode = 'content';
   let scannedFiles = 1;
+  let targetLabel = 'component.tsx';
   let findings = [];
 
   if (hasTarget) {
     mode = 'path';
+    targetLabel = args.targetPath;
     let resolvedTarget;
     try {
       resolvedTarget = resolveSafePath(args.targetPath, 'targetPath', context);
@@ -1012,6 +1225,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     if (typeof filename !== 'string' || hasPathTraversal(filename)) {
       return toolError('Invalid parameter "filename": path traversal is not allowed.');
     }
+    targetLabel = filename;
     const baseInline = auditUiModule.auditContent(args.content, filename);
     findings.push(...baseInline.findings, ...collectUxHeuristics(filename, args.content));
   }
@@ -1025,6 +1239,13 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
   );
   const suggestedPatches = buildSuggestedPatches(findings);
+  const repairPrompt = buildAiRepairPrompt({
+    file: targetLabel,
+    uxScore,
+    findings,
+    suggestedPatches,
+    targetAgent,
+  });
 
   const text =
     `UX surface audit (${mode}, ${scannedFiles} file(s)): score=${uxScore}/100, ` +
@@ -1041,6 +1262,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     findings,
     remediation,
     suggestedPatches,
+    repairPrompt,
   });
 }
 
