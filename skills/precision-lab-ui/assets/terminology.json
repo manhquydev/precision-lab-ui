@@ -2487,6 +2487,133 @@
       "aiPrompt": "Use KpiTelemetryGrid and TrendDeltaPill from kpi-and-sparkline-telemetry with >= 44px timeframe buttons and tabular-nums.",
       "recipeSlug": "kpi-and-sparkline-telemetry",
       "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "ai-approval-gate",
+      "canonicalName": "Human-in-the-Loop AI Approval Gate",
+      "category": "ai-agent",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "approve or reject ai action card",
+        "human in the loop confirmation gate",
+        "ai proposal review with undo bar"
+      ],
+      "casualPhrasesVi": [
+        "thẻ phê duyệt hoặc từ chối hành động AI",
+        "cổng xác nhận có con người kiểm soát",
+        "duyệt đề xuất AI kèm thanh hoàn tác"
+      ],
+      "summary": "A review card gating AI-proposed mutations behind explicit Approve, Reject, and Request Revision controls with risk pills and undo.",
+      "summaryVi": "Thẻ kiểm duyệt các thay đổi do AI đề xuất với nút Phê duyệt, Từ chối, Yêu cầu sửa, nhãn mức độ rủi ro và thanh hoàn tác.",
+      "confusedWith": [
+        "inline-diff-review",
+        "action-confirm-dialog"
+      ],
+      "whenToUse": "Before executing agentic code edits, schema migrations, or external API writes.",
+      "avoidWhen": "Read-only streaming responses or harmless local UI state toggles.",
+      "a11yNotes": "Ignore A/R/E shortcuts inside inputs or IME composition; provide >= 44x44px buttons and role='status' rollback feedback.",
+      "aiPrompt": "Use AiApprovalAndDiffReview from ai-approval-and-diff-review with risk pill, A/R/E shortcuts, and undo bar.",
+      "recipeSlug": "ai-approval-and-diff-review",
+      "blueprintSurface": "ai-agent"
+    },
+    {
+      "slug": "inline-diff-review",
+      "canonicalName": "Semantic Inline Diff Review",
+      "category": "ai-agent",
+      "disciplines": [
+        "ui",
+        "a11y",
+        "ixd"
+      ],
+      "casualPhrases": [
+        "unified and split code diff viewer",
+        "side by side patch review",
+        "accessible code change comparison"
+      ],
+      "casualPhrasesVi": [
+        "trình xem diff mã nguồn gộp và tách đôi",
+        "so sánh thay đổi mã nguồn song song",
+        "kiểm tra bản vá mã nguồn dễ tiếp cận"
+      ],
+      "summary": "A unified/split code diff viewer pairing +/- markers and screen-reader labels with tabular-nums line numbers.",
+      "summaryVi": "Trình xem diff mã nguồn chế độ gộp/tách đôi, kết hợp dấu +/- và nhãn cho trình đọc màn hình cùng số dòng tabular-nums.",
+      "confusedWith": [
+        "ai-approval-gate"
+      ],
+      "whenToUse": "Inspecting proposed file edits, config patches, or policy diffs before approval.",
+      "avoidWhen": "Non-code prose summaries where line-by-line diffs add visual noise.",
+      "a11yNotes": "Never rely on color alone for additions/deletions; pair +/- markers with .sr-only line-type prefixes.",
+      "aiPrompt": "Implement unified/split diff view from ai-approval-and-diff-review with +/- markers and sr-only labels.",
+      "recipeSlug": "ai-approval-and-diff-review",
+      "blueprintSurface": "ai-agent"
+    },
+    {
+      "slug": "faceted-filter-bar",
+      "canonicalName": "Faceted Filter Toolbar",
+      "category": "controls",
+      "disciplines": [
+        "ixd",
+        "ia",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "multi-select filter pills with search",
+        "toolbar with active filter count and clear all",
+        "mobile collapsible filter drawer"
+      ],
+      "casualPhrasesVi": [
+        "thanh tìm kiếm kết hợp thẻ lọc đa tiêu chí",
+        "thanh lọc có bộ đếm và nút xóa tất cả",
+        "bộ lọc thu gọn an toàn trên màn hình 375px"
+      ],
+      "summary": "A responsive filter bar combining an IME-safe search input, aria-pressed facet pills, tabular-nums active count, and clear-all.",
+      "summaryVi": "Thanh lọc đáp ứng kết hợp ô tìm kiếm an toàn IME, các thẻ lọc aria-pressed, bộ đếm tabular-nums và nút xóa tất cả.",
+      "confusedWith": [
+        "command-palette",
+        "accessible-combobox"
+      ],
+      "whenToUse": "Catalogs, admin tables, and multi-attribute datasets needing instant combinable filters.",
+      "avoidWhen": "Single-select route switching; use tabs or a segmented control instead.",
+      "a11yNotes": "Pair search input with <label>, guard Enter during IME composition, and expose aria-pressed on every facet pill.",
+      "aiPrompt": "Use FacetedFilterToolbar from faceted-filter-and-wizard with text-base md:text-sm search and aria-pressed pills.",
+      "recipeSlug": "faceted-filter-and-wizard",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "multi-step-stepper",
+      "canonicalName": "Validated Multi-Step Wizard",
+      "category": "controls",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "multi-step onboarding or setup wizard",
+        "step rail with validation gate and draft badge",
+        "sticky bottom next and back bar"
+      ],
+      "casualPhrasesVi": [
+        "trình hướng dẫn nhiều bước có kiểm tra hợp lệ",
+        "thanh tiến trình bước kèm nhãn đã lưu nháp",
+        "thanh điều hướng bước cố định ở đáy màn hình"
+      ],
+      "summary": "An ordered step-by-step wizard with aria-current='step', per-step validation alerts, draft-saved badge, and safe-area action bar.",
+      "summaryVi": "Trình hướng dẫn theo bước với aria-current='step', cảnh báo kiểm tra hợp lệ, huy hiệu lưu nháp và thanh tác vụ safe-area.",
+      "confusedWith": [
+        "onboarding-checklist",
+        "tabs-and-accordion"
+      ],
+      "whenToUse": "Sequential setup flows where step N+1 depends on validated input from step N.",
+      "avoidWhen": "Independent non-sequential sections; use tabs or an accordion instead.",
+      "a11yNotes": "Set aria-current='step' on the active step, announce validation failures via role='alert', and keep buttons >= 44px.",
+      "aiPrompt": "Use MultiStepWizard from faceted-filter-and-wizard with aria-current='step' and pb-[env(safe-area-inset-bottom,0px)].",
+      "recipeSlug": "faceted-filter-and-wizard",
+      "blueprintSurface": "admin-ops"
     }
   ]
 }

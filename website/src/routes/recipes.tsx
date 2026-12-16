@@ -30,6 +30,8 @@ import { OnboardingAndAsyncStatesDemo } from '@/components/recipes/OnboardingAnd
 import { UploadAndMediaDropzoneDemo } from '@/components/recipes/UploadAndMediaDropzoneDemo';
 import { ResponsiveAppShellDemo } from '@/components/recipes/ResponsiveAppShellDemo';
 import { KpiAndSparklineTelemetryDemo } from '@/components/recipes/KpiAndSparklineTelemetryDemo';
+import { AiApprovalAndDiffReviewDemo } from '@/components/recipes/AiApprovalAndDiffReviewDemo';
+import { FacetedFilterAndWizardDemo } from '@/components/recipes/FacetedFilterAndWizardDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -210,6 +212,18 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Editorial & Ops',
     fallbackTags: ['kpi', 'sparkline', 'svg', 'telemetry', 'a11y'],
     renderDemo: () => <KpiAndSparklineTelemetryDemo />,
+  },
+  {
+    slug: 'ai-approval-and-diff-review',
+    fallbackCategory: 'AI & Agent',
+    fallbackTags: ['approval', 'diff', 'hitl', 'rollback', 'shortcuts'],
+    renderDemo: () => <AiApprovalAndDiffReviewDemo />,
+  },
+  {
+    slug: 'faceted-filter-and-wizard',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['filter', 'facets', 'wizard', 'stepper', 'validation'],
+    renderDemo: () => <FacetedFilterAndWizardDemo />,
   },
 ];
 

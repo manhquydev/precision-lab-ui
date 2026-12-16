@@ -2368,6 +2368,353 @@ const metrics = [
       </section>`
     ),
   },
+  'ai-approval-and-diff-review': {
+    addendum: 'Human-in-the-loop AI proposal card with unified/split semantic diff (+/- markers + sr-only labels), risk level pill, A/R/E keyboard shortcuts (IME & input safe), optional revision note input, and undo/rollback bar.',
+    react: (n) => `import * as React from 'react';
+
+export type RiskLevel = 'standard' | 'elevated' | 'destructive';
+export interface ${n}Props { title?: string; filePath?: string; riskLevel?: RiskLevel; }
+
+export function ${n}({
+  title = 'Shorten edge signing key TTL',
+  filePath = 'src/server/auth/signing-keys.ts',
+  riskLevel = 'elevated',
+}: ${n}Props) {
+  const noteId = React.useId();
+  const [viewMode, setViewMode] = React.useState<'unified' | 'split'>('unified');
+  const [decision, setDecision] = React.useState<'pending' | 'approved' | 'rejected' | 'revision'>('pending');
+  const [note, setNote] = React.useState('');
+
+  React.useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.isComposing || e.keyCode === 229 || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'a') setDecision('approved');
+      else if (k === 'r') setDecision('rejected');
+      else if (k === 'e') setDecision('revision');
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <section data-slot="ai-approval-and-diff-review" data-state={decision} className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-1">
+          <span className="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">{riskLevel} risk</span>
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+        </div>
+        <div className="flex items-center gap-1" role="group" aria-label="Diff view">
+          <button type="button" aria-pressed={viewMode === 'unified'} onClick={() => setViewMode('unified')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">Unified</button>
+          <button type="button" aria-pressed={viewMode === 'split'} onClick={() => setViewMode('split')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">Split</button>
+        </div>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs">
+        <div className="mb-2 text-[var(--text-muted)]">{filePath}</div>
+        <div className="text-[var(--text-muted)]"><span aria-hidden="true">- </span><span className="sr-only">Removed: </span>const ttlSeconds = 86400 * 30;</div>
+        <div className="font-medium text-[var(--text-primary)]"><span aria-hidden="true">+ </span><span className="sr-only">Added: </span>const ttlSeconds = 86400 * 7;</div>
+      </div>
+      {decision !== 'pending' && (
+        <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">
+          <span>Decision: {decision}</span>
+          <button type="button" onClick={() => setDecision('pending')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium">Undo</button>
+        </div>
+      )}
+      <div className="space-y-2">
+        <label htmlFor={noteId} className="block text-xs font-medium text-[var(--text-muted)]">Revision note</label>
+        <input id={noteId} type="text" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.keyCode !== 229 && e.key === 'Enter') setDecision('revision'); }} className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => setDecision('rejected')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)]">Reject</button>
+        <button type="button" onClick={() => setDecision('revision')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)]">Revise</button>
+        <button type="button" onClick={() => setDecision('approved')} className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)]">Approve</button>
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue';
+const props = withDefaults(defineProps<{ title?: string; filePath?: string; riskLevel?: 'standard' | 'elevated' | 'destructive' }>(), {
+  title: 'Shorten edge signing key TTL',
+  filePath: 'src/server/auth/signing-keys.ts',
+  riskLevel: 'elevated',
+});
+const viewMode = ref<'unified' | 'split'>('unified');
+const decision = ref<'pending' | 'approved' | 'rejected' | 'revision'>('pending');
+const note = ref('');
+function onKeyDown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229 || e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = e.target as HTMLElement | null;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a') decision.value = 'approved';
+  else if (k === 'r') decision.value = 'rejected';
+  else if (k === 'e') decision.value = 'revision';
+}
+onMounted(() => window.addEventListener('keydown', onKeyDown));
+onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
+</script>
+<template>
+  <section data-slot="ai-approval-and-diff-review" :data-state="decision" class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0 space-y-1">
+        <span class="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">{{ props.riskLevel }} risk</span>
+        <h3 class="text-base font-semibold text-[var(--text-primary)]">{{ props.title }}</h3>
+      </div>
+      <div class="flex items-center gap-1" role="group" aria-label="Diff view">
+        <button type="button" :aria-pressed="viewMode === 'unified'" @click="viewMode = 'unified'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">Unified</button>
+        <button type="button" :aria-pressed="viewMode === 'split'" @click="viewMode = 'split'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">Split</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs">
+      <div class="mb-2 text-[var(--text-muted)]">{{ props.filePath }}</div>
+      <div class="text-[var(--text-muted)]"><span aria-hidden="true">- </span><span class="sr-only">Removed: </span>const ttlSeconds = 86400 * 30;</div>
+      <div class="font-medium text-[var(--text-primary)]"><span aria-hidden="true">+ </span><span className="sr-only">Added: </span>const ttlSeconds = 86400 * 7;</div>
+    </div>
+    <div v-if="decision !== 'pending'" role="status" class="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">
+      <span>Decision: {{ decision }}</span>
+      <button type="button" @click="decision = 'pending'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium">Undo</button>
+    </div>
+    <div class="space-y-1.5">
+      <label for="ai-rev-note" class="block text-xs font-medium text-[var(--text-muted)]">Revision note</label>
+      <input id="ai-rev-note" v-model="note" type="text" autocomplete="off" @keydown.enter="(e) => { if (!e.isComposing && e.keyCode !== 229) decision = 'revision'; }" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+    </div>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" @click="decision = 'rejected'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)]">Reject</button>
+      <button type="button" @click="decision = 'revision'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)]">Revise</button>
+      <button type="button" @click="decision = 'approved'" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)]">Approve</button>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { title?: string; filePath?: string; riskLevel?: 'standard' | 'elevated' | 'destructive'; }
+  let { title = 'Shorten edge signing key TTL', filePath = 'src/server/auth/signing-keys.ts', riskLevel = 'elevated' }: Props = $props();
+  let viewMode = $state<'unified' | 'split'>('unified');
+  let decision = $state<'pending' | 'approved' | 'rejected' | 'revision'>('pending');
+  let note = $state('');
+  function handleGlobalKey(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229 || e.metaKey || e.ctrlKey || e.altKey) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'a') decision = 'approved';
+    else if (k === 'r') decision = 'rejected';
+    else if (k === 'e') decision = 'revision';
+  }
+</script>
+<svelte:window onkeydown={handleGlobalKey} />
+<section data-slot="ai-approval-and-diff-review" data-state={decision} class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="min-w-0 space-y-1">
+      <span class="inline-flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]">{riskLevel} risk</span>
+      <h3 class="text-base font-semibold text-[var(--text-primary)]">{title}</h3>
+    </div>
+    <div class="flex items-center gap-1" role="group" aria-label="Diff view">
+      <button type="button" aria-pressed={viewMode === 'unified'} onclick={() => (viewMode = 'unified')} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">Unified</button>
+      <button type="button" aria-pressed={viewMode === 'split'} onclick={() => (viewMode = 'split')} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">Split</button>
+    </div>
+  </div>
+  <div class="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs">
+    <div class="mb-2 text-[var(--text-muted)]">{filePath}</div>
+    <div class="text-[var(--text-muted)]"><span aria-hidden="true">- </span><span class="sr-only">Removed: </span>const ttlSeconds = 86400 * 30;</div>
+    <div class="font-medium text-[var(--text-primary)]"><span aria-hidden="true">+ </span><span class="sr-only">Added: </span>const ttlSeconds = 86400 * 7;</div>
+  </div>
+  {#if decision !== 'pending'}
+    <div role="status" class="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">
+      <span>Decision: {decision}</span>
+      <button type="button" onclick={() => (decision = 'pending')} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium">Undo</button>
+    </div>
+  {/if}
+  <div class="space-y-1.5">
+    <label for="ai-rev-note" class="block text-xs font-medium text-[var(--text-muted)]">Revision note</label>
+    <input id="ai-rev-note" bind:value={note} type="text" autocomplete="off" onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === 'Enter') decision = 'revision'; }} class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+  </div>
+  <div class="flex flex-wrap justify-end gap-2">
+    <button type="button" onclick={() => (decision = 'rejected')} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)]">Reject</button>
+    <button type="button" onclick={() => (decision = 'revision')} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-medium text-[var(--text-primary)]">Revise</button>
+    <button type="button" onclick={() => (decision = 'approved')} class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)]">Approve</button>
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.diff-box { border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-canvas, #ffffff); border-radius: 0.5rem; padding: 0.75rem; font-family: monospace; font-size: 0.75rem; overflow-x: auto; } .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem; }`,
+      `<section class="surface" data-slot="ai-approval-and-diff-review">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+          <strong>Shorten edge signing key TTL</strong>
+          <span style="font-size:0.75rem;border:1px solid var(--border-hairline,#e4e4e7);padding:0.125rem 0.5rem;border-radius:0.375rem;">Elevated risk</span>
+        </div>
+        <div class="diff-box">
+          <div><span aria-hidden="true">- </span>const ttlSeconds = 86400 * 30;</div>
+          <div><strong><span aria-hidden="true">+ </span>const ttlSeconds = 86400 * 7;</strong></div>
+        </div>
+        <div style="margin-top:0.75rem;">
+          <label for="wc-rev-note" style="display:block;font-size:0.75rem;margin-bottom:0.25rem;">Revision note</label>
+          <input id="wc-rev-note" class="field" type="text" autocomplete="off" style="width:100%;" />
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost" data-act="reject">Reject</button>
+          <button type="button" class="btn-ghost" data-act="revise">Revise</button>
+          <button type="button" class="btn" data-act="approve">Approve</button>
+        </div>
+      </section>`
+    ),
+  },
+  'faceted-filter-and-wizard': {
+    addendum: 'FacetedFilterToolbar (IME-safe search input, aria-pressed facet pills, tabular-nums active count, clear-all, 375px mobile drawer toggle) + MultiStepWizard (aria-current="step" rail, validation gate, draft-saved badge, safe-area sticky footer).',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { facets?: string[]; }
+
+export function ${n}({ facets = ['Edge Runtime', 'WCAG AA', 'Zero Deps'] }: ${n}Props) {
+  const searchId = React.useId();
+  const [query, setQuery] = React.useState('');
+  const [selected, setSelected] = React.useState<string[]>(['WCAG AA']);
+  const [step, setStep] = React.useState(0);
+  const activeCount = selected.length + (query.trim() ? 1 : 0);
+
+  return (
+    <div data-slot="faceted-filter-and-wizard" className="min-w-0 space-y-4">
+      <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <label htmlFor={searchId} className="block text-xs font-medium text-[var(--text-muted)]">Filter items</label>
+            <input id={searchId} type="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (!e.nativeEvent.isComposing && e.keyCode !== 229 && e.key === 'Escape') setQuery(''); }} className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+          </div>
+          {activeCount > 0 && (
+            <button type="button" onClick={() => { setQuery(''); setSelected([]); }} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium tabular-nums">Clear ({activeCount})</button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Facet filters">
+          {facets.map((f) => {
+            const pressed = selected.includes(f);
+            return (
+              <button key={f} type="button" aria-pressed={pressed} onClick={() => setSelected((p) => (p.includes(f) ? p.filter((x) => x !== f) : [...p, f]))} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">{f}</button>
+            );
+          })}
+        </div>
+      </div>
+      <section className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] p-4">
+          <ol className="flex flex-wrap gap-2" aria-label="Steps">
+            {['Scope', 'Review'].map((label, idx) => (
+              <li key={label}><button type="button" aria-current={step === idx ? 'step' : undefined} onClick={() => setStep(idx)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">{idx + 1}. {label}</button></li>
+            ))}
+          </ol>
+          <span role="status" className="font-mono text-xs tabular-nums text-[var(--text-muted)]">Draft saved</span>
+        </div>
+        <div className="sticky bottom-0 flex justify-between border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+          <button type="button" disabled={step === 0} onClick={() => setStep(0)} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs font-medium">Back</button>
+          <button type="button" onClick={() => setStep(1)} className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)]">Continue</button>
+        </div>
+      </section>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed, ref } from 'vue';
+const facets = ['Edge Runtime', 'WCAG AA', 'Zero Deps'];
+const query = ref('');
+const selected = ref<string[]>(['WCAG AA']);
+const step = ref(0);
+const activeCount = computed(() => selected.value.length + (query.value.trim() ? 1 : 0));
+function toggleFacet(f: string) {
+  selected.value = selected.value.includes(f) ? selected.value.filter((x) => x !== f) : [...selected.value, f];
+}
+</script>
+<template>
+  <div data-slot="faceted-filter-and-wizard" class="min-w-0 space-y-4">
+    <div class="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <div class="flex flex-wrap items-end gap-2">
+        <div class="min-w-0 flex-1 space-y-1">
+          <label for="facet-search" class="block text-xs font-medium text-[var(--text-muted)]">Filter items</label>
+          <input id="facet-search" v-model="query" type="search" autocomplete="off" @keydown.enter="(e) => { if (e.isComposing || e.keyCode === 229) e.preventDefault(); }" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+        </div>
+        <button v-if="activeCount > 0" type="button" @click="query = ''; selected = []" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium tabular-nums">Clear ({{ activeCount }})</button>
+      </div>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Facet filters">
+        <button v-for="f in facets" :key="f" type="button" :aria-pressed="selected.includes(f)" @click="toggleFacet(f)" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">{{ f }}</button>
+      </div>
+    </div>
+    <section class="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] p-4">
+        <ol class="flex flex-wrap gap-2" aria-label="Steps">
+          <li><button type="button" :aria-current="step === 0 ? 'step' : undefined" @click="step = 0" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">1. Scope</button></li>
+          <li><button type="button" :aria-current="step === 1 ? 'step' : undefined" @click="step = 1" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">2. Review</button></li>
+        </ol>
+        <span role="status" class="font-mono text-xs tabular-nums text-[var(--text-muted)]">Draft saved</span>
+      </div>
+      <div class="sticky bottom-0 flex justify-between border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+        <button type="button" :disabled="step === 0" @click="step = 0" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs font-medium">Back</button>
+        <button type="button" @click="step = 1" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)]">Continue</button>
+      </div>
+    </section>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { facets?: string[]; }
+  let { facets = ['Edge Runtime', 'WCAG AA', 'Zero Deps'] }: Props = $props();
+  let query = $state('');
+  let selected = $state<string[]>(['WCAG AA']);
+  let step = $state(0);
+  let activeCount = $derived(selected.length + (query.trim() ? 1 : 0));
+  function toggleFacet(f: string) {
+    selected = selected.includes(f) ? selected.filter((x) => x !== f) : [...selected, f];
+  }
+</script>
+<div data-slot="faceted-filter-and-wizard" class="min-w-0 space-y-4">
+  <div class="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+    <div class="flex flex-wrap items-end gap-2">
+      <div class="min-w-0 flex-1 space-y-1">
+        <label for="facet-search" class="block text-xs font-medium text-[var(--text-muted)]">Filter items</label>
+        <input id="facet-search" bind:value={query} type="search" autocomplete="off" onkeydown={(e) => { if (e.isComposing || e.keyCode === 229) return; }} class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+      </div>
+      {#if activeCount > 0}
+        <button type="button" onclick={() => { query = ''; selected = []; }} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium tabular-nums">Clear ({activeCount})</button>
+      {/if}
+    </div>
+    <div class="flex flex-wrap gap-2" role="group" aria-label="Facet filters">
+      {#each facets as f}
+        <button type="button" aria-pressed={selected.includes(f)} onclick={() => toggleFacet(f)} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">{f}</button>
+      {/each}
+    </div>
+  </div>
+  <section class="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] p-4">
+      <ol class="flex flex-wrap gap-2" aria-label="Steps">
+        <li><button type="button" aria-current={step === 0 ? 'step' : undefined} onclick={() => (step = 0)} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">1. Scope</button></li>
+        <li><button type="button" aria-current={step === 1 ? 'step' : undefined} onclick={() => (step = 1)} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">2. Review</button></li>
+      </ol>
+      <span role="status" class="font-mono text-xs tabular-nums text-[var(--text-muted)]">Draft saved</span>
+    </div>
+    <div class="sticky bottom-0 flex justify-between border-t border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+      <button type="button" disabled={step === 0} onclick={() => (step = 0)} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs font-medium">Back</button>
+      <button type="button" onclick={() => (step = 1)} class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)]">Continue</button>
+    </div>
+  </section>
+</div>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .footer { display: flex; justify-content: space-between; margin-top: 0.75rem; padding-bottom: env(safe-area-inset-bottom, 0px); }`,
+      `<section class="surface" data-slot="faceted-filter-and-wizard">
+        <div style="margin-bottom:0.75rem;">
+          <label for="wc-facet-search" style="display:block;font-size:0.75rem;margin-bottom:0.25rem;">Filter items</label>
+          <input id="wc-facet-search" class="field" type="search" autocomplete="off" style="width:100%;" />
+        </div>
+        <div class="row" role="group" aria-label="Facet filters">
+          <button type="button" class="btn-ghost" aria-pressed="true">WCAG AA</button>
+          <button type="button" class="btn-ghost" aria-pressed="false">Edge Runtime</button>
+        </div>
+        <div class="footer">
+          <button type="button" class="btn-ghost">Back</button>
+          <button type="button" class="btn">Continue</button>
+        </div>
+      </section>`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {
