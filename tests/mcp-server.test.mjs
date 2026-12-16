@@ -141,7 +141,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const auditTool = toolsListRes.result.tools.find((t) => t.name === 'audit_ui_code');
     assert.match(auditTool.description, /18 static rules/);
     const recipeTool = toolsListRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    assert.match(recipeTool.description, /24 recipes/);
+    assert.match(recipeTool.description, /26 recipes/);
     assert.match(recipeTool.description, /14 references/);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -288,7 +288,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 24);
+    assert.equal(listRecipes.result.structuredContent.items.length, 26);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -572,7 +572,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(compactSearchRes.result.isError, undefined);
     assert.equal(compactSearchRes.result.structuredContent.compact, true);
-    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 24);
+    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 26);
     assert.ok(compactSearchRes.result.structuredContent.nextAction);
     assert.equal(compactSearchRes.result.structuredContent.items[0].starterCode, undefined);
     assert.ok(
@@ -782,12 +782,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
 
     const registryMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://registry/json');
     assert.ok(registryMeta);
-    assert.match(registryMeta.description, /all 24 recipes/);
+    assert.match(registryMeta.description, /all 26 recipes/);
     assert.doesNotMatch(registryMeta.description, /22 recipes/);
 
     const terminologyMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://terminology');
     assert.ok(terminologyMeta);
-    assert.match(terminologyMeta.description, /53 canonical terms/);
+    assert.match(terminologyMeta.description, /57 canonical terms/);
     assert.match(terminologyMeta.description, /13 discipline profiles/);
     assert.match(terminologyMeta.description, /15 disambiguation matrices/);
 
@@ -795,7 +795,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
     assert.equal(parsedRegistry.version, RELEASE_VERSION);
-    assert.equal(parsedRegistry.items.length, 24);
+    assert.equal(parsedRegistry.items.length, 26);
 
     const termRead = await client.request('resources/read', { uri: 'precision-lab://terminology' });
     assert.equal(termRead.result.contents[0].mimeType, 'application/json');
@@ -1094,6 +1094,51 @@ test('MCP stdio server --plugin-cwd rejects ambiguous relative paths across mult
     assert.equal(scaffoldAbsB.result.isError, undefined);
     assert.equal(fs.existsSync(path.join(tmpB, 'DESIGN.md')), true);
     assert.equal(fs.existsSync(path.join(tmpA, 'DESIGN.md')), false);
+
+    // Multi-root guard on audit_ui_code & audit_ux_surface `paths`
+    const auditPathsRel = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { paths: ['./fixture.html'] },
+    });
+    assert.equal(auditPathsRel.result.isError, true);
+    assert.match(auditPathsRel.result.content[0].text, /Ambiguous relative paths/);
+
+    const uxPathsRel = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: { paths: ['./fixture.html'] },
+    });
+    assert.equal(uxPathsRel.result.isError, true);
+    assert.match(uxPathsRel.result.content[0].text, /Ambiguous relative paths/);
+
+    // Valid absolute `paths` array on audit_ui_code & audit_ux_surface
+    const auditPathsAbs = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { paths: [absFixtureB] },
+    });
+    assert.equal(auditPathsAbs.result.isError, undefined);
+    assert.equal(auditPathsAbs.result.structuredContent.mode, 'paths');
+    assert.equal(auditPathsAbs.result.structuredContent.errors, 1);
+
+    const uxPathsAbs = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: { paths: [absFixtureB] },
+    });
+    assert.equal(uxPathsAbs.result.isError, undefined);
+    assert.equal(uxPathsAbs.result.structuredContent.mode, 'paths');
+    assert.equal(uxPathsAbs.result.structuredContent.errors, 1);
+
+    // compile_dtcg_tokens with tailwind-config inputFormat
+    const twCompile = await client.request('tools/call', {
+      name: 'compile_dtcg_tokens',
+      arguments: {
+        inputFormat: 'tailwind-config',
+        brand: 'Wave7',
+        content: `export default { theme: { extend: { colors: { primary: '#0069ff', background: '#ffffff', foreground: '#09090b' } } } };`,
+      },
+    });
+    assert.equal(twCompile.result.isError, undefined);
+    assert.equal(twCompile.result.structuredContent.inputFormat, 'tailwind-config');
+    assert.match(twCompile.result.structuredContent.cssTokens, /--brand-primary:/);
   } finally {
     const exitInfo = await client.close();
     fs.rmSync(tmpA, { recursive: true, force: true });

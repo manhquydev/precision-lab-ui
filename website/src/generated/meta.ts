@@ -84,14 +84,14 @@ export interface TerminologyData {
 export const SKILL_VERSION = "6.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 24,
+  "recipes": 26,
   "references": 14,
   "mcpTools": 12,
   "mcpResources": 19,
   "mcpPrompts": 6,
   "staticRules": 18,
   "liveChecks": 13,
-  "terminologyTerms": 53,
+  "terminologyTerms": 57,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -355,6 +355,20 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "kpi-and-sparkline-telemetry",
+    "name": "Kpi And Sparkline Telemetry",
+    "filename": "kpi-and-sparkline-telemetry.tsx",
+    "description": "Precision Lab Recipe: KPI & Sparkline Telemetry",
+    "category": "editorial-ops",
+    "tags": [
+      "kpi",
+      "sparkline",
+      "svg",
+      "telemetry",
+      "a11y"
+    ]
+  },
+  {
     "slug": "loading-system",
     "name": "Loading System",
     "filename": "loading-system.tsx",
@@ -438,6 +452,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "vietqr",
       "trust",
       "tabular-nums"
+    ]
+  },
+  {
+    "slug": "responsive-app-shell",
+    "name": "Responsive App Shell",
+    "filename": "responsive-app-shell.tsx",
+    "description": "Precision Lab Recipe: Responsive App Shell",
+    "category": "editorial-ops",
+    "tags": [
+      "app-shell",
+      "sidebar",
+      "sticky",
+      "drawer",
+      "workspace"
     ]
   },
   {

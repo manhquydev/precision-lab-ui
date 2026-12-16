@@ -48,8 +48,29 @@ export function SpotlightGrid({
     window.addEventListener('scroll', updateRect, { passive: true });
     window.addEventListener('resize', updateRect, { passive: true });
 
+    let inViewport = true;
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver((entries) => {
+            inViewport = entries.some((entry) => entry.isIntersecting);
+            if (!inViewport && rafId) {
+              window.cancelAnimationFrame(rafId);
+              rafId = 0;
+            }
+          })
+        : null;
+    io?.observe(el);
+
+    const onVisibilityChange = () => {
+      if (document.hidden && rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const onPointerMove = (event: PointerEvent) => {
-      if (!motionAllowed) return;
+      if (!motionAllowed || !inViewport || document.hidden) return;
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -84,7 +105,9 @@ export function SpotlightGrid({
 
     return () => {
       ro.disconnect();
+      io?.disconnect();
       mo.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', updateRect);
       window.removeEventListener('resize', updateRect);

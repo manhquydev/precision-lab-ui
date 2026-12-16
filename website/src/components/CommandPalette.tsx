@@ -103,9 +103,9 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
       onSelect();
       return;
     }
-    window.requestAnimationFrame(() => {
+    window.setTimeout(() => {
       onSelect();
-    });
+    }, 0);
   };
 
   return (

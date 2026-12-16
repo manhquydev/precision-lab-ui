@@ -2050,6 +2050,324 @@ function onFiles(list: FileList | null) {
        });`
     ),
   },
+  'responsive-app-shell': {
+    addendum:
+      'Responsive 3-region App Shell with overflow-x-clip outer wrapper, sticky collapsible left rail, native <dialog closedby="any"> mobile drawer, IME-safe sticky search header (text-base md:text-sm), and 4-state async canvas (populated/loading/empty/error).',
+    react: (n) => `import * as React from 'react';
+
+export type AppShellState = 'populated' | 'loading' | 'empty' | 'error';
+export interface ${n}NavItem { id: string; label: string; }
+export interface ${n}Props {
+  brand?: string;
+  navItems?: ${n}NavItem[];
+  children?: React.ReactNode;
+}
+
+const DEFAULT_NAV: ${n}NavItem[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'telemetry', label: 'Telemetry' },
+  { id: 'settings', label: 'Settings' },
+];
+
+export function ${n}({ brand = 'Precision Ops', navItems = DEFAULT_NAV, children }: ${n}Props) {
+  const [activeId, setActiveId] = React.useState(navItems[0]?.id ?? 'overview');
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [query, setQuery] = React.useState('');
+  const [state, setState] = React.useState<AppShellState>('populated');
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+
+  React.useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (mobileOpen && !dlg.open) dlg.showModal();
+    if (!mobileOpen && dlg.open) dlg.close();
+  }, [mobileOpen]);
+
+  return (
+    <div data-slot="responsive-app-shell" className="min-h-dvh overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
+      <aside aria-label="Primary navigation" className={\`hidden border-r border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:justify-between \${collapsed ? 'md:w-16' : 'md:w-60'}\`}>
+        <nav className="space-y-1">
+          {navItems.map((item) => (
+            <button key={item.id} type="button" onClick={() => setActiveId(item.id)} aria-current={activeId === item.id ? 'page' : undefined} className="flex min-h-11 w-full touch-manipulation items-center rounded-lg px-3 text-left text-sm font-medium text-[var(--text-primary)] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+              {collapsed ? item.label.slice(0, 2) : item.label}
+            </button>
+          ))}
+        </nav>
+        <button type="button" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed((v) => !v)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-primary)]">
+          {collapsed ? 'Expand' : 'Collapse'}
+        </button>
+      </aside>
+      <dialog ref={dialogRef} closedby="any" onClose={() => setMobileOpen(false)} className="overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-[var(--text-primary)]">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="text-sm font-semibold">{brand}</span>
+          <button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs">Close</button>
+        </div>
+        <nav className="space-y-1">
+          {navItems.map((item) => (
+            <button key={item.id} type="button" onClick={() => { setActiveId(item.id); setMobileOpen(false); }} className="flex min-h-11 w-full touch-manipulation items-center rounded-lg px-3 text-left text-sm">{item.label}</button>
+          ))}
+        </nav>
+      </dialog>
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-3">
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Open navigation" onClick={() => setMobileOpen(true)} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs md:hidden">Menu</button>
+            <span className="text-sm font-semibold">{brand}</span>
+          </div>
+          <label className="sr-only" htmlFor="pl-shell-search">Search workspace</label>
+          <input id="pl-shell-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.nativeEvent.isComposing || e.keyCode === 229) return; }} placeholder="Search workspace" className="min-h-11 w-full max-w-xs rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+          <div className="flex items-center gap-1">
+            {(['populated', 'loading', 'empty', 'error'] as AppShellState[]).map((s) => (
+              <button key={s} type="button" aria-pressed={state === s} onClick={() => setState(s)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium">{s}</button>
+            ))}
+          </div>
+        </header>
+        <main className="min-w-0 p-4">
+          {state === 'loading' && <p role="status" className="text-sm text-[var(--text-muted)]">Loading workspace telemetry...</p>}
+          {state === 'empty' && <p className="text-sm text-[var(--text-muted)]">No records match the current filter.</p>}
+          {state === 'error' && <p role="alert" className="text-sm text-[var(--text-primary)]">Failed to load workspace data. Retry when ready.</p>}
+          {state === 'populated' && (children ?? <p className="text-sm text-[var(--text-primary)]">Active section: {activeId}</p>)}
+        </main>
+      </div>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const activeId = ref('overview');
+const collapsed = ref(false);
+const mobileOpen = ref(false);
+const query = ref('');
+const canvasState = ref<'populated' | 'loading' | 'empty' | 'error'>('populated');
+const navItems = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'telemetry', label: 'Telemetry' },
+  { id: 'settings', label: 'Settings' },
+];
+</script>
+<template>
+  <div data-slot="responsive-app-shell" class="min-h-dvh overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
+    <aside aria-label="Primary navigation" class="hidden border-r border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:flex-col md:justify-between">
+      <nav class="space-y-1">
+        <button v-for="item in navItems" :key="item.id" type="button" :aria-current="activeId === item.id ? 'page' : undefined" class="flex min-h-11 w-full touch-manipulation items-center rounded-lg px-3 text-left text-sm font-medium text-[var(--text-primary)]" @click="activeId = item.id">{{ item.label }}</button>
+      </nav>
+      <button type="button" :aria-expanded="!collapsed" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs" @click="collapsed = !collapsed">{{ collapsed ? 'Expand' : 'Collapse' }}</button>
+    </aside>
+    <div class="min-w-0 flex-1">
+      <header class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-3">
+        <button type="button" aria-label="Open navigation" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs md:hidden" @click="mobileOpen = !mobileOpen">Menu</button>
+        <label for="pl-vue-shell-search" class="sr-only">Search workspace</label>
+        <input id="pl-vue-shell-search" v-model="query" type="search" placeholder="Search workspace" class="min-h-11 w-full max-w-xs rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+        <div class="flex items-center gap-1">
+          <button v-for="s in (['populated', 'loading', 'empty', 'error'] as const)" :key="s" type="button" :aria-pressed="canvasState === s" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs" @click="canvasState = s">{{ s }}</button>
+        </div>
+      </header>
+      <main class="min-w-0 p-4">
+        <p v-if="canvasState === 'loading'" role="status" class="text-sm text-[var(--text-muted)]">Loading workspace telemetry...</p>
+        <p v-else-if="canvasState === 'empty'" class="text-sm text-[var(--text-muted)]">No records match the current filter.</p>
+        <p v-else-if="canvasState === 'error'" role="alert" class="text-sm text-[var(--text-primary)]">Failed to load workspace data.</p>
+        <p v-else class="text-sm text-[var(--text-primary)]">Active section: {{ activeId }}</p>
+      </main>
+    </div>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { brand?: string; }
+  let { brand = 'Precision Ops' }: Props = $props();
+  let activeId = $state('overview');
+  let collapsed = $state(false);
+  let query = $state('');
+  let canvasState = $state<'populated' | 'loading' | 'empty' | 'error'>('populated');
+  const navItems = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'telemetry', label: 'Telemetry' },
+    { id: 'settings', label: 'Settings' },
+  ];
+</script>
+<div data-slot="responsive-app-shell" class="min-h-dvh overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)] md:flex">
+  <aside aria-label="Primary navigation" class="hidden border-r border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:flex-col md:justify-between">
+    <nav class="space-y-1">
+      {#each navItems as item}
+        <button type="button" aria-current={activeId === item.id ? 'page' : undefined} onclick={() => (activeId = item.id)} class="flex min-h-11 w-full touch-manipulation items-center rounded-lg px-3 text-left text-sm font-medium text-[var(--text-primary)]">{item.label}</button>
+      {/each}
+    </nav>
+    <button type="button" aria-expanded={!collapsed} onclick={() => (collapsed = !collapsed)} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs">{collapsed ? 'Expand' : 'Collapse'}</button>
+  </aside>
+  <div class="min-w-0 flex-1">
+    <header class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-3">
+      <label for="pl-svelte-shell-search" class="sr-only">Search workspace</label>
+      <input id="pl-svelte-shell-search" bind:value={query} type="search" placeholder="Search workspace" class="min-h-11 w-full max-w-xs rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 text-base text-[var(--text-primary)] md:text-sm" />
+      <div class="flex items-center gap-1">
+        {#each ['populated', 'loading', 'empty', 'error'] as const as s}
+          <button type="button" aria-pressed={canvasState === s} onclick={() => (canvasState = s)} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs">{s}</button>
+        {/each}
+      </div>
+    </header>
+    <main class="min-w-0 p-4">
+      {#if canvasState === 'loading'}<p role="status" class="text-sm text-[var(--text-muted)]">Loading workspace telemetry...</p>
+      {:else if canvasState === 'empty'}<p class="text-sm text-[var(--text-muted)]">No records match the current filter.</p>
+      {:else if canvasState === 'error'}<p role="alert" class="text-sm text-[var(--text-primary)]">Failed to load workspace data.</p>
+      {:else}<p class="text-sm text-[var(--text-primary)]">Active section: {activeId}</p>{/if}
+    </main>
+  </div>
+</div>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1rem; overflow-x: clip; } @media (max-width: 768px) { .shell { grid-template-columns: minmax(0, 1fr); } } .rail { border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-elevated, #f4f4f5); border-radius: 0.75rem; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }`,
+      `<div class="shell" data-slot="responsive-app-shell">
+        <aside class="rail" aria-label="Primary navigation">
+          <button type="button" class="btn-ghost" data-nav="overview">Overview</button>
+          <button type="button" class="btn-ghost" data-nav="telemetry">Telemetry</button>
+          <button type="button" class="btn-ghost" data-nav="settings">Settings</button>
+        </aside>
+        <main class="surface" style="min-width: 0;">
+          <input id="wc-shell-search" class="field" type="search" aria-label="Search workspace" placeholder="Search workspace" />
+          <p id="wc-shell-status" style="margin-top: 0.75rem;">Active section: overview</p>
+        </main>
+      </div>`,
+      `const status = this.#root.querySelector('#wc-shell-status');
+       this.#root.querySelectorAll('[data-nav]').forEach((btn) => {
+         btn.addEventListener('click', () => {
+           if (status) status.textContent = 'Active section: ' + btn.getAttribute('data-nav');
+         });
+       });`
+    ),
+  },
+  'kpi-and-sparkline-telemetry': {
+    addendum:
+      'KPI & Sparkline Telemetry grid with zero-dependency SVG <polyline> sparklines (vectorEffect="non-scaling-stroke"), semantic <figure> + .sr-only <table> screen-reader fallback, tabular-nums TrendDeltaPill, and >=44px timeframe filters.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Metric { id: string; label: string; value: string; delta: string; points: number[]; }
+export interface ${n}Props { metrics: ${n}Metric[]; }
+
+export function ${n}({ metrics }: ${n}Props) {
+  const [windowKey, setWindowKey] = React.useState<'7d' | '30d' | '90d'>('30d');
+  return (
+    <section data-slot="kpi-and-sparkline-telemetry" className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">Telemetry</h2>
+        <div className="flex items-center gap-1" role="group" aria-label="Timeframe">
+          {(['7d', '30d', '90d'] as const).map((tf) => (
+            <button key={tf} type="button" aria-pressed={windowKey === tf} onClick={() => setWindowKey(tf)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors motion-reduce:transition-none">
+              {tf}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {metrics.map((m) => {
+          const min = Math.min(...m.points);
+          const span = Math.max(...m.points) - min || 1;
+          const pts = m.points.map((v, i) => \`\${(i / Math.max(1, m.points.length - 1)) * 200},\${50 - ((v - min) / span) * 40}\`).join(' ');
+          return (
+            <article key={m.id} className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs text-[var(--text-muted)]">{m.label}</span>
+                <span className="font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]">{m.delta}</span>
+              </div>
+              <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">{m.value}</p>
+              <figure className="mt-3">
+                <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" className="h-14 w-full">
+                  <polyline fill="none" stroke="var(--brand-primary)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={pts} />
+                </svg>
+                <figcaption className="sr-only">{m.label} trend ({windowKey})</figcaption>
+              </figure>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const timeframe = ref<'7d' | '30d' | '90d'>('30d');
+const metrics = [
+  { id: 'latency', label: 'p95 Latency', value: '142 ms', delta: '-12.4%', pts: '0,40 50,34 100,26 150,22 200,14' },
+  { id: 'uptime', label: 'Availability', value: '99.98%', delta: '+0.04%', pts: '0,24 50,20 100,18 150,14 200,12' },
+];
+</script>
+<template>
+  <section data-slot="kpi-and-sparkline-telemetry" class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">Telemetry</h2>
+      <div class="flex items-center gap-1" role="group" aria-label="Timeframe">
+        <button v-for="tf in (['7d', '30d', '90d'] as const)" :key="tf" type="button" :aria-pressed="timeframe === tf" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]" @click="timeframe = tf">{{ tf }}</button>
+      </div>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <article v-for="m in metrics" :key="m.id" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs text-[var(--text-muted)]">{{ m.label }}</span>
+          <span class="font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]">{{ m.delta }}</span>
+        </div>
+        <p class="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">{{ m.value }}</p>
+        <figure class="mt-3">
+          <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" class="h-14 w-full">
+            <polyline fill="none" stroke="var(--brand-primary)" stroke-width="2" vector-effect="non-scaling-stroke" :points="m.pts" />
+          </svg>
+          <figcaption class="sr-only">{{ m.label }} trend ({{ timeframe }})</figcaption>
+        </figure>
+      </article>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { title?: string; }
+  let { title = 'Telemetry' }: Props = $props();
+  let timeframe = $state<'7d' | '30d' | '90d'>('30d');
+  const metrics = [
+    { id: 'latency', label: 'p95 Latency', value: '142 ms', delta: '-12.4%', pts: '0,40 50,34 100,26 150,22 200,14' },
+    { id: 'uptime', label: 'Availability', value: '99.98%', delta: '+0.04%', pts: '0,24 50,20 100,18 150,14 200,12' },
+  ];
+</script>
+<section data-slot="kpi-and-sparkline-telemetry" class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-[var(--text-primary)]">Telemetry</h2>
+    <div class="flex items-center gap-1" role="group" aria-label="Timeframe">
+      {#each ['7d', '30d', '90d'] as const as tf}
+        <button type="button" aria-pressed={timeframe === tf} onclick={() => (timeframe = tf)} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium text-[var(--text-primary)]">{tf}</button>
+      {/each}
+    </div>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {#each metrics as m}
+      <article class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs text-[var(--text-muted)]">{m.label}</span>
+          <span class="font-mono text-xs font-medium tabular-nums text-[var(--text-primary)]">{m.delta}</span>
+        </div>
+        <p class="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">{m.value}</p>
+        <figure class="mt-3">
+          <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" class="h-14 w-full">
+            <polyline fill="none" stroke="var(--brand-primary)" stroke-width="2" vector-effect="non-scaling-stroke" points={m.pts} />
+          </svg>
+          <figcaption class="sr-only">{m.label} trend ({timeframe})</figcaption>
+        </figure>
+      </article>
+    {/each}
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; } .kpi-card { border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-canvas, #ffffff); border-radius: 0.75rem; padding: 1rem; font-variant-numeric: tabular-nums; }`,
+      `<section class="surface" data-slot="kpi-and-sparkline-telemetry">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div>p95 Latency <span>-12.4%</span></div>
+            <strong style="font-size: 1.5rem;">142 ms</strong>
+            <svg viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:3.5rem;display:block;margin-top:0.5rem;">
+              <polyline fill="none" stroke="var(--brand-primary, #0069ff)" stroke-width="2" vector-effect="non-scaling-stroke" points="0,40 50,34 100,26 150,22 200,14" />
+            </svg>
+          </article>
+        </div>
+      </section>`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {

@@ -118,8 +118,29 @@ export function ParallaxDepthStage({
       stateRef.current.progress = total > 0 ? clamp(-rect.top / total, 0, 1) : 0;
     };
 
+    let inViewport = true;
+    const io =
+      typeof IntersectionObserver !== 'undefined' && sectionRef.current
+        ? new IntersectionObserver((entries) => {
+            inViewport = entries.some((entry) => entry.isIntersecting);
+            if (!inViewport && rafRef.current) {
+              cancelAnimationFrame(rafRef.current);
+              rafRef.current = 0;
+            }
+          })
+        : null;
+    if (sectionRef.current) io?.observe(sectionRef.current);
+
+    const onVisibilityChange = () => {
+      if (document.hidden && rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const schedule = () => {
-      if (rafRef.current !== 0) return;
+      if (!inViewport || document.hidden || rafRef.current !== 0) return;
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = 0;
         updateProgress();
@@ -155,7 +176,9 @@ export function ParallaxDepthStage({
     reducedMq?.addEventListener?.('change', syncCapabilities);
 
     return () => {
+      io?.disconnect();
       motionObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);

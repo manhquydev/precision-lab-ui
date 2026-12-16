@@ -1244,7 +1244,7 @@ export function TokensWorkbench() {
                       <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span>{copy.brief.loadSampleCssBtn}</span>
                     </button>
-                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)]">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)]">
                       <input
                         type="file"
                         accept=".css,.js,.ts,.mjs,.cjs,.mts,.cts,.json"

@@ -16,6 +16,7 @@
 - Ask about unresolved choices before applying a visual direction. Respect approved briefs and single-theme requests.
 - Reject empty audit targets, check JavaScript modules, and validate MCP HTTP headers. See the [upgrade notes](../CHANGELOG.md#breaking-changes-and-migration) for CI and MCP clients.
 - Verify the installed package in a clean consumer, including CLI entry points and MCP resources.
+- **Wave 7 Real-World Adoption:** Multi-path `auditPaths`, `--changed`/`--since` incremental git scanning, `--write-baseline`/`--baseline` suppression, 12 UX heuristics (adding `implicit-button-type`, `dead-interactive-link`, `z-index-arms-race`, `unsized-img-cls`), zero-eval `tailwind.config` color extraction + `/tokens?tab=brief` brownfield importer, and 26 recipes / 57 canonical EN/VI terms (`responsive-app-shell`, `kpi-and-sparkline-telemetry`).
 
 ---
 

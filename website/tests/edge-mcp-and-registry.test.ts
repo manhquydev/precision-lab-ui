@@ -112,10 +112,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       'slug',
     ]);
     const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    expect(recipeTool?.description).toContain('24 Precision Lab UI');
+    expect(recipeTool?.description).toContain('26 Precision Lab UI');
     expect(recipeTool?.description).toContain('14 Markdown design references');
     const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
-    expect(searchTool?.description).toContain('24 Precision Lab UI');
+    expect(searchTool?.description).toContain('26 Precision Lab UI');
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -368,7 +368,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(24);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(26);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -400,7 +400,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(24);
+    expect(index.items).toHaveLength(26);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();
@@ -646,7 +646,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       }
     }
 
-    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(24);
+    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(26);
     for (const recipe of RECIPES) {
       for (const fw of ['react', 'vue', 'svelte', 'web-components'] as const) {
         const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[fw];
@@ -748,7 +748,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(viRes.result.structuredContent.version).toBe(SKILL_VERSION);
     expect(viRes.result.structuredContent.compact).toBe(true);
     expect(viRes.result.structuredContent.nextAction).toBeTruthy();
-    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(53);
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(57);
     expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
     expect(viRes.result.structuredContent.matches.length).toBeLessThanOrEqual(8);
     expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
@@ -983,5 +983,41 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(diffCompileRes.result.structuredContent.contrastDiff.passed).toBe(false);
     expect(diffCompileRes.result.structuredContent.contrastDiff.verdict).toBe('REGRESSION DETECTED');
     expect(diffCompileRes.result.structuredContent.contrastDiff.regressions).toBeGreaterThanOrEqual(1);
+
+    // Wave 7: tailwind-config compilation on Edge MCP
+    const twRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 125,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          inputFormat: 'tailwind-config',
+          brand: 'EdgeWave7',
+          content: `export default { theme: { extend: { colors: { primary: '#0069ff', background: '#ffffff', foreground: '#09090b' } } } };`,
+        },
+      },
+    })) as { result: { structuredContent: { inputFormat: string; cssTokens: string } } };
+    expect(twRes.result.structuredContent.inputFormat).toBe('tailwind-config');
+    expect(twRes.result.structuredContent.cssTokens).toContain('--brand-primary:');
+
+    // Wave 7: Edge MCP audit_ux_surface includes all 12 UX heuristics
+    const ux12Res = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 126,
+      method: 'tools/call',
+      params: {
+        name: 'audit_ux_surface',
+        arguments: {
+          filename: 'Wave7Card.tsx',
+          content: `<div className="z-[999]"><button className="min-h-11">Go</button><a href="#">Dead</a><img src="/a.png" alt="Logo" /></div>`,
+        },
+      },
+    })) as { result: { structuredContent: { findings: Array<{ rule: string }> } } };
+    const uxRules = new Set(ux12Res.result.structuredContent.findings.map((f) => f.rule));
+    expect(uxRules.has('implicit-button-type')).toBe(true);
+    expect(uxRules.has('dead-interactive-link')).toBe(true);
+    expect(uxRules.has('z-index-arms-race')).toBe(true);
+    expect(uxRules.has('unsized-img-cls')).toBe(true);
   });
 });

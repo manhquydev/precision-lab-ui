@@ -13,7 +13,8 @@ import {
   TERMINOLOGY_DATA,
   type InteractionBlueprint,
 } from '@/generated/content';
-import { auditContent, extractOpeningTags, type RepairTargetAgent } from '@/lib/audit-engine';
+import { auditContent, collectUxHeuristics, type RepairTargetAgent } from '@/lib/audit-engine';
+import { extractTailwindConfigColors } from '@/lib/tailwind-config-extractor';
 
 export const RPC_ERRORS = {
   PARSE_ERROR: -32700,
@@ -402,7 +403,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
-    description: 'List or retrieve any of the 24 Precision Lab UI React/Tailwind v4 recipes or 14 Markdown design references.',
+    description: 'List or retrieve any of the 26 Precision Lab UI React/Tailwind v4 recipes or 14 Markdown design references.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -441,7 +442,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX & 3D Surface',
-    description: 'Run all 18 static rules plus deep UX/3D heuristics, returning uxScore, remediation, and suggestedPatches.',
+    description: 'Run all 18 static rules plus 12 deep UX/3D heuristics, returning uxScore, remediation, and suggestedPatches.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -518,7 +519,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search the 24 Precision Lab UI recipes by query, category, or aesthetic, with framework adapters and compact mode.',
+    description: 'Search the 26 Precision Lab UI recipes by query, category, or aesthetic, with framework adapters and compact mode.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -538,15 +539,15 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'compile_dtcg_tokens',
     title: 'Compile W3C DTCG 2025.10 Tokens',
-    description: 'Bidirectionally compile DTCG 2025.10 JSON, Resolver Modules, Tailwind v4 @theme inline + light-dark() CSS, and DESIGN.md.',
+    description: 'Bidirectionally compile DTCG 2025.10 JSON, Resolver Modules, Tailwind v4 @theme inline + light-dark() CSS, tailwind.config, and DESIGN.md.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md', 'resolver'] },
+        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'] },
         content: { type: 'string' },
         outputFormats: { type: 'array', items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] }, default: ['css', 'dtcg', 'design-md'] },
-        sourceFormat: { type: 'string', enum: ['auto', 'dtcg', 'css', 'design-md', 'resolver'], default: 'auto' },
+        sourceFormat: { type: 'string', enum: ['auto', 'dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'], default: 'auto' },
         targetFormat: { type: 'string', enum: ['all', 'dtcg', 'css', 'design-md'], default: 'all' },
         dtcgTokens: { type: 'object' },
         resolverDoc: { type: 'object' },
@@ -1548,6 +1549,10 @@ const UX_REMEDIATION: Record<string, string> = {
   'non-semantic-click-handler': 'Replace clickable `<div>`/`<span>` with native `<button>` or add `role="button"`, `tabIndex={0}`, and `onKeyDown`.',
   'unlabeled-form-control': `Associate \`${'<'}input>\`, \`${'<'}select>\`, or \`${'<'}textarea>\` with a \`<label htmlFor>\`, \`aria-label\`, \`aria-labelledby\`, or \`title\`.`,
   'unguarded-mobile-backdrop-blur': 'Gate heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) behind `md:` or use a solid/translucent surface.',
+  'implicit-button-type': 'Add explicit `type="button"` (or `type="submit"`/`type="reset"`) on `<button>` elements to prevent accidental form submission.',
+  'dead-interactive-link': 'Replace dead `href="#"` or `javascript:` links with a `<button type="button">` for actions or a real route/fragment `#section-id`.',
+  'z-index-arms-race': 'Replace arbitrary `z-[999]` / `zIndex: 9999` values with semantic layering tokens or `z-10`–`z-50`.',
+  'unsized-img-cls': 'Add explicit `width` and `height` attributes (or `aspect-*`/`w-* h-*`/`size-*`/`fill`) on `<img>` elements to prevent Cumulative Layout Shift (CLS).',
 };
 
 interface SuggestedPatch {
@@ -1812,173 +1817,6 @@ function findButtonBlocks(content: string): Array<{ index: number; attrs: string
     openRe.lastIndex = openEnd + 1 + closeMatch.index + closeMatch[0].length;
   }
   return blocks;
-}
-
-function collectUxHeuristics(filePath: string, content: string): UxFinding[] {
-  const findings: UxFinding[] = [];
-  const lastDot = filePath.lastIndexOf('.');
-  const ext = lastDot === -1 ? '' : filePath.slice(lastDot).toLowerCase();
-  if (ext === '.css') return findings;
-
-  const lines = content.split(/\r?\n/);
-
-  if (/\brequestAnimationFrame\s*\(/.test(content)) {
-    const hasIo = /\bIntersectionObserver\b/.test(content);
-    const hasVis = /\bvisibilitychange\b/.test(content);
-    const hasRm = /prefers-reduced-motion|reducedMotion/i.test(content);
-    if (!hasIo || !hasVis || !hasRm) {
-      const missing = [
-        !hasIo && 'IntersectionObserver',
-        !hasVis && 'visibilitychange',
-        !hasRm && 'prefers-reduced-motion',
-      ].filter(Boolean);
-      const rafLine = lines.findIndex((l) => /\brequestAnimationFrame\s*\(/.test(l)) + 1 || 1;
-      findings.push({
-        file: filePath,
-        line: rafLine,
-        rule: 'raf-lifecycle-guard',
-        severity: 'warn',
-        message: `\`requestAnimationFrame\` loop missing lifecycle guard(s): ${missing.join(', ')}.`,
-      });
-    }
-  }
-
-  const dialogExts = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
-  if (dialogExts.has(ext) && /<dialog\b/i.test(content)) {
-    const hasDismiss = /\bclosedby\b|\bonClick\b|\bonCancel\b|\bonClose\b/i.test(content);
-    const hasOverscroll = /\boverscroll-(?:contain|y-contain|none)\b|overscroll-behavior/i.test(content);
-    if (!hasDismiss || !hasOverscroll) {
-      const dlgLine = lines.findIndex((l) => /<dialog\b/i.test(l)) + 1 || 1;
-      findings.push({
-        file: filePath,
-        line: dlgLine,
-        rule: 'dialog-dismiss-guard',
-        severity: 'warn',
-        message: '`<dialog>` element should include `closedby="any"`/backdrop dismiss and `overscroll-behavior: contain` (`overscroll-contain`).',
-      });
-    }
-  }
-
-  for (const btn of findButtonBlocks(content)) {
-    const hasAccessibleName =
-      /\b(aria-label|aria-labelledby|title)\s*=/.test(btn.attrs) || /\bsr-only\b/.test(btn.inner);
-    if (hasAccessibleName) continue;
-    const strippedText = stripTagsBraceAware(btn.inner).trim();
-    const hasIconChild = /<(?:svg|[A-Z][A-Za-z0-9_.]*)\b/.test(btn.inner);
-    if (hasIconChild && strippedText.length === 0) {
-      const line = content.slice(0, btn.index).split(/\r?\n/).length;
-      findings.push({
-        file: filePath,
-        line,
-        rule: 'icon-button-aria-label',
-        severity: 'error',
-        message: 'Icon-only `<button>` is missing `aria-label`, `aria-labelledby`, or `.sr-only` text.',
-      });
-    }
-  }
-
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (/\bflex\b/.test(line) && !/\bflex-col\b/.test(line)) {
-      const windowSlice = lines.slice(i, Math.min(lines.length, i + 6)).join('\n');
-      if (/<(?:code|pre)\b/.test(windowSlice) && !/\bmin-w-0\b/.test(windowSlice)) {
-        findings.push({
-          file: filePath,
-          line: i + 1,
-          rule: 'flex-overflow-risk',
-          severity: 'warn',
-          message: `Flex row containing \`<code>\`/\`${'<'}pre>\` lacks \`min-w-0\`, risking horizontal overflow on narrow screens.`,
-        });
-      }
-    }
-  }
-
-  const hasSticky = /\bsticky\b|position\s*:\s*sticky/.test(content);
-  const hasOverflowClip = /\boverflow-(?:x-)?clip\b/.test(content);
-  if (hasSticky && !hasOverflowClip) {
-    const layoutHintRe = /\b(?:html|body|main|app|shell|layout|wrapper|container|min-h-|max-w-|flex|grid)\b/i;
-    const stickyOverflowLine = lines.findIndex((l) => {
-      if (/\boverflow-x-hidden\b/.test(l)) return true;
-      if (/\boverflow-hidden\b/.test(l) && layoutHintRe.test(l) && !/\brounded-/.test(l)) return true;
-      return false;
-    });
-    if (stickyOverflowLine !== -1) {
-      findings.push({
-        file: filePath,
-        line: stickyOverflowLine + 1,
-        rule: 'sticky-ancestor-overflow',
-        severity: 'warn',
-        message: 'File uses `sticky` alongside `overflow-hidden` or `overflow-x-hidden` on a layout/shell container without `overflow-x-clip` / `overflow-clip`, which breaks `position: sticky`.',
-      });
-    }
-  }
-
-  const tags = extractOpeningTags(content);
-  for (const tag of tags) {
-    const lowerTag = tag.tagName.toLowerCase();
-    if (lowerTag === 'div' || lowerTag === 'span') {
-      if (/(?:^|[\s\n])(?:onClick|@click|on:click)\s*=/.test(tag.text)) {
-        const isBackdropOrStop = /stopPropagation|inset-0|backdrop(?!-blur)/i.test(tag.text);
-        const isAriaHidden = /\baria-hidden\s*=\s*(?:"true"|'true'|\{\s*true\s*\})/i.test(tag.text);
-        const hasRole = /\brole\s*=/.test(tag.text);
-        const hasTabIndex = /\btabIndex\s*=|\btabindex\s*=/.test(tag.text);
-        const hasKeyHandler = /(?:^|[\s\n])(?:onKeyDown|@keydown|on:keydown)\s*=/i.test(tag.text);
-        if (!isBackdropOrStop && !isAriaHidden && (!hasRole || !hasTabIndex || !hasKeyHandler)) {
-          findings.push({
-            file: filePath,
-            line: tag.startLine,
-            rule: 'non-semantic-click-handler',
-            severity: 'warn',
-            message: `Clickable \`<${lowerTag}>\` should be a native \`<button>\` or include \`role\`, \`tabIndex\`, and keyboard handler (\`onKeyDown\`).`,
-          });
-        }
-      }
-    } else if (lowerTag === 'input' || lowerTag === 'select' || lowerTag === 'textarea') {
-      if (tag.text === `<${tag.tagName}>`) continue;
-      const lineText = lines[tag.startLine - 1] || '';
-      if (/^\s*(?:\*|\/\/|\/\*)/.test(lineText) || new RegExp('`<' + lowerTag + '\\b').test(lineText)) {
-        continue;
-      }
-      if (
-        lowerTag === 'input' &&
-        /\btype\s*=\s*["']?(?:hidden|submit|button|reset|image)\b/i.test(tag.text)
-      ) {
-        continue;
-      }
-      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(tag.text);
-      const hasLabelAttr = /\b(?:id|aria-label|aria-labelledby|title)\s*=/.test(tag.text);
-      if (!hasSpreadProps && !hasLabelAttr) {
-        const windowStart = Math.max(0, tag.startLine - 1 - 8);
-        const precedingLines = lines.slice(windowStart, tag.startLine).join('\n');
-        const lastOpenLabel = precedingLines.lastIndexOf('<label');
-        const lastCloseLabel = precedingLines.lastIndexOf('</label>');
-        const insideLabel = lastOpenLabel !== -1 && lastOpenLabel > lastCloseLabel;
-        if (!insideLabel) {
-          findings.push({
-            file: filePath,
-            line: tag.startLine,
-            rule: 'unlabeled-form-control',
-            severity: 'warn',
-            message: `\`<${lowerTag}>\` is missing \`id\` (for \`<label htmlFor>\`), \`aria-label\`, \`aria-labelledby\`, \`title\`, or an enclosing \`<label>\`.`,
-          });
-        }
-      }
-    }
-  }
-
-  for (let i = 0; i < lines.length; i += 1) {
-    if (/(?<![:\w-])backdrop-blur-(?:md|lg|xl|2xl|3xl)\b/.test(lines[i])) {
-      findings.push({
-        file: filePath,
-        line: i + 1,
-        rule: 'unguarded-mobile-backdrop-blur',
-        severity: 'warn',
-        message: 'Unprefixed heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) hurts mobile GPU frame pacing; gate with `md:backdrop-blur-md` or use a solid/translucent surface.',
-      });
-    }
-  }
-
-  return findings;
 }
 
 // --- Tool Helpers & Handlers ---
@@ -3366,9 +3204,27 @@ function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
   };
 }
 
+function parseTailwindConfigIntoModel(content: string, brandFallback: string) {
+  const extracted = extractTailwindConfigColors(content);
+  const light = { ...defaultPolaritySurface('light'), ...extracted.light };
+  const dark = { ...defaultPolaritySurface('dark'), ...extracted.dark };
+  return {
+    brand: brandFallback,
+    polarity: extracted.polarity,
+    light: finalizePolaritySurface(light, Boolean(extracted.light.brandForeground), Boolean(extracted.light.onBrandGradient)),
+    dark: finalizePolaritySurface(dark, Boolean(extracted.dark.brandForeground), Boolean(extracted.dark.onBrandGradient)),
+    radii: { sm: '0.25rem', md: '0.375rem', lg: '0.5rem' },
+    typography: {
+      display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
+      body: "'Inter', system-ui, sans-serif",
+      mono: "'JetBrains Mono', monospace",
+    },
+  };
+}
+
 function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
   const DTCG_OUT_FORMATS = ['css', 'dtcg', 'design-md'] as const;
-  const DTCG_IN_FORMATS = ['dtcg', 'css', 'design-md', 'resolver'] as const;
+  const DTCG_IN_FORMATS = ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'] as const;
   type InFormat = (typeof DTCG_IN_FORMATS)[number];
   const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
   const brand = explicitBrand || 'Precision Lab';
@@ -3408,7 +3264,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
 
   if (hasCanonicalInput) {
     if (typeof args.inputFormat !== 'string' || !DTCG_IN_FORMATS.includes(args.inputFormat as InFormat)) {
-      throw new Error('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver.');
+      throw new Error('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver, tailwind-config.');
     }
     if (args.inputFormat === 'resolver' && isPlainRecord(args.resolverDoc)) {
       resolvedSource = 'resolver';
@@ -3434,6 +3290,8 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
         }
       } else if (resolvedSource === 'css') {
         model = parseCssIntoModel(args.content, brand);
+      } else if (resolvedSource === 'tailwind-config') {
+        model = parseTailwindConfigIntoModel(args.content, brand);
       } else {
         model = parseDesignMdIntoModel(args.content, brand);
       }
@@ -3446,7 +3304,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
   } else {
     const sourceFormatArg = String(args.sourceFormat ?? 'auto');
     if (!['auto', ...DTCG_IN_FORMATS].includes(sourceFormatArg)) {
-      throw new Error('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, or resolver.');
+      throw new Error('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, resolver, or tailwind-config.');
     }
     if (sourceFormatArg === 'auto') {
       if (isPlainRecord(args.dtcgTokens)) {
@@ -3473,6 +3331,11 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
     } else if (resolvedSource === 'css') {
       if (typeof args.css !== 'string' || !args.css.trim()) throw new Error('Invalid parameter "css": expected non-empty CSS string.');
       model = parseCssIntoModel(args.css, brand);
+    } else if (resolvedSource === 'tailwind-config') {
+      if (typeof args.content !== 'string' || !args.content.trim()) {
+        throw new Error('Invalid parameter "content": expected non-empty tailwind.config source string.');
+      }
+      model = parseTailwindConfigIntoModel(args.content, brand);
     } else {
       if (typeof args.designMd !== 'string' || !args.designMd.trim()) throw new Error('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
       model = parseDesignMdIntoModel(args.designMd, brand);
@@ -4472,7 +4335,7 @@ const TERMINOLOGY_RESOURCE_META = {
   name: 'terminology.json',
   title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (53 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (57 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
   mimeType: 'application/json',
 };
 

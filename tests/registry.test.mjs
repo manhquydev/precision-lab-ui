@@ -16,7 +16,7 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 
-test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 24 recipes, 14 refs, 12 tools, 19 resources, 18 static rules, and <12KB diet', () => {
+test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 26 recipes, 14 refs, 12 tools, 19 resources, 18 static rules, and <12KB diet', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.version, '6.0.0');
   const routing = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'skills/precision-lab-ui/evals/routing-cases.json'), 'utf8'));
@@ -66,7 +66,7 @@ test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 24 recipe
     .filter((e) => e.isFile() && e.name.endsWith('.md'))
     .map((e) => e.name);
 
-  assert.equal(recipeFiles.length, 24);
+  assert.equal(recipeFiles.length, 26);
   assert.equal(refFiles.length, 14);
   assert.equal(TOOL_DEFINITIONS.length, 12);
   assert.ok(Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8') < 12000);
@@ -84,11 +84,11 @@ test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 24 recipe
   assert.equal(registry.counts.staticRules, Object.keys(RULE_SEVERITY).length);
   assert.equal(registry.counts.liveChecks, Object.keys(LIVE_RULE_SEVERITY).length);
 
-  // 1-to-1 match with all 24 .tsx files
-  assert.equal(registry.items.length, 24);
+  // 1-to-1 match with all 26 .tsx files
+  assert.equal(registry.items.length, 26);
   const compactSearch = searchPatternRegistry(registry, {});
   assert.equal(compactSearch.compact, true);
-  assert.equal(compactSearch.items.length, 24);
+  assert.equal(compactSearch.items.length, 26);
   assert.ok(Buffer.byteLength(JSON.stringify(compactSearch), 'utf8') < 5000);
   const registryFilenames = registry.items.map((item) => item.filename).sort();
   assert.deepEqual(registryFilenames, recipeFiles);
@@ -118,7 +118,7 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.equal(terminology.version, '6.0.0');
   assert.equal(terminology.disciplines.length, 13);
   assert.equal(terminology.disambiguations.length, 15);
-  assert.ok(terminology.terms.length >= 53);
+  assert.ok(terminology.terms.length >= 57);
 
   const termSlugs = new Set(terminology.terms.map((t) => t.slug));
   for (const disamb of terminology.disambiguations) {
@@ -157,11 +157,11 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.ok(pairRes.matches.some((m) => m.slug === 'popover'));
 });
 
-test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 24 recipes across 4 frameworks', () => {
+test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 26 recipes across 4 frameworks', () => {
   const registry = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
   );
-  assert.equal(registry.items.length, 24);
+  assert.equal(registry.items.length, 26);
 
   for (const fw of SUPPORTED_FRAMEWORKS) {
     const seen = new Set();
@@ -195,17 +195,17 @@ test('adaptPatternForFramework generates genuine, audit-clean semantic code for 
   assert.match(fb.starterCode, /popover="auto"/);
 });
 
-test('all 24 recipes and all 96 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
+test('all 26 recipes and all 104 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
   const recipesDir = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'recipes');
   const recipeAudit = auditDirectory(recipesDir);
-  assert.equal(recipeAudit.scannedFiles, 24);
+  assert.equal(recipeAudit.scannedFiles, 26);
   assert.equal(recipeAudit.errors, 0, `Recipe audit errors: ${JSON.stringify(recipeAudit.findings)}`);
   assert.equal(recipeAudit.warnings, 0, `Recipe audit warnings: ${JSON.stringify(recipeAudit.findings)}`);
 
   const registry = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
   );
-  assert.equal(registry.items.length, 24);
+  assert.equal(registry.items.length, 26);
 
   const targetFilenameByFramework = {
     react: 'Comp.tsx',
@@ -226,5 +226,5 @@ test('all 24 recipes and all 96 framework-adapted variants pass strict static UI
       variantCount += 1;
     }
   }
-  assert.equal(variantCount, 96);
+  assert.equal(variantCount, 104);
 });

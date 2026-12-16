@@ -181,13 +181,14 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code',
-    description: 'Run 18 static rules (WCAG 2.2 AA, iOS zoom, touch-44, IME, reduced-motion, contrast, tokens) on targetPath or content.',
+    description: 'Run 18 static rules (WCAG 2.2 AA, iOS zoom, touch-44, IME, motion, contrast, tokens) on targetPath, paths, or content.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
         targetPath: { type: 'string' },
+        paths: { type: 'array', items: { type: 'string' } },
         content: { type: 'string' },
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
@@ -199,7 +200,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe or Reference',
-    description: 'List or fetch any of the 24 recipes (.tsx) or 14 references (.md).',
+    description: 'List or fetch any of the 26 recipes (.tsx) or 14 references (.md).',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -240,13 +241,14 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 18 static rules plus deep UX/3D/rAF/<dialog>/sticky heuristics and return uxScore with suggestedPatches.',
+    description: 'Run 18 static rules + 12 UX/3D/rAF/<dialog>/sticky heuristics; returns uxScore and suggestedPatches.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
         targetPath: { type: 'string' },
+        paths: { type: 'array', items: { type: 'string' } },
         content: { type: 'string' },
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
@@ -317,7 +319,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search 24 recipes across 14 references by query/category/aesthetic; compact=true (<5KB) by default, compact=false or includeCode=true for code.',
+    description: 'Search 26 recipes across 14 references; compact=true (<5KB) by default, compact=false or includeCode=true for code.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -338,7 +340,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'compile_dtcg_tokens',
     title: 'Compile DTCG Tokens',
-    description: 'Compile W3C DTCG 2025.10 JSON, resolver modules, Tailwind v4 CSS (@theme inline + light-dark() or legacyThemeSyntax), and DESIGN.md.',
+    description: 'Compile DTCG 2025.10 JSON, resolver, CSS, tailwind.config, or DESIGN.md to DTCG/Tailwind v4 CSS/DESIGN.md.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -521,12 +523,47 @@ function handleAuditUiCode(rawArgs, context = {}) {
   }
 
   const hasTarget = args.targetPath !== undefined;
+  const hasPaths = args.paths !== undefined;
   const hasContent = args.content !== undefined;
-  if (!hasTarget && !hasContent) {
-    return toolError('Provide either "targetPath" or "content" to audit.');
+  if ([hasTarget, hasPaths, hasContent].filter(Boolean).length !== 1) {
+    return toolError('Provide exactly one of "targetPath", "paths", or "content" to audit.');
   }
-  if (hasTarget && hasContent) {
-    return toolError('Provide either "targetPath" or "content", not both.');
+
+  if (hasPaths) {
+    if (!Array.isArray(args.paths) || args.paths.length === 0 || args.paths.some((p) => typeof p !== 'string' || !p.trim())) {
+      return toolError('Invalid parameter "paths": expected a non-empty array of file or directory paths.');
+    }
+    const resolvedTargets = [];
+    try {
+      for (const p of args.paths) {
+        resolvedTargets.push(resolveSafePath(p, 'paths', context));
+      }
+    } catch (err) {
+      return toolError(err.message);
+    }
+
+    let result;
+    try {
+      result = auditUiModule.auditPaths(resolvedTargets);
+    } catch (err) {
+      return toolError(err.message);
+    }
+
+    if (result.scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
+    const passed = strict ? result.errors === 0 && result.warnings === 0 : result.errors === 0;
+    const text =
+      `Audited ${result.scannedFiles} file(s) across ${args.paths.length} path(s): ` +
+      `${result.errors} error(s), ${result.warnings} warning(s) [${passed ? 'PASS' : 'FAIL'}].`;
+
+    return toolSuccess(text, {
+      mode: 'paths',
+      scannedFiles: result.scannedFiles,
+      errors: result.errors,
+      warnings: result.warnings,
+      passed,
+      strict,
+      findings: result.findings,
+    });
   }
 
   if (hasTarget) {
@@ -769,12 +806,10 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   }
 
   const hasTarget = args.targetPath !== undefined;
+  const hasPaths = args.paths !== undefined;
   const hasContent = args.content !== undefined;
-  if (!hasTarget && !hasContent) {
-    return toolError('Provide either "targetPath" or "content" to audit.');
-  }
-  if (hasTarget && hasContent) {
-    return toolError('Provide either "targetPath" or "content", not both.');
+  if ([hasTarget, hasPaths, hasContent].filter(Boolean).length !== 1) {
+    return toolError('Provide exactly one of "targetPath", "paths", or "content" to audit.');
   }
 
   let mode = 'content';
@@ -782,7 +817,30 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   let targetLabel = 'component.tsx';
   let findings = [];
 
-  if (hasTarget) {
+  if (hasPaths) {
+    if (!Array.isArray(args.paths) || args.paths.length === 0 || args.paths.some((p) => typeof p !== 'string' || !p.trim())) {
+      return toolError('Invalid parameter "paths": expected a non-empty array of file or directory paths.');
+    }
+    mode = 'paths';
+    targetLabel = args.paths.join(', ');
+    const resolvedTargets = [];
+    try {
+      for (const p of args.paths) {
+        resolvedTargets.push(resolveSafePath(p, 'paths', context));
+      }
+    } catch (err) {
+      return toolError(err.message);
+    }
+
+    try {
+      const report = auditUiModule.auditPaths(resolvedTargets, { ux: true });
+      scannedFiles = report.scannedFiles;
+      if (scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
+      findings.push(...report.findings);
+    } catch (err) {
+      return toolError(err.message);
+    }
+  } else if (hasTarget) {
     mode = 'path';
     targetLabel = args.targetPath;
     let resolvedTarget;
@@ -1519,7 +1577,6 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
         slug: item.slug,
         name: item.name,
         category: item.category,
-        description: truncateCompact(item.description, 10),
         aesthetics: item.aesthetics,
       })),
     };
@@ -1640,7 +1697,7 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
   } else {
     const sourceFormatArg = String(args.sourceFormat ?? 'auto');
     if (!['auto', ...DTCG_INPUT_FORMATS].includes(sourceFormatArg)) {
-      return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, or resolver.');
+      return toolError(`Invalid parameter "sourceFormat": expected auto or one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
     }
     if (sourceFormatArg === 'auto') {
       if (args.resolverDoc && typeof args.resolverDoc === 'object' && !Array.isArray(args.resolverDoc)) {
@@ -1674,6 +1731,11 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
         return toolError('Invalid parameter "css": expected non-empty CSS string.');
       }
       resolvedContent = args.css;
+    } else if (resolvedSource === 'tailwind-config') {
+      if (typeof args.content !== 'string' || !args.content.trim()) {
+        return toolError('Invalid parameter "content": expected non-empty tailwind.config source string.');
+      }
+      resolvedContent = args.content;
     } else {
       if (typeof args.designMd !== 'string' || !args.designMd.trim()) {
         return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
