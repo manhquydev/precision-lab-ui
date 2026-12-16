@@ -39,7 +39,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'asymmetric-split',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
-    recommendedRecipes: ['pricing-matrix', 'hero-command-grid', 'comparison-table'],
+    recommendedRecipes: ['pricing-and-booking-trust', 'adaptive-bento-grid', 'navigation-chrome', 'footer-architectures'],
   },
   {
     id: 'local-booking',
@@ -48,7 +48,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'narrative-scroll',
     motionArchetype: 'parallax-depth-2_5d',
     defaultPolarity: 'light-only',
-    recommendedRecipes: ['booking-calendar', 'editorial-split', 'trust-metrics'],
+    recommendedRecipes: ['pricing-and-booking-trust', 'form-validation-kit', 'bottom-sheet', 'footer-architectures'],
   },
   {
     id: 'admin-ops',
@@ -57,7 +57,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'dashboard-workbench',
     motionArchetype: 'tactical-canvas-2d',
     defaultPolarity: 'dark-only',
-    recommendedRecipes: ['ops-data-grid', 'command-palette', 'telemetry-drawer'],
+    recommendedRecipes: ['admin-data-table', 'admin-surface-patterns', 'accessible-combobox', 'command-palette'],
   },
   {
     id: 'ai-workspace',
@@ -66,7 +66,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'bento-modular',
     motionArchetype: 'tactical-canvas-2d',
     defaultPolarity: 'dark-only',
-    recommendedRecipes: ['ai-prompt-composer', 'streaming-artifact-pane', 'model-switcher'],
+    recommendedRecipes: ['ai-agent-surface', 'command-palette', 'loading-system', 'feedback-primitives'],
   },
   {
     id: 'auth-settings',
@@ -75,7 +75,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'editorial-monograph',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
-    recommendedRecipes: ['passkey-auth-card', 'api-key-vault', 'session-audit-log'],
+    recommendedRecipes: ['auth-and-settings-flow', 'form-validation-kit', 'tabs-and-accordion', 'feedback-primitives'],
   },
   {
     id: 'docs-editorial',
@@ -84,7 +84,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'editorial-monograph',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
-    recommendedRecipes: ['docs-toc-rail', 'code-specimen-tabs', 'api-reference-split'],
+    recommendedRecipes: ['navigation-chrome', 'tabs-and-accordion', 'command-palette', 'footer-architectures'],
   },
   {
     id: 'brownfield-polish',
@@ -93,7 +93,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'dashboard-workbench',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
-    recommendedRecipes: ['token-migration-layer', 'accessible-form-controls', 'contrast-audit-bar'],
+    recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'loading-system'],
   },
 ] as const;
 
@@ -187,6 +187,7 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
       ? `- Verified Primary Surface: \`${activePalette.primary}\` with foreground \`${activePalette.primaryForeground}\` on canvas \`${activePalette.canvas}\``
       : '',
     `- Recommended Precision Lab Recipes: ${input.scenario.recommendedRecipes.map((r) => `\`${r}\``).join(', ')}`,
+    `- Recipe Registry Endpoints (${frameworkName}): ${input.scenario.recommendedRecipes.map((r) => `\`/r/${r}.json?framework=${input.framework}\``).join(', ')}`,
     ``,
     `## 3. Anti-Slop & Accessibility Guards`,
     ...(guardLines.length > 0 ? guardLines : ['- Follow Precision Lab Layer 1 invariant laws and WCAG 2.2 AA contrast.']),
