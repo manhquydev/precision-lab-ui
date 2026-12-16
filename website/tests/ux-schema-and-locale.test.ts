@@ -137,15 +137,21 @@ describe('CreativeDirectionPlayground MCP & DTCG schema parity', () => {
     expect(serverCfg.command).toBe('node');
     expect(serverCfg.args).toEqual(['mcp/server.mjs', '--plugin-cwd']);
 
-    for (const relPath of [
-      'website/src/components/docs/DocsOverview.tsx',
-      'website/src/components/home/McpReferenceSection.tsx',
-    ]) {
-      const content = fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
-      expect(content).toContain('"command": "node"');
-      expect(content).toContain('"args": ["mcp/server.mjs"]');
-      expect(content).not.toContain('precision-lab-mcp');
-    }
+    const docsOverview = fs.readFileSync(
+      path.join(REPO_ROOT, 'website/src/components/docs/DocsOverview.tsx'),
+      'utf8'
+    );
+    expect(docsOverview).toContain('"command": "node"');
+    expect(docsOverview).toContain('"args": ["mcp/server.mjs", "--plugin-cwd"]');
+    expect(docsOverview).not.toContain('precision-lab-mcp');
+
+    const mcpRef = fs.readFileSync(
+      path.join(REPO_ROOT, 'website/src/components/home/McpReferenceSection.tsx'),
+      'utf8'
+    );
+    expect(mcpRef).toContain('"command": "node"');
+    expect(mcpRef).toContain('"args": ["mcp/server.mjs"]');
+    expect(mcpRef).not.toContain('precision-lab-mcp');
   });
 
   it('excludes dead footer_probe* keys and stale v4.1.0 counts from EN dictionary and DocsOverview', () => {

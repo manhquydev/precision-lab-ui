@@ -64,7 +64,7 @@ export function QuickStartSection() {
                 className="h-4 w-4 shrink-0 text-[var(--brand-primary)]"
                 strokeWidth={1.75}
               />
-              <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-xs text-[var(--text-primary)] sm:text-sm">
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap font-mono text-xs text-[var(--text-primary)] sm:text-sm">
                 {activePlatform.command}
               </code>
             </div>
@@ -90,6 +90,26 @@ export function QuickStartSection() {
               </p>
               <p>{copy.noteBody}</p>
             </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-xs font-medium uppercase tracking-wider text-[var(--text-primary)]">
+                {copy.starterPrompt.title}
+              </p>
+              <CopyMorphButton
+                value={copy.starterPrompt.prompt}
+                label={copy.starterPrompt.copyLabel}
+                copiedLabel={t.footer.copiedInstall}
+                className="min-h-11 min-w-11 touch-manipulation"
+              />
+            </div>
+            <p className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+              {copy.starterPrompt.prompt}
+            </p>
+            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+              {copy.starterPrompt.note}
+            </p>
           </div>
         </div>
       </div>

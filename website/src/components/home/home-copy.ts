@@ -67,6 +67,12 @@ export interface HomeCopy {
     noteTitle: string;
     noteBody: string;
     copyCmd: string;
+    starterPrompt: {
+      title: string;
+      prompt: string;
+      copyLabel: string;
+      note: string;
+    };
     platforms: Array<{
       id: string;
       label: string;
@@ -445,6 +451,13 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody:
         'npx skills add installs the standalone skill and CLI scripts into .agents/skills/precision-lab-ui/. Full plugin installs (Claude Code, Codex, Gemini CLI, Antigravity) also wire the built-in MCP server automatically.',
       copyCmd: 'Copy Command',
+      starterPrompt: {
+        title: 'Start from your design choices',
+        prompt:
+          'Use precision-lab-ui to design a UI for <your product/domain>. Ask one material question at a time about missing decisions, propose distinct visual directions, recap the brief, and wait for my approval before choosing a preset or editing files.',
+        copyLabel: 'Copy Prompt',
+        note: 'Complete briefs, explicit presets, and read-only audit requests skip the interview automatically.',
+      },
       platforms: [
         {
           id: 'skills-sh',
@@ -457,7 +470,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
           id: 'claude-code',
           label: 'Claude Code',
           badge: 'Plugin + MCP',
-          command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace',
+          command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace',
           detail: 'Adds the marketplace plugin with automatic stdio MCP server registration.',
         },
         {
@@ -514,7 +527,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         {
           name: 'audit_ui_code',
           args: 'targetPath | content + filename, strict',
-          summary: 'Run all 15 static Precision Lab UI rules against files or inline source.',
+          summary: 'Run all 18 static Precision Lab UI rules against files or inline source.',
         },
         {
           name: 'get_component_recipe',
@@ -1010,6 +1023,13 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody:
         'npx skills add cài đặt skill và CLI vào .agents/skills/precision-lab-ui/. Cài đặt dạng plugin đầy đủ (Claude Code, Codex, Gemini CLI, Antigravity) sẽ tự động kết nối luôn máy chủ MCP.',
       copyCmd: 'Sao chép lệnh',
+      starterPrompt: {
+        title: 'Bắt đầu từ lựa chọn thiết kế của bạn',
+        prompt:
+          'Dùng precision-lab-ui để thiết kế giao diện cho <sản phẩm/lĩnh vực của bạn>. Hãy hỏi từng câu hỏi quan trọng về các quyết định còn thiếu, đề xuất các hướng thẩm mỹ khác biệt, tóm tắt brief và chờ tôi duyệt trước khi chọn preset hoặc sửa file.',
+        copyLabel: 'Sao chép prompt',
+        note: 'Brief đầy đủ, preset chỉ định sẵn và yêu cầu kiểm định chỉ đọc sẽ tự động bỏ qua bước phỏng vấn.',
+      },
       platforms: [
         {
           id: 'skills-sh',
@@ -1022,7 +1042,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
           id: 'claude-code',
           label: 'Claude Code',
           badge: 'Plugin + MCP',
-          command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace',
+          command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace',
           detail: 'Thêm plugin từ marketplace và tự động đăng ký máy chủ MCP stdio.',
         },
         {
@@ -1079,7 +1099,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         {
           name: 'audit_ui_code',
           args: 'targetPath | content + filename, strict',
-          summary: 'Chạy toàn bộ 15 quy tắc kiểm định tĩnh trên thư mục hoặc mã nguồn trực tiếp.',
+          summary: 'Chạy toàn bộ 18 quy tắc kiểm định tĩnh trên thư mục hoặc mã nguồn trực tiếp.',
         },
         {
           name: 'get_component_recipe',
@@ -1461,9 +1481,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Skill 与 Plugin 安装区别',
       noteBody: 'npx skills add 仅将独立技能与 CLI 脚本安装至 .agents/skills/precision-lab-ui/。完整插件安装（Claude Code、Codex、Gemini CLI、Antigravity）还会自动连接内置 MCP 服务器。',
       copyCmd: '复制命令',
+      starterPrompt: {
+        title: '从您的设计选择开始',
+        prompt:
+          '使用 precision-lab-ui 为 <您的产品/领域> 设计界面。每次针对缺失的设计决策提出一个关键问题，给出不同视觉方向，汇总设计简报并等待我确认后再选择预设或修改文件。',
+        copyLabel: '复制提示词',
+        note: '完整简报、明确指定的预设以及只读审计请求将自动跳过访谈步骤。',
+      },
       platforms: [
         { id: 'skills-sh', label: 'Skills.sh', badge: '通用', command: 'npx skills add manhquydev/precision-lab-ui', detail: '安装独立技能、DESIGN.template.md、组件配方与 Node >= 20 审计脚本。' },
-        { id: 'claude-code', label: 'Claude Code', badge: '插件 + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace', detail: '添加插件市场条目并自动注册 stdio MCP 服务器。' },
+        { id: 'claude-code', label: 'Claude Code', badge: '插件 + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace', detail: '添加插件市场条目并自动注册 stdio MCP 服务器。' },
         { id: 'codex', label: 'Codex', badge: '插件 + MCP', command: 'codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex', detail: '在 OpenAI Codex 中注册 Precision Lab UI 技能与 MCP 工具。' },
         { id: 'gemini-cli', label: 'Gemini CLI', badge: '扩展', command: 'gemini extensions install https://github.com/manhquydev/precision-lab-ui', detail: '安装包含内置 MCP 服务器与参考文档的 gemini-extension.json。' },
         { id: 'antigravity', label: 'Antigravity', badge: '原生插件', command: 'git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui', detail: '安装支持 MCP 2026-07-28 发现协议的原生 Antigravity 插件。' },
@@ -1482,7 +1509,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       tools: [
         { name: 'get_design_tokens', args: 'preset, primary, secondary, brand', summary: '返回 Obsidian Dark 与 Crisp Light CSS 自定义属性及渐变变量。' },
         { name: 'scaffold_design_system', args: 'brand, preset, outDir, designDocPath, dryRun', summary: '生成 precision-tokens.css、precision-modern-ui.css 与定制 DESIGN.md。' },
-        { name: 'audit_ui_code', args: 'targetPath | content + filename, strict', summary: '对文件或内联源码运行全部 15 条 Precision Lab UI 静态规则。' },
+        { name: 'audit_ui_code', args: 'targetPath | content + filename, strict', summary: '对文件或内联源码运行全部 18 条 Precision Lab UI 静态规则。' },
         { name: 'get_component_recipe', args: 'kind ("recipe" | "reference"), name', summary: '获取可直接复制的 React + Tailwind v4 配方或 Markdown 架构规范。' },
         { name: 'audit_live_ui', args: 'url, theme, viewports, screenshotDir, timeout', summary: '跨移动设备与 1440px 桌面端运行按需 Playwright DOM 与计算样式审计。' },
         { name: 'audit_ux_surface', args: 'targetPath | content + filename, strict', summary: '评估静态 UX 人体工学、触控热区、IME 安全与布局溢出风险。' },
@@ -1762,9 +1789,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Skill と Plugin の違い',
       noteBody: 'npx skills add は独立スキルと CLI スクリプトを .agents/skills/precision-lab-ui/ に導入します。フルプラグイン導入（Claude Code、Codex、Gemini CLI、Antigravity）は内蔵 MCP サーバーも自動接続します。',
       copyCmd: 'コマンドをコピー',
+      starterPrompt: {
+        title: 'デザインの選択から始める',
+        prompt:
+          'precision-lab-ui を使って <製品・ドメイン> の UI を設計してください。不足している決定事項について重要な質問を 1 つずつ行い、異なる方向性を提案し、ブリーフを要約して承認を待ってからプリセット選択やファイル編集を行ってください。',
+        copyLabel: 'プロンプトをコピー',
+        note: '完全なブリーフ、明示的なプリセット指定、読み取り専用監査ではインタビューは自動的にスキップされます。',
+      },
       platforms: [
         { id: 'skills-sh', label: 'Skills.sh', badge: 'ユニバーサル', command: 'npx skills add manhquydev/precision-lab-ui', detail: '独立スキル、DESIGN.template.md、レシピ、Node >= 20 監査スクリプトを導入。' },
-        { id: 'claude-code', label: 'Claude Code', badge: 'Plugin + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace', detail: 'マーケットプレイスプラグインを追加し、stdio MCP サーバーを自動登録。' },
+        { id: 'claude-code', label: 'Claude Code', badge: 'Plugin + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace', detail: 'マーケットプレイスプラグインを追加し、stdio MCP サーバーを自動登録。' },
         { id: 'codex', label: 'Codex', badge: 'Plugin + MCP', command: 'codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex', detail: 'OpenAI Codex に Precision Lab UI スキルと MCP ツールを登録。' },
         { id: 'gemini-cli', label: 'Gemini CLI', badge: '拡張機能', command: 'gemini extensions install https://github.com/manhquydev/precision-lab-ui', detail: '内蔵 MCP サーバーとリファレンス文書を含む gemini-extension.json を導入。' },
         { id: 'antigravity', label: 'Antigravity', badge: 'ネイティブ Plugin', command: 'git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui', detail: 'MCP 2026-07-28 ディスカバリ対応のネイティブ Antigravity プラグインを導入。' },
@@ -1783,7 +1817,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       tools: [
         { name: 'get_design_tokens', args: 'preset, primary, secondary, brand', summary: 'Obsidian Dark & Crisp Light の CSS カスタムプロパティとグラデーション変数を返却。' },
         { name: 'scaffold_design_system', args: 'brand, preset, outDir, designDocPath, dryRun', summary: 'precision-tokens.css、precision-modern-ui.css、カスタム DESIGN.md を生成。' },
-        { name: 'audit_ui_code', args: 'targetPath | content + filename, strict', summary: 'ファイルまたはインラインコードに対し 15 個の静的 Precision Lab UI ルールを実行。' },
+        { name: 'audit_ui_code', args: 'targetPath | content + filename, strict', summary: 'ファイルまたはインラインコードに対し 18 個の静的 Precision Lab UI ルールを実行。' },
         { name: 'get_component_recipe', args: 'kind ("recipe" | "reference"), name', summary: 'コピー可能な React + Tailwind v4 レシピまたは Markdown アーキテクチャ仕様を取得。' },
         { name: 'audit_live_ui', args: 'url, theme, viewports, screenshotDir, timeout', summary: 'モバイル端末と 1440px デスクトップ横断のオンデマンド Playwright DOM・計算スタイル監査を実行。' },
         { name: 'audit_ux_surface', args: 'targetPath | content + filename, strict', summary: '静的 UX エルゴノミクス、タップ領域、IME 安全性、レイアウト溢れリスクを採点。' },
@@ -2063,9 +2097,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Skill과 Plugin의 차이',
       noteBody: 'npx skills add는 독립 스킬과 CLI 스크립트를 .agents/skills/precision-lab-ui/에 설치합니다. 전체 플러그인 설치(Claude Code, Codex, Gemini CLI, Antigravity)는 내장 MCP 서버도 자동으로 연결합니다.',
       copyCmd: '명령 복사',
+      starterPrompt: {
+        title: '디자인 선택에서 시작하기',
+        prompt:
+          'precision-lab-ui를 사용해 <제품/도메인> UI를 설계하세요. 누락된 결정 사항에 대해 한 번에 하나씩 핵심 질문을 하고, 서로 다른 방향을 제안한 뒤, 브리프를 요약하고 승인을 기다린 후 프리셋을 선택하거나 파일을 수정하세요.',
+        copyLabel: '프롬프트 복사',
+        note: '완전한 브리프, 명시적 프리셋 지정 및 읽기 전용 감사 요청은 인터뷰를 자동으로 건너뜁니다.',
+      },
       platforms: [
         { id: 'skills-sh', label: 'Skills.sh', badge: '유니버설', command: 'npx skills add manhquydev/precision-lab-ui', detail: '독립 스킬, DESIGN.template.md, 레시피 및 Node >= 20 감사 스크립트를 설치합니다.' },
-        { id: 'claude-code', label: 'Claude Code', badge: 'Plugin + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace', detail: '마켓플레이스 플러그인을 추가하고 stdio MCP 서버를 자동 등록합니다.' },
+        { id: 'claude-code', label: 'Claude Code', badge: 'Plugin + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace', detail: '마켓플레이스 플러그인을 추가하고 stdio MCP 서버를 자동 등록합니다.' },
         { id: 'codex', label: 'Codex', badge: 'Plugin + MCP', command: 'codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex', detail: 'OpenAI Codex에 Precision Lab UI 스킬과 MCP 도구를 등록합니다.' },
         { id: 'gemini-cli', label: 'Gemini CLI', badge: '확장 기능', command: 'gemini extensions install https://github.com/manhquydev/precision-lab-ui', detail: '내장 MCP 서버와 레퍼런스 문서가 포함된 gemini-extension.json을 설치합니다.' },
         { id: 'antigravity', label: 'Antigravity', badge: '네이티브 Plugin', command: 'git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui', detail: 'MCP 2026-07-28 디스커버리를 지원하는 네이티브 Antigravity 플러그인을 설치합니다.' },
@@ -2364,9 +2405,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Diferencia entre Skill y Plugin',
       noteBody: 'npx skills add instala la skill independiente y los scripts CLI en .agents/skills/precision-lab-ui/. Las instalaciones completas de plugin (Claude Code, Codex, Gemini CLI, Antigravity) también conectan el servidor MCP integrado.',
       copyCmd: 'Copiar comando',
+      starterPrompt: {
+        title: 'Empieza por tus decisiones de diseño',
+        prompt:
+          'Usa precision-lab-ui para diseñar la interfaz de <tu producto/dominio>. Haz una pregunta clave a la vez sobre las decisiones que falten, propón direcciones visuales distintas, resume el brief y espera mi aprobación antes de elegir un preset o editar archivos.',
+        copyLabel: 'Copiar prompt',
+        note: 'Los briefs completos, presets explícitos y auditorías de solo lectura omiten la entrevista automáticamente.',
+      },
       platforms: [
         { id: 'skills-sh', label: 'Skills.sh', badge: 'Universal', command: 'npx skills add manhquydev/precision-lab-ui', detail: 'Instala la skill independiente, DESIGN.template.md, recetas y scripts de auditoría Node >= 20.' },
-        { id: 'claude-code', label: 'Claude Code', badge: 'Plugin + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace', detail: 'Agrega el plugin del marketplace y registra automáticamente el servidor MCP stdio.' },
+        { id: 'claude-code', label: 'Claude Code', badge: 'Plugin + MCP', command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace', detail: 'Agrega el plugin del marketplace y registra automáticamente el servidor MCP stdio.' },
         { id: 'codex', label: 'Codex', badge: 'Plugin + MCP', command: 'codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex', detail: 'Registra la skill Precision Lab UI y las herramientas MCP en OpenAI Codex.' },
         { id: 'gemini-cli', label: 'Gemini CLI', badge: 'Extensión', command: 'gemini extensions install https://github.com/manhquydev/precision-lab-ui', detail: 'Instala gemini-extension.json con el servidor MCP integrado y documentación de referencia.' },
         { id: 'antigravity', label: 'Antigravity', badge: 'Plugin nativo', command: 'git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui', detail: 'Instala el plugin nativo de Antigravity con descubrimiento MCP 2026-07-28.' },

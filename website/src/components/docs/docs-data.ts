@@ -2,6 +2,9 @@ import {
   MCP_PROMPTS_META,
   MCP_RESOURCES_META,
   MCP_TOOLS_META,
+  PHILOSOPHY_DOC,
+  PILOT_DOC,
+  ROADMAP_DOC,
 } from '@/generated/content';
 import { SKILL_VERSION, SYSTEM_COUNTS } from '@/generated/meta';
 import type { Locale } from '@/lib/i18n';
@@ -50,7 +53,7 @@ export const PLATFORM_INSTALLS: PlatformInstallItem[] = [
   {
     id: 'claude-code',
     platform: 'Claude Code',
-    command: '/plugin marketplace add manhquydev/precision-lab-ui && /plugin install precision-lab-ui@precision-lab-marketplace',
+    command: '/plugin marketplace add manhquydev/precision-lab-ui\n/plugin install precision-lab-ui@precision-lab-marketplace',
     noteEn: 'Installs the full plugin and wires the built-in MCP server automatically.',
     noteVi: 'Cài đặt plugin đầy đủ và tự động kết nối máy chủ MCP tích hợp.',
     notes: {
@@ -598,8 +601,108 @@ export function getLocalizedReference(
   return { title: entry.titleEs, summary: entry.summaryEs };
 }
 
+export interface ProjectDocEntry {
+  slug: 'philosophy' | 'roadmap' | 'pilot';
+  filename: string;
+  title: string;
+  summary: string;
+  content: string;
+  lineCount: number;
+}
+
+const PROJECT_DOC_LOCALES: Record<
+  ProjectDocEntry['slug'],
+  {
+    filename: string;
+    titles: Record<Locale, string>;
+    summaries: Record<Locale, string>;
+  }
+> = {
+  philosophy: {
+    filename: 'docs/PHILOSOPHY.md',
+    titles: {
+      en: 'Architecture & North Star',
+      vi: 'Kiến trúc & Kim chỉ nam',
+      zh: '架构与北极星',
+      ja: 'アーキテクチャとノーススター',
+      ko: '아키텍처 및 북극성',
+      es: 'Arquitectura y Estrella Polar',
+    },
+    summaries: {
+      en: 'Design philosophy, user-led design interview contract, SSOT pipeline, and v6.0.0 architecture.',
+      vi: 'Triết lý thiết kế, hợp đồng phỏng vấn do người dùng dẫn dắt, đường ống SSOT và kiến trúc v6.0.0.',
+      zh: '设计理念、用户主导的设计访谈契约、SSOT 流水线与 v6.0.0 架构。',
+      ja: '設計哲学、ユーザー主導のデザインインタビュー契約、SSOT パイプライン、v6.0.0 アーキテクチャ。',
+      ko: '설계 철학, 사용자 주도 디자인 인터뷰 계약, SSOT 파이프라인 및 v6.0.0 아키텍처.',
+      es: 'Filosofía de diseño, contrato de entrevista guiada por el usuario, pipeline SSOT y arquitectura v6.0.0.',
+    },
+  },
+  roadmap: {
+    filename: 'docs/ROADMAP.md',
+    titles: {
+      en: 'Product Roadmap',
+      vi: 'Lộ trình phát triển',
+      zh: '产品路线图',
+      ja: 'プロダクトロードマップ',
+      ko: '제품 로드맵',
+      es: 'Hoja de ruta del producto',
+    },
+    summaries: {
+      en: 'Completed milestones, v6.0.0 hardening priorities, and upcoming platform capabilities.',
+      vi: 'Các cột mốc đã hoàn thành, ưu tiên củng cố v6.0.0 và năng lực nền tảng sắp tới.',
+      zh: '已完成的里程碑、v6.0.0 强化重点与即将推出的平台能力。',
+      ja: '完了したマイルストーン、v6.0.0 強化の優先事項、今後のプラットフォーム機能。',
+      ko: '완료된 마일스톤, v6.0.0 강화 우선순위 및 향후 플랫폼 기능.',
+      es: 'Hitos completados, prioridades de endurecimiento v6.0.0 y próximas capacidades.',
+    },
+  },
+  pilot: {
+    filename: 'docs/PILOT.md',
+    titles: {
+      en: '5-User Pilot Playbook',
+      vi: 'Cẩm nang Pilot 5 người dùng',
+      zh: '5 用户试点操作手册',
+      ja: '5 ユーザーパイロット運用ガイド',
+      ko: '5인 파일럿 운영 플레이북',
+      es: 'Guía operativa del piloto de 5 usuarios',
+    },
+    summaries: {
+      en: 'Zero-hint facilitator protocol, EN/VI participant prompts, 3-mode failure triage, and P1-P5 rubric.',
+      vi: 'Quy trình điều phối không gợi ý, mẫu tin nhắn EN/VI, phân loại lỗi 3 chế độ và bảng chấm P1-P5.',
+      zh: '零提示主持协议、中英参与者消息、三模式故障分诊与 P1-P5 评分表。',
+      ja: 'ヒントなしファシリテーター手順、EN/VI 参加者メッセージ、3 モード障害トリアージ、P1-P5 評価表。',
+      ko: '무힌트 진행 프로토콜, EN/VI 참가자 메시지, 3모드 장애 분류 및 P1-P5 평가표.',
+      es: 'Protocolo de facilitación sin pistas, mensajes EN/VI, triaje de fallos en 3 modos y rúbrica P1-P5.',
+    },
+  },
+};
+
+export function getProjectDocs(locale: Locale = 'en'): ProjectDocEntry[] {
+  const sources: Array<{ slug: ProjectDocEntry['slug']; doc: typeof PHILOSOPHY_DOC }> = [
+    { slug: 'philosophy', doc: PHILOSOPHY_DOC },
+    { slug: 'roadmap', doc: ROADMAP_DOC },
+    { slug: 'pilot', doc: PILOT_DOC },
+  ];
+
+  return sources.flatMap(({ slug, doc }) => {
+    if (!doc) return [];
+    const meta = PROJECT_DOC_LOCALES[slug];
+    return [
+      {
+        slug,
+        filename: meta.filename,
+        title: meta.titles[locale] ?? doc.title,
+        summary: meta.summaries[locale] ?? doc.summary,
+        content: doc.content,
+        lineCount: doc.content.split(/\r?\n/).length,
+      },
+    ];
+  });
+}
+
 export interface DocsCopy {
   navOverview: string;
+  navProjectDocs: string;
   navReferences: string;
   eyebrow: string;
   title: string;
@@ -636,6 +739,7 @@ export interface DocsCopy {
 const DOCS_COPY: Record<Locale, DocsCopy> = {
   en: {
     navOverview: 'Install & MCP Guide',
+    navProjectDocs: 'Project Governance',
     navReferences: 'Reference Specs',
     eyebrow: 'Documentation & Specifications',
     title: 'Precision Lab UI Docs',
@@ -687,6 +791,7 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
   },
   vi: {
     navOverview: 'Cài đặt & Máy chủ MCP',
+    navProjectDocs: 'Quản trị Dự án',
     navReferences: 'Tài liệu đặc tả',
     eyebrow: 'Tài liệu & Đặc tả kỹ thuật',
     title: 'Tài liệu Precision Lab UI',
@@ -738,6 +843,7 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
   },
   zh: {
     navOverview: '安装与 MCP 指南',
+    navProjectDocs: '项目治理文档',
     navReferences: '规范参考',
     eyebrow: '文档与技术规范',
     title: 'Precision Lab UI 文档',
@@ -784,6 +890,7 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
   },
   ja: {
     navOverview: '導入 & MCP ガイド',
+    navProjectDocs: 'プロジェクトガバナンス',
     navReferences: 'リファレンス仕様',
     eyebrow: 'ドキュメント & 技術仕様',
     title: 'Precision Lab UI ドキュメント',
@@ -830,6 +937,7 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
   },
   ko: {
     navOverview: '설치 및 MCP 가이드',
+    navProjectDocs: '프로젝트 거버넌스',
     navReferences: '레퍼런스 명세',
     eyebrow: '문서 및 기술 명세',
     title: 'Precision Lab UI 문서',
@@ -876,6 +984,7 @@ const DOCS_COPY: Record<Locale, DocsCopy> = {
   },
   es: {
     navOverview: 'Instalación y guía MCP',
+    navProjectDocs: 'Gobernanza del proyecto',
     navReferences: 'Especificaciones',
     eyebrow: 'Documentación y especificaciones',
     title: 'Documentación de Precision Lab UI',
