@@ -234,11 +234,17 @@ function downloadTextFile(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export function TokensWorkbench() {
+export function TokensWorkbench({
+  initialTab,
+  initialScope,
+}: {
+  initialTab?: WorkbenchTab;
+  initialScope?: BriefScope;
+} = {}) {
   const { locale } = useI18n();
   const copy = getTokensCopy(locale);
 
-  const [activeTab, setActiveTab] = useState<WorkbenchTab>('studio');
+  const [activeTab, setActiveTab] = useState<WorkbenchTab>(initialTab ?? 'studio');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -246,7 +252,7 @@ export function TokensWorkbench() {
   const [briefScenario, setBriefScenario] = useState<BriefScenarioId>('saas-pricing');
   const [customAesthetic, setCustomAesthetic] = useState<string>('swiss-editorial');
   const [customLayoutGrammar, setCustomLayoutGrammar] = useState<string>('asymmetric-split');
-  const [briefScope, setBriefScope] = useState<BriefScope>('brownfield');
+  const [briefScope, setBriefScope] = useState<BriefScope>(initialScope ?? 'brownfield');
   const [briefFramework, setBriefFramework] = useState<BriefFramework>('react');
   const [briefAssistant, setBriefAssistant] = useState<BriefAssistant>('claude');
   const [briefPrimaryHex, setBriefPrimaryHex] = useState<string>('');
@@ -1817,7 +1823,15 @@ export function TokensWorkbench() {
                       </button>
                     </div>
                   </div>
-                ) : null}
+                ) : (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    className="flex min-h-[148px] items-center justify-center rounded-lg border border-dashed border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4 font-mono text-xs text-[var(--text-muted)]"
+                  >
+                    Synthesizing design direction preview...
+                  </div>
+                )}
               </div>
             )}
           </div>

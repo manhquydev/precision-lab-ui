@@ -1,7 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { TokensWorkbench } from '@/components/tokens/TokensWorkbench';
 
+type WorkbenchTab = 'brief' | 'studio' | 'compiler' | 'diff';
+type BriefScope = 'brownfield' | 'greenfield';
+
+const VALID_TABS = new Set<WorkbenchTab>(['brief', 'studio', 'compiler', 'diff']);
+const VALID_SCOPES = new Set<BriefScope>(['brownfield', 'greenfield']);
+
 export const Route = createFileRoute('/tokens')({
+  validateSearch: (search: Record<string, unknown>): { tab?: WorkbenchTab; scope?: BriefScope } => ({
+    tab:
+      typeof search.tab === 'string' && VALID_TABS.has(search.tab as WorkbenchTab)
+        ? (search.tab as WorkbenchTab)
+        : undefined,
+    scope:
+      typeof search.scope === 'string' && VALID_SCOPES.has(search.scope as BriefScope)
+        ? (search.scope as BriefScope)
+        : undefined,
+  }),
   head: () => ({
     meta: [
       { title: 'Token & Polarity Workbench — Precision Lab UI' },
@@ -22,5 +38,6 @@ export const Route = createFileRoute('/tokens')({
 });
 
 function TokensPage() {
-  return <TokensWorkbench />;
+  const search = Route.useSearch();
+  return <TokensWorkbench initialTab={search.tab} initialScope={search.scope} />;
 }

@@ -308,7 +308,7 @@ export function ResponsiveAppShell({
                         type="button"
                         aria-pressed={selected}
                         onClick={() => handleStateChange(item.id)}
-                        className={`min-h-11 touch-manipulation rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none ${
+                        className={`inline-flex min-h-11 min-w-11 items-center justify-center touch-manipulation rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none ${
                           selected
                             ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
                             : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
