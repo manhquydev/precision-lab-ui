@@ -53,7 +53,44 @@ function getReferenceSlugs() {
     .sort();
 }
 
+function getAssetCounts() {
+  let recipeCount = 0;
+  try {
+    const registry = JSON.parse(fs.readFileSync(path.join(ASSETS_DIR, 'registry.json'), 'utf8'));
+    if (typeof registry?.counts?.recipes === 'number') {
+      recipeCount = registry.counts.recipes;
+    } else if (Array.isArray(registry?.items)) {
+      recipeCount = registry.items.length;
+    }
+  } catch {
+    // Fall back to counting recipe files on disk
+  }
+  if (!recipeCount) {
+    const recipesDir = path.join(ASSETS_DIR, 'recipes');
+    if (fs.existsSync(recipesDir)) {
+      recipeCount = fs
+        .readdirSync(recipesDir, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.tsx')).length;
+    }
+  }
+
+  let termCount = 0;
+  let disciplineCount = 0;
+  let disambiguationCount = 0;
+  try {
+    const terminology = JSON.parse(fs.readFileSync(path.join(ASSETS_DIR, 'terminology.json'), 'utf8'));
+    termCount = Array.isArray(terminology?.terms) ? terminology.terms.length : 0;
+    disciplineCount = Array.isArray(terminology?.disciplines) ? terminology.disciplines.length : 0;
+    disambiguationCount = Array.isArray(terminology?.disambiguations) ? terminology.disambiguations.length : 0;
+  } catch {
+    // Keep 0 fallback if terminology.json cannot be read
+  }
+
+  return { recipeCount, termCount, disciplineCount, disambiguationCount };
+}
+
 export function listResources() {
+  const { recipeCount, termCount, disciplineCount, disambiguationCount } = getAssetCounts();
   const staticResources = [
     {
       uri: 'precision-lab://tokens/css',
@@ -80,14 +117,14 @@ export function listResources() {
       uri: 'precision-lab://registry/json',
       name: 'registry.json',
       title: 'Precision Lab Pattern Registry',
-      description: 'Single Source of Truth JSON registry for all 22 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
+      description: `Single Source of Truth JSON registry for all ${recipeCount} recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.`,
       mimeType: 'application/json',
     },
     {
       uri: 'precision-lab://terminology',
       name: 'terminology.json',
       title: 'Precision Lab UI Terminology & Discipline Atlas',
-      description: 'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (53 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
+      description: `Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (${termCount} canonical terms), ${disciplineCount} discipline profiles, and ${disambiguationCount} disambiguation matrices.`,
       mimeType: 'application/json',
     },
   ];

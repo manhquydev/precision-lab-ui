@@ -40,20 +40,26 @@ export function parseServerCliArgs(argv = process.argv.slice(2)) {
   };
 }
 
-function parseRootsResult(result) {
+function parseRootsList(result) {
   const roots = Array.isArray(result?.roots) ? result.roots : [];
+  const seen = new Set();
+  const parsed = [];
   for (const entry of roots) {
     if (typeof entry?.uri !== 'string' || !entry.uri.startsWith('file://')) continue;
     try {
       const resolved = fileURLToPath(entry.uri);
       if (path.isAbsolute(resolved)) {
-        return path.resolve(resolved);
+        const normalized = path.resolve(resolved);
+        if (!seen.has(normalized)) {
+          seen.add(normalized);
+          parsed.push(normalized);
+        }
       }
     } catch {
       // Ignore malformed file:// URI
     }
   }
-  return null;
+  return parsed;
 }
 
 export async function handleJsonRpcMessage(msg, session = {}) {
@@ -140,6 +146,7 @@ export async function handleJsonRpcMessage(msg, session = {}) {
         }
         return await callTool(toolName, params?.arguments, {
           workspaceRoot: session.workspaceRoot ?? null,
+          workspaceRoots: session.workspaceRoots ?? null,
           pluginCwd: Boolean(session.pluginCwd),
         });
       } catch (err) {
@@ -206,6 +213,7 @@ export function startStdioServer(options = {}) {
   const session = {
     pluginCwd,
     workspaceRoot: null,
+    workspaceRoots: [],
     clientSupportsRoots: false,
     rootsNeeded: false,
     rootsPromise: null,
@@ -214,15 +222,18 @@ export function startStdioServer(options = {}) {
       if (session.rootsPromise && !force) return session.rootsPromise;
       const promise = sendServerRequest('roots/list', {})
         .then((resp) => {
-          const parsed = resp && !resp.error ? parseRootsResult(resp.result) : null;
+          const parsedRoots = resp && !resp.error ? parseRootsList(resp.result) : [];
+          const singleRoot = parsedRoots.length === 1 ? parsedRoots[0] : null;
           if (session.rootsPromise === promise) {
-            session.workspaceRoot = parsed;
+            session.workspaceRoots = parsedRoots;
+            session.workspaceRoot = singleRoot;
             session.rootsNeeded = false;
           }
-          return parsed;
+          return singleRoot;
         })
         .catch(() => {
           if (session.rootsPromise === promise) {
+            session.workspaceRoots = [];
             session.workspaceRoot = null;
             session.rootsNeeded = false;
           }
