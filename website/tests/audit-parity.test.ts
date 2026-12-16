@@ -10,7 +10,7 @@ import {
   extractOpeningTags as webExtractOpeningTags,
   RULE_SEVERITY as WEB_RULE_SEVERITY,
 } from '../src/lib/audit-engine';
-import { getAuditCopy } from '../src/components/audit/audit-copy';
+import { getAuditCopy, getRemediationHint } from '../src/components/audit/audit-copy';
 import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
   auditContent as cliAuditContent,
@@ -465,6 +465,73 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
         expect(val.trim().length, `Empty copy for ${locale}.${key}`).toBeGreaterThan(0);
         expect(val, `Template leak in ${locale}.${key}`).not.toMatch(/\{\{.*?\}\}/);
       }
+      for (const rule of [
+        'implicit-button-type',
+        'dead-interactive-link',
+        'z-index-arms-race',
+        'unsized-img-cls',
+      ] as const) {
+        const hint = getRemediationHint(locale, rule);
+        expect(hint.trim().length, `Missing remediation hint for ${locale}.${rule}`).toBeGreaterThan(0);
+      }
     }
+  });
+
+  it('matches 1-to-1 across the 4 new real-world anti-slop heuristics (12 total)', async () => {
+    const v7Cases = [
+      {
+        filename: 'btn-implicit.tsx',
+        expectedRule: 'implicit-button-type',
+        code: `export function SaveBtn({ onSave }: { onSave: () => void }) {\n  return <button onClick={onSave}>Save</button>;\n}\n`,
+      },
+      {
+        filename: 'dead-link.tsx',
+        expectedRule: 'dead-interactive-link',
+        code: `export function DeadLink() {\n  return <a href="#">More</a>;\n}\n`,
+      },
+      {
+        filename: 'z-arms-race.tsx',
+        expectedRule: 'z-index-arms-race',
+        code: `export function Overlay() {\n  return <div className="fixed inset-0 z-[999]">Overlay</div>;\n}\n`,
+      },
+      {
+        filename: 'unsized-img.tsx',
+        expectedRule: 'unsized-img-cls',
+        code: `export function HeroImg() {\n  return <img src="/hero.png" alt="Hero" />;\n}\n`,
+      },
+    ];
+
+    for (const testCase of v7Cases) {
+      const webRes = webAuditUxSurfaceContent(testCase.code, testCase.filename, true, 'claude');
+      const mcpRes = await callTool('audit_ux_surface', {
+        content: testCase.code,
+        filename: testCase.filename,
+        strict: true,
+        targetAgent: 'claude',
+      });
+      const mcpData = mcpRes.structuredContent;
+
+      expect(webRes.findings.some((f) => f.rule === testCase.expectedRule)).toBe(true);
+      expect(webRes.uxScore).toBe(mcpData.uxScore);
+      expect(webRes.findings.map((f) => f.rule)).toEqual(
+        mcpData.findings.map((f: { rule: string }) => f.rule)
+      );
+      expect(webRes.suggestedPatches).toEqual(mcpData.suggestedPatches);
+      expect(webRes.repairPrompt).toBe(mcpData.repairPrompt);
+    }
+
+    const cleanAnchorAndImg = [
+      'export function SafeCard() {',
+      '  return (',
+      '    <div className="z-50">',
+      '      <button type="button">OK</button>',
+      '      <a href="#details">Details</a>',
+      '      <img src="/ok.png" alt="OK" className="h-full w-full" />',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n');
+    const cleanRes = webAuditUxSurfaceContent(cleanAnchorAndImg, 'SafeCard.tsx', true);
+    expect(cleanRes.findings).toHaveLength(0);
   });
 });

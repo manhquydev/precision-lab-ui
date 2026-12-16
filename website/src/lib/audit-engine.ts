@@ -31,7 +31,11 @@ export type UxHeuristicRuleId =
   | 'sticky-ancestor-overflow'
   | 'non-semantic-click-handler'
   | 'unlabeled-form-control'
-  | 'unguarded-mobile-backdrop-blur';
+  | 'unguarded-mobile-backdrop-blur'
+  | 'implicit-button-type'
+  | 'dead-interactive-link'
+  | 'z-index-arms-race'
+  | 'unsized-img-cls';
 
 export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
 
@@ -1081,6 +1085,22 @@ export const UX_PATCH_EXAMPLES: Record<
     replacementHint: 'Prefix heavy `backdrop-blur-*` with `md:` and provide a crisp opaque/translucent mobile surface.',
     patchExample: 'className="bg-[var(--surface-elevated)]/95 md:backdrop-blur-md"',
   },
+  'implicit-button-type': {
+    replacementHint: 'Add explicit `type="button"` (or `type="submit"`/`type="reset"`) to `<button>`.',
+    patchExample: '<button type="button" onClick={onAction}>Action</button>',
+  },
+  'dead-interactive-link': {
+    replacementHint: 'Use `<button type="button">` for JS actions or a real route/fragment `#section-id` instead of `href="#"` / `javascript:`.',
+    patchExample: '<button type="button" onClick={handleAction} className="min-h-11">Open details</button>',
+  },
+  'z-index-arms-race': {
+    replacementHint: 'Use standard scale `z-10`–`z-50` or a CSS variable token instead of `z-[999]` / `zIndex: 9999`.',
+    patchExample: 'className="z-50"',
+  },
+  'unsized-img-cls': {
+    replacementHint: 'Provide explicit `width` & `height` attributes or `aspect-*` / `w-* h-*` sizing on `<img>` to prevent CLS.',
+    patchExample: '<' + 'img src="/hero.webp" alt="Hero" width={800} height={450} className="w-full h-auto" />',
+  },
 };
 
 const REPAIR_AGENT_HEADERS: Record<RepairTargetAgent, string> = {
@@ -1342,7 +1362,9 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
     }
   }
 
-  // 6 & 7. Opening-tag heuristics: non-semantic-click-handler & unlabeled-form-control
+  // 6, 7, 9, 10, 12. Opening-tag heuristics: non-semantic-click-handler, unlabeled-form-control, implicit-button-type, dead-interactive-link, unsized-img-cls
+  const uiMarkupExts = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.html']);
+  const isUiMarkup = uiMarkupExts.has(ext);
   const tags = extractOpeningTags(content);
   for (const tag of tags) {
     const lowerTag = tag.tagName.toLowerCase();
@@ -1378,7 +1400,7 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
       const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(tag.text);
       const hasLabelAttr = /\b(?:id|aria-label|aria-labelledby|title)\s*=/.test(tag.text);
       if (!hasSpreadProps && !hasLabelAttr) {
-        const windowStart = Math.max(0, tag.startLine - 1 - 8);
+        const windowStart = Math.max(0, tag.startLine - 1 - 15);
         const precedingLines = lines.slice(windowStart, tag.startLine).join('\n');
         const lastOpenLabel = precedingLines.lastIndexOf('<label');
         const lastCloseLabel = precedingLines.lastIndexOf('</label>');
@@ -1391,6 +1413,58 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
             severity: 'warn',
             message: `\`<${lowerTag}>\` is missing \`id\` (for \`<label htmlFor>\`), \`aria-label\`, \`aria-labelledby\`, \`title\`, or an enclosing \`<label>\`.`,
           });
+        }
+      }
+    } else if (isUiMarkup && (lowerTag === 'button' || lowerTag === 'a' || lowerTag === 'img')) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (
+        /^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText) ||
+        /['"`]<(?:button|a|img)\b/i.test(lineText)
+      ) {
+        continue;
+      }
+      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(tag.text);
+      if (lowerTag === 'button') {
+        if (
+          tag.text !== `<${tag.tagName}>` &&
+          !hasSpreadProps &&
+          !/\btype\s*=\s*(?:["'](?:button|submit|reset)["']|\{)/.test(tag.text)
+        ) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'implicit-button-type',
+            severity: 'warn',
+            message: '`<button>` is missing an explicit `type="button"`, `type="submit"`, or `type="reset"` attribute.',
+          });
+        }
+      } else if (lowerTag === 'a') {
+        const hasDeadHref =
+          /\bhref\s*=\s*(?:["']#["']|\{\s*["']#["']\s*\})/i.test(tag.text) ||
+          /\bhref\s*=\s*(?:["']\s*javascript:|\{\s*["']\s*javascript:)/i.test(tag.text);
+        if (hasDeadHref) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'dead-interactive-link',
+            severity: 'warn',
+            message: '`<a>` uses a dead `href="#"` or `javascript:` URL; use `<button type="button">` for actions or a real route/fragment `#section-id`.',
+          });
+        }
+      } else if (lowerTag === 'img') {
+        if (tag.text !== `<${tag.tagName}>` && !hasSpreadProps) {
+          const hasWidthAndHeight = /\bwidth\s*=/i.test(tag.text) && /\bheight\s*=/i.test(tag.text);
+          const hasLayoutSizing = /\b(?:aspect-|h-(?:\d|full|screen|dvh|\[)|w-(?:\d|full|screen|\[)|size-(?:\d|full|\[)|inset-0|fill)\b/.test(tag.text);
+          const hasInlineStyle = /\bstyle\s*=/i.test(tag.text);
+          if (!hasWidthAndHeight && !hasLayoutSizing && !hasInlineStyle) {
+            findings.push({
+              file: filePath,
+              line: tag.startLine,
+              rule: 'unsized-img-cls',
+              severity: 'warn',
+              message: '`<img>` lacks explicit `width`/`height` or aspect/layout sizing classes, risking Cumulative Layout Shift (CLS).',
+            });
+          }
         }
       }
     }
@@ -1406,6 +1480,26 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
         severity: 'warn',
         message: 'Unprefixed heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) hurts mobile GPU frame pacing; gate with `md:backdrop-blur-md` or use a solid/translucent surface.',
       });
+    }
+  }
+
+  // 11. z-index arms race (arbitrary 3+-digit z-[...] or inline zIndex >= 100 in UI markup)
+  if (isUiMarkup) {
+    for (let i = 0; i < lines.length; i += 1) {
+      const lineText = lines[i];
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+      if (
+        /\bz-\[-?\d{3,}\]/.test(lineText) ||
+        /\b(?:zIndex|z-index)\s*:\s*['"]?[1-9]\d{2,}\b/.test(lineText)
+      ) {
+        findings.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'z-index-arms-race',
+          severity: 'warn',
+          message: 'Arbitrary 3+-digit `z-[...]` or `zIndex >= 100` creates a z-index arms race; use semantic layering tokens or `z-10`–`z-50`.',
+        });
+      }
     }
   }
 

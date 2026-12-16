@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { isMainModule } from './is-main-module.mjs';
 import { contrastRatio, apcaContrast, normalizeHex } from './init-tokens.mjs';
 import { oklchToHex } from './creative-engine.mjs';
@@ -787,8 +788,73 @@ export function auditContent(content, filePath = 'inline.tsx') {
   };
 }
 
-export function auditDirectory(targetDir, opts = {}) {
-  const files = collectFiles(targetDir, opts.ignore || []);
+function runGit(args, cwd) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function collectGitChangedFiles(targets, { since = null, ignore = [] } = {}) {
+  const targetList = Array.isArray(targets) && targets.length > 0 ? targets : ['.'];
+  const absTargets = targetList.map((t) => {
+    const abs = path.resolve(t);
+    if (!fs.existsSync(abs)) {
+      throw new Error(`Target path does not exist: ${t}`);
+    }
+    return { abs, isFile: fs.statSync(abs).isFile() };
+  });
+
+  const first = absTargets[0];
+  const gitCwd = first.isFile ? path.dirname(first.abs) : first.abs;
+  let gitRoot;
+  try {
+    gitRoot = runGit(['rev-parse', '--show-toplevel'], gitCwd).trim();
+  } catch {
+    throw new Error(`Target is not inside a git repository: ${targetList[0]}`);
+  }
+
+  const rawFiles = new Set();
+  const addLines = (out) => {
+    for (const line of out.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed) rawFiles.add(trimmed);
+    }
+  };
+
+  if (since) {
+    addLines(runGit(['diff', '--name-only', '--diff-filter=ACMRTUXB', since], gitRoot));
+  } else {
+    try {
+      addLines(runGit(['diff', '--name-only', '--diff-filter=ACMRTUXB', 'HEAD'], gitRoot));
+    } catch {
+      addLines(runGit(['diff', '--name-only', '--diff-filter=ACMRTUXB'], gitRoot));
+      addLines(runGit(['diff', '--cached', '--name-only', '--diff-filter=ACMRTUXB'], gitRoot));
+    }
+  }
+  addLines(runGit(['ls-files', '--others', '--exclude-standard'], gitRoot));
+
+  const matched = new Set();
+  for (const relFromRoot of rawFiles) {
+    const absFile = path.resolve(gitRoot, relFromRoot);
+    if (!fs.existsSync(absFile) || !fs.statSync(absFile).isFile()) continue;
+    if (!SCAN_EXTENSIONS.has(path.extname(absFile).toLowerCase())) continue;
+
+    const inScope = absTargets.some(({ abs, isFile }) =>
+      isFile ? absFile === abs : absFile === abs || absFile.startsWith(abs + path.sep)
+    );
+    if (!inScope) continue;
+
+    const relForIgnore = path.relative(gitRoot, absFile);
+    if (matchIgnore(relForIgnore, ignore)) continue;
+    matched.add(absFile);
+  }
+
+  return Array.from(matched).sort();
+}
+
+function scanFileList(files, opts = {}) {
   const findings = [];
   const seen = opts.ux ? new Set() : null;
   for (const file of files) {
@@ -818,17 +884,115 @@ export function auditDirectory(targetDir, opts = {}) {
   };
 }
 
+export function auditDirectory(targetDir, opts = {}) {
+  const files = collectFiles(targetDir, opts.ignore || []);
+  return scanFileList(files, opts);
+}
+
+export function auditPaths(targets = ['.'], opts = {}) {
+  const targetList = Array.isArray(targets) ? (targets.length > 0 ? targets : ['.']) : [targets || '.'];
+  let files;
+  if (opts.changed || opts.since) {
+    files = collectGitChangedFiles(targetList, {
+      since: opts.since || null,
+      ignore: opts.ignore || [],
+    });
+  } else {
+    const fileSet = new Set();
+    for (const target of targetList) {
+      for (const file of collectFiles(target, opts.ignore || [])) {
+        fileSet.add(file);
+      }
+    }
+    files = Array.from(fileSet).sort();
+  }
+  return scanFileList(files, opts);
+}
+
+function toPosixRelPath(filePath) {
+  const rel = path.isAbsolute(filePath) ? path.relative(process.cwd(), filePath) : filePath;
+  return rel.split(path.sep).join('/');
+}
+
+function writeBaselineFile(baselinePath, findings) {
+  const counts = new Map();
+  for (const f of findings) {
+    const file = toPosixRelPath(f.file);
+    const key = `${file}\0${f.rule}\0${f.message}`;
+    const existing = counts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      counts.set(key, { file, rule: f.rule, message: f.message, count: 1 });
+    }
+  }
+  const entries = Array.from(counts.values()).sort(
+    (a, b) =>
+      a.file.localeCompare(b.file) ||
+      a.rule.localeCompare(b.rule) ||
+      a.message.localeCompare(b.message)
+  );
+  const absOut = path.resolve(baselinePath);
+  fs.mkdirSync(path.dirname(absOut), { recursive: true });
+  fs.writeFileSync(absOut, JSON.stringify({ version: 1, entries }, null, 2) + '\n', 'utf8');
+  return entries;
+}
+
+function applyBaselineFile(baselinePath, findings) {
+  const absPath = path.resolve(baselinePath);
+  if (!fs.existsSync(absPath)) {
+    throw new Error(`Baseline file does not exist: ${baselinePath}`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absPath, 'utf8'));
+  } catch (err) {
+    throw new Error(`Invalid baseline JSON in ${baselinePath}: ${err.message}`);
+  }
+  if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.entries)) {
+    throw new Error(`Invalid baseline format in ${baselinePath}: expected { version: 1, entries: [] }.`);
+  }
+  const remaining = new Map();
+  for (const entry of parsed.entries) {
+    if (!entry || typeof entry.file !== 'string' || typeof entry.rule !== 'string' || typeof entry.message !== 'string') {
+      continue;
+    }
+    const count = Number(entry.count);
+    if (!Number.isFinite(count) || count <= 0) continue;
+    const key = `${entry.file}\0${entry.rule}\0${entry.message}`;
+    remaining.set(key, (remaining.get(key) || 0) + count);
+  }
+
+  let suppressedByBaseline = 0;
+  const netFindings = [];
+  for (const f of findings) {
+    const key = `${toPosixRelPath(f.file)}\0${f.rule}\0${f.message}`;
+    const avail = remaining.get(key) || 0;
+    if (avail > 0) {
+      remaining.set(key, avail - 1);
+      suppressedByBaseline += 1;
+    } else {
+      netFindings.push(f);
+    }
+  }
+  return { netFindings, suppressedByBaseline };
+}
+
 export function printHelp() {
-  process.stdout.write(`Usage: audit-ui.mjs [targetDir] [options]
+  process.stdout.write(`Usage: audit-ui.mjs [targetPath...] [options]
 
 Static UI auditor for Precision Lab UI rules.
-An audit with no supported files exits with code 1.
+An audit with no supported files exits with code 1 (unless --changed or --since is used).
 
 Options:
   --format <text|json|github>  Output format (default: text)
   --strict                     Treat warnings as failures (exit code 1)
   --ignore <glob/dir>          Ignore matching directory or glob (repeatable)
-  --ux                         Include 8 UX/A11y heuristic rules, uxScore, and patches
+  --changed                    Scan only git working-tree changed and untracked UI files
+  --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
+  --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
+  --baseline <file>            Suppress findings matching baseline JSON counts
+  --ux                         Include 12 UX/A11y heuristic rules, uxScore, and patches
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold
   --repair-prompt              Generate surgical AI repair prompt when findings > 0
   --agent <name>               Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
@@ -851,10 +1015,15 @@ function escapeGithubProperty(value) {
 
 export function parseArgs(argv) {
   const opts = {
+    targets: [],
     targetDir: '.',
     format: 'text',
     strict: false,
     ignore: [],
+    changed: false,
+    since: null,
+    baseline: null,
+    writeBaseline: null,
     ux: false,
     failUnder: null,
     repairPrompt: false,
@@ -868,6 +1037,29 @@ export function parseArgs(argv) {
       opts.help = true;
     } else if (arg === '--strict') {
       opts.strict = true;
+    } else if (arg === '--changed') {
+      opts.changed = true;
+    } else if (arg === '--since') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Missing value for --since');
+      }
+      opts.since = val;
+      i += 1;
+    } else if (arg === '--baseline') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Missing value for --baseline');
+      }
+      opts.baseline = val;
+      i += 1;
+    } else if (arg === '--write-baseline') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Missing value for --write-baseline');
+      }
+      opts.writeBaseline = val;
+      i += 1;
     } else if (arg === '--ux') {
       opts.ux = true;
     } else if (arg === '--repair-prompt') {
@@ -908,10 +1100,11 @@ export function parseArgs(argv) {
     } else if (arg.startsWith('--')) {
       throw new Error(`Unknown option: ${arg}`);
     } else {
-      opts.targetDir = arg;
+      opts.targets.push(arg);
     }
   }
 
+  opts.targetDir = opts.targets[0] || '.';
   return opts;
 }
 
@@ -922,9 +1115,49 @@ export function runAudit(argv = process.argv.slice(2)) {
     return { exitCode: 0, help: true };
   }
 
-  const report = auditDirectory(opts.targetDir, { ignore: opts.ignore, ux: opts.ux });
-  const noInput = report.scannedFiles === 0;
+  const isIncremental = Boolean(opts.changed || opts.since);
+  const effectiveTargets = opts.targets.length > 0 ? opts.targets : ['.'];
+  const report = auditPaths(effectiveTargets, {
+    ignore: opts.ignore,
+    ux: opts.ux,
+    changed: opts.changed,
+    since: opts.since,
+  });
+
+  const noInput = !isIncremental && report.scannedFiles === 0;
   if (noInput) process.stderr.write(`${NO_AUDIT_INPUT}\n`);
+
+  if (opts.writeBaseline && !noInput) {
+    const entries = writeBaselineFile(opts.writeBaseline, report.findings);
+    if (opts.format === 'json') {
+      process.stdout.write(
+        JSON.stringify(
+          {
+            ...report,
+            baselineWritten: opts.writeBaseline,
+            baselineEntries: entries.length,
+            strict: opts.strict,
+            passed: true,
+          },
+          null,
+          2
+        ) + '\n'
+      );
+    } else {
+      process.stdout.write(
+        `Wrote baseline (${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}) to ${opts.writeBaseline}.\n`
+      );
+    }
+    return { exitCode: 0, report };
+  }
+
+  if (opts.baseline) {
+    const { netFindings, suppressedByBaseline } = applyBaselineFile(opts.baseline, report.findings);
+    report.findings = netFindings;
+    report.errors = netFindings.filter((f) => f.severity === 'error').length;
+    report.warnings = netFindings.filter((f) => f.severity === 'warn').length;
+    report.suppressedByBaseline = suppressedByBaseline;
+  }
 
   const hasFailUnder = opts.failUnder !== null;
   const includeUxFields = opts.ux || opts.repairPrompt || hasFailUnder;
@@ -941,7 +1174,7 @@ export function runAudit(argv = process.argv.slice(2)) {
     }
     if (opts.repairPrompt) {
       uxExtras.repairPrompt = buildAiRepairPrompt({
-        file: opts.targetDir,
+        file: effectiveTargets.length > 1 ? effectiveTargets.join(', ') : opts.targetDir,
         uxScore,
         findings: report.findings,
         suggestedPatches,
@@ -957,6 +1190,11 @@ export function runAudit(argv = process.argv.slice(2)) {
     (opts.strict && report.warnings > 0) ||
     (hasFailUnder && uxExtras.uxScore < opts.failUnder);
 
+  const summaryPrefix =
+    isIncremental && report.scannedFiles === 0
+      ? 'Scanned 0 changed UI file(s)'
+      : `Scanned ${report.scannedFiles} file(s)`;
+
   if (opts.format === 'json') {
     process.stdout.write(
       JSON.stringify({ ...report, ...uxExtras, strict: opts.strict, passed: !failed }, null, 2) + '\n'
@@ -969,7 +1207,7 @@ export function runAudit(argv = process.argv.slice(2)) {
       const message = escapeGithubData(f.message);
       process.stdout.write(`::${level} file=${file},line=${f.line},title=${title}::${message}\n`);
     }
-    let summary = `Scanned ${report.scannedFiles} file(s): ${report.errors} error(s), ${report.warnings} warning(s).`;
+    let summary = `${summaryPrefix}: ${report.errors} error(s), ${report.warnings} warning(s).`;
     if (includeUxFields) {
       summary += ` UX Score: ${uxExtras.uxScore}/100.`;
     }
@@ -987,8 +1225,11 @@ export function runAudit(argv = process.argv.slice(2)) {
       process.stdout.write(`[${f.severity}] ${f.file}:${f.line} (${f.rule}) ${f.message}\n`);
     }
     process.stdout.write(
-      `Scanned ${report.scannedFiles} file(s): ${report.errors} error(s), ${report.warnings} warning(s).\n`
+      `${summaryPrefix}: ${report.errors} error(s), ${report.warnings} warning(s).\n`
     );
+    if (report.suppressedByBaseline > 0) {
+      process.stdout.write(`Suppressed ${report.suppressedByBaseline} finding(s) via baseline.\n`);
+    }
     if (opts.ux || hasFailUnder) {
       const gateSuffix = hasFailUnder ? ` (fail-under: ${opts.failUnder})` : '';
       process.stdout.write(`UX Score: ${uxExtras.uxScore}/100${gateSuffix}.\n`);

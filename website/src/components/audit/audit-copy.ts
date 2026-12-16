@@ -60,7 +60,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '18 Static Rules + 8 Deep UX Heuristics',
+    eyebrow: '18 Static Rules + 12 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -86,7 +86,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 18 static guardrails and 8 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 18 static guardrails and 12 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -117,7 +117,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedCiStep: 'CI Step Copied',
   },
   vi: {
-    eyebrow: '18 quy tắc tĩnh + 8 heuristic UX chuyên sâu',
+    eyebrow: '18 quy tắc tĩnh + 12 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -143,7 +143,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 8 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 12 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -174,7 +174,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedCiStep: 'Đã chép bước CI',
   },
   zh: {
-    eyebrow: '18 条静态规则 + 8 项深度 UX 启发式检查',
+    eyebrow: '18 条静态规则 + 12 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -200,7 +200,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 8 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 12 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -231,7 +231,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedCiStep: '已复制 CI 步骤',
   },
   ja: {
-    eyebrow: '18 静的ルール + 8 深度 UX ヒューリスティック',
+    eyebrow: '18 静的ルール + 12 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -257,7 +257,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 8 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 12 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -288,7 +288,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedCiStep: 'CI ステップをコピー済み',
   },
   ko: {
-    eyebrow: '18개 정적 규칙 + 8개 심층 UX 휴리스틱',
+    eyebrow: '18개 정적 규칙 + 12개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -314,7 +314,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 18개 정적 가드레일과 8개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 18개 정적 가드레일과 12개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -345,7 +345,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedCiStep: 'CI 단계 복사됨',
   },
   es: {
-    eyebrow: '18 reglas estáticas + 8 heurísticas UX profundas',
+    eyebrow: '18 reglas estáticas + 12 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -371,7 +371,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 8 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 12 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -457,6 +457,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Associate every `<input>`, `<select>`, and `<textarea>` with `<label htmlFor>`, an enclosing `<label>`, `aria-label`, `aria-labelledby`, or `title`.',
     'unguarded-mobile-backdrop-blur':
       'Gate heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) behind `md:` (e.g. `md:backdrop-blur-md`) or use a crisp opaque/translucent surface.',
+    'implicit-button-type':
+      'Add explicit `type="button"` (or `type="submit"`/`type="reset"`) on `<button>` elements to prevent accidental form submission.',
+    'dead-interactive-link':
+      'Replace dead `href="#"` or `javascript:` links with a `<button type="button">` for actions or a real route/fragment `#section-id`.',
+    'z-index-arms-race':
+      'Replace arbitrary `z-[999]` / `zIndex: 9999` values with semantic layering tokens or `z-10`–`z-50`.',
+    'unsized-img-cls':
+      'Add explicit `width` and `height` attributes (or `aspect-*`/`w-* h-*`/`size-*`/`fill`) on `<img>` elements to prevent Cumulative Layout Shift (CLS).',
   },
   vi: {
     'no-ui-emoji':
@@ -511,6 +519,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Gắn `<label htmlFor>`, bọc trong `<label>`, hoặc thêm `aria-label` / `aria-labelledby` / `title` cho `<input>`, `<select>`, `<textarea>`.',
     'unguarded-mobile-backdrop-blur':
       'Giới hạn `backdrop-blur-*` nặng (`md`/`lg`/`xl`/`2xl`/`3xl`) sau `md:` (ví dụ `md:backdrop-blur-md`) hoặc dùng nền đặc/bán trong suốt.',
+    'implicit-button-type':
+      'Thêm `type="button"` (hoặc `type="submit"`/`type="reset"`) rõ ràng cho `<button>` để tránh gửi biểu mẫu ngoài ý muốn.',
+    'dead-interactive-link':
+      'Thay thế liên kết chết `href="#"` hoặc `javascript:` bằng `<button type="button">` cho hành động hoặc đường dẫn/neo `#section-id` hợp lệ.',
+    'z-index-arms-race':
+      'Thay `z-[999]` / `zIndex: 9999` tùy ý bằng token phân lớp ngữ nghĩa hoặc thang chuẩn `z-10`–`z-50`.',
+    'unsized-img-cls':
+      'Thêm `width` và `height` rõ ràng (hoặc `aspect-*`/`w-* h-*`/`size-*`/`fill`) cho `<img>` để tránh dịch chuyển bố cục (CLS).',
   },
   zh: {
     'no-ui-emoji':
@@ -565,6 +581,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '为 `<input>`、`<select>`、`<textarea>` 关联 `<label htmlFor>`、外层 `<label>`、`aria-label`、`aria-labelledby` 或 `title`。',
     'unguarded-mobile-backdrop-blur':
       '将重度 `backdrop-blur-*`（`md`/`lg`/`xl`/`2xl`/`3xl`）限制在 `md:` 断点下（如 `md:backdrop-blur-md`），移动端使用纯色或半透明表面。',
+    'implicit-button-type':
+      '为 `<button>` 显式添加 `type="button"`（或 `type="submit"`/`type="reset"`），防止在表单中意外触发表单提交。',
+    'dead-interactive-link':
+      '将无效的 `href="#"` 或 `javascript:` 链接替换为 `<button type="button">`（用于交互操作）或真实路由/锚点 `#section-id`。',
+    'z-index-arms-race':
+      '将任意三位数的 `z-[999]` / `zIndex: 9999` 替换为语义化层级 Token 或标准 `z-10`–`z-50`。',
+    'unsized-img-cls':
+      '为 `<img>` 添加显式 `width` 与 `height` 属性（或 `aspect-*`/`w-* h-*`/`size-*`/`fill`），防止累计布局偏移（CLS）。',
   },
   ja: {
     'no-ui-emoji':
@@ -619,6 +643,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<input>`、`<select>`、`<textarea>` に `<label htmlFor>`、内包する `<label>`、`aria-label`、`aria-labelledby`、または `title` を関連付けてください。',
     'unguarded-mobile-backdrop-blur':
       '重い `backdrop-blur-*`（`md`/`lg`/`xl`/`2xl`/`3xl`）は `md:` 以降に限定（例: `md:backdrop-blur-md`）し、モバイルではソリッド/半透明サーフェスを使用してください。',
+    'implicit-button-type':
+      '意図しないフォーム送信を防ぐため、`<button>` に明示的な `type="button"`（または `submit`/`reset`）を指定してください。',
+    'dead-interactive-link':
+      '無効な `href="#"` や `javascript:` リンクは、アクション用の `<button type="button">` または有効なルート/フラグメント `#section-id` に置き換えてください。',
+    'z-index-arms-race':
+      '任意の `z-[999]` / `zIndex: 9999` をセマンティックなレイヤートークンまたは `z-10`–`z-50` に置き換えてください。',
+    'unsized-img-cls':
+      'CLS（Cumulative Layout Shift）を防ぐため、`<img>` に明示的な `width`/`height` または `aspect-*`/`w-* h-*`/`size-*`/`fill` を指定してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -673,6 +705,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<input>`, `<select>`, `<textarea>`에 `<label htmlFor>`, 감싸는 `<label>`, `aria-label`, `aria-labelledby` 또는 `title`을 연결하세요.',
     'unguarded-mobile-backdrop-blur':
       '무거운 `backdrop-blur-*`(`md`/`lg`/`xl`/`2xl`/`3xl`)는 `md:` 브레이크포인트 뒤로 제한하고(예: `md:backdrop-blur-md`) 모바일에서는 단색/반투명 표면을 사용하세요.',
+    'implicit-button-type':
+      '의도치 않은 폼 제출을 방지하려면 `<button>`에 `type="button"`(또는 `submit`/`reset`)을 명시하세요.',
+    'dead-interactive-link':
+      '유효하지 않은 `href="#"` 또는 `javascript:` 링크는 동작용 `<button type="button">`이나 실제 경로/프래그먼트 `#section-id`로 교체하세요.',
+    'z-index-arms-race':
+      '임의의 `z-[999]` / `zIndex: 9999` 값을 시맨틱 레이어링 토큰이나 `z-10`–`z-50`으로 교체하세요.',
+    'unsized-img-cls':
+      '누적 레이아웃 이동(CLS)을 방지하려면 `<img>`에 명시적인 `width`/`height` 또는 `aspect-*`/`w-* h-*`/`size-*`/`fill`을 지정하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -727,6 +767,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Asocia cada `<input>`, `<select>` y `<textarea>` con `<label htmlFor>`, un `<label>` envolvente, `aria-label`, `aria-labelledby` o `title`.',
     'unguarded-mobile-backdrop-blur':
       'Limita `backdrop-blur-*` pesado (`md`/`lg`/`xl`/`2xl`/`3xl`) detrás de `md:` (p. ej. `md:backdrop-blur-md`) o usa una superficie sólida/translúcida.',
+    'implicit-button-type':
+      'Agrega un atributo explícito `type="button"` (o `type="submit"`/`type="reset"`) en `<button>` para evitar envíos accidentales de formularios.',
+    'dead-interactive-link':
+      'Reemplaza enlaces muertos `href="#"` o `javascript:` por `<button type="button">` para acciones o una ruta/ancla real `#section-id`.',
+    'z-index-arms-race':
+      'Reemplaza valores arbitrarios `z-[999]` / `zIndex: 9999` por tokens semánticos de capas o `z-10`–`z-50`.',
+    'unsized-img-cls':
+      'Agrega atributos explícitos `width` y `height` (o `aspect-*`/`w-* h-*`/`size-*`/`fill`) en `<img>` para evitar Cumulative Layout Shift (CLS).',
   },
 };
 
