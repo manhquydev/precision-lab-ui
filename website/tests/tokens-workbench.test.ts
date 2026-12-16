@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOME_COPY } from '../src/components/home/home-copy';
 import {
@@ -6,6 +10,12 @@ import {
   buildApprovedAiPrompt,
   buildCliBootstrapSnippet,
   buildPersistentAgentRules,
+  computeBriefFingerprint,
+  createApprovedBriefSnapshot,
+  isApprovedSnapshotCurrent,
+  quotePosixShellArg,
+  toInitTokensPolarity,
+  type BriefDraftInput,
 } from '../src/components/tokens/brief-builder';
 import { TOKENS_COPY } from '../src/components/tokens/tokens-copy';
 import { RECIPES } from '../src/generated/content';
@@ -253,7 +263,9 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
   });
 
   it('builds an Approved AI Prompt from a Brief scenario and synthesized direction', () => {
-    expect(BRIEF_SCENARIOS).toHaveLength(7);
+    expect(BRIEF_SCENARIOS).toHaveLength(8);
+    expect(BRIEF_SCENARIO_MAP['custom']).toBeDefined();
+    expect(BRIEF_SCENARIO_MAP['custom'].domain).toBe('custom-web-application');
     const scenario = BRIEF_SCENARIO_MAP['saas-pricing'];
     const directionResult = synthesizeEdgeDesignDirection({
       brand: 'Acme Cloud',
@@ -431,8 +443,252 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     const greenfieldCli = buildCliBootstrapSnippet({ ...baseInput, assistant: 'claude', scope: 'greenfield' });
     expect(greenfieldCli).toContain('npx skills add manhquydev/precision-lab-ui');
     expect(greenfieldCli).toContain('init-tokens.mjs');
-    expect(greenfieldCli).toContain('--brand "Orbit AI"');
+    expect(greenfieldCli).toContain("--brand 'Orbit AI'");
+    expect(greenfieldCli).toContain('--polarity dark-only');
+    expect(greenfieldCli).toContain("--primary '#38BDF8'");
+    expect(greenfieldCli).toContain('--out ./src/styles --design-doc ./DESIGN.md');
     expect(greenfieldCli).toContain('audit-ui.mjs ./src --ux --repair-prompt --agent claude --strict');
+  });
+
+  it('locks an immutable ApprovedBriefSnapshot and invalidates on any single draft mutation', () => {
+    const scenario = BRIEF_SCENARIO_MAP['custom'];
+    const baseDraft: BriefDraftInput = {
+      scenarioId: 'custom',
+      customAesthetic: 'swiss-editorial',
+      customLayoutGrammar: 'asymmetric-split',
+      scope: 'greenfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'Snapshot Studio',
+      visitorAction: 'Request architecture review',
+      primaryHex: '#1B4332',
+      secondaryHex: '#2D6A4F',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+    };
+
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: baseDraft.brandName,
+      domain: scenario.domain,
+      aesthetic: baseDraft.customAesthetic,
+      layoutGrammar: baseDraft.customLayoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: baseDraft.polarity,
+      primaryHex: baseDraft.primaryHex,
+      secondaryHex: baseDraft.secondaryHex,
+    });
+
+    const fingerprint = computeBriefFingerprint(baseDraft);
+    const snapshot = createApprovedBriefSnapshot(
+      {
+        scenario,
+        customAesthetic: baseDraft.customAesthetic,
+        customLayoutGrammar: baseDraft.customLayoutGrammar,
+        scope: baseDraft.scope,
+        framework: baseDraft.framework,
+        assistant: baseDraft.assistant,
+        polarity: baseDraft.polarity,
+        brandName: baseDraft.brandName,
+        visitorAction: baseDraft.visitorAction,
+        primaryHex: baseDraft.primaryHex,
+        secondaryHex: baseDraft.secondaryHex,
+        guards: baseDraft.guards,
+        directionResult,
+      },
+      fingerprint
+    );
+
+    expect(Object.isFrozen(snapshot)).toBe(true);
+    expect(snapshot.approvedPrompt).toContain(
+      'Approval Status: User-approved brief snapshot (complete; apply directly without re-asking locked decisions)'
+    );
+    expect(snapshot.approvedPrompt).toContain('Snapshot Studio');
+    expect(snapshot.designMd).toBe(directionResult.designMd);
+    expect(snapshot.persistentRule.filename).toBe('CLAUDE.md');
+    expect(snapshot.cliSnippet).toContain("--brand 'Snapshot Studio'");
+    expect(isApprovedSnapshotCurrent(snapshot, baseDraft)).toBe(true);
+    expect(isApprovedSnapshotCurrent(null, baseDraft)).toBe(false);
+
+    const mutations: BriefDraftInput[] = [
+      { ...baseDraft, scenarioId: 'saas-pricing' },
+      { ...baseDraft, customAesthetic: 'neo-brutalist' },
+      { ...baseDraft, customLayoutGrammar: 'bento-modular' },
+      { ...baseDraft, scope: 'brownfield' },
+      { ...baseDraft, framework: 'vue' },
+      { ...baseDraft, assistant: 'cursor' },
+      { ...baseDraft, polarity: 'dark-only' },
+      { ...baseDraft, brandName: 'Other Studio' },
+      { ...baseDraft, visitorAction: 'Book demo' },
+      { ...baseDraft, primaryHex: '#0F172A' },
+      { ...baseDraft, secondaryHex: '#334155' },
+      { ...baseDraft, guards: { ...baseDraft.guards, noEmoji: false } },
+      { ...baseDraft, guards: { ...baseDraft.guards, strictContrast: false } },
+      { ...baseDraft, guards: { ...baseDraft.guards, mobileTouchAndZoom: false } },
+      { ...baseDraft, guards: { ...baseDraft.guards, respectReducedMotion: false } },
+    ];
+
+    for (const mutated of mutations) {
+      expect(isApprovedSnapshotCurrent(snapshot, mutated)).toBe(false);
+    }
+  });
+
+  it('executes generated CLI bootstrap snippets in a real temp consumer directory with POSIX quoting', () => {
+    expect(toInitTokensPolarity('dual-polarity')).toBe('dual');
+    expect(toInitTokensPolarity('dark-only')).toBe('dark-only');
+    expect(toInitTokensPolarity('light-only')).toBe('light-only');
+    expect(quotePosixShellArg("Line1\nLine2\x00'Q'")).toBe("'Line1 Line2 '\\''Q'\\'''");
+
+    const skillsRoot = path.resolve(process.cwd(), '..', 'skills', 'precision-lab-ui');
+    const scenario = BRIEF_SCENARIO_MAP['saas-pricing'];
+
+    function runBootstrapCommand(snippet: string, cwd: string) {
+      const bootstrapLine = snippet
+        .split('\n')
+        .find((line) => line.includes('init-tokens.mjs') || line.includes('dtcg-compiler.mjs'));
+      expect(bootstrapLine).toBeDefined();
+      const localCmd = bootstrapLine!.replace('.agents/skills/precision-lab-ui', skillsRoot);
+      execFileSync('/bin/sh', ['-c', localCmd], { cwd, stdio: 'pipe' });
+    }
+
+    // 1. Greenfield dual-polarity
+    const dirDual = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-brief-cli-dual-'));
+    try {
+      const directionResult = synthesizeEdgeDesignDirection({
+        brand: 'Dual Studio',
+        domain: scenario.domain,
+        aesthetic: scenario.aesthetic,
+        layoutGrammar: scenario.layoutGrammar,
+        motionArchetype: scenario.motionArchetype,
+        polarity: 'dual-polarity',
+      });
+      const snippet = buildCliBootstrapSnippet({
+        scenario,
+        scope: 'greenfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'dual-polarity',
+        brandName: 'Dual Studio',
+        visitorAction: 'Start trial',
+        guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+        directionResult,
+      });
+      expect(snippet).toContain('--polarity dual');
+      runBootstrapCommand(snippet, dirDual);
+      expect(fs.statSync(path.join(dirDual, 'src/styles/precision-tokens.css')).isFile()).toBe(true);
+      expect(fs.statSync(path.join(dirDual, 'src/styles/precision-modern-ui.css')).isFile()).toBe(true);
+      expect(fs.statSync(path.join(dirDual, 'DESIGN.md')).isFile()).toBe(true);
+      expect(fs.existsSync(path.join(dirDual, 'src/styles/tokens.css'))).toBe(false);
+    } finally {
+      fs.rmSync(dirDual, { recursive: true, force: true });
+    }
+
+    // 2. Greenfield light-only with custom --primary and --secondary
+    const dirLight = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-brief-cli-light-'));
+    try {
+      const directionResult = synthesizeEdgeDesignDirection({
+        brand: 'Forest Light',
+        domain: scenario.domain,
+        aesthetic: scenario.aesthetic,
+        layoutGrammar: scenario.layoutGrammar,
+        motionArchetype: scenario.motionArchetype,
+        polarity: 'light-only',
+        primaryHex: '#1B4332',
+        secondaryHex: '#2D6A4F',
+      });
+      const snippet = buildCliBootstrapSnippet({
+        scenario,
+        scope: 'greenfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'light-only',
+        brandName: 'Forest Light',
+        visitorAction: 'Book tour',
+        primaryHex: '#1B4332',
+        secondaryHex: '#2D6A4F',
+        guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+        directionResult,
+      });
+      runBootstrapCommand(snippet, dirLight);
+      const css = fs.readFileSync(path.join(dirLight, 'src/styles/precision-tokens.css'), 'utf8');
+      const designMd = fs.readFileSync(path.join(dirLight, 'DESIGN.md'), 'utf8');
+      expect(css.toUpperCase()).toContain('#1B4332');
+      expect(css.toUpperCase()).toContain('#2D6A4F');
+      expect(designMd.toUpperCase()).toContain('#1B4332');
+      expect(designMd.toUpperCase()).toContain('#2D6A4F');
+    } finally {
+      fs.rmSync(dirLight, { recursive: true, force: true });
+    }
+
+    // 3. Greenfield dark-only with adversarial brand name (no shell expansion)
+    const dirAdversarial = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-brief-cli-adv-'));
+    try {
+      const adversarialBrand = 'Tiem Sach $HOME `id` "A\'B"';
+      const directionResult = synthesizeEdgeDesignDirection({
+        brand: adversarialBrand,
+        domain: scenario.domain,
+        aesthetic: scenario.aesthetic,
+        layoutGrammar: scenario.layoutGrammar,
+        motionArchetype: scenario.motionArchetype,
+        polarity: 'dark-only',
+      });
+      const snippet = buildCliBootstrapSnippet({
+        scenario,
+        scope: 'greenfield',
+        framework: 'react',
+        assistant: 'codex',
+        polarity: 'dark-only',
+        brandName: adversarialBrand,
+        visitorAction: 'Browse catalog',
+        guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+        directionResult,
+      });
+      runBootstrapCommand(snippet, dirAdversarial);
+      const designMd = fs.readFileSync(path.join(dirAdversarial, 'DESIGN.md'), 'utf8');
+      expect(designMd).toContain(adversarialBrand);
+    } finally {
+      fs.rmSync(dirAdversarial, { recursive: true, force: true });
+    }
+
+    // 4. Brownfield dtcg-compiler.mjs --shadcn-compat
+    const dirBrownfield = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-brief-cli-brown-'));
+    try {
+      fs.mkdirSync(path.join(dirBrownfield, 'src'), { recursive: true });
+      fs.writeFileSync(
+        path.join(dirBrownfield, 'src/globals.css'),
+        `:root {\n  --background: 0 0% 100%;\n  --foreground: 222.2 84% 4.9%;\n  --primary: 221.2 83.2% 53.3%;\n  --primary-foreground: 210 40% 98%;\n}\n`,
+        'utf8'
+      );
+      const directionResult = synthesizeEdgeDesignDirection({
+        brand: 'Brownfield Co',
+        domain: scenario.domain,
+        aesthetic: scenario.aesthetic,
+        layoutGrammar: scenario.layoutGrammar,
+        motionArchetype: scenario.motionArchetype,
+        polarity: 'dual-polarity',
+      });
+      const snippet = buildCliBootstrapSnippet({
+        scenario,
+        scope: 'brownfield',
+        framework: 'react',
+        assistant: 'cursor',
+        polarity: 'dual-polarity',
+        brandName: 'Brownfield Co',
+        visitorAction: 'Sign in',
+        guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+        directionResult,
+      });
+      runBootstrapCommand(snippet, dirBrownfield);
+      const tokensPath = path.join(dirBrownfield, 'src/styles/tokens.css');
+      expect(fs.statSync(tokensPath).isFile()).toBe(true);
+      expect(fs.readFileSync(tokensPath, 'utf8')).toContain('/* shadcn/ui & Radix Compatibility Bridge */');
+    } finally {
+      fs.rmSync(dirBrownfield, { recursive: true, force: true });
+    }
   });
 
   it('includes persistent rules and CLI bootstrap copy keys across all 6 locales', () => {
