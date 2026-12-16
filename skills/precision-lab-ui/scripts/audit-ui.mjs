@@ -825,14 +825,28 @@ Static UI auditor for Precision Lab UI rules.
 An audit with no supported files exits with code 1.
 
 Options:
-  --format <text|json>  Output format (default: text)
-  --strict              Treat warnings as failures (exit code 1)
-  --ignore <glob/dir>   Ignore matching directory or glob (repeatable)
-  --ux                  Include 8 UX/A11y heuristic rules, uxScore, and patches
-  --repair-prompt       Generate surgical AI repair prompt when findings > 0
-  --agent <name>        Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
-  -h, --help            Show this help message
+  --format <text|json|github>  Output format (default: text)
+  --strict                     Treat warnings as failures (exit code 1)
+  --ignore <glob/dir>          Ignore matching directory or glob (repeatable)
+  --ux                         Include 8 UX/A11y heuristic rules, uxScore, and patches
+  --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold
+  --repair-prompt              Generate surgical AI repair prompt when findings > 0
+  --agent <name>               Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
+  -h, --help                   Show this help message
 `);
+}
+
+function escapeGithubData(value) {
+  return String(value ?? '')
+    .replace(/%/g, '%25')
+    .replace(/\r/g, '%0D')
+    .replace(/\n/g, '%0A');
+}
+
+function escapeGithubProperty(value) {
+  return escapeGithubData(value)
+    .replace(/:/g, '%3A')
+    .replace(/,/g, '%2C');
 }
 
 export function parseArgs(argv) {
@@ -842,6 +856,7 @@ export function parseArgs(argv) {
     strict: false,
     ignore: [],
     ux: false,
+    failUnder: null,
     repairPrompt: false,
     agent: 'generic',
     help: false,
@@ -857,6 +872,17 @@ export function parseArgs(argv) {
       opts.ux = true;
     } else if (arg === '--repair-prompt') {
       opts.repairPrompt = true;
+    } else if (arg === '--fail-under') {
+      const val = argv[i + 1];
+      if (val === undefined || val === '' || val.startsWith('--')) {
+        throw new Error(`Invalid --fail-under "${val}". Expected a finite number between 0 and 100.`);
+      }
+      const num = Number(val);
+      if (!Number.isFinite(num) || num < 0 || num > 100) {
+        throw new Error(`Invalid --fail-under "${val}". Expected a finite number between 0 and 100.`);
+      }
+      opts.failUnder = num;
+      i += 1;
     } else if (arg === '--agent') {
       const val = argv[i + 1];
       const validAgents = Object.keys(REPAIR_AGENT_HEADERS);
@@ -867,8 +893,8 @@ export function parseArgs(argv) {
       i += 1;
     } else if (arg === '--format') {
       const val = argv[i + 1];
-      if (!val || !['text', 'json'].includes(val)) {
-        throw new Error(`Invalid --format "${val}". Expected "text" or "json".`);
+      if (!val || !['text', 'json', 'github'].includes(val)) {
+        throw new Error(`Invalid --format "${val}". Expected "text", "json", or "github".`);
       }
       opts.format = val;
       i += 1;
@@ -898,10 +924,10 @@ export function runAudit(argv = process.argv.slice(2)) {
 
   const report = auditDirectory(opts.targetDir, { ignore: opts.ignore, ux: opts.ux });
   const noInput = report.scannedFiles === 0;
-  const failed = noInput || report.errors > 0 || (opts.strict && report.warnings > 0);
   if (noInput) process.stderr.write(`${NO_AUDIT_INPUT}\n`);
 
-  const includeUxFields = opts.ux || opts.repairPrompt;
+  const hasFailUnder = opts.failUnder !== null;
+  const includeUxFields = opts.ux || opts.repairPrompt || hasFailUnder;
   let uxExtras = {};
   if (includeUxFields) {
     const uxScore = computeUxScore(report.errors, report.warnings);
@@ -910,6 +936,9 @@ export function runAudit(argv = process.argv.slice(2)) {
     );
     const suggestedPatches = buildSuggestedPatches(report.findings);
     uxExtras = { uxScore, remediation, suggestedPatches };
+    if (hasFailUnder) {
+      uxExtras.failUnder = opts.failUnder;
+    }
     if (opts.repairPrompt) {
       uxExtras.repairPrompt = buildAiRepairPrompt({
         file: opts.targetDir,
@@ -922,10 +951,37 @@ export function runAudit(argv = process.argv.slice(2)) {
     }
   }
 
+  const failed =
+    noInput ||
+    report.errors > 0 ||
+    (opts.strict && report.warnings > 0) ||
+    (hasFailUnder && uxExtras.uxScore < opts.failUnder);
+
   if (opts.format === 'json') {
     process.stdout.write(
       JSON.stringify({ ...report, ...uxExtras, strict: opts.strict, passed: !failed }, null, 2) + '\n'
     );
+  } else if (opts.format === 'github') {
+    for (const f of report.findings) {
+      const level = f.severity === 'error' ? 'error' : 'warning';
+      const title = escapeGithubProperty(`Precision Lab UI (${f.rule})`);
+      const file = escapeGithubProperty(f.file);
+      const message = escapeGithubData(f.message);
+      process.stdout.write(`::${level} file=${file},line=${f.line},title=${title}::${message}\n`);
+    }
+    let summary = `Scanned ${report.scannedFiles} file(s): ${report.errors} error(s), ${report.warnings} warning(s).`;
+    if (includeUxFields) {
+      summary += ` UX Score: ${uxExtras.uxScore}/100.`;
+    }
+    if (hasFailUnder) {
+      summary += ` Gate: >= ${opts.failUnder}/100.`;
+    }
+    process.stdout.write(`::notice title=Precision Lab UI Audit::${escapeGithubData(summary)}\n`);
+    if (opts.repairPrompt && report.findings.length > 0 && uxExtras.repairPrompt) {
+      process.stdout.write(
+        `::notice title=Precision Lab UI Repair Prompt::${escapeGithubData(uxExtras.repairPrompt)}\n`
+      );
+    }
   } else {
     for (const f of report.findings) {
       process.stdout.write(`[${f.severity}] ${f.file}:${f.line} (${f.rule}) ${f.message}\n`);
@@ -933,8 +989,9 @@ export function runAudit(argv = process.argv.slice(2)) {
     process.stdout.write(
       `Scanned ${report.scannedFiles} file(s): ${report.errors} error(s), ${report.warnings} warning(s).\n`
     );
-    if (opts.ux) {
-      process.stdout.write(`UX Score: ${uxExtras.uxScore}/100.\n`);
+    if (opts.ux || hasFailUnder) {
+      const gateSuffix = hasFailUnder ? ` (fail-under: ${opts.failUnder})` : '';
+      process.stdout.write(`UX Score: ${uxExtras.uxScore}/100${gateSuffix}.\n`);
     }
     if (opts.repairPrompt && report.findings.length > 0 && uxExtras.repairPrompt) {
       const agentLabel = REPAIR_AGENT_HEADERS[opts.agent].split(' — ')[0];

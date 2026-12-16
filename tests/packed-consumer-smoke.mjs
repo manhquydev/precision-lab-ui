@@ -111,6 +111,9 @@ try {
   assert.match(uxAudit.repairPrompt, /Cursor Agent/);
   assert.ok(uxAudit.findings.some(({ rule }) => rule === 'non-semantic-click-handler'));
   assert.ok(uxAudit.findings.some(({ rule }) => rule === 'icon-button-aria-label'));
+  const ghOut = bin('precision-lab-audit', ['slop.tsx', '--ux', '--format', 'github', '--fail-under', '95'], { status: 1 });
+  assert.match(ghOut, /^::error file=slop\.tsx,line=\d+,title=Precision Lab UI \(icon-button-aria-label\)::/m);
+  assert.match(ghOut, /^::notice title=Precision Lab UI Audit::Scanned 1 file\(s\):/m);
   assert.match(bin('precision-lab-audit-live', ['--help']), /Usage:/i);
 
   const uri = 'precision-lab://references/core-interactive-primitives';

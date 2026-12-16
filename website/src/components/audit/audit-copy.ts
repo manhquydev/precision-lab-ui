@@ -43,6 +43,19 @@ export interface AuditCopy {
   errorBannerPrefix: string;
   ruleSeverityError: string;
   ruleSeverityWarn: string;
+  batchHeading: string;
+  batchHint: string;
+  batchBrowse: string;
+  loadBatchSample: string;
+  clearBatch: string;
+  batchFilesLabel: string;
+  batchErrorUnsupported: string;
+  batchErrorTooMany: string;
+  batchErrorTooLarge: string;
+  ciGateHeading: string;
+  ciGateDesc: string;
+  copyCiStep: string;
+  copiedCiStep: string;
 }
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
@@ -89,6 +102,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: 'Audit request failed:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'WARN',
+    batchHeading: 'Multi-File Batch Audit',
+    batchHint: 'Drop up to 25 UI files (.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — max 512KB total).',
+    batchBrowse: 'Select Files',
+    loadBatchSample: 'Load 3-File AI Feature Sample',
+    clearBatch: 'Clear Batch',
+    batchFilesLabel: 'Batch Files',
+    batchErrorUnsupported: 'No supported UI files found. Supported extensions: .tsx, .jsx, .ts, .js, .mjs, .cjs, .vue, .svelte, .css, .html.',
+    batchErrorTooMany: 'Batch limit exceeded: select at most 25 files.',
+    batchErrorTooLarge: 'Batch size limit exceeded: total size must be <= 512KB.',
+    ciGateHeading: 'GitHub Actions PR Gate',
+    ciGateDesc: 'Fail pull requests below your UX score threshold and emit inline PR file annotations.',
+    copyCiStep: 'Copy CI Step',
+    copiedCiStep: 'CI Step Copied',
   },
   vi: {
     eyebrow: '18 quy tắc tĩnh + 8 heuristic UX chuyên sâu',
@@ -133,6 +159,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
     ruleSeverityError: 'LỖI',
     ruleSeverityWarn: 'CẢNH BÁO',
+    batchHeading: 'Kiểm định hàng loạt nhiều tệp',
+    batchHint: 'Kéo thả tối đa 25 tệp UI (.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — tổng <= 512KB).',
+    batchBrowse: 'Chọn tệp',
+    loadBatchSample: 'Nạp mẫu tính năng AI 3 tệp',
+    clearBatch: 'Xóa lô tệp',
+    batchFilesLabel: 'Danh sách tệp',
+    batchErrorUnsupported: 'Không tìm thấy tệp UI được hỗ trợ (.tsx, .jsx, .ts, .js, .mjs, .cjs, .vue, .svelte, .css, .html).',
+    batchErrorTooMany: 'Vượt quá giới hạn: tối đa 25 tệp mỗi lần.',
+    batchErrorTooLarge: 'Vượt quá dung lượng: tổng kích thước phải <= 512KB.',
+    ciGateHeading: 'Cổng kiểm định PR GitHub Actions',
+    ciGateDesc: 'Chặn PR dưới ngưỡng điểm UX và hiển thị chú thích trực tiếp trên từng dòng tệp.',
+    copyCiStep: 'Sao chép bước CI',
+    copiedCiStep: 'Đã chép bước CI',
   },
   zh: {
     eyebrow: '18 条静态规则 + 8 项深度 UX 启发式检查',
@@ -177,6 +216,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: '审计请求失败：',
     ruleSeverityError: '错误',
     ruleSeverityWarn: '警告',
+    batchHeading: '多文件批量审计',
+    batchHint: '拖放最多 25 个 UI 文件（.tsx、.jsx、.ts、.js、.vue、.svelte、.css、.html，总计 <= 512KB）。',
+    batchBrowse: '选择文件',
+    loadBatchSample: '加载 3 文件 AI 功能示例',
+    clearBatch: '清除批量',
+    batchFilesLabel: '批量文件',
+    batchErrorUnsupported: '未找到受支持的 UI 文件（.tsx, .jsx, .ts, .js, .mjs, .cjs, .vue, .svelte, .css, .html）。',
+    batchErrorTooMany: '超出数量限制：最多选择 25 个文件。',
+    batchErrorTooLarge: '超出大小限制：总大小必须 <= 512KB。',
+    ciGateHeading: 'GitHub Actions PR 门禁',
+    ciGateDesc: '当 UX 评分低于阈值时拦截 PR，并在变更行内输出标注。',
+    copyCiStep: '复制 CI 步骤',
+    copiedCiStep: '已复制 CI 步骤',
   },
   ja: {
     eyebrow: '18 静的ルール + 8 深度 UX ヒューリスティック',
@@ -221,6 +273,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: '監査リクエスト失敗:',
     ruleSeverityError: 'エラー',
     ruleSeverityWarn: '警告',
+    batchHeading: 'マルチファイル一括監査',
+    batchHint: '最大 25 件の UI ファイルをドロップ（.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — 合計 512KB 以下）。',
+    batchBrowse: 'ファイルを選択',
+    loadBatchSample: '3ファイル AI 機能サンプル読込',
+    clearBatch: '一括をクリア',
+    batchFilesLabel: '対象ファイル',
+    batchErrorUnsupported: '対応する UI ファイルが見つかりません（.tsx, .jsx, .ts, .js, .mjs, .cjs, .vue, .svelte, .css, .html）。',
+    batchErrorTooMany: 'ファイル数の上限を超えています（最大 25 件）。',
+    batchErrorTooLarge: '合計サイズの上限を超えています（最大 512KB）。',
+    ciGateHeading: 'GitHub Actions PR ゲート',
+    ciGateDesc: 'UX スコアが閾値未満の PR を失敗させ、行単位の注釈を出力します。',
+    copyCiStep: 'CI ステップをコピー',
+    copiedCiStep: 'CI ステップをコピー済み',
   },
   ko: {
     eyebrow: '18개 정적 규칙 + 8개 심층 UX 휴리스틱',
@@ -265,6 +330,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: '감사 요청 실패:',
     ruleSeverityError: '오류',
     ruleSeverityWarn: '경고',
+    batchHeading: '다중 파일 일괄 감사',
+    batchHint: '최대 25개 UI 파일을 드롭하세요(.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — 총 512KB 이하).',
+    batchBrowse: '파일 선택',
+    loadBatchSample: '3파일 AI 기능 샘플 불러오기',
+    clearBatch: '일괄 초기화',
+    batchFilesLabel: '배치 파일',
+    batchErrorUnsupported: '지원되는 UI 파일이 없습니다(.tsx, .jsx, .ts, .js, .mjs, .cjs, .vue, .svelte, .css, .html).',
+    batchErrorTooMany: '파일 수 제한 초과: 최대 25개까지 선택할 수 있습니다.',
+    batchErrorTooLarge: '용량 제한 초과: 전체 크기는 512KB 이하여야 합니다.',
+    ciGateHeading: 'GitHub Actions PR 게이트',
+    ciGateDesc: 'UX 점수가 기준 미만이면 PR을 실패 처리하고 파일 줄별 주석을 출력합니다.',
+    copyCiStep: 'CI 단계 복사',
+    copiedCiStep: 'CI 단계 복사됨',
   },
   es: {
     eyebrow: '18 reglas estáticas + 8 heurísticas UX profundas',
@@ -309,6 +387,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: 'Error en la solicitud de auditoría:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'ADVERTENCIA',
+    batchHeading: 'Auditoría por lotes multiarchivo',
+    batchHint: 'Arrastra hasta 25 archivos UI (.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — máx. 512KB en total).',
+    batchBrowse: 'Seleccionar archivos',
+    loadBatchSample: 'Cargar ejemplo AI de 3 archivos',
+    clearBatch: 'Limpiar lote',
+    batchFilesLabel: 'Archivos del lote',
+    batchErrorUnsupported: 'No se encontraron archivos UI compatibles (.tsx, .jsx, .ts, .js, .mjs, .cjs, .vue, .svelte, .css, .html).',
+    batchErrorTooMany: 'Límite superado: selecciona como máximo 25 archivos.',
+    batchErrorTooLarge: 'Tamaño superado: el total debe ser <= 512KB.',
+    ciGateHeading: 'Puerta PR de GitHub Actions',
+    ciGateDesc: 'Falla los PR por debajo del umbral UX y emite anotaciones en línea por archivo.',
+    copyCiStep: 'Copiar paso CI',
+    copiedCiStep: 'Paso CI copiado',
   },
 };
 

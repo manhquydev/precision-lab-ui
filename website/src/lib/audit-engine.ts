@@ -94,6 +94,37 @@ export interface UxAuditResult {
   repairPrompt: string;
 }
 
+export interface BatchFileInput {
+  filename: string;
+  code: string;
+}
+
+export interface BatchFileSummary {
+  filename: string;
+  errors: number;
+  warnings: number;
+  passed: boolean;
+  strictPassed: boolean;
+  effectivePassed: boolean;
+  uxScore: number;
+  findingCount: number;
+}
+
+export interface BatchUxAuditResult {
+  file: string;
+  scannedFiles: number;
+  files: BatchFileSummary[];
+  errors: number;
+  warnings: number;
+  passed: boolean;
+  strictPassed: boolean;
+  effectivePassed: boolean;
+  uxScore: number;
+  findings: UxAuditFinding[];
+  suggestedPatches: SuggestedPatch[];
+  repairPrompt: string;
+}
+
 export interface OpeningTag {
   tagName: string;
   startLine: number;
@@ -1411,6 +1442,63 @@ export function auditUxSurfaceContent(
     file: filePath,
     errors,
     warnings,
+    passed,
+    strictPassed,
+    effectivePassed,
+    uxScore,
+    findings,
+    suggestedPatches,
+    repairPrompt,
+  };
+}
+
+export function auditUxBatchFiles(
+  files: BatchFileInput[],
+  strict = true,
+  targetAgent: RepairTargetAgent = 'generic'
+): BatchUxAuditResult {
+  const fileSummaries: BatchFileSummary[] = [];
+  const findings: UxAuditFinding[] = [];
+  let totalErrors = 0;
+  let totalWarnings = 0;
+
+  for (const item of files) {
+    const res = auditUxSurfaceContent(item.code, item.filename, strict, targetAgent);
+    totalErrors += res.errors;
+    totalWarnings += res.warnings;
+    findings.push(...res.findings);
+    fileSummaries.push({
+      filename: item.filename,
+      errors: res.errors,
+      warnings: res.warnings,
+      passed: res.passed,
+      strictPassed: res.strictPassed,
+      effectivePassed: res.effectivePassed,
+      uxScore: res.uxScore,
+      findingCount: res.findings.length,
+    });
+  }
+
+  const passed = totalErrors === 0;
+  const strictPassed = totalErrors === 0 && totalWarnings === 0;
+  const effectivePassed = strict ? strictPassed : passed;
+  const uxScore = Math.max(0, 100 - totalErrors * 15 - totalWarnings * 5);
+  const suggestedPatches = buildSuggestedPatches(findings);
+  const fileLabel = files.length === 1 ? files[0].filename : `${files.length} files`;
+  const repairPrompt = buildAiRepairPrompt({
+    file: fileLabel,
+    uxScore,
+    findings,
+    suggestedPatches,
+    targetAgent,
+  });
+
+  return {
+    file: fileLabel,
+    scannedFiles: files.length,
+    files: fileSummaries,
+    errors: totalErrors,
+    warnings: totalWarnings,
     passed,
     strictPassed,
     effectivePassed,
