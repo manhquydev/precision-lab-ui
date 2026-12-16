@@ -174,7 +174,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe or Reference',
-    description: 'List or fetch any of the 20 recipes (.tsx) or 14 references (.md).',
+    description: 'List or fetch any of the 22 recipes (.tsx) or 14 references (.md).',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -289,7 +289,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search 20 recipes across 14 references by query/category/aesthetic; compact=true (<5KB) by default, compact=false or includeCode=true for code.',
+    description: 'Search 22 recipes across 14 references by query/category/aesthetic; compact=true (<5KB) by default, compact=false or includeCode=true for code.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -1703,7 +1703,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
         slug: item.slug,
         name: item.name,
         category: item.category,
-        description: truncateCompact(item.description, 44),
+        description: truncateCompact(item.description, 32),
         aesthetics: item.aesthetics,
       })),
     };

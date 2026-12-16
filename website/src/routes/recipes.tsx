@@ -24,6 +24,8 @@ import { AdminDataTableDemo } from '@/components/recipes/AdminDataTableDemo';
 import { TabsAndAccordionDemo } from '@/components/recipes/TabsAndAccordionDemo';
 import { BottomSheetDemo } from '@/components/recipes/BottomSheetDemo';
 import { FormValidationKitDemo } from '@/components/recipes/FormValidationKitDemo';
+import { AuthAndSettingsFlowDemo } from '@/components/recipes/AuthAndSettingsFlowDemo';
+import { PricingAndBookingTrustDemo } from '@/components/recipes/PricingAndBookingTrustDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -168,6 +170,18 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Controls',
     fallbackTags: ['form', 'validation', 'checkbox', 'radio-group', 'alert-dialog'],
     renderDemo: () => <FormValidationKitDemo />,
+  },
+  {
+    slug: 'auth-and-settings-flow',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['auth', 'login', 'otp', 'passkey', 'api-key', 'settings'],
+    renderDemo: () => <AuthAndSettingsFlowDemo />,
+  },
+  {
+    slug: 'pricing-and-booking-trust',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['pricing', 'booking', 'checkout', 'vietqr', 'trust'],
+    renderDemo: () => <PricingAndBookingTrustDemo />,
   },
 ];
 

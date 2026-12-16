@@ -528,7 +528,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     const resourceCount = listResources().length;
     const toolDefsBytes = Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8');
 
-    if (recipeFiles.length !== 20) errors.push(`Expected 20 recipes (got ${recipeFiles.length}).`);
+    if (recipeFiles.length !== 22) errors.push(`Expected 22 recipes (got ${recipeFiles.length}).`);
     if (refFiles.length !== 14) errors.push(`Expected 14 references (got ${refFiles.length}).`);
     if (staticRuleCount !== 18) errors.push(`Expected 18 static rules (got ${staticRuleCount}).`);
     if (resourceCount !== 19) errors.push(`Expected 19 MCP resources (got ${resourceCount}).`);

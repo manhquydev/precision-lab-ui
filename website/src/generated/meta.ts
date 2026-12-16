@@ -84,7 +84,7 @@ export interface TerminologyData {
 export const SKILL_VERSION = "6.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 20,
+  "recipes": 22,
   "references": 14,
   "mcpTools": 12,
   "mcpResources": 19,
@@ -241,6 +241,21 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "auth-and-settings-flow",
+    "name": "Auth And Settings Flow",
+    "filename": "auth-and-settings-flow.tsx",
+    "description": "Precision Lab Recipe: Auth & Account Settings Flow",
+    "category": "controls",
+    "tags": [
+      "auth",
+      "login",
+      "otp",
+      "passkey",
+      "api-key",
+      "settings"
+    ]
+  },
+  {
     "slug": "bottom-sheet",
     "name": "Bottom Sheet",
     "filename": "bottom-sheet.tsx",
@@ -393,6 +408,21 @@ export const RECIPE_META: RecipeMeta[] = [
       "scroll",
       "depth",
       "storytelling"
+    ]
+  },
+  {
+    "slug": "pricing-and-booking-trust",
+    "name": "Pricing And Booking Trust",
+    "filename": "pricing-and-booking-trust.tsx",
+    "description": "Precision Lab Recipe: Pricing Tier Matrix & Booking Checkout Trust",
+    "category": "editorial-ops",
+    "tags": [
+      "pricing",
+      "booking",
+      "checkout",
+      "vietqr",
+      "trust",
+      "tabular-nums"
     ]
   },
   {

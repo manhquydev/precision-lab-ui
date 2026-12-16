@@ -16,7 +16,7 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 
-test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 20 recipes, 14 refs, 12 tools, 19 resources, 18 static rules, and <12KB diet', () => {
+test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 22 recipes, 14 refs, 12 tools, 19 resources, 18 static rules, and <12KB diet', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.version, '6.0.0');
   const routing = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'skills/precision-lab-ui/evals/routing-cases.json'), 'utf8'));
@@ -66,7 +66,7 @@ test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 20 recipe
     .filter((e) => e.isFile() && e.name.endsWith('.md'))
     .map((e) => e.name);
 
-  assert.equal(recipeFiles.length, 20);
+  assert.equal(recipeFiles.length, 22);
   assert.equal(refFiles.length, 14);
   assert.equal(TOOL_DEFINITIONS.length, 12);
   assert.ok(Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8') < 12000);
@@ -84,11 +84,11 @@ test('registry.json matches package.json/SKILL.md/manifests 6.0.0, all 20 recipe
   assert.equal(registry.counts.staticRules, Object.keys(RULE_SEVERITY).length);
   assert.equal(registry.counts.liveChecks, Object.keys(LIVE_RULE_SEVERITY).length);
 
-  // 1-to-1 match with all 20 .tsx files
-  assert.equal(registry.items.length, 20);
+  // 1-to-1 match with all 22 .tsx files
+  assert.equal(registry.items.length, 22);
   const compactSearch = searchPatternRegistry(registry, {});
   assert.equal(compactSearch.compact, true);
-  assert.equal(compactSearch.items.length, 20);
+  assert.equal(compactSearch.items.length, 22);
   assert.ok(Buffer.byteLength(JSON.stringify(compactSearch), 'utf8') < 5000);
   const registryFilenames = registry.items.map((item) => item.filename).sort();
   assert.deepEqual(registryFilenames, recipeFiles);
@@ -139,11 +139,11 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.ok(pairRes.matches.some((m) => m.slug === 'popover'));
 });
 
-test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 20 recipes across 4 frameworks', () => {
+test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 22 recipes across 4 frameworks', () => {
   const registry = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
   );
-  assert.equal(registry.items.length, 20);
+  assert.equal(registry.items.length, 22);
 
   for (const fw of SUPPORTED_FRAMEWORKS) {
     const seen = new Set();
@@ -177,17 +177,17 @@ test('adaptPatternForFramework generates genuine, audit-clean semantic code for 
   assert.match(fb.starterCode, /popover="auto"/);
 });
 
-test('all 20 recipes and all 80 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
+test('all 22 recipes and all 88 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
   const recipesDir = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'recipes');
   const recipeAudit = auditDirectory(recipesDir);
-  assert.equal(recipeAudit.scannedFiles, 20);
+  assert.equal(recipeAudit.scannedFiles, 22);
   assert.equal(recipeAudit.errors, 0, `Recipe audit errors: ${JSON.stringify(recipeAudit.findings)}`);
   assert.equal(recipeAudit.warnings, 0, `Recipe audit warnings: ${JSON.stringify(recipeAudit.findings)}`);
 
   const registry = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
   );
-  assert.equal(registry.items.length, 20);
+  assert.equal(registry.items.length, 22);
 
   const targetFilenameByFramework = {
     react: 'Comp.tsx',
@@ -208,5 +208,5 @@ test('all 20 recipes and all 80 framework-adapted variants pass strict static UI
       variantCount += 1;
     }
   }
-  assert.equal(variantCount, 80);
+  assert.equal(variantCount, 88);
 });

@@ -135,7 +135,7 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
     }
   });
 
-  it('keeps v5.0.0 18-rule, 12-tool, 14-reference, and 20-recipe counts synced and excludes dead footer_probe* keys across all 6 Paraglide message catalogs', () => {
+  it('keeps v5.0.0 18-rule, 12-tool, 14-reference, and 22-recipe counts synced and excludes dead footer_probe* keys across all 6 Paraglide message catalogs', () => {
     const deadMessageKeys = [
       'footer_colHealthTitle',
       'footer_probeLabel',
@@ -166,7 +166,7 @@ describe('Paraglide JS v2 i18n parity across en, vi, zh, ja, ko, es', () => {
       expect(catalog.footer_mcpSpec, `Stale MCP tool count in ${locale}.footer_mcpSpec`).toContain('12');
       expect(catalog.footer_mcpSpec, `Stale 11 tool count in ${locale}.footer_mcpSpec`).not.toContain('11');
       expect(catalog.footer_treeDocsLabel, `Stale reference count in ${locale}.footer_treeDocsLabel`).toContain('14');
-      expect(catalog.footer_treeRecipesLabel, `Stale recipe count in ${locale}.footer_treeRecipesLabel`).toContain('20');
+      expect(catalog.footer_treeRecipesLabel, `Stale recipe count in ${locale}.footer_treeRecipesLabel`).toContain('22');
       expect(catalog.footer_ctaSubtitle, `Stale rule count in ${locale}.footer_ctaSubtitle`).toContain('18');
       expect(catalog.audit_eyebrow, `Stale rule count in ${locale}.audit_eyebrow`).toContain('18');
       expect(catalog.audit_noFindings, `Stale rule count in ${locale}.audit_noFindings`).toContain('18');

@@ -20,7 +20,9 @@ export type RecipeSlug =
   | 'admin-data-table'
   | 'tabs-and-accordion'
   | 'bottom-sheet'
-  | 'form-validation-kit';
+  | 'form-validation-kit'
+  | 'auth-and-settings-flow'
+  | 'pricing-and-booking-trust';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -402,6 +404,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'FormField with aria-describedby inline errors, 44px Checkbox/RadioGroup rows, AlertBanner, and ConfirmAlertDialog.',
       },
+      'auth-and-settings-flow': {
+        index: '21',
+        tabLabel: 'Auth & Settings',
+        title: 'Auth & Account Settings Flow',
+        summary:
+          'AuthSignInCard (44px password reveal, Passkey/Magic-Link, role="alert"), 6-digit OtpVerificationCard, and AccountApiKeySettings.',
+      },
+      'pricing-and-booking-trust': {
+        index: '22',
+        tabLabel: 'Pricing & Booking',
+        title: 'Pricing & Booking Trust',
+        summary:
+          'Asymmetric 3-tier PricingTierMatrix with radiogroup billing toggle and BookingCheckoutTrustCard with 44px slots and VietQR trust footer.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -741,6 +757,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'FormField gắn lỗi qua aria-describedby, hàng Checkbox/RadioGroup 44px, AlertBanner và ConfirmAlertDialog.',
       },
+      'auth-and-settings-flow': {
+        index: '21',
+        tabLabel: 'Xác Thực & Cài Đặt',
+        title: 'Luồng Xác Thực & Cài Đặt Tài Khoản',
+        summary:
+          'AuthSignInCard (nút ẩn/hiện mật khẩu 44px, Passkey/Magic-Link, role="alert"), OtpVerificationCard 6 chữ số và AccountApiKeySettings.',
+      },
+      'pricing-and-booking-trust': {
+        index: '22',
+        tabLabel: 'Bảng Giá & Đặt Lịch',
+        title: 'Bảng Giá & Đặt Lịch Tin Cậy',
+        summary:
+          'PricingTierMatrix 3 cột bất đối xứng với công tắc radiogroup và BookingCheckoutTrustCard kèm khung giờ 44px và chân trang VietQR.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -1060,6 +1090,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '无障碍表单校验与警告套件',
         summary: '支持 aria-describedby 行内错误的 FormField、44px Checkbox/RadioGroup、AlertBanner 与 ConfirmAlertDialog。',
       },
+      'auth-and-settings-flow': {
+        index: '21',
+        tabLabel: '认证与设置',
+        title: '认证与账户设置流程',
+        summary: 'AuthSignInCard（44px 密码显隐、Passkey/魔法链接、role="alert"）、6 位 OtpVerificationCard 与 AccountApiKeySettings。',
+      },
+      'pricing-and-booking-trust': {
+        index: '22',
+        tabLabel: '定价与预约',
+        title: '定价矩阵与预约信任结算',
+        summary: '带 radiogroup 计费切换的非对称三栏 PricingTierMatrix 与含 44px 时段及 VietQR 信任页脚的 BookingCheckoutTrustCard。',
+      },
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1365,6 +1407,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'フォーム検証',
         title: 'アクセシブルフォーム & アラートキット',
         summary: 'aria-describedby エラー連携の FormField、44px Checkbox/RadioGroup、AlertBanner、ConfirmAlertDialog。',
+      },
+      'auth-and-settings-flow': {
+        index: '21',
+        tabLabel: '認証と設定',
+        title: '認証 & アカウント設定フロー',
+        summary: 'AuthSignInCard（44px パスワード表示切替、Passkey/マジックリンク、role="alert"）、6桁 OtpVerificationCard、AccountApiKeySettings。',
+      },
+      'pricing-and-booking-trust': {
+        index: '22',
+        tabLabel: '料金と予約',
+        title: '料金マトリクス & 予約トラスト',
+        summary: 'radiogroup 切替付き非対称3列 PricingTierMatrix と 44px スロット選択・VietQR トラストフッター付き BookingCheckoutTrustCard。',
       },
     },
     commandPalette: {
@@ -1672,6 +1726,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '접근성 폼 검증 & 알림 키트',
         summary: 'aria-describedby 오류 바인딩 FormField, 44px Checkbox/RadioGroup, AlertBanner, ConfirmAlertDialog.',
       },
+      'auth-and-settings-flow': {
+        index: '21',
+        tabLabel: '인증 및 설정',
+        title: '인증 및 계정 설정 흐름',
+        summary: 'AuthSignInCard(44px 비밀번호 표시 전환, 패스키/매직링크, role="alert"), 6자리 OtpVerificationCard, AccountApiKeySettings.',
+      },
+      'pricing-and-booking-trust': {
+        index: '22',
+        tabLabel: '요금 및 예약',
+        title: '요금제 매트릭스 및 예약 신뢰 결제',
+        summary: 'radiogroup 결제 토글이 적용된 비대칭 3단 PricingTierMatrix와 44px 슬롯 및 VietQR 신뢰 푸터를 갖춘 BookingCheckoutTrustCard.',
+      },
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -1977,6 +2043,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Validación Form',
         title: 'Kit Accesible de Formularios y Alertas',
         summary: 'FormField con aria-describedby, filas Checkbox/RadioGroup de 44px, AlertBanner y ConfirmAlertDialog.',
+      },
+      'auth-and-settings-flow': {
+        index: '21',
+        tabLabel: 'Auth y Ajustes',
+        title: 'Flujo de Autenticación y Ajustes',
+        summary: 'AuthSignInCard (botón de contraseña 44px, Passkey/Magic-Link, role="alert"), OtpVerificationCard de 6 dígitos y AccountApiKeySettings.',
+      },
+      'pricing-and-booking-trust': {
+        index: '22',
+        tabLabel: 'Precios y Reserva',
+        title: 'Matriz de Precios y Reserva Confiable',
+        summary: 'PricingTierMatrix asimétrica de 3 niveles con selector radiogroup y BookingCheckoutTrustCard con horarios de 44px y pie VietQR.',
       },
     },
     commandPalette: {
