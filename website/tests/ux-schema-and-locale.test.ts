@@ -135,7 +135,7 @@ describe('CreativeDirectionPlayground MCP & DTCG schema parity', () => {
     );
     const serverCfg = mcpConfig.mcpServers['precision-lab-ui'];
     expect(serverCfg.command).toBe('node');
-    expect(serverCfg.args).toEqual(['mcp/server.mjs']);
+    expect(serverCfg.args).toEqual(['mcp/server.mjs', '--plugin-cwd']);
 
     for (const relPath of [
       'website/src/components/docs/DocsOverview.tsx',
