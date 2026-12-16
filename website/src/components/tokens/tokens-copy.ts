@@ -1,13 +1,57 @@
 import type { Locale } from '@/lib/i18n';
+import type { BriefAssistant, BriefFramework, BriefScenarioId, BriefScope } from './brief-builder';
 
 export interface TokensCopy {
   eyebrow: string;
   title: string;
   subtitle: string;
   tabs: {
+    brief: string;
     studio: string;
     compiler: string;
     diff: string;
+  };
+  brief: {
+    q1Title: string;
+    q1Hint: string;
+    q2Title: string;
+    q3Title: string;
+    q4Title: string;
+    scopeLabel: string;
+    scopes: Record<BriefScope, { label: string; hint: string }>;
+    frameworkLabel: string;
+    frameworks: Record<BriefFramework, string>;
+    assistantLabel: string;
+    assistants: Record<BriefAssistant, string>;
+    primaryHexLabel: string;
+    secondaryHexLabel: string;
+    primaryHexPlaceholder: string;
+    secondaryHexPlaceholder: string;
+    clearHexBtn: string;
+    polarityLabel: string;
+    brandNameLabel: string;
+    brandNamePlaceholder: string;
+    visitorActionLabel: string;
+    visitorActionPlaceholder: string;
+    guardsLabel: string;
+    guards: {
+      noEmoji: string;
+      strictContrast: string;
+      mobileTouchAndZoom: string;
+      respectReducedMotion: string;
+    };
+    scenarios: Record<BriefScenarioId, { label: string; summary: string }>;
+    matchedDirectionLabel: string;
+    recommendedRecipesLabel: string;
+    generateBtn: string;
+    generatingBtn: string;
+    promptOutputTitle: string;
+    designMdOutputTitle: string;
+    copyPromptPrefix: string;
+    copyDesignMdBtn: string;
+    customizeInStudioBtn: string;
+    emptyOutputHint: string;
+    invalidHexError: string;
   };
   studio: {
     brandLabel: string;
@@ -19,6 +63,11 @@ export interface TokensCopy {
     polarityLabel: string;
     hueLabel: string;
     secondaryHueLabel: string;
+    primaryHexLabel: string;
+    secondaryHexLabel: string;
+    primaryHexPlaceholder: string;
+    secondaryHexPlaceholder: string;
+    clearHexBtn: string;
     synthesizeBtn: string;
     synthesizingBtn: string;
     openInCompilerBtn: string;
@@ -136,9 +185,73 @@ const EN_COPY: TokensCopy = {
   subtitle:
     'Synthesize dual-polarity or single-theme OKLCH palettes with WCAG 2.2 AA & APCA verification, then compile bidirectionally across DTCG JSON, Tailwind v4 CSS, and DESIGN.md.',
   tabs: {
+    brief: 'Project Brief & AI Prompt',
     studio: 'Direction & Polarity Studio',
     compiler: 'W3C DTCG 2025.10 Compiler',
     diff: 'Contrast Regression Diff',
+  },
+  brief: {
+    q1Title: '1. Product Scenario',
+    q1Hint: 'Pick the closest product shape to lock an aesthetic, layout grammar, and recipe set.',
+    q2Title: '2. Scope, Framework & AI Assistant',
+    q3Title: '3. Optional Brand Colors & Polarity',
+    q4Title: '4. Project Identity & Anti-Slop Guards',
+    scopeLabel: 'Delivery Scope',
+    scopes: {
+      brownfield: { label: 'Brownfield Polish', hint: 'Preserve existing routes, state, and business logic' },
+      greenfield: { label: 'Greenfield Build', hint: 'Scaffold fresh semantic tokens and components' },
+    },
+    frameworkLabel: 'Target Framework',
+    frameworks: {
+      react: 'React',
+      vue: 'Vue',
+      svelte: 'Svelte',
+      'web-components': 'Web Components',
+    },
+    assistantLabel: 'AI Coding Assistant',
+    assistants: {
+      claude: 'Claude Code',
+      cursor: 'Cursor',
+      codex: 'Codex',
+      antigravity: 'Antigravity',
+    },
+    primaryHexLabel: 'Primary Brand Hex (Optional)',
+    secondaryHexLabel: 'Secondary Brand Hex (Optional)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'Clear',
+    polarityLabel: 'Theme Polarity',
+    brandNameLabel: 'Brand or Project Name',
+    brandNamePlaceholder: 'Acme Studio',
+    visitorActionLabel: 'Primary Visitor Action',
+    visitorActionPlaceholder: 'Book a 15-minute diagnostic consultation',
+    guardsLabel: 'Anti-Slop & Accessibility Guards',
+    guards: {
+      noEmoji: 'No UI emojis (1.6-2px stroke Lucide/SVG icons only)',
+      strictContrast: 'Strict WCAG 2.2 AA contrast (>= 4.5:1 body, >= 3.0:1 UI)',
+      mobileTouchAndZoom: '44px touch targets & >= 16px mobile inputs (zero iOS zoom)',
+      respectReducedMotion: 'Guard motion with prefers-reduced-motion: reduce',
+    },
+    scenarios: {
+      'saas-pricing': { label: 'SaaS & Pricing', summary: 'Swiss editorial hierarchy with crisp plan comparison' },
+      'local-booking': { label: 'Local Booking', summary: 'Warm organic trust cues and clear appointment flow' },
+      'admin-ops': { label: 'Admin & Ops', summary: 'High-craft monochrome density for telemetry and tables' },
+      'ai-workspace': { label: 'AI Workspace', summary: 'Spatial bento composer with artifact preview panes' },
+      'auth-settings': { label: 'Auth & Settings', summary: 'Focused identity, passkey, and API key management' },
+      'docs-editorial': { label: 'Docs & Editorial', summary: 'Readable monograph prose with sticky code specimens' },
+      'brownfield-polish': { label: 'Brownfield Polish', summary: 'Non-breaking token layer and contrast remediation' },
+    },
+    matchedDirectionLabel: 'Matched Direction',
+    recommendedRecipesLabel: 'Recommended Recipes',
+    generateBtn: 'Generate Approved Brief & AI Prompt',
+    generatingBtn: 'Generating Brief...',
+    promptOutputTitle: 'Approved AI Prompt',
+    designMdOutputTitle: 'DESIGN.md Specification',
+    copyPromptPrefix: 'Copy Prompt for',
+    copyDesignMdBtn: 'Copy DESIGN.md',
+    customizeInStudioBtn: 'Customize in Studio',
+    emptyOutputHint: 'Configure your brief on the left and generate a contrast-verified prompt + DESIGN.md.',
+    invalidHexError: 'Enter a valid #RGB or #RRGGBB hex color (for example #1B4332).',
   },
   studio: {
     brandLabel: 'Brand Name',
@@ -150,6 +263,11 @@ const EN_COPY: TokensCopy = {
     polarityLabel: 'Theme Polarity',
     hueLabel: 'Primary Hue (OKLCH)',
     secondaryHueLabel: 'Secondary Hue (OKLCH)',
+    primaryHexLabel: 'Primary Brand Hex (Optional)',
+    secondaryHexLabel: 'Secondary Brand Hex (Optional)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'Clear',
     synthesizeBtn: 'Synthesize Direction',
     synthesizingBtn: 'Synthesizing...',
     openInCompilerBtn: 'Open in DTCG Compiler',
@@ -268,9 +386,73 @@ const VI_COPY: TokensCopy = {
   subtitle:
     'Tổng hợp bảng màu OKLCH hai cực hoặc đơn chủ đề kèm kiểm chứng WCAG 2.2 AA & APCA, sau đó biên dịch hai chiều giữa DTCG JSON, Tailwind v4 CSS và DESIGN.md.',
   tabs: {
+    brief: 'Brief Dự Án & AI Prompt',
     studio: 'Studio Định Hướng & Cực Màu',
     compiler: 'Trình Biên Dịch W3C DTCG 2025.10',
     diff: 'So Sánh Suy Giảm Tương Phản',
+  },
+  brief: {
+    q1Title: '1. Kịch Bản Sản Phẩm',
+    q1Hint: 'Chọn mô hình sản phẩm gần nhất để khóa thẩm mỹ, bố cục và bộ recipe phù hợp.',
+    q2Title: '2. Phạm Vi, Framework & Trợ Lý AI',
+    q3Title: '3. Màu Thương Hiệu Tùy Chọn & Cực Màu',
+    q4Title: '4. Danh Tính Dự Án & Hàng Rào Chống Slop',
+    scopeLabel: 'Phạm Vi Triển Khai',
+    scopes: {
+      brownfield: { label: 'Nâng Cấp Brownfield', hint: 'Giữ nguyên route, state và logic nghiệp vụ hiện có' },
+      greenfield: { label: 'Xây Mới Greenfield', hint: 'Khởi tạo token ngữ nghĩa và component sạch từ đầu' },
+    },
+    frameworkLabel: 'Framework Mục Tiêu',
+    frameworks: {
+      react: 'React',
+      vue: 'Vue',
+      svelte: 'Svelte',
+      'web-components': 'Web Components',
+    },
+    assistantLabel: 'Trợ Lý Lập Trình AI',
+    assistants: {
+      claude: 'Claude Code',
+      cursor: 'Cursor',
+      codex: 'Codex',
+      antigravity: 'Antigravity',
+    },
+    primaryHexLabel: 'Mã Hex Chính (Tùy Chọn)',
+    secondaryHexLabel: 'Mã Hex Phụ (Tùy Chọn)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'Xóa',
+    polarityLabel: 'Cực Chủ Đề',
+    brandNameLabel: 'Tên Thương Hiệu / Dự Án',
+    brandNamePlaceholder: 'Acme Studio',
+    visitorActionLabel: 'Hành Động Chính Của Người Dùng',
+    visitorActionPlaceholder: 'Đặt lịch tư vấn chẩn đoán 15 phút',
+    guardsLabel: 'Hàng Rào Chất Lượng & Khả Năng Tiếp Cận',
+    guards: {
+      noEmoji: 'Không dùng emoji UI (chỉ dùng icon Lucide/SVG nét 1.6-2px)',
+      strictContrast: 'Tương phản WCAG 2.2 AA (>= 4.5:1 chữ thường, >= 3.0:1 UI)',
+      mobileTouchAndZoom: 'Vùng chạm tối thiểu 44px & input >= 16px trên mobile',
+      respectReducedMotion: 'Bảo vệ chuyển động bằng prefers-reduced-motion: reduce',
+    },
+    scenarios: {
+      'saas-pricing': { label: 'SaaS & Bảng Giá', summary: 'Phân cấp kiểu Swiss editorial với bảng so sánh gói rõ ràng' },
+      'local-booking': { label: 'Đặt Lịch Địa Phương', summary: 'Phong cách Warm organic tạo tin cậy và luồng đặt lịch gọn' },
+      'admin-ops': { label: 'Quản Trị & Vận Hành', summary: 'Đơn sắc mật độ cao cho telemetry và bảng dữ liệu' },
+      'ai-workspace': { label: 'Không Gian AI', summary: 'Bento không gian với khung soạn prompt và xem artifact' },
+      'auth-settings': { label: 'Xác Thực & Cài Đặt', summary: 'Quản lý danh tính, passkey và API key tập trung' },
+      'docs-editorial': { label: 'Tài Liệu & Biên Tập', summary: 'Văn bản dễ đọc kèm khối mã nguồn cố định' },
+      'brownfield-polish': { label: 'Tinh Chỉnh Brownfield', summary: 'Lớp token không phá vỡ logic và sửa lỗi tương phản' },
+    },
+    matchedDirectionLabel: 'Hướng Thiết Kế Khớp',
+    recommendedRecipesLabel: 'Recipe Đề Xuất',
+    generateBtn: 'Tạo Brief Đã Duyệt & AI Prompt',
+    generatingBtn: 'Đang Tạo Brief...',
+    promptOutputTitle: 'AI Prompt Đã Duyệt',
+    designMdOutputTitle: 'Đặc Tả DESIGN.md',
+    copyPromptPrefix: 'Sao Chép Prompt cho',
+    copyDesignMdBtn: 'Sao Chép DESIGN.md',
+    customizeInStudioBtn: 'Tùy Chỉnh Trong Studio',
+    emptyOutputHint: 'Cấu hình brief ở bên trái và nhấn tạo để nhận prompt chuẩn xác minh tương phản + DESIGN.md.',
+    invalidHexError: 'Nhập mã màu hex hợp lệ dạng #RGB hoặc #RRGGBB (ví dụ #1B4332).',
   },
   studio: {
     brandLabel: 'Tên Thương Hiệu',
@@ -282,6 +464,11 @@ const VI_COPY: TokensCopy = {
     polarityLabel: 'Cực Chủ Đề',
     hueLabel: 'Sắc Độ Chính (OKLCH)',
     secondaryHueLabel: 'Sắc Độ Phụ (OKLCH)',
+    primaryHexLabel: 'Mã Hex Chính (Tùy Chọn)',
+    secondaryHexLabel: 'Mã Hex Phụ (Tùy Chọn)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'Xóa',
     synthesizeBtn: 'Tổng Hợp Định Hướng',
     synthesizingBtn: 'Đang tổng hợp...',
     openInCompilerBtn: 'Mở Trong Trình Biên Dịch DTCG',
@@ -400,9 +587,73 @@ const ZH_COPY: TokensCopy = {
   subtitle:
     '合成双极性或单主题 OKLCH 调色板并验证 WCAG 2.2 AA 与 APCA 对比度，随后在 DTCG JSON、Tailwind v4 CSS 与 DESIGN.md 之间双向编译。',
   tabs: {
+    brief: '项目简报与 AI 提示词',
     studio: '方向与极性工作室',
     compiler: 'W3C DTCG 2025.10 编译器',
     diff: '对比度回归差异',
+  },
+  brief: {
+    q1Title: '1. 产品场景',
+    q1Hint: '选择最接近的产品形态以锁定美学风格、布局语法与推荐配方。',
+    q2Title: '2. 范围、框架与 AI 助手',
+    q3Title: '3. 可选品牌色与主题极性',
+    q4Title: '4. 项目标识与反模板护栏',
+    scopeLabel: '交付范围',
+    scopes: {
+      brownfield: { label: '存量项目打磨', hint: '保留现有路由、状态与业务逻辑' },
+      greenfield: { label: '全新项目构建', hint: '从零搭建语义化 Token 与组件' },
+    },
+    frameworkLabel: '目标框架',
+    frameworks: {
+      react: 'React',
+      vue: 'Vue',
+      svelte: 'Svelte',
+      'web-components': 'Web Components',
+    },
+    assistantLabel: 'AI 编程助手',
+    assistants: {
+      claude: 'Claude Code',
+      cursor: 'Cursor',
+      codex: 'Codex',
+      antigravity: 'Antigravity',
+    },
+    primaryHexLabel: '主品牌十六进制色（可选）',
+    secondaryHexLabel: '辅助品牌十六进制色（可选）',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: '清除',
+    polarityLabel: '主题极性',
+    brandNameLabel: '品牌或项目名称',
+    brandNamePlaceholder: 'Acme Studio',
+    visitorActionLabel: '访客核心操作',
+    visitorActionPlaceholder: '预约 15 分钟诊断咨询',
+    guardsLabel: '反模板与无障碍护栏',
+    guards: {
+      noEmoji: '禁用 UI 表情符号（仅使用 1.6-2px 描边 Lucide/SVG 图标）',
+      strictContrast: '严格 WCAG 2.2 AA 对比度（正文 >= 4.5:1，UI >= 3.0:1）',
+      mobileTouchAndZoom: '44px 触控目标与移动端 >= 16px 输入框（零 iOS 缩放）',
+      respectReducedMotion: '使用 prefers-reduced-motion: reduce 保护动效',
+    },
+    scenarios: {
+      'saas-pricing': { label: 'SaaS 与定价页', summary: '瑞士排版层级与清晰的方案对比矩阵' },
+      'local-booking': { label: '本地预约服务', summary: '温润有机质感与清晰的预约流程' },
+      'admin-ops': { label: '后台与运维', summary: '高精单色密度，适合遥测与数据表格' },
+      'ai-workspace': { label: 'AI 工作台', summary: '空间便当盒编排器与产物预览面板' },
+      'auth-settings': { label: '认证与设置', summary: '聚焦身份验证、通行密钥与 API 密钥管理' },
+      'docs-editorial': { label: '文档与专栏', summary: '易读的长文排版与固定代码示例' },
+      'brownfield-polish': { label: '存量项目打磨', summary: '非破坏性 Token 层与对比度修复' },
+    },
+    matchedDirectionLabel: '匹配的设计方向',
+    recommendedRecipesLabel: '推荐配方',
+    generateBtn: '生成已批准简报与 AI 提示词',
+    generatingBtn: '正在生成简报...',
+    promptOutputTitle: '已批准 AI 提示词',
+    designMdOutputTitle: 'DESIGN.md 规范',
+    copyPromptPrefix: '复制提示词用于',
+    copyDesignMdBtn: '复制 DESIGN.md',
+    customizeInStudioBtn: '在工作室中微调',
+    emptyOutputHint: '在左侧配置项目简报并生成经对比度验证的提示词与 DESIGN.md。',
+    invalidHexError: '请输入有效的 #RGB 或 #RRGGBB 十六进制颜色（例如 #1B4332）。',
   },
   studio: {
     brandLabel: '品牌名称',
@@ -414,6 +665,11 @@ const ZH_COPY: TokensCopy = {
     polarityLabel: '主题极性',
     hueLabel: '主色相 (OKLCH)',
     secondaryHueLabel: '辅色相 (OKLCH)',
+    primaryHexLabel: '主品牌十六进制色（可选）',
+    secondaryHexLabel: '辅助品牌十六进制色（可选）',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: '清除',
     synthesizeBtn: '合成设计方向',
     synthesizingBtn: '正在合成...',
     openInCompilerBtn: '在 DTCG 编译器中打开',
@@ -531,9 +787,73 @@ const JA_COPY: TokensCopy = {
   subtitle:
     'WCAG 2.2 AA と APCA 検証済みのデュアルまたは単一テーマ OKLCH パレットを生成し、DTCG JSON・Tailwind v4 CSS・DESIGN.md を双方向コンパイルします。',
   tabs: {
+    brief: 'プロジェクトブリーフ & AI プロンプト',
     studio: '方向性＆ポラリティスタジオ',
     compiler: 'W3C DTCG 2025.10 コンパイラ',
     diff: 'コントラスト回帰差分',
+  },
+  brief: {
+    q1Title: '1. プロダクトシナリオ',
+    q1Hint: '最も近いプロダクト構成を選び、美学・レイアウト文法・レシピセットを確定します。',
+    q2Title: '2. スコープ・フレームワーク・AI アシスタント',
+    q3Title: '3. オプションのブランドカラーとポラリティ',
+    q4Title: '4. プロジェクト情報と品質ガード',
+    scopeLabel: '開発スコープ',
+    scopes: {
+      brownfield: { label: '既存改善 (Brownfield)', hint: '既存のルート、状態、ビジネスロジックを保持' },
+      greenfield: { label: '新規構築 (Greenfield)', hint: 'セマンティックトークンとコンポーネントを新規作成' },
+    },
+    frameworkLabel: '対象フレームワーク',
+    frameworks: {
+      react: 'React',
+      vue: 'Vue',
+      svelte: 'Svelte',
+      'web-components': 'Web Components',
+    },
+    assistantLabel: 'AI コーディングアシスタント',
+    assistants: {
+      claude: 'Claude Code',
+      cursor: 'Cursor',
+      codex: 'Codex',
+      antigravity: 'Antigravity',
+    },
+    primaryHexLabel: 'プライマリブランド Hex（任意）',
+    secondaryHexLabel: 'セカンダリブランド Hex（任意）',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'クリア',
+    polarityLabel: 'テーマポラリティ',
+    brandNameLabel: 'ブランド / プロジェクト名',
+    brandNamePlaceholder: 'Acme Studio',
+    visitorActionLabel: '主なユーザーアクション',
+    visitorActionPlaceholder: '15分の診断コンサルテーションを予約する',
+    guardsLabel: '品質・アクセシビリティガード',
+    guards: {
+      noEmoji: 'UI 絵文字禁止（1.6-2px ストロークの Lucide/SVG アイコンのみ）',
+      strictContrast: '厳格な WCAG 2.2 AA コントラスト（本文 >= 4.5:1、UI >= 3.0:1）',
+      mobileTouchAndZoom: '44px タッチ領域 & モバイル >= 16px 入力（iOS ズーム防止）',
+      respectReducedMotion: 'prefers-reduced-motion: reduce によるモーション保護',
+    },
+    scenarios: {
+      'saas-pricing': { label: 'SaaS & 料金表', summary: 'スイス編集階層と明確なプラン比較' },
+      'local-booking': { label: 'ローカル予約', summary: '温かみのある有機的信頼感と予約導線' },
+      'admin-ops': { label: '管理画面 & 運用', summary: 'テレメトリやデータテーブル向け高密度モノクロ' },
+      'ai-workspace': { label: 'AI ワークスペース', summary: '空間ベントー構成と成果物プレビュー' },
+      'auth-settings': { label: '認証 & 設定', summary: 'パスキーや API キー管理に特化した構成' },
+      'docs-editorial': { label: 'ドキュメント & 記事', summary: '読みやすいモノグラフ本文と固定コード例' },
+      'brownfield-polish': { label: '既存 UI 改善', summary: '非破壊トークン層とコントラスト修正' },
+    },
+    matchedDirectionLabel: '一致した方向性',
+    recommendedRecipesLabel: '推奨レシピ',
+    generateBtn: '承認済みブリーフ & AI プロンプトを生成',
+    generatingBtn: 'ブリーフを生成中...',
+    promptOutputTitle: '承認済み AI プロンプト',
+    designMdOutputTitle: 'DESIGN.md 仕様',
+    copyPromptPrefix: 'プロンプトをコピー:',
+    copyDesignMdBtn: 'DESIGN.md をコピー',
+    customizeInStudioBtn: 'スタジオで調整',
+    emptyOutputHint: '左側でブリーフを設定し、コントラスト検証済みプロンプトと DESIGN.md を生成します。',
+    invalidHexError: '有効な #RGB または #RRGGBB の Hex カラーを入力してください（例: #1B4332）。',
   },
   studio: {
     brandLabel: 'ブランド名',
@@ -545,6 +865,11 @@ const JA_COPY: TokensCopy = {
     polarityLabel: 'テーマポラリティ',
     hueLabel: 'プライマリ色相 (OKLCH)',
     secondaryHueLabel: 'セカンダリ色相 (OKLCH)',
+    primaryHexLabel: 'プライマリブランド Hex（任意）',
+    secondaryHexLabel: 'セカンダリブランド Hex（任意）',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'クリア',
     synthesizeBtn: '方向性を合成',
     synthesizingBtn: '合成中...',
     openInCompilerBtn: 'DTCG コンパイラで開く',
@@ -663,9 +988,73 @@ const KO_COPY: TokensCopy = {
   subtitle:
     'WCAG 2.2 AA 및 APCA 검증을 거친 듀얼 또는 단일 테마 OKLCH 팔레트를 합성하고 DTCG JSON, Tailwind v4 CSS, DESIGN.md 간 양방향 컴파일합니다.',
   tabs: {
+    brief: '프로젝트 브리프 & AI 프롬프트',
     studio: '방향성 & 폴라리티 스튜디오',
     compiler: 'W3C DTCG 2025.10 컴파일러',
     diff: '대비 회귀 비교',
+  },
+  brief: {
+    q1Title: '1. 제품 시나리오',
+    q1Hint: '가장 가까운 제품 형태를 선택해 미학, 레이아웃 문법, 레시피 세트를 고정하세요.',
+    q2Title: '2. 범위, 프레임워크 & AI 어시스턴트',
+    q3Title: '3. 선택적 브랜드 색상 & 폴라리티',
+    q4Title: '4. 프로젝트 정체성 & 품질 가드',
+    scopeLabel: '구현 범위',
+    scopes: {
+      brownfield: { label: '브라운필드 개선', hint: '기존 라우트, 상태 및 비즈니스 로직 유지' },
+      greenfield: { label: '그린필드 구축', hint: '시맨틱 토큰과 컴포넌트를 처음부터 구성' },
+    },
+    frameworkLabel: '대상 프레임워크',
+    frameworks: {
+      react: 'React',
+      vue: 'Vue',
+      svelte: 'Svelte',
+      'web-components': 'Web Components',
+    },
+    assistantLabel: 'AI 코딩 어시스턴트',
+    assistants: {
+      claude: 'Claude Code',
+      cursor: 'Cursor',
+      codex: 'Codex',
+      antigravity: 'Antigravity',
+    },
+    primaryHexLabel: '기본 브랜드 Hex (선택)',
+    secondaryHexLabel: '보조 브랜드 Hex (선택)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: '지우기',
+    polarityLabel: '테마 폴라리티',
+    brandNameLabel: '브랜드 또는 프로젝트 이름',
+    brandNamePlaceholder: 'Acme Studio',
+    visitorActionLabel: '주요 방문자 행동',
+    visitorActionPlaceholder: '15분 진단 상담 예약하기',
+    guardsLabel: '안티-슬롭 & 접근성 가드',
+    guards: {
+      noEmoji: 'UI 이모지 금지 (1.6-2px 스트로크 Lucide/SVG 아이콘만 사용)',
+      strictContrast: '엄격한 WCAG 2.2 AA 대비 (본문 >= 4.5:1, UI >= 3.0:1)',
+      mobileTouchAndZoom: '44px 터치 타겟 & 모바일 >= 16px 입력 (iOS 확대 방지)',
+      respectReducedMotion: 'prefers-reduced-motion: reduce 모션 보호',
+    },
+    scenarios: {
+      'saas-pricing': { label: 'SaaS & 요금제', summary: '스위스 에디토리얼 계층과 명확한 플랜 비교' },
+      'local-booking': { label: '로컬 예약', summary: '따뜻한 오가닉 신뢰감과 간편한 예약 흐름' },
+      'admin-ops': { label: '관리자 & 운영', summary: '텔레메트리와 데이터 테이블을 위한 고밀도 모노크롬' },
+      'ai-workspace': { label: 'AI 워크스페이스', summary: '공간 벤토 컴포저와 아티팩트 미리보기 패널' },
+      'auth-settings': { label: '인증 & 설정', summary: '패스키와 API 키 관리를 위한 집중형 UI' },
+      'docs-editorial': { label: '문서 & 에디토리얼', summary: '가독성 높은 모노그래프 본문과 고정 코드 예제' },
+      'brownfield-polish': { label: '브라운필드 다듬기', summary: '비파괴 토큰 레이어와 대비 수정' },
+    },
+    matchedDirectionLabel: '매칭된 방향성',
+    recommendedRecipesLabel: '추천 레시피',
+    generateBtn: '승인된 브리프 & AI 프롬프트 생성',
+    generatingBtn: '브리프 생성 중...',
+    promptOutputTitle: '승인된 AI 프롬프트',
+    designMdOutputTitle: 'DESIGN.md 사양',
+    copyPromptPrefix: '프롬프트 복사:',
+    copyDesignMdBtn: 'DESIGN.md 복사',
+    customizeInStudioBtn: '스튜디오에서 조정',
+    emptyOutputHint: '왼쪽에서 브리프를 구성하고 대비 검증된 프롬프트와 DESIGN.md를 생성하세요.',
+    invalidHexError: '유효한 #RGB 또는 #RRGGBB 16진수 색상을 입력하세요 (예: #1B4332).',
   },
   studio: {
     brandLabel: '브랜드 이름',
@@ -677,6 +1066,11 @@ const KO_COPY: TokensCopy = {
     polarityLabel: '테마 폴라리티',
     hueLabel: '기본 색상 (OKLCH)',
     secondaryHueLabel: '보조 색상 (OKLCH)',
+    primaryHexLabel: '기본 브랜드 Hex (선택)',
+    secondaryHexLabel: '보조 브랜드 Hex (선택)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: '지우기',
     synthesizeBtn: '방향성 합성',
     synthesizingBtn: '합성 중...',
     openInCompilerBtn: 'DTCG 컴파일러에서 열기',
@@ -795,9 +1189,73 @@ const ES_COPY: TokensCopy = {
   subtitle:
     'Sintetiza paletas OKLCH de doble polaridad o tema único con verificación WCAG 2.2 AA y APCA, y compila bidireccionalmente entre DTCG JSON, Tailwind v4 CSS y DESIGN.md.',
   tabs: {
+    brief: 'Brief de Proyecto y Prompt IA',
     studio: 'Estudio de Dirección y Polaridad',
     compiler: 'Compilador W3C DTCG 2025.10',
     diff: 'Diferencia de Regresión de Contraste',
+  },
+  brief: {
+    q1Title: '1. Escenario de Producto',
+    q1Hint: 'Elige la forma de producto más cercana para fijar estética, diseño y recetas.',
+    q2Title: '2. Alcance, Framework y Asistente IA',
+    q3Title: '3. Colores de Marca Opcionales y Polaridad',
+    q4Title: '4. Identidad del Proyecto y Guardias Anti-Slop',
+    scopeLabel: 'Alcance de Entrega',
+    scopes: {
+      brownfield: { label: 'Mejora Brownfield', hint: 'Preserva rutas, estado y lógica de negocio existentes' },
+      greenfield: { label: 'Construcción Greenfield', hint: 'Genera tokens semánticos y componentes desde cero' },
+    },
+    frameworkLabel: 'Framework Objetivo',
+    frameworks: {
+      react: 'React',
+      vue: 'Vue',
+      svelte: 'Svelte',
+      'web-components': 'Web Components',
+    },
+    assistantLabel: 'Asistente de Código IA',
+    assistants: {
+      claude: 'Claude Code',
+      cursor: 'Cursor',
+      codex: 'Codex',
+      antigravity: 'Antigravity',
+    },
+    primaryHexLabel: 'Hex Primario de Marca (Opcional)',
+    secondaryHexLabel: 'Hex Secundario de Marca (Opcional)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'Limpiar',
+    polarityLabel: 'Polaridad del Tema',
+    brandNameLabel: 'Nombre de Marca o Proyecto',
+    brandNamePlaceholder: 'Acme Studio',
+    visitorActionLabel: 'Acción Principal del Visitante',
+    visitorActionPlaceholder: 'Reservar una consulta de diagnóstico de 15 minutos',
+    guardsLabel: 'Guardias Anti-Slop y Accesibilidad',
+    guards: {
+      noEmoji: 'Sin emojis en UI (solo iconos Lucide/SVG de trazo 1.6-2px)',
+      strictContrast: 'Contraste estricto WCAG 2.2 AA (>= 4.5:1 cuerpo, >= 3.0:1 UI)',
+      mobileTouchAndZoom: 'Áreas táctiles de 44px e inputs >= 16px en móvil (cero zoom iOS)',
+      respectReducedMotion: 'Proteger animaciones con prefers-reduced-motion: reduce',
+    },
+    scenarios: {
+      'saas-pricing': { label: 'SaaS y Precios', summary: 'Jerarquía editorial suiza con comparación clara de planes' },
+      'local-booking': { label: 'Reservas Locales', summary: 'Estética orgánica cálida y flujo de citas directo' },
+      'admin-ops': { label: 'Admin y Operaciones', summary: 'Densidad monocroma de alta precisión para telemetría' },
+      'ai-workspace': { label: 'Espacio de Trabajo IA', summary: 'Bento espacial con compositor y panel de artefactos' },
+      'auth-settings': { label: 'Auth y Ajustes', summary: 'Gestión enfocada de identidad, passkeys y claves API' },
+      'docs-editorial': { label: 'Docs y Editorial', summary: 'Lectura monográfica clara con ejemplos de código fijos' },
+      'brownfield-polish': { label: 'Pulido Brownfield', summary: 'Capa de tokens no invasiva y corrección de contraste' },
+    },
+    matchedDirectionLabel: 'Dirección Emparejada',
+    recommendedRecipesLabel: 'Recetas Recomendadas',
+    generateBtn: 'Generar Brief Aprobado y Prompt IA',
+    generatingBtn: 'Generando Brief...',
+    promptOutputTitle: 'Prompt IA Aprobado',
+    designMdOutputTitle: 'Especificación DESIGN.md',
+    copyPromptPrefix: 'Copiar Prompt para',
+    copyDesignMdBtn: 'Copiar DESIGN.md',
+    customizeInStudioBtn: 'Personalizar en Estudio',
+    emptyOutputHint: 'Configura tu brief a la izquierda y genera un prompt verificado por contraste + DESIGN.md.',
+    invalidHexError: 'Introduce un color hexadecimal #RGB o #RRGGBB válido (por ejemplo #1B4332).',
   },
   studio: {
     brandLabel: 'Nombre de Marca',
@@ -809,6 +1267,11 @@ const ES_COPY: TokensCopy = {
     polarityLabel: 'Polaridad del Tema',
     hueLabel: 'Tono Primario (OKLCH)',
     secondaryHueLabel: 'Tono Secundario (OKLCH)',
+    primaryHexLabel: 'Hex Primario de Marca (Opcional)',
+    secondaryHexLabel: 'Hex Secundario de Marca (Opcional)',
+    primaryHexPlaceholder: '#1B4332',
+    secondaryHexPlaceholder: '#2D6A4F',
+    clearHexBtn: 'Limpiar',
     synthesizeBtn: 'Sintetizar Dirección',
     synthesizingBtn: 'Sintetizando...',
     openInCompilerBtn: 'Abrir en Compilador DTCG',

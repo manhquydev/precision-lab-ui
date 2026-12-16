@@ -54,6 +54,8 @@ export interface SynthesizeDirectionInput {
   polarity?: 'dark-first' | 'light-first' | 'dual-polarity' | 'dark-only' | 'light-only';
   hue?: number;
   secondaryHue?: number;
+  primaryHex?: string;
+  secondaryHex?: string;
 }
 
 export interface CompileDtcgInput {
@@ -81,6 +83,8 @@ function validateSynthesizeInput(raw: unknown): SynthesizeDirectionInput {
   if (typeof obj.secondaryHue === 'number' && Number.isFinite(obj.secondaryHue)) {
     out.secondaryHue = obj.secondaryHue;
   }
+  if (typeof obj.primaryHex === 'string') out.primaryHex = obj.primaryHex;
+  if (typeof obj.secondaryHex === 'string') out.secondaryHex = obj.secondaryHex;
   return out;
 }
 

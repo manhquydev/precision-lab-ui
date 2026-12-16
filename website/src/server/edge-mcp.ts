@@ -500,6 +500,8 @@ export const EDGE_TOOL_DEFINITIONS = [
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES, default: 'swiss-editorial' },
         hue: { type: 'number', minimum: 0, maximum: 360 },
         secondaryHue: { type: 'number', minimum: 0, maximum: 360 },
+        primaryHex: { type: 'string' },
+        secondaryHex: { type: 'string' },
         polarity: {
           type: 'string',
           enum: ['dark-first', 'light-first', 'dual-polarity', 'dark-only', 'light-only'],
@@ -809,6 +811,76 @@ function oklchToHex(L: number, C: number, H: number): string {
   return rgbToHex(linearToSrgbByte(rgb.r), linearToSrgbByte(rgb.g), linearToSrgbByte(rgb.b));
 }
 
+function hexToOklch(hex: string): { L: number; C: number; H: number } {
+  const { r, g, b } = hexToRgb(normalizeHex(hex));
+  const toLinear = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const rl = toLinear(r);
+  const gl = toLinear(g);
+  const bl = toLinear(b);
+
+  const l = 0.4122214708 * rl + 0.5363325363 * gl + 0.0514459929 * bl;
+  const m = 0.2119034982 * rl + 0.6806995451 * gl + 0.1073969566 * bl;
+  const s = 0.0883024619 * rl + 0.2817188376 * gl + 0.6299787005 * bl;
+
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+
+  const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+  const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+  const bLab = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+  const C = Math.sqrt(a * a + bLab * bLab);
+  const H = C < 1e-5 ? 0 : ((Math.atan2(bLab, a) * 180) / Math.PI + 360) % 360;
+
+  return {
+    L: Number(L.toFixed(4)),
+    C: Number(C.toFixed(4)),
+    H: Number(H.toFixed(2)),
+  };
+}
+
+function resolveBrandAccent(opts: {
+  customHex: string | null;
+  customOklch: { L: number; C: number; H: number } | null;
+  polarity: string;
+  lightCanvas: string;
+  darkCanvas: string;
+  lightL: number;
+  lightC: number;
+  darkL: number;
+  darkC: number;
+  hue: number;
+}) {
+  const tunedLight = tuneAccentForContrast(opts.lightL, opts.lightC, opts.hue);
+  const tunedDark = tuneAccentForContrast(opts.darkL, opts.darkC, opts.hue);
+  if (!opts.customHex || !opts.customOklch) {
+    return { light: tunedLight, dark: tunedDark };
+  }
+
+  const fg = pickReadableForeground(opts.customHex, '#09090B', '#FFFFFF');
+  if (contrastRatio(fg, opts.customHex) < 4.5) {
+    return { light: tunedLight, dark: tunedDark };
+  }
+
+  const primaryMode = opts.polarity === 'light-only' || opts.polarity === 'light-first' ? 'light' : 'dark';
+  const primaryCanvas = primaryMode === 'light' ? opts.lightCanvas : opts.darkCanvas;
+  if (contrastRatio(opts.customHex, primaryCanvas) >= 3.0) {
+    return primaryMode === 'light'
+      ? { light: { hex: opts.customHex, fg }, dark: tunedDark }
+      : { light: tunedLight, dark: { hex: opts.customHex, fg } };
+  }
+
+  if (opts.polarity === 'dual-polarity' && contrastRatio(opts.customHex, opts.lightCanvas) >= 3.0) {
+    return { light: { hex: opts.customHex, fg }, dark: tunedDark };
+  }
+
+  return { light: tunedLight, dark: tunedDark };
+}
+
 function measureContrast(fgHex: string, bgHex: string, largeText = false) {
   const wcagRatio = Number(contrastRatio(fgHex, bgHex).toFixed(2));
   const apcaLc = apcaContrast(fgHex, bgHex);
@@ -1040,25 +1112,80 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
   const isDarkOnly = polarity === 'dark-only';
   const isLightOnly = polarity === 'light-only';
 
-  const baseHue = options.hue !== undefined && options.hue !== null ? Number(options.hue) : archetype.defaultHue;
+  const rawPrimaryHex =
+    typeof options.primaryHex === 'string' && options.primaryHex.trim() !== ''
+      ? options.primaryHex.trim()
+      : null;
+  const rawSecondaryHex =
+    typeof options.secondaryHex === 'string' && options.secondaryHex.trim() !== ''
+      ? options.secondaryHex.trim()
+      : null;
+
+  const normalizedPrimaryHex = rawPrimaryHex ? normalizeHex(rawPrimaryHex) : null;
+  const normalizedSecondaryHex = rawSecondaryHex ? normalizeHex(rawSecondaryHex) : null;
+  const primaryOklch = normalizedPrimaryHex ? hexToOklch(normalizedPrimaryHex) : null;
+  const secondaryOklch = normalizedSecondaryHex ? hexToOklch(normalizedSecondaryHex) : null;
+
+  const baseHue =
+    options.hue !== undefined && options.hue !== null
+      ? Number(options.hue)
+      : primaryOklch
+        ? primaryOklch.H
+        : archetype.defaultHue;
   const secondaryHue =
     options.secondaryHue !== undefined && options.secondaryHue !== null
       ? Number(options.secondaryHue)
-      : (baseHue + (archetype.defaultSecondaryHue - archetype.defaultHue) + 360) % 360;
+      : secondaryOklch
+        ? secondaryOklch.H
+        : (baseHue + (archetype.defaultSecondaryHue - archetype.defaultHue) + 360) % 360;
 
   if (!Number.isFinite(baseHue) || !Number.isFinite(secondaryHue)) {
     throw new Error('hue and secondaryHue must be finite numbers.');
   }
 
-  const chromaBase = 0.17 * archetype.chromaScale;
-  const lightPrimary = tuneAccentForContrast(0.54, chromaBase, baseHue);
-  const lightSecondary = tuneAccentForContrast(0.64, chromaBase * 0.9, secondaryHue);
-  const darkPrimary = tuneAccentForContrast(0.70, chromaBase * 0.95, baseHue);
-  const darkSecondary = tuneAccentForContrast(0.76, chromaBase * 0.85, secondaryHue);
+  const chromaBase = primaryOklch
+    ? Math.max(0.02, Math.min(0.26, primaryOklch.C))
+    : 0.17 * archetype.chromaScale;
+  const secondaryChromaBase = secondaryOklch
+    ? Math.max(0.02, Math.min(0.26, secondaryOklch.C))
+    : chromaBase * 0.9;
 
   const isWarm = aestheticKey === 'warm-organic';
+  const lightCanvas = isWarm ? '#FAF8F5' : '#FFFFFF';
+  const darkCanvas = isWarm ? '#0E0C0A' : '#09090B';
+
+  const primaryPair = resolveBrandAccent({
+    customHex: normalizedPrimaryHex,
+    customOklch: primaryOklch,
+    polarity,
+    lightCanvas,
+    darkCanvas,
+    lightL: 0.54,
+    lightC: chromaBase,
+    darkL: 0.70,
+    darkC: chromaBase * 0.95,
+    hue: baseHue,
+  });
+  const secondaryPair = resolveBrandAccent({
+    customHex: normalizedSecondaryHex,
+    customOklch: secondaryOklch,
+    polarity,
+    lightCanvas,
+    darkCanvas,
+    lightL: 0.64,
+    lightC: secondaryChromaBase,
+    darkL: 0.76,
+    darkC: secondaryChromaBase * 0.94,
+    hue: secondaryHue,
+  });
+
+  const lightPrimary = primaryPair.light;
+  const lightSecondary = secondaryPair.light;
+  const darkPrimary = primaryPair.dark;
+  const darkSecondary = secondaryPair.dark;
+
   const lightSurface = {
-    canvas: isWarm ? '#FAF8F5' : '#FFFFFF',
+    canvas: lightCanvas,
     elevated: isWarm ? '#F3EFE9' : '#FAFAFA',
     muted: isWarm ? '#EAE4DC' : '#F4F4F5',
     text: '#09090B',
@@ -1072,7 +1199,7 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
   };
 
   const darkSurface = {
-    canvas: isWarm ? '#0E0C0A' : '#09090B',
+    canvas: darkCanvas,
     elevated: isWarm ? '#161310' : '#111115',
     muted: isWarm ? '#211C17' : '#1C1C22',
     text: '#FAFAFA',
@@ -1372,6 +1499,8 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
       polarity,
       hue: baseHue,
       secondaryHue,
+      primaryHex: normalizedPrimaryHex,
+      secondaryHex: normalizedSecondaryHex,
       typography: archetype.typography,
       radii: archetype.radii,
       borders: archetype.borders,

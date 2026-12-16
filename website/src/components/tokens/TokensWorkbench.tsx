@@ -5,6 +5,7 @@ import {
   Check,
   Code2,
   Copy,
+  FileText,
   GitCompareArrows,
   Layers,
   Moon,
@@ -23,8 +24,21 @@ import {
   type CompileDtcgResponse,
 } from '@/server/tokens';
 import { getTokensCopy } from './tokens-copy';
+import {
+  ASSISTANT_LABELS,
+  BRIEF_SCENARIOS,
+  BRIEF_SCENARIO_MAP,
+  buildApprovedAiPrompt,
+  isValidHexColor,
+  type BriefAssistant,
+  type BriefFramework,
+  type BriefGuards,
+  type BriefPolarity,
+  type BriefScenarioId,
+  type BriefScope,
+} from './brief-builder';
 
-type WorkbenchTab = 'studio' | 'compiler' | 'diff';
+type WorkbenchTab = 'brief' | 'studio' | 'compiler' | 'diff';
 type StudioOutputTab = 'css' | 'dtcg' | 'designMd' | 'mcp';
 type CompilerOutputTab = 'css' | 'dtcg' | 'designMd';
 type PolarityOption = 'dual-polarity' | 'dark-first' | 'light-first' | 'dark-only' | 'light-only';
@@ -166,6 +180,27 @@ export function TokensWorkbench() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Tab 0: Project Brief & AI Prompt Builder state
+  const [briefScenario, setBriefScenario] = useState<BriefScenarioId>('saas-pricing');
+  const [briefScope, setBriefScope] = useState<BriefScope>('brownfield');
+  const [briefFramework, setBriefFramework] = useState<BriefFramework>('react');
+  const [briefAssistant, setBriefAssistant] = useState<BriefAssistant>('claude');
+  const [briefPrimaryHex, setBriefPrimaryHex] = useState<string>('');
+  const [briefSecondaryHex, setBriefSecondaryHex] = useState<string>('');
+  const [briefPolarity, setBriefPolarity] = useState<BriefPolarity>('dual-polarity');
+  const [briefBrandName, setBriefBrandName] = useState<string>('Acme Studio');
+  const [briefVisitorAction, setBriefVisitorAction] = useState<string>('');
+  const [briefGuards, setBriefGuards] = useState<BriefGuards>({
+    noEmoji: true,
+    strictContrast: true,
+    mobileTouchAndZoom: true,
+    respectReducedMotion: true,
+  });
+  const [briefLoading, setBriefLoading] = useState(false);
+  const [briefError, setBriefError] = useState<string | null>(null);
+  const [briefResult, setBriefResult] = useState<SynthesizedDesignDirection | null>(null);
+  const [briefPrompt, setBriefPrompt] = useState<string>('');
+
   // Tab 1: Direction & Polarity Studio state
   const [brand, setBrand] = useState('Precision Lab');
   const [domain, setDomain] = useState('developer-platform');
@@ -175,6 +210,8 @@ export function TokensWorkbench() {
   const [polarity, setPolarity] = useState<PolarityOption>('dual-polarity');
   const [hue, setHue] = useState<number>(215);
   const [secondaryHue, setSecondaryHue] = useState<number>(160);
+  const [studioPrimaryHex, setStudioPrimaryHex] = useState<string>('');
+  const [studioSecondaryHex, setStudioSecondaryHex] = useState<string>('');
   const [specimenMode, setSpecimenMode] = useState<'dark' | 'light'>('dark');
   const [studioOutputTab, setStudioOutputTab] = useState<StudioOutputTab>('css');
   const [studioLoading, setStudioLoading] = useState(false);
@@ -227,7 +264,7 @@ export function TokensWorkbench() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const qTab = params.get('tab');
-      if (qTab === 'studio' || qTab === 'compiler' || qTab === 'diff') {
+      if (qTab === 'brief' || qTab === 'studio' || qTab === 'compiler' || qTab === 'diff') {
         initTab = qTab;
         setActiveTab(qTab);
       }
@@ -336,7 +373,78 @@ export function TokensWorkbench() {
     }
   }
 
+  async function handleGenerateBrief() {
+    const pHex = briefPrimaryHex.trim();
+    const sHex = briefSecondaryHex.trim();
+    if ((pHex && !isValidHexColor(pHex)) || (sHex && !isValidHexColor(sHex))) {
+      setBriefError(copy.brief.invalidHexError);
+      return;
+    }
+
+    setBriefLoading(true);
+    setBriefError(null);
+    try {
+      const scenarioSpec = BRIEF_SCENARIO_MAP[briefScenario];
+      const res = await runSynthesizeDirection({
+        data: {
+          brand: briefBrandName.trim() || 'Acme Studio',
+          domain: scenarioSpec.domain,
+          aesthetic: scenarioSpec.aesthetic,
+          layoutGrammar: scenarioSpec.layoutGrammar,
+          motionArchetype: scenarioSpec.motionArchetype,
+          polarity: briefPolarity,
+          primaryHex: pHex || undefined,
+          secondaryHex: sHex || undefined,
+        },
+      });
+      const prompt = buildApprovedAiPrompt({
+        scenario: scenarioSpec,
+        scope: briefScope,
+        framework: briefFramework,
+        assistant: briefAssistant,
+        polarity: briefPolarity,
+        brandName: briefBrandName,
+        visitorAction: briefVisitorAction,
+        primaryHex: pHex || undefined,
+        secondaryHex: sHex || undefined,
+        guards: briefGuards,
+        directionResult: res,
+      });
+      setBriefResult(res);
+      setBriefPrompt(prompt);
+    } catch (err) {
+      setBriefError(err instanceof Error ? err.message : copy.errors.synthesizeFailed);
+    } finally {
+      setBriefLoading(false);
+    }
+  }
+
+  function handleCustomizeInStudio() {
+    const scenarioSpec = BRIEF_SCENARIO_MAP[briefScenario];
+    setBrand(briefBrandName.trim() || 'Acme Studio');
+    setDomain(scenarioSpec.domain);
+    setAesthetic(scenarioSpec.aesthetic);
+    setLayoutGrammar(scenarioSpec.layoutGrammar);
+    setMotionArchetype(scenarioSpec.motionArchetype);
+    setPolarity(briefPolarity);
+    setStudioPrimaryHex(briefPrimaryHex.trim());
+    setStudioSecondaryHex(briefSecondaryHex.trim());
+    if (briefResult) {
+      setHue(Math.round(briefResult.direction.hue));
+      setSecondaryHue(Math.round(briefResult.direction.secondaryHue));
+      setStudioResult(briefResult);
+    }
+    setActiveTab('studio');
+  }
+
   async function handleSynthesize() {
+    const pHex = studioPrimaryHex.trim();
+    const sHex = studioSecondaryHex.trim();
+    if ((pHex && !isValidHexColor(pHex)) || (sHex && !isValidHexColor(sHex))) {
+      setStudioError(copy.brief.invalidHexError);
+      return;
+    }
+
     setStudioLoading(true);
     setStudioError(null);
     try {
@@ -350,6 +458,8 @@ export function TokensWorkbench() {
           polarity,
           hue,
           secondaryHue,
+          primaryHex: pHex || undefined,
+          secondaryHex: sHex || undefined,
         },
       });
       setStudioResult(res);
@@ -526,6 +636,20 @@ export function TokensWorkbench() {
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'brief'}
+            onClick={() => setActiveTab('brief')}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+              activeTab === 'brief'
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+            }`}
+          >
+            <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>{copy.tabs.brief}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'studio'}
             onClick={() => setActiveTab('studio')}
             className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
@@ -586,7 +710,392 @@ export function TokensWorkbench() {
         </div>
       </header>
 
-      {activeTab === 'studio' ? (
+      {activeTab === 'brief' ? (
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={copy.tabs.brief}>
+          {/* Left Column: Q1 - Q4 Guided Brief */}
+          <div className="min-w-0 space-y-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-6">
+            {/* Q1: Product Scenario */}
+            <div className="space-y-3">
+              <div>
+                <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                  {copy.brief.q1Title}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.brief.q1Hint}</p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {BRIEF_SCENARIOS.map((spec) => {
+                  const selected = briefScenario === spec.id;
+                  const meta = copy.brief.scenarios[spec.id];
+                  return (
+                    <button
+                      key={spec.id}
+                      type="button"
+                      onClick={() => {
+                        setBriefScenario(spec.id);
+                        setBriefPolarity(spec.defaultPolarity);
+                      }}
+                      aria-pressed={selected}
+                      className={`min-h-11 min-w-0 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                        selected
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/10'
+                          : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] hover:border-[var(--brand-primary)]'
+                      }`}
+                    >
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">{meta.label}</div>
+                      <div className="mt-0.5 text-xs text-[var(--text-muted)]">{meta.summary}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs">
+                <div className="font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  {copy.brief.matchedDirectionLabel}:{' '}
+                  <span className="text-[var(--text-primary)]">
+                    {BRIEF_SCENARIO_MAP[briefScenario].aesthetic} / {BRIEF_SCENARIO_MAP[briefScenario].layoutGrammar}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono text-[var(--text-muted)]">{copy.brief.recommendedRecipesLabel}:</span>
+                  {BRIEF_SCENARIO_MAP[briefScenario].recommendedRecipes.map((slug) => (
+                    <span
+                      key={slug}
+                      className="rounded border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
+                    >
+                      {slug}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Q2: Scope, Framework, Assistant */}
+            <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+              <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                {copy.brief.q2Title}
+              </h2>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {(['brownfield', 'greenfield'] as const).map((scopeOpt) => {
+                  const selected = briefScope === scopeOpt;
+                  const meta = copy.brief.scopes[scopeOpt];
+                  return (
+                    <button
+                      key={scopeOpt}
+                      type="button"
+                      onClick={() => setBriefScope(scopeOpt)}
+                      aria-pressed={selected}
+                      className={`min-h-11 min-w-0 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                        selected
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/10'
+                          : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] hover:border-[var(--brand-primary)]'
+                      }`}
+                    >
+                      <div className="text-sm font-semibold text-[var(--text-primary)]">{meta.label}</div>
+                      <div className="mt-0.5 text-xs text-[var(--text-muted)]">{meta.hint}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="brief-framework"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.brief.frameworkLabel}
+                  </label>
+                  <select
+                    id="brief-framework"
+                    value={briefFramework}
+                    onChange={(e) => setBriefFramework(e.target.value as BriefFramework)}
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                  >
+                    {(['react', 'vue', 'svelte', 'web-components'] as const).map((fw) => (
+                      <option key={fw} value={fw}>
+                        {copy.brief.frameworks[fw]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="min-w-0">
+                  <label
+                    htmlFor="brief-assistant"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.brief.assistantLabel}
+                  </label>
+                  <select
+                    id="brief-assistant"
+                    value={briefAssistant}
+                    onChange={(e) => setBriefAssistant(e.target.value as BriefAssistant)}
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                  >
+                    {(['claude', 'cursor', 'codex', 'antigravity'] as const).map((asst) => (
+                      <option key={asst} value={asst}>
+                        {copy.brief.assistants[asst]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Q3: Optional Brand Colors & Polarity */}
+            <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+              <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                {copy.brief.q3Title}
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="brief-primary-hex"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.brief.primaryHexLabel}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label={copy.brief.primaryHexLabel}
+                      value={isValidHexColor(briefPrimaryHex) ? briefPrimaryHex : '#1B4332'}
+                      onChange={(e) => setBriefPrimaryHex(e.target.value.toUpperCase())}
+                      className="min-h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-1"
+                    />
+                    <input
+                      id="brief-primary-hex"
+                      type="text"
+                      value={briefPrimaryHex}
+                      onChange={(e) => setBriefPrimaryHex(e.target.value)}
+                      placeholder={copy.brief.primaryHexPlaceholder}
+                      className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                    />
+                    {briefPrimaryHex ? (
+                      <button
+                        type="button"
+                        onClick={() => setBriefPrimaryHex('')}
+                        className="min-h-11 shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      >
+                        {copy.brief.clearHexBtn}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <label
+                    htmlFor="brief-secondary-hex"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.brief.secondaryHexLabel}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label={copy.brief.secondaryHexLabel}
+                      value={isValidHexColor(briefSecondaryHex) ? briefSecondaryHex : '#2D6A4F'}
+                      onChange={(e) => setBriefSecondaryHex(e.target.value.toUpperCase())}
+                      className="min-h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-1"
+                    />
+                    <input
+                      id="brief-secondary-hex"
+                      type="text"
+                      value={briefSecondaryHex}
+                      onChange={(e) => setBriefSecondaryHex(e.target.value)}
+                      placeholder={copy.brief.secondaryHexPlaceholder}
+                      className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                    />
+                    {briefSecondaryHex ? (
+                      <button
+                        type="button"
+                        onClick={() => setBriefSecondaryHex('')}
+                        className="min-h-11 shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      >
+                        {copy.brief.clearHexBtn}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor="brief-polarity"
+                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                >
+                  {copy.brief.polarityLabel}
+                </label>
+                <select
+                  id="brief-polarity"
+                  value={briefPolarity}
+                  onChange={(e) => setBriefPolarity(e.target.value as BriefPolarity)}
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                >
+                  {(['light-only', 'dark-only', 'dual-polarity'] as const).map((pol) => (
+                    <option key={pol} value={pol}>
+                      {copy.polarities[pol]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Q4: Project Identity & Anti-Slop Guards */}
+            <div className="space-y-3 border-t border-[var(--border-hairline)] pt-5">
+              <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                {copy.brief.q4Title}
+              </h2>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
+                  <label
+                    htmlFor="brief-brand-name"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.brief.brandNameLabel}
+                  </label>
+                  <input
+                    id="brief-brand-name"
+                    type="text"
+                    value={briefBrandName}
+                    onChange={(e) => setBriefBrandName(e.target.value)}
+                    placeholder={copy.brief.brandNamePlaceholder}
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <label
+                    htmlFor="brief-visitor-action"
+                    className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.brief.visitorActionLabel}
+                  </label>
+                  <input
+                    id="brief-visitor-action"
+                    type="text"
+                    value={briefVisitorAction}
+                    onChange={(e) => setBriefVisitorAction(e.target.value)}
+                    placeholder={copy.brief.visitorActionPlaceholder}
+                    className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                  {copy.brief.guardsLabel}
+                </div>
+                {(['noEmoji', 'strictContrast', 'mobileTouchAndZoom', 'respectReducedMotion'] as const).map(
+                  (guardKey) => (
+                    <label
+                      key={guardKey}
+                      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={briefGuards[guardKey]}
+                        onChange={(e) =>
+                          setBriefGuards((prev) => ({ ...prev, [guardKey]: e.target.checked }))
+                        }
+                        className="h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
+                      />
+                      <span>{copy.brief.guards[guardKey]}</span>
+                    </label>
+                  )
+                )}
+              </div>
+            </div>
+
+            {briefError ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-sm text-[var(--text-primary)]"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" strokeWidth={1.75} aria-hidden="true" />
+                <span>{briefError}</span>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => void handleGenerateBrief()}
+              disabled={briefLoading}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+            >
+              <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{briefLoading ? copy.brief.generatingBtn : copy.brief.generateBtn}</span>
+            </button>
+          </div>
+
+          {/* Right Column: Approved AI Prompt + DESIGN.md */}
+          <div className="min-w-0 space-y-6 lg:col-span-6">
+            {briefResult && briefPrompt ? (
+              <>
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                      {copy.brief.promptOutputTitle}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy('brief-prompt', briefPrompt)}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                    >
+                      {copiedKey === 'brief-prompt' ? (
+                        <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      )}
+                      <span>
+                        {copiedKey === 'brief-prompt'
+                          ? copy.actions.copied
+                          : `${copy.brief.copyPromptPrefix} ${ASSISTANT_LABELS[briefAssistant]}`}
+                      </span>
+                    </button>
+                  </div>
+                  <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                    {briefPrompt}
+                  </pre>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                      {copy.brief.designMdOutputTitle}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy('brief-design-md', briefResult.designMd)}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        {copiedKey === 'brief-design-md' ? (
+                          <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                        <span>
+                          {copiedKey === 'brief-design-md' ? copy.actions.copied : copy.brief.copyDesignMdBtn}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCustomizeInStudio}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        <span>{copy.brief.customizeInStudioBtn}</span>
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                    {briefResult.designMd}
+                  </pre>
+                </div>
+              </>
+            ) : (
+              <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-8 text-center">
+                <FileText className="mb-3 h-8 w-8 text-[var(--text-muted)]" strokeWidth={1.5} aria-hidden="true" />
+                <p className="max-w-md text-sm text-[var(--text-muted)]">{copy.brief.emptyOutputHint}</p>
+              </div>
+            )}
+          </div>
+        </section>
+      ) : activeTab === 'studio' ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={copy.tabs.studio}>
           {/* Controls Column */}
           <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-5">
@@ -740,6 +1249,77 @@ export function TokensWorkbench() {
                   onChange={(e) => setSecondaryHue(Number(e.target.value))}
                   className="min-h-11 w-full cursor-pointer accent-[var(--brand-secondary)]"
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <label
+                  htmlFor="studio-primary-hex"
+                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                >
+                  {copy.studio.primaryHexLabel}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={copy.studio.primaryHexLabel}
+                    value={isValidHexColor(studioPrimaryHex) ? studioPrimaryHex : '#1B4332'}
+                    onChange={(e) => setStudioPrimaryHex(e.target.value.toUpperCase())}
+                    className="min-h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-1"
+                  />
+                  <input
+                    id="studio-primary-hex"
+                    type="text"
+                    value={studioPrimaryHex}
+                    onChange={(e) => setStudioPrimaryHex(e.target.value)}
+                    placeholder={copy.studio.primaryHexPlaceholder}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                  />
+                  {studioPrimaryHex ? (
+                    <button
+                      type="button"
+                      onClick={() => setStudioPrimaryHex('')}
+                      className="min-h-11 shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      {copy.studio.clearHexBtn}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor="studio-secondary-hex"
+                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                >
+                  {copy.studio.secondaryHexLabel}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    aria-label={copy.studio.secondaryHexLabel}
+                    value={isValidHexColor(studioSecondaryHex) ? studioSecondaryHex : '#2D6A4F'}
+                    onChange={(e) => setStudioSecondaryHex(e.target.value.toUpperCase())}
+                    className="min-h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-1"
+                  />
+                  <input
+                    id="studio-secondary-hex"
+                    type="text"
+                    value={studioSecondaryHex}
+                    onChange={(e) => setStudioSecondaryHex(e.target.value)}
+                    placeholder={copy.studio.secondaryHexPlaceholder}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                  />
+                  {studioSecondaryHex ? (
+                    <button
+                      type="button"
+                      onClick={() => setStudioSecondaryHex('')}
+                      className="min-h-11 shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      {copy.studio.clearHexBtn}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
 

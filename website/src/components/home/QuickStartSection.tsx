@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Info, Terminal } from 'lucide-react';
+import { ArrowRight, Info, Terminal } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { CopyMorphButton, SectionHeader } from './HomePrimitives';
 import { HOME_COPY } from './home-copy';
@@ -110,6 +110,15 @@ export function QuickStartSection() {
             <p className="text-xs leading-relaxed text-[var(--text-muted)]">
               {copy.starterPrompt.note}
             </p>
+            <div className="pt-1">
+              <a
+                href="/tokens?tab=brief"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+              >
+                <span>{copy.briefBuilderCta}</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </div>
       </div>
