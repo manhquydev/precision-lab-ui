@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Search, X } from 'lucide-react';
-import { PAGE_BLOCKS, RECIPES, type ComponentRecipe } from '@/generated/content';
+import { RECIPES, type ComponentRecipe } from '@/generated/content';
 import { normalizeVietnamese, useI18n } from '@/lib/i18n';
+import { PageBlocksWorkbench } from '@/components/recipes/PageBlocksWorkbench';
 import { RecipeSectionShell } from '@/components/recipes/RecipeSectionShell';
 import { CommandPaletteDemo } from '@/components/recipes/CommandPaletteDemo';
 import { CinematicWordmarkDemo } from '@/components/recipes/CinematicWordmarkDemo';
@@ -371,15 +372,6 @@ function RecipesWorkbenchPage() {
     }
   };
 
-  const [copiedBlockSlug, setCopiedBlockSlug] = useState<string | null>(null);
-
-  function handleCopyBlockCli(blockSlug: string) {
-    const cmd = `npx shadcn@latest add https://precision-lab-ui.manhquydev.workers.dev/r/${blockSlug}.json?framework=${framework}`;
-    navigator.clipboard?.writeText(cmd).catch(() => undefined);
-    setCopiedBlockSlug(blockSlug);
-    window.setTimeout(() => setCopiedBlockSlug((prev) => (prev === blockSlug ? null : prev)), 2000);
-  }
-
   return (
     <div className="space-y-8">
       {/* Swiss Editorial Page Header */}
@@ -405,16 +397,7 @@ function RecipesWorkbenchPage() {
               const isSelected = selectedCategory === category;
               const label =
                 category === 'All' ? copy.page.allCategory : copy.categories[category];
-              const [copiedBlockSlug, setCopiedBlockSlug] = useState<string | null>(null);
-
-  function handleCopyBlockCli(blockSlug: string) {
-    const cmd = `npx shadcn@latest add https://precision-lab-ui.manhquydev.workers.dev/r/${blockSlug}.json?framework=${framework}`;
-    navigator.clipboard?.writeText(cmd).catch(() => undefined);
-    setCopiedBlockSlug(blockSlug);
-    window.setTimeout(() => setCopiedBlockSlug((prev) => (prev === blockSlug ? null : prev)), 2000);
-  }
-
-  return (
+              return (
                 <button
                   key={category}
                   type="button"
@@ -489,16 +472,7 @@ function RecipesWorkbenchPage() {
           <div role="group" aria-label={copy.page.archetypeLabel} className="flex flex-wrap gap-1.5">
             {ARCHETYPES.map((id) => {
               const isSelected = archetype === id;
-              const [copiedBlockSlug, setCopiedBlockSlug] = useState<string | null>(null);
-
-  function handleCopyBlockCli(blockSlug: string) {
-    const cmd = `npx shadcn@latest add https://precision-lab-ui.manhquydev.workers.dev/r/${blockSlug}.json?framework=${framework}`;
-    navigator.clipboard?.writeText(cmd).catch(() => undefined);
-    setCopiedBlockSlug(blockSlug);
-    window.setTimeout(() => setCopiedBlockSlug((prev) => (prev === blockSlug ? null : prev)), 2000);
-  }
-
-  return (
+              return (
                 <button
                   key={id}
                   type="button"
@@ -525,16 +499,7 @@ function RecipesWorkbenchPage() {
           <div role="group" aria-label={copy.page.frameworkLabel} className="flex flex-wrap gap-1.5">
             {FRAMEWORKS.map((fw) => {
               const isSelected = framework === fw.id;
-              const [copiedBlockSlug, setCopiedBlockSlug] = useState<string | null>(null);
-
-  function handleCopyBlockCli(blockSlug: string) {
-    const cmd = `npx shadcn@latest add https://precision-lab-ui.manhquydev.workers.dev/r/${blockSlug}.json?framework=${framework}`;
-    navigator.clipboard?.writeText(cmd).catch(() => undefined);
-    setCopiedBlockSlug(blockSlug);
-    window.setTimeout(() => setCopiedBlockSlug((prev) => (prev === blockSlug ? null : prev)), 2000);
-  }
-
-  return (
+              return (
                 <button
                   key={fw.id}
                   type="button"
@@ -564,16 +529,7 @@ function RecipesWorkbenchPage() {
               {filteredCatalog.map((entry) => {
                 const meta = copy.sections[entry.slug];
                 const isSelected = activeSlug === entry.slug;
-                const [copiedBlockSlug, setCopiedBlockSlug] = useState<string | null>(null);
-
-  function handleCopyBlockCli(blockSlug: string) {
-    const cmd = `npx shadcn@latest add https://precision-lab-ui.manhquydev.workers.dev/r/${blockSlug}.json?framework=${framework}`;
-    navigator.clipboard?.writeText(cmd).catch(() => undefined);
-    setCopiedBlockSlug(blockSlug);
-    window.setTimeout(() => setCopiedBlockSlug((prev) => (prev === blockSlug ? null : prev)), 2000);
-  }
-
-  return (
+                return (
                   <button
                     key={entry.slug}
                     type="button"
@@ -644,58 +600,10 @@ function RecipesWorkbenchPage() {
           </h2>
           <p className="max-w-2xl text-sm text-[var(--text-muted)]">{copy.blocksSection.subtitle}</p>
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {PAGE_BLOCKS.map((block) => (
-            <article
-              key={block.slug}
-              data-block={block.slug}
-              className="flex min-w-0 flex-col justify-between gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
-            >
-              <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-xs text-[var(--brand-primary)]">{block.slug}</span>
-                  <span className="rounded border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                    {block.type}
-                  </span>
-                </div>
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">{block.name}</h3>
-                <p className="text-xs leading-relaxed text-[var(--text-muted)]">{block.description}</p>
-                <div className="pt-1">
-                  <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                    {copy.blocksSection.depsLabel}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {block.registryDependencies.map((dep) => (
-                      <span
-                        key={dep}
-                        className="rounded border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
-                      >
-                        {dep}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3">
-                <button
-                  type="button"
-                  onClick={() => handleCopyBlockCli(block.slug)}
-                  className="inline-flex min-h-11 touch-manipulation items-center rounded-lg bg-[var(--brand-primary)] px-3.5 text-xs font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90"
-                >
-                  {copiedBlockSlug === block.slug ? copy.blocksSection.copiedCliLabel : copy.blocksSection.copyCliLabel}
-                </button>
-                <a
-                  href={`/r/${block.slug}.json?framework=${framework}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 touch-manipulation items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-                >
-                  {copy.blocksSection.openJsonLabel}
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
+        <PageBlocksWorkbench
+          framework={framework}
+          onJumpToRecipe={(slug) => handleJump(slug as RecipeSlug)}
+        />
       </section>
     </div>
   );

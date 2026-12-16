@@ -89,6 +89,16 @@ export interface RecipesCopy {
     copyCliLabel: string;
     copiedCliLabel: string;
     openJsonLabel: string;
+    previewLabel: string;
+    sourceLabel: string;
+    hideSourceLabel: string;
+    copyCodeLabel: string;
+    copiedCodeLabel: string;
+    copyPromptLabel: string;
+    copiedPromptLabel: string;
+    viewportFull: string;
+    viewportTablet: string;
+    viewportMobile: string;
   };
   sections: Record<
     RecipeSlug,
@@ -500,6 +510,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copyCliLabel: 'Copy npx shadcn add',
       copiedCliLabel: 'Copied',
       openJsonLabel: 'Open block JSON',
+      previewLabel: 'Interactive Stage Preview',
+      sourceLabel: 'Inspect Source & Prompt',
+      hideSourceLabel: 'Hide Source',
+      copyCodeLabel: 'Copy Framework Code',
+      copiedCodeLabel: 'Code Copied',
+      copyPromptLabel: 'Copy Agent Prompt',
+      copiedPromptLabel: 'Prompt Copied',
+      viewportFull: 'Full (100%)',
+      viewportTablet: 'Tablet (768px)',
+      viewportMobile: 'Mobile (375px)',
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -918,6 +938,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copyCliLabel: 'Sao chép npx shadcn add',
       copiedCliLabel: 'Đã sao chép',
       openJsonLabel: 'Mở JSON khối',
+      previewLabel: 'Xem trước sân khấu tương tác',
+      sourceLabel: 'Xem mã nguồn & Prompt',
+      hideSourceLabel: 'Ẩn mã nguồn',
+      copyCodeLabel: 'Sao chép mã Framework',
+      copiedCodeLabel: 'Đã sao chép mã',
+      copyPromptLabel: 'Sao chép Agent Prompt',
+      copiedPromptLabel: 'Đã sao chép Prompt',
+      viewportFull: 'Đầy đủ (100%)',
+      viewportTablet: 'Máy tính bảng (768px)',
+      viewportMobile: 'Di động (375px)',
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -1306,6 +1336,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copyCliLabel: '复制 npx shadcn add',
       copiedCliLabel: '已复制',
       openJsonLabel: '打开区块 JSON',
+      previewLabel: '交互式舞台预览',
+      sourceLabel: '查看源码与提示词',
+      hideSourceLabel: '隐藏源码',
+      copyCodeLabel: '复制框架代码',
+      copiedCodeLabel: '代码已复制',
+      copyPromptLabel: '复制 Agent 提示词',
+      copiedPromptLabel: '提示词已复制',
+      viewportFull: '全宽 (100%)',
+      viewportTablet: '平板 (768px)',
+      viewportMobile: '手机 (375px)',
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1681,6 +1721,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copyCliLabel: 'npx shadcn add をコピー',
       copiedCliLabel: 'コピー済み',
       openJsonLabel: 'ブロック JSON を開く',
+      previewLabel: 'インタラクティブステージプレビュー',
+      sourceLabel: 'ソースとプロンプトを表示',
+      hideSourceLabel: 'ソースを隠す',
+      copyCodeLabel: 'フレームワークコードをコピー',
+      copiedCodeLabel: 'コードをコピー済み',
+      copyPromptLabel: 'Agent プロンプトをコピー',
+      copiedPromptLabel: 'プロンプトをコピー済み',
+      viewportFull: 'フル (100%)',
+      viewportTablet: 'タブレット (768px)',
+      viewportMobile: 'モバイル (375px)',
     },
     commandPalette: {
       triggerLabel: 'レシピパレットを開く',
@@ -2056,6 +2106,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copyCliLabel: 'npx shadcn add 복사',
       copiedCliLabel: '복사됨',
       openJsonLabel: '블록 JSON 열기',
+      previewLabel: '인터랙티브 스테이지 미리보기',
+      sourceLabel: '소스 및 프롬프트 보기',
+      hideSourceLabel: '소스 숨기기',
+      copyCodeLabel: '프레임워크 코드 복사',
+      copiedCodeLabel: '코드 복사됨',
+      copyPromptLabel: 'Agent 프롬프트 복사',
+      copiedPromptLabel: '프롬프트 복사됨',
+      viewportFull: '전체 (100%)',
+      viewportTablet: '태블릿 (768px)',
+      viewportMobile: '모바일 (375px)',
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -2431,6 +2491,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       copyCliLabel: 'Copiar npx shadcn add',
       copiedCliLabel: 'Copiado',
       openJsonLabel: 'Abrir JSON del bloque',
+      previewLabel: 'Vista previa interactiva',
+      sourceLabel: 'Ver código y prompt',
+      hideSourceLabel: 'Ocultar código',
+      copyCodeLabel: 'Copiar código del framework',
+      copiedCodeLabel: 'Código copiado',
+      copyPromptLabel: 'Copiar prompt de agente',
+      copiedPromptLabel: 'Prompt copiado',
+      viewportFull: 'Completo (100%)',
+      viewportTablet: 'Tableta (768px)',
+      viewportMobile: 'Móvil (375px)',
     },
     commandPalette: {
       triggerLabel: 'Abrir paleta de recetas',

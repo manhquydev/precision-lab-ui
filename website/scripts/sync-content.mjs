@@ -676,6 +676,10 @@ const pageBlocks = RAW_PAGE_BLOCKS.map((block) => {
   };
 });
 
+const adaptedBlocksData = Object.fromEntries(
+  pageBlocks.map((block) => [block.slug, block.variants])
+);
+
 const systemCounts = {
   recipes: recipes.length,
   blocks: pageBlocks.length,
@@ -870,6 +874,8 @@ export const RECIPES: ComponentRecipe[] = ${JSON.stringify(recipes, null, 2)};
 export const PAGE_BLOCKS: PageBlock[] = ${JSON.stringify(pageBlocks, null, 2)};
 
 export const ADAPTED_RECIPES_DATA: Record<string, Record<string, AdaptedRecipeVariant>> = ${JSON.stringify(adaptedRecipesData, null, 2)};
+
+export const ADAPTED_BLOCKS_DATA: Record<string, Record<string, AdaptedRecipeVariant>> = ${JSON.stringify(adaptedBlocksData, null, 2)};
 
 export const FIXTURES: AuditFixture[] = ${JSON.stringify(fixtures, null, 2)};
 
