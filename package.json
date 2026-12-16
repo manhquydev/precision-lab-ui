@@ -46,6 +46,7 @@
     "skills/precision-lab-ui/scripts/framework-adapters.mjs",
     "skills/precision-lab-ui/scripts/init-tokens.mjs",
     "skills/precision-lab-ui/scripts/is-main-module.mjs",
+    "skills/precision-lab-ui/scripts/ux-heuristics.mjs",
     "skills/precision-lab-ui/scripts/validate-skill.mjs"
   ],
   "scripts": {

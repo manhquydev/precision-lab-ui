@@ -100,6 +100,17 @@ try {
   assert.equal(audit.scannedFiles, 1);
   assert.equal(audit.passed, false);
   assert.ok(audit.findings.some(({ rule }) => rule === 'hardcoded-accent-foreground'));
+  writeFileSync(
+    join(consumer, 'slop.tsx'),
+    'export function Slop() {\n  return (<div onClick={() => {}}><button><svg /></button></div>);\n}\n'
+  );
+  const uxAudit = JSON.parse(
+    bin('precision-lab-audit', ['slop.tsx', '--ux', '--repair-prompt', '--agent', 'cursor', '--format', 'json', '--strict'], { status: 1 })
+  );
+  assert.ok(uxAudit.uxScore < 100, `expected uxScore < 100, got ${uxAudit.uxScore}`);
+  assert.match(uxAudit.repairPrompt, /Cursor Agent/);
+  assert.ok(uxAudit.findings.some(({ rule }) => rule === 'non-semantic-click-handler'));
+  assert.ok(uxAudit.findings.some(({ rule }) => rule === 'icon-button-aria-label'));
   assert.match(bin('precision-lab-audit-live', ['--help']), /Usage:/i);
 
   const uri = 'precision-lab://references/core-interactive-primitives';
