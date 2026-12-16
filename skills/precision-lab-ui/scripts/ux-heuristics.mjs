@@ -37,6 +37,7 @@ export const UX_REMEDIATION = {
   'tailwind-mixed-v3-v4': 'Remove legacy Tailwind v3 `@tailwind base/components/utilities` directives when using Tailwind v4 `@import "tailwindcss"` or `@theme`.',
   'positive-tabindex': 'Replace positive `tabIndex` values (`tabIndex > 0`) with `tabIndex={0}` or native DOM order.',
   'ambiguous-link-text': 'Replace generic link text ("click here", "read more", "learn more") with descriptive destination text or add `aria-label`.',
+  'react-hook-in-callback': 'Extract the callback body into a child React component and call hooks at its top level instead of inside `.map()`/`.filter()`/`.forEach()`.',
 };
 
 export const UX_PATCH_EXAMPLES = {
@@ -179,6 +180,10 @@ export const UX_PATCH_EXAMPLES = {
   'ambiguous-link-text': {
     replacementHint: 'Use descriptive link text that names the destination or add a specific `aria-label`.',
     patchExample: '<a href="/docs/tokens">Read the token architecture guide</a>',
+  },
+  'react-hook-in-callback': {
+    replacementHint: 'Extract the callback body into a dedicated child component so React Hooks are called at the top level.',
+    patchExample: 'function ItemRow({ item }) { const [open, setOpen] = useState(false); return <li>{item.name}</li>; }',
   },
 };
 
@@ -679,6 +684,75 @@ export function collectUxHeuristics(filePath, content) {
         severity: 'info',
         message: `Component hardcodes ${distinctHex.size} distinct arbitrary hex Tailwind utilities instead of semantic CSS variables.`,
       });
+    }
+  }
+
+  // 19. React Hook called inside an array iteration callback (.map/.filter/.forEach/...)
+  if (ext === '.tsx' || ext === '.jsx') {
+    const iterRe = /\.(?:map|filter|forEach|reduce|some|every|flatMap)\s*\(/g;
+    const hookRe = /\buse(?:State|Effect|Memo|Callback|Ref|Context|Reducer|Id|LayoutEffect|Transition|DeferredValue|SyncExternalStore|ImperativeHandle|Optimistic|ActionState)\s*(?:<[^>]+>)?\s*\(/g;
+    const seenHookLines = new Set();
+    let iterMatch;
+    while ((iterMatch = iterRe.exec(content)) !== null) {
+      const openIdx = iterMatch.index + iterMatch[0].length - 1;
+      let depth = 1;
+      let pos = openIdx + 1;
+      while (pos < content.length && depth > 0) {
+        const ch = content[pos];
+        const next = content[pos + 1];
+        if (ch === '"' || ch === "'" || ch === '`') {
+          const quote = ch;
+          pos += 1;
+          while (pos < content.length) {
+            if (content[pos] === '\\') {
+              pos += 2;
+              continue;
+            }
+            if (content[pos] === quote) {
+              pos += 1;
+              break;
+            }
+            pos += 1;
+          }
+          continue;
+        }
+        if (ch === '/' && next === '/') {
+          pos += 2;
+          while (pos < content.length && content[pos] !== '\n') pos += 1;
+          continue;
+        }
+        if (ch === '/' && next === '*') {
+          pos += 2;
+          while (pos < content.length && !(content[pos] === '*' && content[pos + 1] === '/')) {
+            pos += 1;
+          }
+          pos += 2;
+          continue;
+        }
+        if (ch === '(') depth += 1;
+        else if (ch === ')') depth -= 1;
+        pos += 1;
+      }
+
+      const sliceEnd = depth === 0 ? pos - 1 : content.length;
+      const slice = content.slice(openIdx + 1, sliceEnd);
+      hookRe.lastIndex = 0;
+      let hookMatch;
+      while ((hookMatch = hookRe.exec(slice)) !== null) {
+        const absIdx = openIdx + 1 + hookMatch.index;
+        const lineNum = content.slice(0, absIdx).split(/\r?\n/).length;
+        const lineText = lines[lineNum - 1] || '';
+        if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+        if (seenHookLines.has(lineNum)) continue;
+        seenHookLines.add(lineNum);
+        findings.push({
+          file: filePath,
+          line: lineNum,
+          rule: 'react-hook-in-callback',
+          severity: 'error',
+          message: 'React Hook called inside an array iteration callback (.map/.filter/.forEach), violating Rules of Hooks and crashing when list length changes.',
+        });
+      }
     }
   }
 

@@ -661,4 +661,31 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
       cliApplySafeUiFixes(tsxInput, 'Sample.tsx')
     );
   });
+
+  it('matches 1-to-1 on wave10 react-hook-in-callback positive and negative cases', () => {
+    const badHooks = [
+      'export function List({ items }: { items: string[] }) {',
+      '  return items.map((item) => {',
+      '    const [open, setOpen] = useState(false);',
+      '    return <span key={item}>{open ? item : ""}</span>;',
+      '  });',
+      '}',
+    ].join('\n');
+    const webBad = webCollectUxHeuristics('List.tsx', badHooks);
+    const cliBad = cliCollectUxHeuristics('List.tsx', badHooks);
+    expect(webBad).toEqual(cliBad);
+    expect(webBad.some((f) => f.rule === 'react-hook-in-callback')).toBe(true);
+
+    const goodHooks = [
+      'export function SafeList({ items }: { items: string[] }) {',
+      '  const upper = items.map((item) => item.toUpperCase());',
+      '  const [count, setCount] = useState(0);',
+      '  return <div>{upper.length + count}</div>;',
+      '}',
+    ].join('\n');
+    const webGood = webCollectUxHeuristics('SafeList.tsx', goodHooks);
+    const cliGood = cliCollectUxHeuristics('SafeList.tsx', goodHooks);
+    expect(webGood).toEqual(cliGood);
+    expect(webGood.some((f) => f.rule === 'react-hook-in-callback')).toBe(false);
+  });
 });
