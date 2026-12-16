@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   auditContent,
   auditDirectory,
   auditFileContent,
+  auditPaths,
   collectFiles,
+  parseArgs,
   RULE_SEVERITY,
 } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 import { collectUxHeuristics } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
@@ -595,4 +597,233 @@ test('CLI --format github emits escaped workflow annotations and --fail-under en
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('multi-path auditPaths and CLI positional targets deduplicate overlapping files', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-multipath-'));
+  try {
+    const dirA = path.join(tmp, 'a');
+    const dirB = path.join(tmp, 'b');
+    fs.mkdirSync(dirA, { recursive: true });
+    fs.mkdirSync(dirB, { recursive: true });
+    const fileA = path.join(dirA, 'Alpha.tsx');
+    const fileB = path.join(dirB, 'Beta.css');
+    fs.writeFileSync(fileA, 'export const Alpha = () => <div className="p-4">ok</div>;\n', 'utf8');
+    fs.writeFileSync(fileB, '.beta { min-height: 100vh; }\n', 'utf8');
+
+    const parsed = parseArgs([dirA, fileA, fileB, '--strict']);
+    assert.deepEqual(parsed.targets, [dirA, fileA, fileB]);
+    assert.equal(parsed.targetDir, dirA);
+
+    const apiReport = auditPaths([dirA, fileA, dirB]);
+    assert.equal(apiReport.scannedFiles, 2);
+    assert.equal(apiReport.warnings, 1);
+
+    const cliRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, dirA, fileB, '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cliRun.status, 0, cliRun.stderr);
+    const payload = JSON.parse(cliRun.stdout);
+    assert.equal(payload.scannedFiles, 2);
+    assert.equal(payload.warnings, 1);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('CLI --changed and --since scan incremental git changes and exit 0 on 0 changed UI files', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-git-inc-'));
+  const git = (args) =>
+    execFileSync('git', args, { cwd: tmp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    git(['init']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['config', 'user.name', 'Test User']);
+
+    // Unborn HEAD with staged + untracked UI files
+    const stagedFile = path.join(tmp, 'Staged.tsx');
+    const untrackedFile = path.join(tmp, 'Untracked.css');
+    fs.writeFileSync(stagedFile, 'export const Staged = () => <button onClick={() => {}}>Go</button>;\n', 'utf8');
+    fs.writeFileSync(untrackedFile, '.hero { min-height: 100vh; }\n', 'utf8');
+    git(['add', 'Staged.tsx']);
+
+    const unbornRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--changed', '--ux', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(unbornRun.status, 0, unbornRun.stderr);
+    const unbornJson = JSON.parse(unbornRun.stdout);
+    assert.equal(unbornJson.scannedFiles, 2);
+    assert.ok(unbornJson.findings.some((f) => f.rule === 'implicit-button-type'));
+    assert.ok(unbornJson.findings.some((f) => f.rule === 'dvh-viewport'));
+
+    // Commit everything, then check clean --changed (0 files -> exit 0)
+    git(['add', '.']);
+    git(['commit', '-m', 'initial']);
+    fs.writeFileSync(path.join(tmp, 'README.md'), '# docs only\n', 'utf8');
+
+    const zeroChangedText = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--changed', '--strict'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(zeroChangedText.status, 0, zeroChangedText.stderr);
+    assert.match(zeroChangedText.stdout, /Scanned 0 changed UI file\(s\): 0 error\(s\), 0 warning\(s\)\./);
+
+    const zeroChangedJson = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--changed', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(zeroChangedJson.status, 0, zeroChangedJson.stderr);
+    const zeroPayload = JSON.parse(zeroChangedJson.stdout);
+    assert.equal(zeroPayload.scannedFiles, 0);
+    assert.equal(zeroPayload.passed, true);
+
+    // Second commit + --since HEAD~1
+    fs.writeFileSync(
+      path.join(tmp, 'Second.tsx'),
+      'export const Second = () => <a href="#">Dead</a>;\n',
+      'utf8'
+    );
+    git(['add', 'Second.tsx']);
+    git(['commit', '-m', 'second']);
+
+    const sinceRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--since', 'HEAD~1', '--ux', '--strict', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(sinceRun.status, 1);
+    const sinceJson = JSON.parse(sinceRun.stdout);
+    assert.equal(sinceJson.scannedFiles, 1);
+    assert.ok(sinceJson.findings.some((f) => f.rule === 'dead-interactive-link'));
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('CLI --write-baseline and --baseline suppress known findings and surface net-new ones', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-baseline-'));
+  try {
+    const targetFile = path.join(tmp, 'Legacy.tsx');
+    const baselineFile = path.join(tmp, 'baseline.json');
+    fs.writeFileSync(
+      targetFile,
+      [
+        'export function Legacy() {',
+        '  return (',
+        '    <div className="z-[999]">',
+        '      <button onClick={() => {}}>Save</button>',
+        '    </div>',
+        '  );',
+        '}',
+      ].join('\n'),
+      'utf8'
+    );
+
+    const writeRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--ux', '--write-baseline', baselineFile],
+      { encoding: 'utf8' }
+    );
+    assert.equal(writeRun.status, 0, writeRun.stderr);
+    const baselineData = JSON.parse(fs.readFileSync(baselineFile, 'utf8'));
+    assert.equal(baselineData.version, 1);
+    assert.equal(baselineData.entries.length, 2);
+    assert.ok(baselineData.entries.every((e) => !e.file.includes('\\') && e.count === 1));
+
+    const cleanWithBaseline = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--ux', '--strict', '--baseline', baselineFile, '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(cleanWithBaseline.status, 0, cleanWithBaseline.stderr);
+    const cleanJson = JSON.parse(cleanWithBaseline.stdout);
+    assert.equal(cleanJson.passed, true);
+    assert.equal(cleanJson.errors, 0);
+    assert.equal(cleanJson.warnings, 0);
+    assert.equal(cleanJson.uxScore, 100);
+    assert.equal(cleanJson.suppressedByBaseline, 2);
+
+    // Add one net-new finding
+    fs.writeFileSync(
+      targetFile,
+      [
+        'export function Legacy() {',
+        '  return (',
+        '    <div className="z-[999]">',
+        '      <button onClick={() => {}}>Save</button>',
+        '      <img src="/logo.png" alt="Logo" />',
+        '    </div>',
+        '  );',
+        '}',
+      ].join('\n'),
+      'utf8'
+    );
+
+    const netNewRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--ux', '--strict', '--baseline', baselineFile, '--repair-prompt', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(netNewRun.status, 1);
+    const netNewJson = JSON.parse(netNewRun.stdout);
+    assert.equal(netNewJson.passed, false);
+    assert.equal(netNewJson.suppressedByBaseline, 2);
+    assert.equal(netNewJson.warnings, 1);
+    assert.equal(netNewJson.uxScore, 95);
+    assert.equal(netNewJson.findings.length, 1);
+    assert.equal(netNewJson.findings[0].rule, 'unsized-img-cls');
+    assert.match(netNewJson.repairPrompt, /unsized-img-cls/);
+    assert.doesNotMatch(netNewJson.repairPrompt, /z-index-arms-race/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('4 new anti-slop UX heuristics catch violations and avoid false positives', () => {
+  const flawed = [
+    'export function Slop() {',
+    '  return (',
+    '    <div className="z-[999]" style={{ zIndex: 500 }}>',
+    '      <button onClick={() => {}}>Click</button>',
+    '      <a href="#">Dead hash</a>',
+    '      <a href="javascript:void(0)">Dead js</a>',
+    '      <img src="/a.png" alt="A" />',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+
+  const findings = collectUxHeuristics('Slop.tsx', flawed);
+  const rules = findings.map((f) => f.rule);
+  assert.ok(rules.includes('implicit-button-type'));
+  assert.ok(rules.includes('dead-interactive-link'));
+  assert.ok(rules.includes('z-index-arms-race'));
+  assert.ok(rules.includes('unsized-img-cls'));
+
+  const clean = [
+    '/** Example: <button> without type, <a href="#">, <img src="/x.png"> */',
+    'export function Clean(props: Record<string, unknown>) {',
+    '  const doc = `<button>inline</button>`;',
+    '  return (',
+    '    <div className="z-50">',
+    '      <button type="button" onClick={() => {}}>Click</button>',
+    '      <button {...props}>Spread</button>',
+    '      <a href="#section-id">Valid anchor</a>',
+    '      <img src="/a.png" alt="A" width={120} height={80} />',
+    '      <img src="/b.png" alt="B" className="h-full w-full object-cover" />',
+    '      <img {...props} alt="Spread" />',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+
+  assert.deepEqual(collectUxHeuristics('Clean.tsx', clean), []);
+  // Non-UI-markup .ts files are skipped for tag/z-index heuristics
+  assert.deepEqual(collectUxHeuristics('notes.ts', flawed), []);
 });
