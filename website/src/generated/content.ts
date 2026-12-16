@@ -226,7 +226,8 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
       "targetPath",
       "content",
       "filename",
-      "strict"
+      "strict",
+      "targetAgent"
     ]
   },
   {
