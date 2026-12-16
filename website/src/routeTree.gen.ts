@@ -17,6 +17,7 @@ import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as RecipesRouteImport } from './routes/recipes'
+import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
@@ -62,6 +63,11 @@ const RecipesRoute = RecipesRouteImport.update({
   path: '/recipes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TokensRoute = TokensRouteImport.update({
+  id: '/tokens',
+  path: '/tokens',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
+  '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/r/$slug': typeof RSlugRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
+  '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/r/$slug': typeof RSlugRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
+  '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/r/$slug': typeof RSlugRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
+    | '/tokens'
     | '/api/health'
     | '/docs/$slug'
     | '/r/$slug'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
+    | '/tokens'
     | '/api/health'
     | '/docs/$slug'
     | '/r/$slug'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
+    | '/tokens'
     | '/api/health'
     | '/docs/$slug'
     | '/r/$slug'
@@ -180,6 +192,7 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
   RecipesRoute: typeof RecipesRoute
+  TokensRoute: typeof TokensRoute
   ApiHealthRoute: typeof ApiHealthRoute
   RSlugRoute: typeof RSlugRoute
   RRegistryDotjsonRoute: typeof RRegistryDotjsonRoute
@@ -243,6 +256,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecipesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tokens': {
+      id: '/tokens'
+      path: '/tokens'
+      fullPath: '/tokens'
+      preLoaderRoute: typeof TokensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health': {
       id: '/api/health'
       path: '/api/health'
@@ -293,6 +313,7 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
   RecipesRoute: RecipesRoute,
+  TokensRoute: TokensRoute,
   ApiHealthRoute: ApiHealthRoute,
   RSlugRoute: RSlugRoute,
   RRegistryDotjsonRoute: RRegistryDotjsonRoute,

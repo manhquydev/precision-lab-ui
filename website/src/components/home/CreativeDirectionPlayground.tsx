@@ -1,7 +1,9 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Check, Copy, Layers, Moon, Sliders, Sparkles, Sun } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { ArrowRight, Check, Copy, Layers, Moon, Sliders, Sparkles, Sun } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import type { ThemePolarity } from '@/lib/theme';
+import { HOME_COPY } from './home-copy';
 
 export type ArchetypeId =
   | 'swiss-editorial'
@@ -11,7 +13,21 @@ export type ArchetypeId =
   | 'high-craft-mono'
   | 'kinetic-type';
 
-export type MotionArchetypeId = 'subtle' | 'editorial' | 'kinetic' | 'spatial-3d';
+export type CanonicalMotionArchetypeId =
+  | 'calm-zero-motion'
+  | 'tactical-canvas-2d'
+  | 'css-3d-micro-tilt'
+  | 'parallax-depth-2_5d'
+  | 'kinetic-type-choreography';
+
+export type MotionArchetypeId =
+  | CanonicalMotionArchetypeId
+  | 'subtle'
+  | 'editorial'
+  | 'kinetic'
+  | 'spatial-3d';
+
+export type PlaygroundPolarity = ThemePolarity | 'dark-only' | 'light-only';
 
 export type OutputTabId = 'css' | 'dtcg' | 'mcp' | 'design-md';
 
@@ -24,7 +40,12 @@ const AESTHETIC_SCHEMA_MAP: Record<ArchetypeId, string> = {
   'kinetic-type': 'kinetic-typographic',
 };
 
-const MOTION_SCHEMA_MAP: Record<MotionArchetypeId, string> = {
+const MOTION_SCHEMA_MAP: Record<MotionArchetypeId, CanonicalMotionArchetypeId> = {
+  'calm-zero-motion': 'calm-zero-motion',
+  'tactical-canvas-2d': 'tactical-canvas-2d',
+  'css-3d-micro-tilt': 'css-3d-micro-tilt',
+  'parallax-depth-2_5d': 'parallax-depth-2_5d',
+  'kinetic-type-choreography': 'kinetic-type-choreography',
   subtle: 'calm-zero-motion',
   editorial: 'tactical-canvas-2d',
   kinetic: 'kinetic-type-choreography',
@@ -231,7 +252,7 @@ const LIGHT_INK: RgbTuple = { r: 255, g: 255, b: 255 };
 
 export interface SynthesizedDirection {
   archetype: ArchetypeSpec;
-  polarity: ThemePolarity;
+  polarity: PlaygroundPolarity;
   hue: number;
   surfaceCanvas: string;
   surfaceElevated: string;
@@ -248,9 +269,9 @@ export interface SynthesizedDirection {
 export function synthesizeDirection(
   archetype: ArchetypeSpec,
   hue: number,
-  polarity: ThemePolarity
+  polarity: PlaygroundPolarity
 ): SynthesizedDirection {
-  const isDark = polarity === 'dark';
+  const isDark = polarity === 'dark' || polarity === 'dark-only';
   const C = isDark ? archetype.chromaDark : archetype.chromaLight;
   let L = isDark ? archetype.lightnessDark : archetype.lightnessLight;
 
@@ -335,6 +356,15 @@ export function buildMcpToolPayload(
   direction: SynthesizedDirection,
   motionId: MotionArchetypeId
 ) {
+  const mcpPolarity =
+    direction.polarity === 'dark-only'
+      ? ('dark-only' as const)
+      : direction.polarity === 'light-only'
+        ? ('light-only' as const)
+        : direction.polarity === 'light'
+          ? ('light-first' as const)
+          : ('dark-first' as const);
+
   return {
     tool: 'synthesize_design_direction' as const,
     arguments: {
@@ -342,18 +372,19 @@ export function buildMcpToolPayload(
       domain: 'developer-platform',
       aesthetic: AESTHETIC_SCHEMA_MAP[direction.archetype.id],
       hue: direction.hue,
-      polarity: direction.polarity === 'light' ? ('light-first' as const) : ('dark-first' as const),
+      polarity: mcpPolarity,
       motionArchetype: MOTION_SCHEMA_MAP[motionId],
     },
   };
 }
 
 export function CreativeDirectionPlayground() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
+  const homeCopy = HOME_COPY[locale] ?? HOME_COPY.en;
   const [archetypeId, setArchetypeId] = useState<ArchetypeId>('swiss-editorial');
   const [hue, setHue] = useState<number>(250);
-  const [polarity, setPolarity] = useState<ThemePolarity>('dark');
-  const [motionId, setMotionId] = useState<MotionArchetypeId>('editorial');
+  const [polarity, setPolarity] = useState<PlaygroundPolarity>('dark');
+  const [motionId, setMotionId] = useState<CanonicalMotionArchetypeId>('tactical-canvas-2d');
   const [outputTab, setOutputTab] = useState<OutputTabId>('css');
   const [copied, setCopied] = useState(false);
 
@@ -365,11 +396,12 @@ export function CreativeDirectionPlayground() {
     [activeArchetype, hue, polarity]
   );
 
-  const motionOptions: { id: MotionArchetypeId; label: string }[] = [
-    { id: 'subtle', label: t.playground.motionSubtle },
-    { id: 'editorial', label: t.playground.motionEditorial },
-    { id: 'kinetic', label: t.playground.motionKinetic },
-    { id: 'spatial-3d', label: t.playground.motionSpatial },
+  const motionOptions: { id: CanonicalMotionArchetypeId; label: string }[] = [
+    { id: 'calm-zero-motion', label: homeCopy.playgroundExt.motionCalmZero },
+    { id: 'tactical-canvas-2d', label: homeCopy.playgroundExt.motionTacticalCanvas },
+    { id: 'css-3d-micro-tilt', label: homeCopy.playgroundExt.motionCss3d },
+    { id: 'parallax-depth-2_5d', label: homeCopy.playgroundExt.motionParallax },
+    { id: 'kinetic-type-choreography', label: homeCopy.playgroundExt.motionKineticType },
   ];
 
   const outputText = useMemo(() => {
@@ -445,7 +477,9 @@ export function CreativeDirectionPlayground() {
     '--pg-radius': direction.archetype.radius,
     '--pg-border-w': direction.archetype.borderWidth,
     '--pg-shadow':
-      polarity === 'dark' ? direction.archetype.shadowDark : direction.archetype.shadowLight,
+      polarity === 'dark' || polarity === 'dark-only'
+        ? direction.archetype.shadowDark
+        : direction.archetype.shadowLight,
     '--pg-display-font': direction.archetype.fontDisplay,
     '--pg-tracking': direction.archetype.tracking,
   } as CSSProperties;
@@ -455,20 +489,30 @@ export function CreativeDirectionPlayground() {
       aria-labelledby="creative-playground-heading"
       className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 sm:p-8"
     >
-      <div className="max-w-3xl space-y-2">
-        <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[var(--brand-primary)]">
-          <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>{t.playground.eyebrow}</span>
-        </p>
-        <h2
-          id="creative-playground-heading"
-          className="font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-3xl space-y-2">
+          <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[var(--brand-primary)]">
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>{t.playground.eyebrow}</span>
+          </p>
+          <h2
+            id="creative-playground-heading"
+            className="font-site-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl"
+          >
+            {t.playground.title}
+          </h2>
+          <p className="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
+            {t.playground.subtitle}
+          </p>
+        </div>
+
+        <Link
+          to="/tokens"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
         >
-          {t.playground.title}
-        </h2>
-        <p className="text-sm leading-relaxed text-[var(--text-muted)] sm:text-base">
-          {t.playground.subtitle}
-        </p>
+          <span>{homeCopy.playgroundExt.tokensCta}</span>
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -560,6 +604,32 @@ export function CreativeDirectionPlayground() {
                   <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>{t.playground.lightLabel}</span>
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={polarity === 'dark-only'}
+                  onClick={() => setPolarity('dark-only')}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                    polarity === 'dark-only'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Moon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{homeCopy.playgroundExt.darkOnlyLabel}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={polarity === 'light-only'}
+                  onClick={() => setPolarity('light-only')}
+                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
+                    polarity === 'light-only'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Sun className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{homeCopy.playgroundExt.lightOnlyLabel}</span>
+                </button>
               </div>
             </div>
 
@@ -573,7 +643,7 @@ export function CreativeDirectionPlayground() {
               <select
                 id="playground-motion-select"
                 value={motionId}
-                onChange={(e) => setMotionId(e.target.value as MotionArchetypeId)}
+                onChange={(e) => setMotionId(e.target.value as CanonicalMotionArchetypeId)}
                 className="min-h-[44px] w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-base md:text-xs text-[var(--text-primary)]"
               >
                 {motionOptions.map((opt) => (
