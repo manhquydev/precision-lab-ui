@@ -16,6 +16,9 @@ import {
   resolveTokens,
   generateTokensCss,
   renderDesignDoc,
+  parseArgs,
+  runInitTokens,
+  runInitTokensAsync,
 } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
 
 const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/init-tokens.mjs');
@@ -236,4 +239,50 @@ test('init-tokens supports --polarity dark-only and light-only and rejects inval
     () => execFileSync(process.execPath, [SCRIPT_PATH, '--polarity', 'invalid'], { stdio: 'pipe' }),
     /Command failed/
   );
+});
+
+test('init-tokens supports --from-file synchronously and --from-url / --allow-local asynchronously', async () => {
+  const parsed = parseArgs(['--from-file', 'brand.html', '--allow-local', '--dry-run']);
+  assert.equal(parsed.fromFile, 'brand.html');
+  assert.equal(parsed.allowLocal, true);
+  assert.equal(parsed.dryRun, true);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-web-init-'));
+  try {
+    const htmlPath = path.join(tmpDir, 'brand.html');
+    const outDir = path.join(tmpDir, 'out');
+    fs.writeFileSync(
+      htmlPath,
+      `<html><head><title>Orbit Studio</title><meta name="theme-color" content="#4F46E5" /></head><body></body></html>`,
+      'utf8'
+    );
+
+    const syncRes = runInitTokens(['--from-file', htmlPath, '--out', outDir]);
+    assert.equal(syncRes.exitCode, 0);
+    assert.equal(syncRes.tokens.brand, 'Orbit Studio');
+    assert.equal(syncRes.tokens.primary, '#4F46E5');
+    assert.equal(fs.existsSync(path.join(outDir, 'precision-tokens.css')), true);
+
+    const mockFetch = async () =>
+      new Response(
+        `<html><head><title>Localhost App</title><style>:root{--brand-primary:#0D9488;--surface-canvas:#FFFFFF;}</style></head><body></body></html>`,
+        { status: 200, headers: { 'content-type': 'text/html' } }
+      );
+
+    await assert.rejects(
+      () => runInitTokensAsync(['--from-url', 'http://localhost:3000', '--dry-run'], { fetchImpl: mockFetch }),
+      /Blocked local/
+    );
+
+    const asyncRes = await runInitTokensAsync(
+      ['--from-url', 'http://localhost:3000', '--allow-local', '--dry-run'],
+      { fetchImpl: mockFetch }
+    );
+    assert.equal(asyncRes.exitCode, 0);
+    assert.equal(asyncRes.dryRun, true);
+    assert.equal(asyncRes.tokens.brand, 'Localhost App');
+    assert.equal(asyncRes.tokens.primary, '#0D9488');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

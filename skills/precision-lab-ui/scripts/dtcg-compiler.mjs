@@ -12,10 +12,11 @@ import {
   pickGradientForeground,
 } from './init-tokens.mjs';
 import { oklchToHex } from './creative-engine.mjs';
+import { extractBrandTokensFromWebSource } from './brand-extractor.mjs';
 
 export const DTCG_SCHEMA_URL = 'https://tr.designtokens.org/format/';
 export const DTCG_RESOLVER_VERSION = '2025.10';
-export const DTCG_INPUT_FORMATS = ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'];
+export const DTCG_INPUT_FORMATS = ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config', 'web-source'];
 export const DTCG_OUTPUT_FORMATS = ['css', 'dtcg', 'design-md'];
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -2016,6 +2017,44 @@ export function compileDtcgTokens({
     parseDesignMdInput(content, model);
   } else if (effectiveFormat === 'tailwind-config') {
     parseTailwindConfigInput(content, model);
+  } else if (effectiveFormat === 'web-source') {
+    const extracted = extractBrandTokensFromWebSource(content, {
+      brand: brand && brand !== 'Precision Lab' ? brand : undefined,
+    });
+    model.brand = extracted.brand || model.brand;
+    model.polarity = extracted.polarity || model.polarity;
+    model.radius = extracted.radius || model.radius;
+    model.typography = {
+      display: extracted.fonts?.display || model.typography.display,
+      body: extracted.fonts?.sans || model.typography.body,
+      mono: extracted.fonts?.mono || model.typography.mono,
+    };
+    if (extracted.tokens?.light) {
+      Object.assign(model.light, {
+        canvas: extracted.tokens.light.canvas,
+        elevated: extracted.tokens.light.elevated,
+        muted: extracted.tokens.light.muted,
+        text: extracted.tokens.light.text,
+        border: extracted.tokens.light.border,
+        brandPrimary: extracted.tokens.light.brandPrimary,
+        brandSecondary: extracted.tokens.light.brandSecondary,
+        brandForeground: extracted.tokens.light.brandForeground,
+        onBrandGradient: extracted.tokens.light.onBrandGradient,
+      });
+    }
+    if (extracted.tokens?.dark) {
+      Object.assign(model.dark, {
+        canvas: extracted.tokens.dark.canvas,
+        elevated: extracted.tokens.dark.elevated,
+        muted: extracted.tokens.dark.muted,
+        text: extracted.tokens.dark.text,
+        border: extracted.tokens.dark.border,
+        brandPrimary: extracted.tokens.dark.brandPrimary,
+        brandSecondary: extracted.tokens.dark.brandSecondary,
+        brandForeground: extracted.tokens.dark.brandForeground,
+        onBrandGradient: extracted.tokens.dark.onBrandGradient,
+      });
+    }
   } else if (effectiveFormat === 'resolver') {
     const rawResolver = resolverDoc ?? content;
     resolvedTokens = parseResolverIntoModel(rawResolver, model, selection, baseDir);
