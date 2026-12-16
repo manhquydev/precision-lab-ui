@@ -144,15 +144,12 @@ function assertObjectArgs(args) {
   return args;
 }
 
-const SCHEMA_2020 = 'https://json-schema.org/draft/2020-12/schema';
-
 export const TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
-    title: 'Get Design Tokens',
+    title: 'Design Tokens',
     description: 'Return Obsidian/Crisp Light tokens and DESIGN.md.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -168,10 +165,9 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'scaffold_design_system',
-    title: 'Scaffold Design System',
-    description: 'Preview or write tokens CSS, DESIGN.md, and optional UI scan.',
+    title: 'Scaffold Tokens',
+    description: 'Preview or write tokens CSS, DESIGN.md, and UI scan.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -193,9 +189,8 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code',
-    description: 'Run 20 static WCAG 2.2 AA, Tailwind v4, zoom, touch, IME, contrast rules.',
+    description: 'Run 20 static WCAG, Tailwind v4, zoom, touch, contrast rules.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -206,15 +201,14 @@ export const TOOL_DEFINITIONS = [
         strict: { type: 'boolean', default: false },
       },
     },
-    outputSchema: { type: 'object', required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'] },
+    outputSchema: { type: 'object', required: ['scannedFiles', 'errors', 'warnings', 'passed', 'findings'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_component_recipe',
-    title: 'Get Recipe or Reference',
-    description: 'List or fetch 30 recipes, 4 page blocks, or 14 refs.',
+    title: 'Get Recipe/Ref',
+    description: 'List or fetch 30 recipes, 4 blocks, or 14 refs.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       required: ['kind'],
@@ -230,9 +224,8 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_live_ui',
     title: 'Audit Live UI',
-    description: 'Run 13 Playwright layout, CLS, touch, polarity, contrast checks.',
+    description: 'Run 13 Playwright layout, CLS, touch, contrast checks.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       required: ['url'],
@@ -254,9 +247,8 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 18 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 19 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -270,15 +262,14 @@ export const TOOL_DEFINITIONS = [
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
       },
     },
-    outputSchema: { type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches', 'repairPrompt'] },
+    outputSchema: { type: 'object', required: ['uxScore', 'findings', 'repairPrompt'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scaffold_mobile_qa',
     title: 'Scaffold Mobile QA',
-    description: 'Generate Playwright mobile config and spec (4 devices).',
+    description: 'Generate Playwright mobile config and spec.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -288,15 +279,14 @@ export const TOOL_DEFINITIONS = [
         dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: { type: 'object', required: ['dryRun', 'baseUrl', 'routes', 'files'] },
+    outputSchema: { type: 'object', required: ['dryRun', 'files'] },
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_interaction_blueprint',
-    title: 'Get Interaction Blueprint',
-    description: 'Return UX, 3D, or Modern Web blueprint for a surface.',
+    title: 'Interaction Blueprint',
+    description: 'Return UX, 3D, or Modern Web surface blueprint.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       required: ['surface'],
@@ -304,15 +294,14 @@ export const TOOL_DEFINITIONS = [
         surface: { type: 'string', enum: BLUEPRINT_SURFACES },
       },
     },
-    outputSchema: { type: 'object', required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'] },
+    outputSchema: { type: 'object', required: ['surface', 'title'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'synthesize_design_direction',
-    title: 'Synthesize Design Direction',
+    title: 'Design Direction',
     description: 'Synthesize aesthetic, OKLCH, WCAG/APCA, CSS, DTCG, DESIGN.md.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -328,15 +317,14 @@ export const TOOL_DEFINITIONS = [
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
       },
     },
-    outputSchema: { type: 'object', required: ['direction', 'palette', 'contrastReport', 'cssTokens', 'dtcgTokens', 'designMd', 'invariantLaws', 'antiCookieCutterNotes'] },
+    outputSchema: { type: 'object', required: ['direction', 'palette', 'cssTokens'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'search_pattern_registry',
-    title: 'Search Pattern Registry',
-    description: 'Search 30 recipes & 4 blocks; compact=true (<5KB) default.',
+    title: 'Pattern Registry',
+    description: 'Search 30 recipes & 4 blocks; compact=true default.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -350,15 +338,14 @@ export const TOOL_DEFINITIONS = [
         includeCode: { type: 'boolean', default: false },
       },
     },
-    outputSchema: { type: 'object', required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'] },
+    outputSchema: { type: 'object', required: ['totalMatches', 'items'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'compile_dtcg_tokens',
-    title: 'Compile DTCG Tokens',
+    title: 'Compile DTCG',
     description: 'Compile DTCG, resolver, CSS, tailwind.config, web-source.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -379,15 +366,14 @@ export const TOOL_DEFINITIONS = [
         brand: { type: 'string', default: 'Precision Lab' },
       },
     },
-    outputSchema: { type: 'object', required: ['brand', 'inputFormat', 'outputFormats', 'outputs', 'contrastReport', 'sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'tokenCount'] },
+    outputSchema: { type: 'object', required: ['outputs', 'tokenCount'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'lookup_ui_terminology',
-    title: 'Lookup UI Terminology',
-    description: 'Lookup 65 EN/VI UI/UX/A11y terms; compact=true (<8KB) default.',
+    title: 'UI Terminology',
+    description: 'Lookup 65 EN/VI UI/UX/A11y terms; compact=true default.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -400,15 +386,14 @@ export const TOOL_DEFINITIONS = [
         compact: { type: 'boolean', default: true },
       },
     },
-    outputSchema: { type: 'object', required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'] },
+    outputSchema: { type: 'object', required: ['totalMatches', 'matches'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scan_project_ui',
-    title: 'Scan Project UI',
+    title: 'Scan Project',
     description: 'Inventory UI primitives, tokens, Tailwind config, rules.',
     inputSchema: {
-      $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
@@ -428,7 +413,7 @@ export const TOOL_DEFINITIONS = [
         emitRules: { type: 'string', enum: VALID_RULE_TARGETS },
       },
     },
-    outputSchema: { type: 'object', required: ['framework', 'tailwindVersion', 'inventory', 'tokens'] },
+    outputSchema: { type: 'object', required: ['framework', 'inventory', 'tokens'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
 ];

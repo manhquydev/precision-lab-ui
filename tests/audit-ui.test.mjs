@@ -12,6 +12,7 @@ import {
   auditPaths,
   buildUnifiedDiff,
   collectFiles,
+  formatMarkdownReport,
   generateAgentHookConfig,
   parseArgs,
   RULE_SEVERITY,
@@ -1083,4 +1084,76 @@ test('2026 Tailwind v4 & WCAG 2.2 audit guards catch violations and avoid false 
   assert.equal(linkFindings.length, 2);
   assert.equal(linkFindings[0].line, 4);
   assert.equal(linkFindings[1].line, 5);
+});
+
+test('react-hook-in-callback catches hooks inside iteration callbacks and ignores top-level hooks after .map()', () => {
+  const badComponent = [
+    'export function BadList({ items }: { items: string[] }) {',
+    '  return (',
+    '    <ul>',
+    '      {items.map((item) => {',
+    '        const [active, setActive] = useState(false);',
+    '        return <li key={item}>{active ? item : "off"}</li>;',
+    '      })}',
+    '    </ul>',
+    '  );',
+    '}',
+  ].join('\n');
+  const badFindings = collectUxHeuristics('BadList.tsx', badComponent).filter(
+    (f) => f.rule === 'react-hook-in-callback'
+  );
+  assert.equal(badFindings.length, 1);
+  assert.equal(badFindings[0].severity, 'error');
+  assert.equal(badFindings[0].line, 5);
+
+  const goodComponent = [
+    'export function GoodList({ items }: { items: string[] }) {',
+    '  const labels = items.map((item) => item.toUpperCase());',
+    '  const [selected, setSelected] = useState<string | null>(null);',
+    '  // items.map(() => useEffect(() => {}, []))',
+    '  return <div>{labels.join(",")} {selected}</div>;',
+    '}',
+  ].join('\n');
+  const goodFindings = collectUxHeuristics('GoodList.tsx', goodComponent).filter(
+    (f) => f.rule === 'react-hook-in-callback'
+  );
+  assert.deepEqual(goodFindings, []);
+});
+
+test('parseArgs and formatMarkdownReport support --format markdown without UI emojis', () => {
+  const parsed = parseArgs(['src', '--format', 'markdown', '--ux']);
+  assert.equal(parsed.format, 'markdown');
+
+  const mdWithFindings = formatMarkdownReport({
+    scannedFiles: 2,
+    errors: 1,
+    warnings: 0,
+    uxScore: 85,
+    passed: false,
+    findings: [
+      {
+        file: 'src/App.tsx',
+        line: 12,
+        severity: 'error',
+        rule: 'react-hook-in-callback',
+        message: 'Hook in .map() | invalid',
+      },
+    ],
+  });
+  assert.match(mdWithFindings, /^## Precision Lab UI Audit/m);
+  assert.match(mdWithFindings, /\*\*Files scanned:\*\* 2/);
+  assert.match(mdWithFindings, /\*\*UX Score:\*\* 85\/100/);
+  assert.match(mdWithFindings, /\*\*Status:\*\* FAIL/);
+  assert.match(mdWithFindings, /\| File:Line \| Severity \| Rule \| Message \|/);
+  assert.match(mdWithFindings, /Hook in \.map\(\) \\\| invalid/);
+
+  const res = spawnSync(
+    process.execPath,
+    [SCRIPT_PATH, path.join(ASSETS_DIR, 'recipes'), '--format', 'markdown', '--ux'],
+    { encoding: 'utf8' }
+  );
+  assert.equal(res.status, 0);
+  assert.match(res.stdout, /## Precision Lab UI Audit/);
+  assert.match(res.stdout, /\*\*Status:\*\* PASS/);
+  assert.doesNotMatch(res.stdout, /\| File:Line \|/);
 });
