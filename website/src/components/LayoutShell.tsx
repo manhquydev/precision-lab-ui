@@ -9,6 +9,7 @@ import { getProjectDocs } from '@/components/docs/docs-data';
 import { EditorialFooter, TOKENS_NAV_LABELS } from '@/components/EditorialFooter';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { LOCALE_OPTIONS, isValidLocale, useI18n } from '@/lib/i18n';
+import { registerPrecisionLabWebMcp } from '@/lib/webmcp';
 import {
   PRESET_OPTIONS,
   isValidPreset,
@@ -47,6 +48,12 @@ export function LayoutShell({
       dialog.close();
     }
   }, [drawerOpen]);
+
+  useEffect(() => {
+    return registerPrecisionLabWebMcp((path) => {
+      void navigate({ to: path as never });
+    });
+  }, [navigate]);
 
   const navLinks = useMemo(
     () => [

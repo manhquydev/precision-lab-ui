@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { Search, X } from 'lucide-react';
 import { RECIPES, type ComponentRecipe } from '@/generated/content';
@@ -32,6 +32,12 @@ import {
 } from '@/components/recipes/recipes-copy';
 
 export const Route = createFileRoute('/recipes')({
+  head: () => ({
+    meta: [
+      { title: 'Component Recipes — Precision Lab UI' },
+      { property: 'og:title', content: 'Component Recipes — Precision Lab UI' },
+    ],
+  }),
   component: RecipesWorkbenchPage,
 });
 
@@ -201,6 +207,62 @@ function RecipesWorkbenchPage() {
   const [searchInput, setSearchInput] = useState('');
   const [committedQuery, setCommittedQuery] = useState('');
   const isComposingRef = useRef(false);
+  const urlSyncedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get('q');
+    const categoryParam = params.get('category');
+    const aestheticParam = params.get('aesthetic');
+    const frameworkParam = params.get('framework');
+
+    if (qParam !== null) {
+      setSearchInput(qParam);
+      setCommittedQuery(qParam);
+    }
+    if (categoryParam && CATEGORIES.includes(categoryParam as RecipeCategory)) {
+      setSelectedCategory(categoryParam as RecipeCategory);
+    }
+    if (aestheticParam && ARCHETYPES.includes(aestheticParam as AestheticArchetypeId)) {
+      setArchetype(aestheticParam as AestheticArchetypeId);
+    }
+    if (frameworkParam && FRAMEWORKS.some((f) => f.id === frameworkParam)) {
+      setFramework(frameworkParam as PreviewFramework);
+    }
+    urlSyncedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!urlSyncedRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (committedQuery) {
+      params.set('q', committedQuery);
+    } else {
+      params.delete('q');
+    }
+    if (selectedCategory !== 'All') {
+      params.set('category', selectedCategory);
+    } else {
+      params.delete('category');
+    }
+    if (archetype !== 'swiss-editorial') {
+      params.set('aesthetic', archetype);
+    } else {
+      params.delete('aesthetic');
+    }
+    if (framework !== 'react') {
+      params.set('framework', framework);
+    } else {
+      params.delete('framework');
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [committedQuery, selectedCategory, archetype, framework]);
 
   const recipeBySlug = useMemo(() => {
     const map = new Map<string, ComponentRecipe>();

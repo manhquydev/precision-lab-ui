@@ -22,6 +22,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
+import { Route as MdSlugRouteImport } from './routes/md.$slug'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as RRegistryDotjsonRouteImport } from './routes/r.registry[.]json'
 
@@ -90,6 +91,11 @@ const DocsSlugRoute = DocsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => DocsRoute,
 } as any)
+const MdSlugRoute = MdSlugRouteImport.update({
+  id: '/md/$slug',
+  path: '/md/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RSlugRoute = RSlugRouteImport.update({
   id: '/r/$slug',
   path: '/r/$slug',
@@ -115,6 +121,7 @@ export interface FileRoutesByFullPath {
   '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/md/$slug': typeof MdSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/r/registry.json': typeof RRegistryDotjsonRoute
 }
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/md/$slug': typeof MdSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/r/registry.json': typeof RRegistryDotjsonRoute
 }
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
+  '/md/$slug': typeof MdSlugRoute
   '/r/$slug': typeof RSlugRoute
   '/r/registry.json': typeof RRegistryDotjsonRoute
 }
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/tokens'
     | '/api/health'
     | '/docs/$slug'
+    | '/md/$slug'
     | '/r/$slug'
     | '/r/registry.json'
   fileRoutesByTo: FileRoutesByTo
@@ -186,6 +196,7 @@ export interface FileRouteTypes {
     | '/tokens'
     | '/api/health'
     | '/docs/$slug'
+    | '/md/$slug'
     | '/r/$slug'
     | '/r/registry.json'
   id:
@@ -203,6 +214,7 @@ export interface FileRouteTypes {
     | '/tokens'
     | '/api/health'
     | '/docs/$slug'
+    | '/md/$slug'
     | '/r/$slug'
     | '/r/registry.json'
   fileRoutesById: FileRoutesById
@@ -220,6 +232,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TokensRoute: typeof TokensRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  MdSlugRoute: typeof MdSlugRoute
   RSlugRoute: typeof RSlugRoute
   RRegistryDotjsonRoute: typeof RRegistryDotjsonRoute
 }
@@ -317,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsSlugRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/md/$slug': {
+      id: '/md/$slug'
+      path: '/md/$slug'
+      fullPath: '/md/$slug'
+      preLoaderRoute: typeof MdSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/r/$slug': {
       id: '/r/$slug'
       path: '/r/$slug'
@@ -357,6 +377,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TokensRoute: TokensRoute,
   ApiHealthRoute: ApiHealthRoute,
+  MdSlugRoute: MdSlugRoute,
   RSlugRoute: RSlugRoute,
   RRegistryDotjsonRoute: RRegistryDotjsonRoute,
 }
