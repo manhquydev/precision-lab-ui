@@ -5,23 +5,26 @@ import {
   Check,
   Code2,
   Copy,
+  GitCompareArrows,
   Layers,
   Moon,
+  Share2,
   ShieldCheck,
   Sliders,
   Sparkles,
   Sun,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import type { SynthesizedDesignDirection } from '@/server/edge-mcp';
+import type { ContrastDiffReport, SynthesizedDesignDirection } from '@/server/edge-mcp';
 import {
   runCompileDtcg,
+  runDiffDtcg,
   runSynthesizeDirection,
   type CompileDtcgResponse,
 } from '@/server/tokens';
 import { getTokensCopy } from './tokens-copy';
 
-type WorkbenchTab = 'studio' | 'compiler';
+type WorkbenchTab = 'studio' | 'compiler' | 'diff';
 type StudioOutputTab = 'css' | 'dtcg' | 'designMd' | 'mcp';
 type CompilerOutputTab = 'css' | 'dtcg' | 'designMd';
 type PolarityOption = 'dual-polarity' | 'dark-first' | 'light-first' | 'dark-only' | 'light-only';
@@ -125,6 +128,36 @@ const SAMPLE_DESIGN_MD = `# Acme Studio — DESIGN.md
 - Mono: \`'JetBrains Mono', monospace\`
 - Radii: sm=4px, md=8px, lg=14px`;
 
+const SAMPLE_DIFF_BEFORE = SAMPLE_DTCG_JSON;
+
+const SAMPLE_DIFF_AFTER = JSON.stringify(
+  {
+    $description: 'Precision Lab — Candidate (With Light Text Regression)',
+    color: {
+      light: {
+        canvas: { $value: '#ffffff', $type: 'color' },
+        elevated: { $value: '#fafafa', $type: 'color' },
+        muted: { $value: '#f4f4f5', $type: 'color' },
+        text: { $value: '#9ca3af', $type: 'color' },
+        border: { $value: '#e4e4e7', $type: 'color' },
+        brandPrimary: { $value: '#0069ff', $type: 'color' },
+        brandSecondary: { $value: '#047857', $type: 'color' },
+      },
+      dark: {
+        canvas: { $value: '#09090b', $type: 'color' },
+        elevated: { $value: '#111115', $type: 'color' },
+        muted: { $value: '#1c1c22', $type: 'color' },
+        text: { $value: '#fafafa', $type: 'color' },
+        border: { $value: '#27272a', $type: 'color' },
+        brandPrimary: { $value: '#4d9aff', $type: 'color' },
+        brandSecondary: { $value: '#34d399', $type: 'color' },
+      },
+    },
+  },
+  null,
+  2
+);
+
 export function TokensWorkbench() {
   const { locale } = useI18n();
   const copy = getTokensCopy(locale);
@@ -158,6 +191,15 @@ export function TokensWorkbench() {
   const [compilerError, setCompilerError] = useState<string | null>(null);
   const [compilerResult, setCompilerResult] = useState<CompileDtcgResponse | null>(null);
 
+  // Tab 3: Contrast Regression Diff state
+  const [diffBefore, setDiffBefore] = useState(SAMPLE_DIFF_BEFORE);
+  const [diffAfter, setDiffAfter] = useState(SAMPLE_DIFF_AFTER);
+  const [diffLoading, setDiffLoading] = useState(false);
+  const [diffError, setDiffError] = useState<string | null>(null);
+  const [diffResult, setDiffResult] = useState<ContrastDiffReport | null>(null);
+
+  const didHydrateUrlRef = useRef(false);
+
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -172,22 +214,70 @@ export function TokensWorkbench() {
     }
   }, [polarity]);
 
-  // Initial synthesis + compilation on mount
+  // Hydrate deep-linked query params on mount (SSR-safe) + run initial synthesis/compile/diff
   useEffect(() => {
+    let initTab: WorkbenchTab = 'studio';
+    let initAesthetic = 'swiss-editorial';
+    let initPolarity: PolarityOption = 'dual-polarity';
+    let initHue = 215;
+    let initSecondaryHue = 160;
+    let initLayout = 'editorial-monograph';
+    let initMotion = 'calm-zero-motion';
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const qTab = params.get('tab');
+      if (qTab === 'studio' || qTab === 'compiler' || qTab === 'diff') {
+        initTab = qTab;
+        setActiveTab(qTab);
+      }
+      const qAesthetic = params.get('aesthetic');
+      if (qAesthetic && AESTHETIC_OPTIONS.some((o) => o.id === qAesthetic)) {
+        initAesthetic = qAesthetic;
+        setAesthetic(qAesthetic);
+      }
+      const qPolarity = params.get('polarity') as PolarityOption | null;
+      if (qPolarity && POLARITY_OPTIONS.includes(qPolarity)) {
+        initPolarity = qPolarity;
+        setPolarity(qPolarity);
+      }
+      const qHue = Number(params.get('hue'));
+      if (params.has('hue') && Number.isFinite(qHue) && qHue >= 0 && qHue <= 360) {
+        initHue = Math.round(qHue);
+        setHue(initHue);
+      }
+      const qSecHue = Number(params.get('secondaryHue'));
+      if (params.has('secondaryHue') && Number.isFinite(qSecHue) && qSecHue >= 0 && qSecHue <= 360) {
+        initSecondaryHue = Math.round(qSecHue);
+        setSecondaryHue(initSecondaryHue);
+      }
+      const qLayout = params.get('layout');
+      if (qLayout && LAYOUT_OPTIONS.some((o) => o.id === qLayout)) {
+        initLayout = qLayout;
+        setLayoutGrammar(qLayout);
+      }
+      const qMotion = params.get('motion');
+      if (qMotion && MOTION_OPTIONS.some((o) => o.id === qMotion)) {
+        initMotion = qMotion;
+        setMotionArchetype(qMotion);
+      }
+    }
+    didHydrateUrlRef.current = true;
+
     let cancelled = false;
     void (async () => {
       try {
-        const [synth, compiled] = await Promise.all([
+        const [synth, compiled, diffed] = await Promise.all([
           runSynthesizeDirection({
             data: {
               brand: 'Precision Lab',
               domain: 'developer-platform',
-              aesthetic: 'swiss-editorial',
-              layoutGrammar: 'editorial-monograph',
-              motionArchetype: 'calm-zero-motion',
-              polarity: 'dual-polarity',
-              hue: 215,
-              secondaryHue: 160,
+              aesthetic: initAesthetic,
+              layoutGrammar: initLayout,
+              motionArchetype: initMotion,
+              polarity: initPolarity,
+              hue: initHue,
+              secondaryHue: initSecondaryHue,
             },
           }),
           runCompileDtcg({
@@ -198,10 +288,18 @@ export function TokensWorkbench() {
               legacyThemeSyntax: false,
             },
           }),
+          runDiffDtcg({
+            data: {
+              beforeContent: SAMPLE_DIFF_BEFORE,
+              afterContent: SAMPLE_DIFF_AFTER,
+              brand: 'Precision Lab',
+            },
+          }),
         ]);
         if (!cancelled) {
           setStudioResult(synth);
           setCompilerResult(compiled);
+          setDiffResult(diffed);
         }
       } catch {
         // User can retry via explicit button
@@ -211,6 +309,21 @@ export function TokensWorkbench() {
       cancelled = true;
     };
   }, []);
+
+  // Sync workbench state to URL query string via replaceState
+  useEffect(() => {
+    if (!didHydrateUrlRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    params.set('tab', activeTab);
+    params.set('aesthetic', aesthetic);
+    params.set('polarity', polarity);
+    params.set('hue', String(hue));
+    params.set('secondaryHue', String(secondaryHue));
+    params.set('layout', layoutGrammar);
+    params.set('motion', motionArchetype);
+    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, [activeTab, aesthetic, polarity, hue, secondaryHue, layoutGrammar, motionArchetype]);
 
   async function handleCopy(key: string, text: string) {
     try {
@@ -280,6 +393,49 @@ export function TokensWorkbench() {
     setCompilerBrand(studioResult.direction.brand);
     setActiveTab('compiler');
     void handleCompile(dtcgJson, 'dtcg');
+  }
+
+  async function handleCompareDiff(overrideBefore?: string, overrideAfter?: string) {
+    const beforeContent = overrideBefore ?? diffBefore;
+    const afterContent = overrideAfter ?? diffAfter;
+    if (!beforeContent.trim() || !afterContent.trim()) {
+      setDiffError(copy.errors.emptyDiffInput);
+      return;
+    }
+    setDiffLoading(true);
+    setDiffError(null);
+    try {
+      const res = await runDiffDtcg({
+        data: {
+          beforeContent,
+          afterContent,
+          brand: brand.trim() || undefined,
+        },
+      });
+      setDiffResult(res);
+    } catch (err) {
+      setDiffError(err instanceof Error ? err.message : copy.errors.diffFailed);
+    } finally {
+      setDiffLoading(false);
+    }
+  }
+
+  function formatDiffReportMarkdown(report: ContrastDiffReport): string {
+    const lines = [
+      `# Contrast Regression Diff — ${report.verdict}`,
+      `Before: ${report.before.brand} (${report.before.tokenCount} tokens) | After: ${report.after.brand} (${report.after.tokenCount} tokens)`,
+      `Regressions: ${report.regressions} | Improvements: ${report.improvements}`,
+      '',
+      '| Polarity | Pair | Before | After | Delta | Status |',
+      '| --- | --- | --- | --- | --- | --- |',
+      ...report.deltas.map((d) => {
+        const bStr = d.beforeRatio !== null ? `${d.beforeRatio}:1 (Lc ${d.beforeApcaLc})` : '—';
+        const aStr = d.afterRatio !== null ? `${d.afterRatio}:1 (Lc ${d.afterApcaLc})` : '—';
+        const deltaStr = d.deltaRatio !== null ? `${d.deltaRatio >= 0 ? '+' : ''}${d.deltaRatio}:1` : '—';
+        return `| ${d.polarity} | ${d.pair} | ${bStr} | ${aStr} | ${deltaStr} | ${d.status} |`;
+      }),
+    ];
+    return lines.join('\n');
   }
 
   function handleTextareaKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -363,7 +519,7 @@ export function TokensWorkbench() {
 
         {/* Object-first primary tabs */}
         <div
-          className="mt-6 flex flex-wrap gap-2"
+          className="mt-6 flex flex-wrap items-center gap-2"
           role="tablist"
           aria-label={copy.eyebrow}
         >
@@ -394,6 +550,38 @@ export function TokensWorkbench() {
           >
             <Code2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             <span>{copy.tabs.compiler}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'diff'}
+            onClick={() => setActiveTab('diff')}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+              activeTab === 'diff'
+                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+            }`}
+          >
+            <GitCompareArrows className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>{copy.tabs.diff}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== 'undefined') {
+                void handleCopy('share-link', window.location.href);
+              }
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] sm:ml-auto"
+          >
+            {copiedKey === 'share-link' ? (
+              <Check className="h-4 w-4 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>
+              {copiedKey === 'share-link' ? copy.actions.shareLinkCopied : copy.actions.copyShareLink}
+            </span>
           </button>
         </div>
       </header>
@@ -761,7 +949,7 @@ export function TokensWorkbench() {
             ) : null}
           </div>
         </section>
-      ) : (
+      ) : activeTab === 'compiler' ? (
         /* Tab 2: W3C DTCG 2025.10 Bidirectional Compiler */
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={copy.tabs.compiler}>
           <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-6">
@@ -1004,6 +1192,193 @@ export function TokensWorkbench() {
               </>
             ) : null}
           </div>
+        </section>
+      ) : (
+        /* Tab 3: Contrast Regression Diff */
+        <section className="space-y-6" aria-label={copy.tabs.diff}>
+          <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDiffBefore(SAMPLE_DIFF_BEFORE);
+                    setDiffAfter(SAMPLE_DIFF_AFTER);
+                    void handleCompareDiff(SAMPLE_DIFF_BEFORE, SAMPLE_DIFF_AFTER);
+                  }}
+                  className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                >
+                  {copy.diff.loadSampleBtn}
+                </button>
+                <button
+                  type="button"
+                  disabled={!studioResult}
+                  onClick={() => {
+                    if (!studioResult) return;
+                    const studioJson = JSON.stringify(studioResult.dtcgTokens, null, 2);
+                    setDiffAfter(studioJson);
+                    void handleCompareDiff(diffBefore, studioJson);
+                  }}
+                  className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                >
+                  {copy.diff.useStudioAfterBtn}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleCompareDiff()}
+                disabled={diffLoading}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+              >
+                <GitCompareArrows className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{diffLoading ? copy.diff.comparingBtn : copy.diff.compareBtn}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="min-w-0">
+                <label
+                  htmlFor="diff-before"
+                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                >
+                  {copy.diff.beforeLabel}
+                </label>
+                <textarea
+                  id="diff-before"
+                  rows={12}
+                  value={diffBefore}
+                  onChange={(e) => setDiffBefore(e.target.value)}
+                  placeholder={copy.diff.beforePlaceholder}
+                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-base leading-relaxed text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                />
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor="diff-after"
+                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                >
+                  {copy.diff.afterLabel}
+                </label>
+                <textarea
+                  id="diff-after"
+                  rows={12}
+                  value={diffAfter}
+                  onChange={(e) => setDiffAfter(e.target.value)}
+                  placeholder={copy.diff.afterPlaceholder}
+                  className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-base leading-relaxed text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                />
+              </div>
+            </div>
+
+            {diffError ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-sm text-[var(--text-primary)]"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" strokeWidth={1.75} aria-hidden="true" />
+                <span>{diffError}</span>
+              </div>
+            ) : null}
+          </div>
+
+          {diffResult ? (
+            <div className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+              {/* Verdict Banner */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 ${
+                  diffResult.passed
+                    ? 'border-[#10B981]/40 bg-[#10B981]/10'
+                    : 'border-[#EF4444]/40 bg-[#EF4444]/10'
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-3">
+                  <span
+                    className={`font-mono text-sm font-bold ${
+                      diffResult.passed ? 'text-[#10B981]' : 'text-[#EF4444]'
+                    }`}
+                  >
+                    {diffResult.passed ? copy.diff.verdictPass : copy.diff.verdictRegression}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                    {copy.diff.regressionsLabel}: {diffResult.regressions} · {copy.diff.improvementsLabel}: {diffResult.improvements}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('diff-report', formatDiffReportMarkdown(diffResult))}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                >
+                  {copiedKey === 'diff-report' ? (
+                    <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                  <span>
+                    {copiedKey === 'diff-report' ? copy.actions.copied : copy.diff.copyReportBtn}
+                  </span>
+                </button>
+              </div>
+
+              {/* Responsive Delta Table */}
+              <div className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+                <table className="w-full min-w-[540px] border-collapse text-left font-mono text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
+                      <th className="px-3 py-2.5 font-medium">{copy.diff.polarityLabel}</th>
+                      <th className="px-3 py-2.5 font-medium">{copy.diff.pairLabel}</th>
+                      <th className="px-3 py-2.5 font-medium">{copy.diff.beforeRatioLabel}</th>
+                      <th className="px-3 py-2.5 font-medium">{copy.diff.afterRatioLabel}</th>
+                      <th className="px-3 py-2.5 font-medium">{copy.diff.deltaLabel}</th>
+                      <th className="px-3 py-2.5 font-medium">{copy.diff.statusLabel}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diffResult.deltas.map((d) => {
+                      const statusLabel =
+                        d.status === 'regression'
+                          ? copy.diff.statusRegression
+                          : d.status === 'improved'
+                            ? copy.diff.statusImproved
+                            : d.status === 'added'
+                              ? copy.diff.statusAdded
+                              : d.status === 'removed'
+                                ? copy.diff.statusRemoved
+                                : copy.diff.statusUnchanged;
+                      const statusClass =
+                        d.status === 'regression'
+                          ? 'bg-[#EF4444]/15 text-[#EF4444]'
+                          : d.status === 'improved'
+                            ? 'bg-[#10B981]/15 text-[#10B981]'
+                            : 'bg-[var(--surface-muted)] text-[var(--text-muted)]';
+                      return (
+                        <tr
+                          key={`${d.polarity}:${d.pair}`}
+                          className="border-b border-[var(--border-hairline)] last:border-b-0"
+                        >
+                          <td className="px-3 py-2.5 text-[var(--text-muted)]">{d.polarity}</td>
+                          <td className="px-3 py-2.5 text-[var(--text-primary)]">{d.pair}</td>
+                          <td className="px-3 py-2.5 tabular-nums text-[var(--text-primary)]">
+                            {d.beforeRatio !== null ? `${d.beforeRatio}:1 (Lc ${d.beforeApcaLc})` : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 tabular-nums text-[var(--text-primary)]">
+                            {d.afterRatio !== null ? `${d.afterRatio}:1 (Lc ${d.afterApcaLc})` : '—'}
+                          </td>
+                          <td className="px-3 py-2.5 tabular-nums text-[var(--text-primary)]">
+                            {d.deltaRatio !== null ? `${d.deltaRatio >= 0 ? '+' : ''}${d.deltaRatio}:1` : '—'}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-semibold ${statusClass}`}>
+                              {statusLabel}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : null}
         </section>
       )}
     </div>

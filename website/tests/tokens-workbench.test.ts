@@ -4,6 +4,7 @@ import { TOKENS_COPY } from '../src/components/tokens/tokens-copy';
 import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
   compileEdgeDtcgTokens,
+  diffEdgeDtcgContrast,
   synthesizeEdgeDesignDirection,
 } from '../src/server/edge-mcp';
 
@@ -44,6 +45,7 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(darkOnly.dtcgTokens.color.dark).toBeDefined();
     expect('light' in darkOnly.dtcgTokens.color).toBe(false);
     expect(darkOnly.cssTokens).toContain(":root, .dark, [data-theme='dark']");
+    expect(darkOnly.cssTokens).toContain('  color-scheme: dark;');
     expect(darkOnly.cssTokens).not.toContain("[data-theme='light']");
     expect(darkOnly.designMd).toContain('Obsidian Dark');
     expect(darkOnly.designMd).not.toContain('Crisp Light');
@@ -63,6 +65,7 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(lightOnly.dtcgTokens.color.light).toBeDefined();
     expect('dark' in lightOnly.dtcgTokens.color).toBe(false);
     expect(lightOnly.cssTokens).toContain(":root, .light, [data-theme='light']");
+    expect(lightOnly.cssTokens).toContain('  color-scheme: light;');
     expect(lightOnly.cssTokens).not.toContain("[data-theme='dark']");
     expect(lightOnly.designMd).toContain('Crisp Light');
     expect(lightOnly.designMd).not.toContain('Obsidian Dark');
@@ -95,6 +98,101 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(fromCssLegacy.cssTokens).toContain(':root, [data-theme="light"]');
     expect(fromCssLegacy.cssTokens).toContain('.dark, [data-theme="dark"]');
     expect(fromCssLegacy.designMd).toContain('Roundtrip Lab');
+  });
+
+  it('compiles single-polarity tokens without light-dark() and parses multi-pair bullet + 2-col table DESIGN.md', () => {
+    const lightSynth = synthesizeEdgeDesignDirection({
+      brand: 'Daylight Mono',
+      polarity: 'light-only',
+      hue: 210,
+    });
+    const compiledLight = compileEdgeDtcgTokens({
+      inputFormat: 'dtcg',
+      content: JSON.stringify(lightSynth.dtcgTokens),
+      brand: 'Daylight Mono',
+    });
+    expect(compiledLight.polarity).toBe('light-only');
+    expect(compiledLight.tokenCount).toBe(15);
+    expect(compiledLight.cssTokens).toContain('color-scheme: light;');
+    expect(compiledLight.cssTokens).not.toContain('light-dark(');
+    expect(compiledLight.cssTokens).not.toContain('.dark');
+    expect('dark' in compiledLight.dtcgTokens.color).toBe(false);
+    expect(compiledLight.designMd).not.toContain('Dark canvas:');
+    expect(compiledLight.contrastReport.checks).toHaveLength(2);
+
+    const roundtripCss = compileEdgeDtcgTokens({
+      inputFormat: 'css',
+      content: compiledLight.cssTokens,
+      brand: 'Daylight Mono',
+    });
+    expect(roundtripCss.polarity).toBe('light-only');
+    expect(roundtripCss.tokenCount).toBe(15);
+
+    const sampleDesignMd = `# Acme Studio — DESIGN.md
+
+## Palette & Polarity
+- Dark canvas: #09090B, text: #FAFAFA, primary: #F59E0B, secondary: #FB7185
+- Light canvas: #FFFFFF, text: #09090B, primary: #B45309, secondary: #E11D48`;
+
+    const fromMd = compileEdgeDtcgTokens({
+      inputFormat: 'design-md',
+      content: sampleDesignMd,
+      brand: 'Acme Studio',
+    });
+    const darkColor = fromMd.dtcgTokens.color.dark as Record<string, { $value: string }>;
+    expect(darkColor.canvas.$value.toLowerCase()).toBe('#09090b');
+    expect(darkColor.text.$value.toLowerCase()).toBe('#fafafa');
+    expect(darkColor.brandPrimary.$value.toLowerCase()).toBe('#f59e0b');
+    expect(darkColor.brandSecondary.$value.toLowerCase()).toBe('#fb7185');
+
+    const twoColMd = `# Two Col Dark
+
+## Dark Surface
+| Token | Value |
+| --- | --- |
+| \`--surface-canvas\` | \`#101014\` |
+| \`--text-primary\` | \`#f4f4f5\` |
+| \`--brand-primary\` | \`#38bdf8\` |`;
+    const fromTwoCol = compileEdgeDtcgTokens({
+      inputFormat: 'design-md',
+      content: twoColMd,
+      brand: 'Two Col Dark',
+    });
+    expect(fromTwoCol.polarity).toBe('dark-only');
+    expect((fromTwoCol.dtcgTokens.color.dark as Record<string, { $value: string }>).brandPrimary.$value.toLowerCase()).toBe('#38bdf8');
+  });
+
+  it('detects contrast regressions and improvements via diffEdgeDtcgContrast', () => {
+    const baseline = JSON.stringify({
+      color: {
+        light: {
+          canvas: { $value: '#ffffff', $type: 'color' },
+          text: { $value: '#09090b', $type: 'color' },
+          brandPrimary: { $value: '#0069ff', $type: 'color' },
+          brandSecondary: { $value: '#047857', $type: 'color' },
+        },
+      },
+    });
+    const regressed = JSON.stringify({
+      color: {
+        light: {
+          canvas: { $value: '#ffffff', $type: 'color' },
+          text: { $value: '#9ca3af', $type: 'color' },
+          brandPrimary: { $value: '#0069ff', $type: 'color' },
+          brandSecondary: { $value: '#047857', $type: 'color' },
+        },
+      },
+    });
+
+    const regressionReport = diffEdgeDtcgContrast(baseline, regressed, 'Diff Test');
+    expect(regressionReport.passed).toBe(false);
+    expect(regressionReport.verdict).toBe('REGRESSION DETECTED');
+    expect(regressionReport.regressions).toBeGreaterThanOrEqual(1);
+
+    const improvementReport = diffEdgeDtcgContrast(regressed, baseline, 'Diff Test');
+    expect(improvementReport.passed).toBe(true);
+    expect(improvementReport.verdict).toBe('PASS');
+    expect(improvementReport.improvements).toBeGreaterThanOrEqual(1);
   });
 
   it('maintains 6-locale parity for tokens-copy.ts without UI emojis or template leaks', () => {
