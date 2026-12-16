@@ -828,4 +828,81 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(termResource?.title).toBe('Precision Lab UI Terminology & Discipline Atlas');
     expect(termResource?.mimeType).toBe('application/json');
   });
+
+  it('supports dark-only and light-only single-theme parity across get_design_tokens, scaffold_design_system, and synthesize_design_direction', async () => {
+    const darkTokensRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 120,
+      method: 'tools/call',
+      params: {
+        name: 'get_design_tokens',
+        arguments: { brand: 'Night Ops', preset: 'indigo-cyan', polarity: 'dark-only' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          tokens: Record<string, unknown>;
+          tokensCss: string;
+          designDoc: string;
+        };
+      };
+    };
+    const darkSc = darkTokensRes.result.structuredContent;
+    expect(darkSc.tokens.polarity).toBe('dark-only');
+    expect('primaryDark' in darkSc.tokens).toBe(false);
+    expect(darkSc.tokensCss).toContain("[data-theme='dark']");
+    expect(darkSc.tokensCss).not.toContain("[data-theme='light']");
+    expect(darkSc.designDoc).toContain('Obsidian Dark');
+    expect(darkSc.designDoc).not.toContain('Crisp Light');
+
+    const lightScaffoldRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 121,
+      method: 'tools/call',
+      params: {
+        name: 'scaffold_design_system',
+        arguments: { brand: 'Daylight Press', preset: 'a4-duo', polarity: 'light-only', dryRun: true },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          tokens: Record<string, unknown>;
+          previews: { tokensCss: string; designDoc: string };
+        };
+      };
+    };
+    const lightSc = lightScaffoldRes.result.structuredContent;
+    expect(lightSc.tokens.polarity).toBe('light-only');
+    expect(lightSc.previews.tokensCss).toContain(":root,\n.light,\n[data-theme='light']");
+    expect(lightSc.previews.tokensCss).not.toContain("[data-theme='dark']");
+    expect(lightSc.previews.designDoc).toContain('Crisp Light');
+    expect(lightSc.previews.designDoc).not.toContain('Obsidian Dark');
+
+    const synthDarkOnly = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 122,
+      method: 'tools/call',
+      params: {
+        name: 'synthesize_design_direction',
+        arguments: { brand: 'Mono Night', aesthetic: 'high-craft-monochrome', polarity: 'dark-only' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          palette: Record<string, unknown>;
+          contrastReport: Record<string, unknown>;
+          cssTokens: string;
+          dtcgTokens: { color: Record<string, unknown> };
+          designMd: string;
+        };
+      };
+    };
+    const synthSc = synthDarkOnly.result.structuredContent;
+    expect('dark' in synthSc.palette).toBe(true);
+    expect('light' in synthSc.palette).toBe(false);
+    expect('light' in synthSc.contrastReport).toBe(false);
+    expect('light' in synthSc.dtcgTokens.color).toBe(false);
+    expect(synthSc.cssTokens).not.toContain("[data-theme='light']");
+    expect(synthSc.designMd).not.toContain('Crisp Light');
+  });
 });

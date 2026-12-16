@@ -111,6 +111,16 @@ export interface HomeCopy {
     inputPlaceholder: string;
     checklist: Array<{ metric: string; rule: string; detail: string }>;
   };
+  playgroundExt: {
+    darkOnlyLabel: string;
+    lightOnlyLabel: string;
+    motionCalmZero: string;
+    motionTacticalCanvas: string;
+    motionCss3d: string;
+    motionParallax: string;
+    motionKineticType: string;
+    tokensCta: string;
+  };
 }
 
 export const HOME_COPY: Record<Locale, HomeCopy> = {
@@ -685,6 +695,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         },
       ],
     },
+    playgroundExt: {
+      darkOnlyLabel: 'Dark Only',
+      lightOnlyLabel: 'Light Only',
+      motionCalmZero: 'Calm Zero-Motion',
+      motionTacticalCanvas: 'Tactical Canvas 2D',
+      motionCss3d: 'CSS 3D Micro-Tilt',
+      motionParallax: 'Parallax Depth 2.5D',
+      motionKineticType: 'Kinetic Type Choreography',
+      tokensCta: 'Open Full DTCG Workbench',
+    },
   },
   vi: {
     hero: {
@@ -1257,6 +1277,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         },
       ],
     },
+    playgroundExt: {
+      darkOnlyLabel: 'Chỉ Tối',
+      lightOnlyLabel: 'Chỉ Sáng',
+      motionCalmZero: 'Tĩnh Chuẩn Xác (Zero-Motion)',
+      motionTacticalCanvas: 'Canvas 2D Chiến Thuật',
+      motionCss3d: 'Nghiêng Vi Mô CSS 3D',
+      motionParallax: 'Chiều Sâu Parallax 2.5D',
+      motionKineticType: 'Biên Đạo Chữ Kinetic',
+      tokensCta: 'Mở Bàn Làm Việc DTCG Đầy Đủ',
+    },
   },
   zh: {
     hero: {
@@ -1564,6 +1594,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         { metric: '>= 16px', rule: 'ios-input-zoom', detail: '输入框使用 text-base md:text-sm（移动端 16px），防止 iOS Safari 自动放大。' },
         { metric: '100dvh', rule: 'dvh-viewport', detail: '动态视口单位避免移动端地址栏裁切抽屉与模态框。' },
       ],
+    },
+    playgroundExt: {
+      darkOnlyLabel: '仅暗色',
+      lightOnlyLabel: '仅亮色',
+      motionCalmZero: '零动效静谧',
+      motionTacticalCanvas: '2D 战术画布',
+      motionCss3d: 'CSS 3D 微倾',
+      motionParallax: '2.5D 视差景深',
+      motionKineticType: '动态排版编排',
+      tokensCta: '打开完整 DTCG 工作台',
     },
   },
   ja: {
@@ -1873,6 +1913,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         { metric: '100dvh', rule: 'dvh-viewport', detail: '動的ビューポート単位によりモバイルのアドレスバー被りを回避します。' },
       ],
     },
+    playgroundExt: {
+      darkOnlyLabel: 'ダーク専用',
+      lightOnlyLabel: 'ライト専用',
+      motionCalmZero: 'カーム・ゼロモーション',
+      motionTacticalCanvas: 'タクティカル Canvas 2D',
+      motionCss3d: 'CSS 3D マイクロチルト',
+      motionParallax: '視差深度 2.5D',
+      motionKineticType: 'キネティック・タイポグラフィ',
+      tokensCta: 'DTCG ワークベンチを開く',
+    },
   },
   ko: {
     hero: {
@@ -2181,6 +2231,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         { metric: '100dvh', rule: 'dvh-viewport', detail: '동적 뷰포트 단위로 모바일 주소창 겹침을 방지합니다.' },
       ],
     },
+    playgroundExt: {
+      darkOnlyLabel: '다크 전용',
+      lightOnlyLabel: '라이트 전용',
+      motionCalmZero: '차분한 제로 모션',
+      motionTacticalCanvas: '전술 캔버스 2D',
+      motionCss3d: 'CSS 3D 마이크로 틸트',
+      motionParallax: '패럴랙스 깊이 2.5D',
+      motionKineticType: '키네틱 타이포 안무',
+      tokensCta: '전체 DTCG 워크벤치 열기',
+    },
   },
   es: {
     hero: {
@@ -2488,6 +2548,16 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         { metric: '>= 16px', rule: 'ios-input-zoom', detail: 'Los campos usan text-base md:text-sm (16px móvil) para evitar zoom automático.' },
         { metric: '100dvh', rule: 'dvh-viewport', detail: 'Las unidades dinámicas de viewport evitan recortes de la barra de direcciones móvil.' },
       ],
+    },
+    playgroundExt: {
+      darkOnlyLabel: 'Solo Oscuro',
+      lightOnlyLabel: 'Solo Claro',
+      motionCalmZero: 'Cero Movimiento Sereno',
+      motionTacticalCanvas: 'Lienzo Táctico 2D',
+      motionCss3d: 'Micro-Inclinación CSS 3D',
+      motionParallax: 'Profundidad Parallax 2.5D',
+      motionKineticType: 'Coreografía Tipográfica',
+      tokensCta: 'Abrir Banco DTCG Completo',
     },
   },
 };

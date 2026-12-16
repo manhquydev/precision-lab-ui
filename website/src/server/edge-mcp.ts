@@ -336,7 +336,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
     title: 'Get Design Tokens',
-    description: 'Generate Obsidian Dark & Crisp Light CSS tokens and DESIGN.md from a preset or hex colors.',
+    description: 'Generate Obsidian Dark & Crisp Light (or single-theme dark-only / light-only) CSS tokens and DESIGN.md from a preset or hex colors.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -345,6 +345,12 @@ export const EDGE_TOOL_DEFINITIONS = [
         primary: { type: 'string', description: 'Light-mode primary hex (#RGB or #RRGGBB).' },
         secondary: { type: 'string', description: 'Light-mode secondary hex (#RGB or #RRGGBB).' },
         brand: { type: 'string', default: 'Precision Lab' },
+        polarity: {
+          type: 'string',
+          enum: ['dual', 'dark-only', 'light-only'],
+          default: 'dual',
+          description: 'Theme polarity: dual (default), dark-only, or light-only (single-theme :root with zero second-theme blocks).',
+        },
       },
     },
     outputSchema: { type: 'object', required: ['tokens', 'tokensCss', 'designDoc'] },
@@ -362,6 +368,12 @@ export const EDGE_TOOL_DEFINITIONS = [
         preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
         primary: { type: 'string' },
         secondary: { type: 'string' },
+        polarity: {
+          type: 'string',
+          enum: ['dual', 'dark-only', 'light-only'],
+          default: 'dual',
+          description: 'Theme polarity: dual (default), dark-only, or light-only (single-theme :root with zero second-theme blocks).',
+        },
         outDir: { type: 'string', default: '.' },
         designDocPath: { type: 'string' },
         dryRun: { type: 'boolean', default: true },
@@ -488,7 +500,11 @@ export const EDGE_TOOL_DEFINITIONS = [
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES, default: 'swiss-editorial' },
         hue: { type: 'number', minimum: 0, maximum: 360 },
         secondaryHue: { type: 'number', minimum: 0, maximum: 360 },
-        polarity: { type: 'string', enum: ['dark-first', 'light-first', 'dual-polarity'], default: 'dark-first' },
+        polarity: {
+          type: 'string',
+          enum: ['dark-first', 'light-first', 'dual-polarity', 'dark-only', 'light-only'],
+          default: 'dark-first',
+        },
         layoutGrammar: { type: 'string', enum: LAYOUT_NAMES },
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
       },
@@ -822,11 +838,20 @@ function tuneAccentForContrast(L: number, C: number, H: number, darkInk = '#0909
   return { hex, fg };
 }
 
+type TokenPolarity = 'dual' | 'dark-only' | 'light-only';
+
+function parseTokenPolarity(raw: unknown): TokenPolarity {
+  if (raw === undefined || raw === null) return 'dual';
+  if (raw === 'dual' || raw === 'dark-only' || raw === 'light-only') return raw;
+  throw new Error(`Invalid parameter "polarity": expected dual, dark-only, or light-only.`);
+}
+
 function resolveTokens(opts: {
   brand: string;
   preset: string;
   primary: string | null;
   secondary: string | null;
+  polarity?: TokenPolarity;
 }) {
   const presetSpec = PRESETS[opts.preset as PresetName];
   if (!presetSpec) {
@@ -841,6 +866,7 @@ function resolveTokens(opts: {
   return {
     brand: opts.brand.trim() || 'Precision Lab',
     preset: opts.preset,
+    polarity: opts.polarity ?? ('dual' as TokenPolarity),
     primary,
     secondary,
     primaryDark,
@@ -852,6 +878,34 @@ function resolveTokens(opts: {
     secondaryDarkForeground: pickReadableForeground(secondaryDark),
     onBrandGradientDark: pickGradientForeground(primaryDark, secondaryDark),
   };
+}
+
+function formatPublicTokens(tokens: ReturnType<typeof resolveTokens>) {
+  if (tokens.polarity === 'dark-only') {
+    return {
+      brand: tokens.brand,
+      preset: tokens.preset,
+      polarity: 'dark-only' as const,
+      primary: tokens.primaryDark,
+      secondary: tokens.secondaryDark,
+      primaryForeground: tokens.primaryDarkForeground,
+      secondaryForeground: tokens.secondaryDarkForeground,
+      onBrandGradient: tokens.onBrandGradientDark,
+    };
+  }
+  if (tokens.polarity === 'light-only') {
+    return {
+      brand: tokens.brand,
+      preset: tokens.preset,
+      polarity: 'light-only' as const,
+      primary: tokens.primary,
+      secondary: tokens.secondary,
+      primaryForeground: tokens.primaryForeground,
+      secondaryForeground: tokens.secondaryForeground,
+      onBrandGradient: tokens.onBrandGradient,
+    };
+  }
+  return tokens;
 }
 
 function replaceMarkedBlock(content: string, marker: string, replacementLines: string[]): string {
@@ -870,12 +924,25 @@ function replaceMarkedBlock(content: string, marker: string, replacementLines: s
 
 function generateTokensCss(baseCss: string, tokens: ReturnType<typeof resolveTokens>): string {
   let out = baseCss;
-  out = replaceMarkedBlock(out, 'precision-lab-brand', [
-    `--color-brand-primary: ${tokens.primary.toLowerCase()};`,
-    `--color-brand-secondary: ${tokens.secondary.toLowerCase()};`,
-    `--color-brand-primary-dark: ${tokens.primaryDark.toLowerCase()};`,
-    `--color-brand-secondary-dark: ${tokens.secondaryDark.toLowerCase()};`,
-  ]);
+  const brandLines =
+    tokens.polarity === 'dark-only'
+      ? [
+          `--color-brand-primary: ${tokens.primaryDark.toLowerCase()};`,
+          `--color-brand-secondary: ${tokens.secondaryDark.toLowerCase()};`,
+        ]
+      : tokens.polarity === 'light-only'
+        ? [
+            `--color-brand-primary: ${tokens.primary.toLowerCase()};`,
+            `--color-brand-secondary: ${tokens.secondary.toLowerCase()};`,
+          ]
+        : [
+            `--color-brand-primary: ${tokens.primary.toLowerCase()};`,
+            `--color-brand-secondary: ${tokens.secondary.toLowerCase()};`,
+            `--color-brand-primary-dark: ${tokens.primaryDark.toLowerCase()};`,
+            `--color-brand-secondary-dark: ${tokens.secondaryDark.toLowerCase()};`,
+          ];
+
+  out = replaceMarkedBlock(out, 'precision-lab-brand', brandLines);
   out = replaceMarkedBlock(out, 'precision-lab-dark-tokens', [
     `--brand-primary: ${tokens.primaryDark.toLowerCase()};`,
     `--brand-secondary: ${tokens.secondaryDark.toLowerCase()};`,
@@ -900,10 +967,39 @@ function generateTokensCss(baseCss: string, tokens: ReturnType<typeof resolveTok
     `--beam-c1: ${formatRgba(tokens.primary, 0.55)};`,
     `--beam-c2: ${formatRgba(tokens.secondary, 0.45)};`,
   ]);
+
+  if (tokens.polarity === 'dark-only') {
+    out = out.replace(/\n:root\.light,\s*\n\.light,\s*\n\[data-theme='light'\]\s*\{[\s\S]*?\n\}\n/g, '\n');
+  } else if (tokens.polarity === 'light-only') {
+    out = out.replace(/\n:root,\s*\n\.dark,\s*\n\[data-theme='dark'\]\s*\{[\s\S]*?\n\}\n/g, '\n');
+    out = out.replace(
+      /:root\.light,\s*\n\.light,\s*\n\[data-theme='light'\]/,
+      `:root,\n.light,\n[data-theme='light']`
+    );
+  }
   return out;
 }
 
 function renderDesignDoc(template: string, tokens: ReturnType<typeof resolveTokens>): string {
+  let out = template;
+  const focusPairPattern = new RegExp(
+    `- \\*\\*Focus Ring:\\*\\* \`2px solid \\{\\{PRIMARY_HEX\\}\\}\` \\(light\\) \\/ \`\\{\\{PRIMARY_DARK_HEX\\}\\}\` \\(dark\\), \`outline-offset: 2px\``
+  );
+  if (tokens.polarity === 'dark-only') {
+    out = out.replace(/\n### Crisp Light[\s\S]*?(?=\n---)/, '');
+    out = out.replace(/- \*\*Light Mode Gradient \(`135deg`\):\*\* [^\n]*\n/, '');
+    out = out.replace(
+      focusPairPattern,
+      `- **Focus Ring:** \`2px solid ${'{{' + 'PRIMARY_DARK_HEX' + '}}'}\`, \`outline-offset: 2px\``
+    );
+  } else if (tokens.polarity === 'light-only') {
+    out = out.replace(/\n### Obsidian Dark \(Default\)[\s\S]*?(?=\n### Crisp Light)/, '');
+    out = out.replace(/- \*\*Dark Mode Gradient \(`135deg`\):\*\* [^\n]*\n/, '');
+    out = out.replace(
+      focusPairPattern,
+      `- **Focus Ring:** \`2px solid ${'{{' + 'PRIMARY_HEX' + '}}'}\`, \`outline-offset: 2px\``
+    );
+  }
   const tokenMap: Record<string, string> = {
     BRAND_NAME: tokens.brand,
     PRESET_NAME: tokens.preset,
@@ -912,7 +1008,7 @@ function renderDesignDoc(template: string, tokens: ReturnType<typeof resolveToke
     PRIMARY_DARK_HEX: tokens.primaryDark,
     SECONDARY_DARK_HEX: tokens.secondaryDark,
   };
-  return template.replace(/\{\{([A-Z0-9_]+)\}\}/g, (full, key: string) => tokenMap[key] ?? full);
+  return out.replace(/\{\{([A-Z0-9_]+)\}\}/g, (full, key: string) => tokenMap[key] ?? full);
 }
 
 function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
@@ -937,9 +1033,11 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
   }
 
   const polarity = typeof options.polarity === 'string' ? options.polarity : 'dark-first';
-  if (!['dark-first', 'light-first', 'dual-polarity'].includes(polarity)) {
-    throw new Error(`Unknown polarity "${polarity}". Expected dark-first, light-first, or dual-polarity.`);
+  if (!['dark-first', 'light-first', 'dual-polarity', 'dark-only', 'light-only'].includes(polarity)) {
+    throw new Error(`Unknown polarity "${polarity}". Expected dark-first, light-first, dual-polarity, dark-only, or light-only.`);
   }
+  const isDarkOnly = polarity === 'dark-only';
+  const isLightOnly = polarity === 'light-only';
 
   const baseHue = options.hue !== undefined && options.hue !== null ? Number(options.hue) : archetype.defaultHue;
   const secondaryHue =
@@ -995,32 +1093,37 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
     contrastRatio(darkSurface.onBrandGradient, darkSurface.secondary)
   );
 
-  const contrastReport = {
-    light: {
-      bodyOnCanvas: measureContrast(lightSurface.text, lightSurface.canvas),
-      mutedOnCanvas: measureContrast(lightSurface.textMuted, lightSurface.canvas),
-      foregroundOnPrimary: measureContrast(lightSurface.primaryForeground, lightSurface.primary),
-      foregroundOnSecondary: measureContrast(lightSurface.secondaryForeground, lightSurface.secondary),
-      gradientWorstCase: {
-        foreground: lightSurface.onBrandGradient,
-        minWcagRatio: Number(lightGradMin.toFixed(2)),
-        aaPass: lightGradMin >= 3.0,
-      },
-    },
-    dark: {
-      bodyOnCanvas: measureContrast(darkSurface.text, darkSurface.canvas),
-      mutedOnCanvas: measureContrast(darkSurface.textMuted, darkSurface.canvas),
-      foregroundOnPrimary: measureContrast(darkSurface.primaryForeground, darkSurface.primary),
-      foregroundOnSecondary: measureContrast(darkSurface.secondaryForeground, darkSurface.secondary),
-      gradientWorstCase: {
-        foreground: darkSurface.onBrandGradient,
-        minWcagRatio: Number(darkGradMin.toFixed(2)),
-        aaPass: darkGradMin >= 3.0,
-      },
+  const lightContrast = {
+    bodyOnCanvas: measureContrast(lightSurface.text, lightSurface.canvas),
+    mutedOnCanvas: measureContrast(lightSurface.textMuted, lightSurface.canvas),
+    foregroundOnPrimary: measureContrast(lightSurface.primaryForeground, lightSurface.primary),
+    foregroundOnSecondary: measureContrast(lightSurface.secondaryForeground, lightSurface.secondary),
+    gradientWorstCase: {
+      foreground: lightSurface.onBrandGradient,
+      minWcagRatio: Number(lightGradMin.toFixed(2)),
+      aaPass: lightGradMin >= 3.0,
     },
   };
 
-  const cssTokens = [
+  const darkContrast = {
+    bodyOnCanvas: measureContrast(darkSurface.text, darkSurface.canvas),
+    mutedOnCanvas: measureContrast(darkSurface.textMuted, darkSurface.canvas),
+    foregroundOnPrimary: measureContrast(darkSurface.primaryForeground, darkSurface.primary),
+    foregroundOnSecondary: measureContrast(darkSurface.secondaryForeground, darkSurface.secondary),
+    gradientWorstCase: {
+      foreground: darkSurface.onBrandGradient,
+      minWcagRatio: Number(darkGradMin.toFixed(2)),
+      aaPass: darkGradMin >= 3.0,
+    },
+  };
+
+  const contrastReport = isDarkOnly
+    ? { dark: darkContrast }
+    : isLightOnly
+      ? { light: lightContrast }
+      : { light: lightContrast, dark: darkContrast };
+
+  const darkCssBlock = [
     `:root, .dark, [data-theme='dark'] {`,
     `  --surface-canvas: ${darkSurface.canvas.toLowerCase()};`,
     `  --surface-elevated: ${darkSurface.elevated.toLowerCase()};`,
@@ -1037,8 +1140,14 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
     `  --on-brand-gradient: ${darkSurface.onBrandGradient.toLowerCase()};`,
     `  --spot-rgb: ${formatRgbTriplet(darkSurface.primary)};`,
     `}`,
-    ``,
-    `:root.light, .light, [data-theme='light'] {`,
+  ].join('\n');
+
+  const lightSelector = isLightOnly
+    ? `:root, .light, [data-theme='light'] {`
+    : `:root.light, .light, [data-theme='light'] {`;
+
+  const lightCssBlock = [
+    lightSelector,
     `  --surface-canvas: ${lightSurface.canvas.toLowerCase()};`,
     `  --surface-elevated: ${lightSurface.elevated.toLowerCase()};`,
     `  --surface-muted: ${lightSurface.muted.toLowerCase()};`,
@@ -1056,32 +1165,43 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
     `}`,
   ].join('\n');
 
+  const cssTokens = isDarkOnly
+    ? darkCssBlock
+    : isLightOnly
+      ? lightCssBlock
+      : `${darkCssBlock}\n\n${lightCssBlock}`;
+
+  const lightDtcgColor = {
+    canvas: { $value: lightSurface.canvas, $type: 'color', $description: 'Light mode page canvas' },
+    elevated: { $value: lightSurface.elevated, $type: 'color', $description: 'Light mode elevated surface' },
+    muted: { $value: lightSurface.muted, $type: 'color', $description: 'Light mode muted surface' },
+    text: { $value: lightSurface.text, $type: 'color', $description: 'Light mode primary text' },
+    border: { $value: lightSurface.border, $type: 'color', $description: 'Light mode hairline border' },
+    brandPrimary: { $value: lightSurface.primary, $type: 'color', $description: 'Light mode brand primary' },
+    brandSecondary: { $value: lightSurface.secondary, $type: 'color', $description: 'Light mode brand secondary' },
+    brandForeground: { $value: lightSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on light primary' },
+    onBrandGradient: { $value: lightSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on light brand gradient' },
+  };
+
+  const darkDtcgColor = {
+    canvas: { $value: darkSurface.canvas, $type: 'color', $description: 'Dark mode page canvas' },
+    elevated: { $value: darkSurface.elevated, $type: 'color', $description: 'Dark mode elevated surface' },
+    muted: { $value: darkSurface.muted, $type: 'color', $description: 'Dark mode muted surface' },
+    text: { $value: darkSurface.text, $type: 'color', $description: 'Dark mode primary text' },
+    border: { $value: darkSurface.border, $type: 'color', $description: 'Dark mode hairline border' },
+    brandPrimary: { $value: darkSurface.primary, $type: 'color', $description: 'Dark mode brand primary' },
+    brandSecondary: { $value: darkSurface.secondary, $type: 'color', $description: 'Dark mode brand secondary' },
+    brandForeground: { $value: darkSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on dark primary' },
+    onBrandGradient: { $value: darkSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on dark brand gradient' },
+  };
+
   const dtcgTokens = {
     $description: `${brand} (${domain}) — ${archetype.label} W3C DTCG Design Tokens`,
-    color: {
-      light: {
-        canvas: { $value: lightSurface.canvas, $type: 'color', $description: 'Light mode page canvas' },
-        elevated: { $value: lightSurface.elevated, $type: 'color', $description: 'Light mode elevated surface' },
-        muted: { $value: lightSurface.muted, $type: 'color', $description: 'Light mode muted surface' },
-        text: { $value: lightSurface.text, $type: 'color', $description: 'Light mode primary text' },
-        border: { $value: lightSurface.border, $type: 'color', $description: 'Light mode hairline border' },
-        brandPrimary: { $value: lightSurface.primary, $type: 'color', $description: 'Light mode brand primary' },
-        brandSecondary: { $value: lightSurface.secondary, $type: 'color', $description: 'Light mode brand secondary' },
-        brandForeground: { $value: lightSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on light primary' },
-        onBrandGradient: { $value: lightSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on light brand gradient' },
-      },
-      dark: {
-        canvas: { $value: darkSurface.canvas, $type: 'color', $description: 'Dark mode page canvas' },
-        elevated: { $value: darkSurface.elevated, $type: 'color', $description: 'Dark mode elevated surface' },
-        muted: { $value: darkSurface.muted, $type: 'color', $description: 'Dark mode muted surface' },
-        text: { $value: darkSurface.text, $type: 'color', $description: 'Dark mode primary text' },
-        border: { $value: darkSurface.border, $type: 'color', $description: 'Dark mode hairline border' },
-        brandPrimary: { $value: darkSurface.primary, $type: 'color', $description: 'Dark mode brand primary' },
-        brandSecondary: { $value: darkSurface.secondary, $type: 'color', $description: 'Dark mode brand secondary' },
-        brandForeground: { $value: darkSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on dark primary' },
-        onBrandGradient: { $value: darkSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on dark brand gradient' },
-      },
-    },
+    color: isDarkOnly
+      ? { dark: darkDtcgColor }
+      : isLightOnly
+        ? { light: lightDtcgColor }
+        : { light: lightDtcgColor, dark: darkDtcgColor },
     radius: {
       sm: { $value: archetype.radii.sm, $type: 'dimension', $description: 'Small interactive radius' },
       md: { $value: archetype.radii.md, $type: 'dimension', $description: 'Default card/input radius' },
@@ -1093,6 +1213,93 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
       mono: { $value: archetype.typography.mono, $type: 'fontFamily', $description: 'Monospace/telemetry font stack' },
     },
   };
+
+  const paletteSectionLines = isDarkOnly
+    ? [
+        `## 2. Obsidian Dark OKLCH Palette`,
+        ``,
+        `| Token | Obsidian Dark |`,
+        `| :--- | :--- |`,
+        `| \`--surface-canvas\` | \`${darkSurface.canvas}\` |`,
+        `| \`--surface-elevated\` | \`${darkSurface.elevated}\` |`,
+        `| \`--surface-muted\` | \`${darkSurface.muted}\` |`,
+        `| \`--text-primary\` | \`${darkSurface.text}\` |`,
+        `| \`--text-muted\` | \`${darkSurface.textMuted}\` |`,
+        `| \`--border-hairline\` | \`${darkSurface.border}\` |`,
+        `| \`--brand-primary\` | \`${darkSurface.primary}\` |`,
+        `| \`--brand-secondary\` | \`${darkSurface.secondary}\` |`,
+        `| \`--brand-foreground\` | \`${darkSurface.primaryForeground}\` |`,
+        `| \`--on-brand-gradient\` | \`${darkSurface.onBrandGradient}\` |`,
+      ]
+    : isLightOnly
+      ? [
+          `## 2. Crisp Light OKLCH Palette`,
+          ``,
+          `| Token | Crisp Light |`,
+          `| :--- | :--- |`,
+          `| \`--surface-canvas\` | \`${lightSurface.canvas}\` |`,
+          `| \`--surface-elevated\` | \`${lightSurface.elevated}\` |`,
+          `| \`--surface-muted\` | \`${lightSurface.muted}\` |`,
+          `| \`--text-primary\` | \`${lightSurface.text}\` |`,
+          `| \`--text-muted\` | \`${lightSurface.textMuted}\` |`,
+          `| \`--border-hairline\` | \`${lightSurface.border}\` |`,
+          `| \`--brand-primary\` | \`${lightSurface.primary}\` |`,
+          `| \`--brand-secondary\` | \`${lightSurface.secondary}\` |`,
+          `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` |`,
+          `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` |`,
+        ]
+      : [
+          `## 2. Dual-Polarity OKLCH Palette`,
+          ``,
+          `| Token | Crisp Light | Obsidian Dark |`,
+          `| :--- | :--- | :--- |`,
+          `| \`--surface-canvas\` | \`${lightSurface.canvas}\` | \`${darkSurface.canvas}\` |`,
+          `| \`--surface-elevated\` | \`${lightSurface.elevated}\` | \`${darkSurface.elevated}\` |`,
+          `| \`--surface-muted\` | \`${lightSurface.muted}\` | \`${darkSurface.muted}\` |`,
+          `| \`--text-primary\` | \`${lightSurface.text}\` | \`${darkSurface.text}\` |`,
+          `| \`--text-muted\` | \`${lightSurface.textMuted}\` | \`${darkSurface.textMuted}\` |`,
+          `| \`--border-hairline\` | \`${lightSurface.border}\` | \`${darkSurface.border}\` |`,
+          `| \`--brand-primary\` | \`${lightSurface.primary}\` | \`${darkSurface.primary}\` |`,
+          `| \`--brand-secondary\` | \`${lightSurface.secondary}\` | \`${darkSurface.secondary}\` |`,
+          `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` | \`${darkSurface.primaryForeground}\` |`,
+          `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` | \`${darkSurface.onBrandGradient}\` |`,
+        ];
+
+  const contrastSectionLines = isDarkOnly
+    ? [
+        `## 3. WCAG 2.2 AA & APCA Contrast Verification`,
+        ``,
+        `| Pair | Dark WCAG / APCA | Status |`,
+        `| :--- | :--- | :--- |`,
+        `| Body on Canvas | ${darkContrast.bodyOnCanvas.wcagRatio}:1 (Lc ${darkContrast.bodyOnCanvas.apcaLc}) | ${darkContrast.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+        `| Muted on Canvas | ${darkContrast.mutedOnCanvas.wcagRatio}:1 (Lc ${darkContrast.mutedOnCanvas.apcaLc}) | ${darkContrast.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+        `| Foreground on Primary | ${darkContrast.foregroundOnPrimary.wcagRatio}:1 (Lc ${darkContrast.foregroundOnPrimary.apcaLc}) | ${darkContrast.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
+        `| Foreground on Secondary | ${darkContrast.foregroundOnSecondary.wcagRatio}:1 (Lc ${darkContrast.foregroundOnSecondary.apcaLc}) | ${darkContrast.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
+        `| Brand Gradient Worst-Case | ${darkContrast.gradientWorstCase.minWcagRatio}:1 | ${darkContrast.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+      ]
+    : isLightOnly
+      ? [
+          `## 3. WCAG 2.2 AA & APCA Contrast Verification`,
+          ``,
+          `| Pair | Light WCAG / APCA | Status |`,
+          `| :--- | :--- | :--- |`,
+          `| Body on Canvas | ${lightContrast.bodyOnCanvas.wcagRatio}:1 (Lc ${lightContrast.bodyOnCanvas.apcaLc}) | ${lightContrast.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Muted on Canvas | ${lightContrast.mutedOnCanvas.wcagRatio}:1 (Lc ${lightContrast.mutedOnCanvas.apcaLc}) | ${lightContrast.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Foreground on Primary | ${lightContrast.foregroundOnPrimary.wcagRatio}:1 (Lc ${lightContrast.foregroundOnPrimary.apcaLc}) | ${lightContrast.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Foreground on Secondary | ${lightContrast.foregroundOnSecondary.wcagRatio}:1 (Lc ${lightContrast.foregroundOnSecondary.apcaLc}) | ${lightContrast.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Brand Gradient Worst-Case | ${lightContrast.gradientWorstCase.minWcagRatio}:1 | ${lightContrast.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+        ]
+      : [
+          `## 3. WCAG 2.2 AA & APCA Contrast Verification`,
+          ``,
+          `| Pair | Light WCAG / APCA | Dark WCAG / APCA | Status |`,
+          `| :--- | :--- | :--- | :--- |`,
+          `| Body on Canvas | ${lightContrast.bodyOnCanvas.wcagRatio}:1 (Lc ${lightContrast.bodyOnCanvas.apcaLc}) | ${darkContrast.bodyOnCanvas.wcagRatio}:1 (Lc ${darkContrast.bodyOnCanvas.apcaLc}) | ${lightContrast.bodyOnCanvas.aaPass && darkContrast.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Muted on Canvas | ${lightContrast.mutedOnCanvas.wcagRatio}:1 (Lc ${lightContrast.mutedOnCanvas.apcaLc}) | ${darkContrast.mutedOnCanvas.wcagRatio}:1 (Lc ${darkContrast.mutedOnCanvas.apcaLc}) | ${lightContrast.mutedOnCanvas.aaPass && darkContrast.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Foreground on Primary | ${lightContrast.foregroundOnPrimary.wcagRatio}:1 (Lc ${lightContrast.foregroundOnPrimary.apcaLc}) | ${darkContrast.foregroundOnPrimary.wcagRatio}:1 (Lc ${darkContrast.foregroundOnPrimary.apcaLc}) | ${lightContrast.foregroundOnPrimary.aaPass && darkContrast.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Foreground on Secondary | ${lightContrast.foregroundOnSecondary.wcagRatio}:1 (Lc ${lightContrast.foregroundOnSecondary.apcaLc}) | ${darkContrast.foregroundOnSecondary.wcagRatio}:1 (Lc ${darkContrast.foregroundOnSecondary.apcaLc}) | ${lightContrast.foregroundOnSecondary.aaPass && darkContrast.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Brand Gradient Worst-Case | ${lightContrast.gradientWorstCase.minWcagRatio}:1 | ${darkContrast.gradientWorstCase.minWcagRatio}:1 | ${lightContrast.gradientWorstCase.aaPass && darkContrast.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+        ];
 
   const designMd = [
     `# ${brand} — DESIGN.md`,
@@ -1112,32 +1319,11 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
     ``,
     `---`,
     ``,
-    `## 2. Dual-Polarity OKLCH Palette`,
-    ``,
-    `| Token | Crisp Light | Obsidian Dark |`,
-    `| :--- | :--- | :--- |`,
-    `| \`--surface-canvas\` | \`${lightSurface.canvas}\` | \`${darkSurface.canvas}\` |`,
-    `| \`--surface-elevated\` | \`${lightSurface.elevated}\` | \`${darkSurface.elevated}\` |`,
-    `| \`--surface-muted\` | \`${lightSurface.muted}\` | \`${darkSurface.muted}\` |`,
-    `| \`--text-primary\` | \`${lightSurface.text}\` | \`${darkSurface.text}\` |`,
-    `| \`--text-muted\` | \`${lightSurface.textMuted}\` | \`${darkSurface.textMuted}\` |`,
-    `| \`--border-hairline\` | \`${lightSurface.border}\` | \`${darkSurface.border}\` |`,
-    `| \`--brand-primary\` | \`${lightSurface.primary}\` | \`${darkSurface.primary}\` |`,
-    `| \`--brand-secondary\` | \`${lightSurface.secondary}\` | \`${darkSurface.secondary}\` |`,
-    `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` | \`${darkSurface.primaryForeground}\` |`,
-    `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` | \`${darkSurface.onBrandGradient}\` |`,
+    ...paletteSectionLines,
     ``,
     `---`,
     ``,
-    `## 3. WCAG 2.2 AA & APCA Contrast Verification`,
-    ``,
-    `| Pair | Light WCAG / APCA | Dark WCAG / APCA | Status |`,
-    `| :--- | :--- | :--- | :--- |`,
-    `| Body on Canvas | ${contrastReport.light.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.bodyOnCanvas.apcaLc}) | ${contrastReport.dark.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.bodyOnCanvas.apcaLc}) | ${contrastReport.light.bodyOnCanvas.aaPass && contrastReport.dark.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Muted on Canvas | ${contrastReport.light.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.mutedOnCanvas.apcaLc}) | ${contrastReport.dark.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.mutedOnCanvas.apcaLc}) | ${contrastReport.light.mutedOnCanvas.aaPass && contrastReport.dark.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Foreground on Primary | ${contrastReport.light.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnPrimary.apcaLc}) | ${contrastReport.dark.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnPrimary.apcaLc}) | ${contrastReport.light.foregroundOnPrimary.aaPass && contrastReport.dark.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Foreground on Secondary | ${contrastReport.light.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnSecondary.apcaLc}) | ${contrastReport.dark.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnSecondary.apcaLc}) | ${contrastReport.light.foregroundOnSecondary.aaPass && contrastReport.dark.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Brand Gradient Worst-Case | ${contrastReport.light.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.dark.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.light.gradientWorstCase.aaPass && contrastReport.dark.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+    ...contrastSectionLines,
     ``,
     `---`,
     ``,
@@ -1163,6 +1349,12 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
     ``,
   ].join('\n');
 
+  const palette = isDarkOnly
+    ? { dark: darkSurface }
+    : isLightOnly
+      ? { light: lightSurface }
+      : { light: lightSurface, dark: darkSurface };
+
   return {
     direction: {
       brand,
@@ -1183,7 +1375,7 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
       shadowPhilosophy: archetype.shadowPhilosophy,
       motionSpec: motion,
     },
-    palette: { light: lightSurface, dark: darkSurface },
+    palette,
     contrastReport,
     cssTokens,
     dtcgTokens,
@@ -1519,24 +1711,31 @@ function handleGetDesignTokens(rawArgs: unknown) {
     return toolError('Invalid parameter "secondary": expected hex string.');
   }
 
-  let tokens;
+  let resolved;
   try {
-    tokens = resolveTokens({
+    const polarity = parseTokenPolarity(args.polarity);
+    resolved = resolveTokens({
       brand,
       preset,
       primary: (args.primary as string | undefined) ?? null,
       secondary: (args.secondary as string | undefined) ?? null,
+      polarity,
     });
   } catch (err) {
     return toolError(err instanceof Error ? err.message : String(err));
   }
 
-  const tokensCss = generateTokensCss(PRECISION_TOKENS_CSS, tokens);
-  const designDoc = renderDesignDoc(DESIGN_TEMPLATE_MD, tokens);
+  const tokensCss = generateTokensCss(PRECISION_TOKENS_CSS, resolved);
+  const designDoc = renderDesignDoc(DESIGN_TEMPLATE_MD, resolved);
+  const tokens = formatPublicTokens(resolved);
   const summary =
-    `Generated tokens for "${tokens.brand}" (preset: ${tokens.preset}):\n` +
-    `- Light duo: ${tokens.primary} -> ${tokens.secondary}\n` +
-    `- Dark duo: ${tokens.primaryDark} -> ${tokens.secondaryDark}`;
+    resolved.polarity === 'dark-only'
+      ? `Generated dark-only tokens for "${resolved.brand}" (preset: ${resolved.preset}):\n- Dark duo: ${resolved.primaryDark} -> ${resolved.secondaryDark}`
+      : resolved.polarity === 'light-only'
+        ? `Generated light-only tokens for "${resolved.brand}" (preset: ${resolved.preset}):\n- Light duo: ${resolved.primary} -> ${resolved.secondary}`
+        : `Generated tokens for "${resolved.brand}" (preset: ${resolved.preset}):\n` +
+          `- Light duo: ${resolved.primary} -> ${resolved.secondary}\n` +
+          `- Dark duo: ${resolved.primaryDark} -> ${resolved.secondaryDark}`;
 
   return toolSuccess(summary, { tokens, tokensCss, designDoc });
 }
@@ -1557,20 +1756,30 @@ function handleScaffoldDesignSystem(rawArgs: unknown) {
   if (args.designDocPath !== undefined && (typeof args.designDocPath !== 'string' || hasPathTraversal(args.designDocPath))) {
     return toolError('Invalid designDocPath: path traversal ("..") or empty path is not allowed.');
   }
+
+  let polarity: TokenPolarity;
+  try {
+    polarity = parseTokenPolarity(args.polarity);
+  } catch (err) {
+    return toolError(err instanceof Error ? err.message : String(err));
+  }
+
   if (!dryRun) {
+    const polarityFlag = polarity === 'dual' ? '' : ` --polarity ${polarity}`;
     return localOnlyResponse(
       'scaffold_design_system(dryRun=false)',
-      `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "${brand}" --preset ${preset} --out ${outDirRaw}`
+      `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "${brand}" --preset ${preset}${polarityFlag} --out ${outDirRaw}`
     );
   }
 
-  let tokens;
+  let resolved;
   try {
-    tokens = resolveTokens({
+    resolved = resolveTokens({
       brand,
       preset,
       primary: (args.primary as string | undefined) ?? null,
       secondary: (args.secondary as string | undefined) ?? null,
+      polarity,
     });
   } catch (err) {
     return toolError(err instanceof Error ? err.message : String(err));
@@ -1578,8 +1787,9 @@ function handleScaffoldDesignSystem(rawArgs: unknown) {
 
   const baseOut = outDirRaw.replace(/\/+$/, '') || '.';
   const designDocPath = typeof args.designDocPath === 'string' ? args.designDocPath : `${baseOut}/DESIGN.md`;
-  const customTokensCss = generateTokensCss(PRECISION_TOKENS_CSS, tokens);
-  const customDesignDoc = renderDesignDoc(DESIGN_TEMPLATE_MD, tokens);
+  const customTokensCss = generateTokensCss(PRECISION_TOKENS_CSS, resolved);
+  const customDesignDoc = renderDesignDoc(DESIGN_TEMPLATE_MD, resolved);
+  const tokens = formatPublicTokens(resolved);
 
   const encoder = new TextEncoder();
   const files = [
@@ -1589,7 +1799,7 @@ function handleScaffoldDesignSystem(rawArgs: unknown) {
   ];
 
   const text =
-    `Dry-run plan for "${tokens.brand}" (${tokens.preset}):\n` +
+    `Dry-run plan for "${resolved.brand}" (${resolved.preset}, polarity: ${resolved.polarity}):\n` +
     files.map((f) => `- ${f.path} (${f.bytes} bytes)`).join('\n');
 
   return toolSuccess(text, {
@@ -1851,15 +2061,26 @@ function handleGetInteractionBlueprint(rawArgs: unknown) {
   return toolSuccess(`${bp.title} (${surface}): ${bp.summary}`, { surface, ...bp });
 }
 
+export type SynthesizedDesignDirection = ReturnType<typeof synthesizeDesignDirection>;
+
+export function synthesizeEdgeDesignDirection(args: Record<string, unknown> = {}): SynthesizedDesignDirection {
+  return synthesizeDesignDirection(args);
+}
+
 function handleSynthesizeDesignDirection(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   try {
     const result = synthesizeDesignDirection(args);
-    const summary =
-      `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):\n` +
-      `- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})\n` +
-      `- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`;
-    return toolSuccess(summary, result);
+    const lines = [
+      `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):`,
+    ];
+    if (result.palette.light) {
+      lines.push(`- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})`);
+    }
+    if (result.palette.dark) {
+      lines.push(`- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`);
+    }
+    return toolSuccess(lines.join('\n'), result);
   } catch (err) {
     return toolError(err instanceof Error ? err.message : String(err));
   }
@@ -2537,8 +2758,7 @@ function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
   };
 }
 
-function handleCompileDtcgTokens(rawArgs: unknown) {
-  const args = assertObjectArgs(rawArgs);
+export function compileEdgeDtcgTokens(args: Record<string, unknown> = {}) {
   const DTCG_OUT_FORMATS = ['css', 'dtcg', 'design-md'] as const;
   const DTCG_IN_FORMATS = ['dtcg', 'css', 'design-md', 'resolver'] as const;
   type InFormat = (typeof DTCG_IN_FORMATS)[number];
@@ -2576,81 +2796,77 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
   let model: ReturnType<typeof parseDtcgIntoModel>;
   let resolvedTokens: Record<string, unknown> | undefined;
 
-  try {
-    if (hasCanonicalInput) {
-      if (typeof args.inputFormat !== 'string' || !DTCG_IN_FORMATS.includes(args.inputFormat as InFormat)) {
-        return toolError('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver.');
-      }
-      if (args.inputFormat === 'resolver' && isPlainRecord(args.resolverDoc)) {
-        resolvedSource = 'resolver';
-        const res = parseResolverToModel(args.resolverDoc);
-        model = res.model;
-        resolvedTokens = res.resolvedTokens;
-      } else {
-        if (typeof args.content !== 'string' || !args.content.trim()) {
-          return toolError('Invalid parameter "content": expected non-empty string.');
-        }
-        resolvedSource = args.inputFormat as InFormat;
-        if (resolvedSource === 'dtcg' || resolvedSource === 'resolver') {
-          const parsed = JSON.parse(args.content);
-          if (!isPlainRecord(parsed)) {
-            return toolError(`Invalid parameter "content": expected JSON object for inputFormat "${resolvedSource}".`);
-          }
-          if (resolvedSource === 'resolver') {
-            const res = parseResolverToModel(parsed);
-            model = res.model;
-            resolvedTokens = res.resolvedTokens;
-          } else {
-            model = parseDtcgIntoModel(parsed, brand);
-          }
-        } else if (resolvedSource === 'css') {
-          model = parseCssIntoModel(args.content, brand);
-        } else {
-          model = parseDesignMdIntoModel(args.content, brand);
-        }
-      }
-    } else if (isPlainRecord(args.resolverDoc)) {
+  if (hasCanonicalInput) {
+    if (typeof args.inputFormat !== 'string' || !DTCG_IN_FORMATS.includes(args.inputFormat as InFormat)) {
+      throw new Error('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver.');
+    }
+    if (args.inputFormat === 'resolver' && isPlainRecord(args.resolverDoc)) {
       resolvedSource = 'resolver';
       const res = parseResolverToModel(args.resolverDoc);
       model = res.model;
       resolvedTokens = res.resolvedTokens;
     } else {
-      const sourceFormatArg = String(args.sourceFormat ?? 'auto');
-      if (!['auto', ...DTCG_IN_FORMATS].includes(sourceFormatArg)) {
-        return toolError('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, or resolver.');
+      if (typeof args.content !== 'string' || !args.content.trim()) {
+        throw new Error('Invalid parameter "content": expected non-empty string.');
       }
-      if (sourceFormatArg === 'auto') {
-        if (isPlainRecord(args.dtcgTokens)) {
-          resolvedSource =
-            args.dtcgTokens.version === DTCG_RESOLVER_VERSION && Array.isArray(args.dtcgTokens.resolutionOrder)
-              ? 'resolver'
-              : 'dtcg';
-        } else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
-        else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
-        else return toolError('Provide "inputFormat" + "content", "resolverDoc", or one of "dtcgTokens", "css", or "designMd" to compile.');
-      } else {
-        resolvedSource = sourceFormatArg as InFormat;
-      }
-
-      if (resolvedSource === 'resolver') {
-        const doc = isPlainRecord(args.resolverDoc) ? args.resolverDoc : args.dtcgTokens;
-        if (!isPlainRecord(doc)) return toolError('Invalid parameter "resolverDoc": expected DTCG 2025.10 resolver object.');
-        const res = parseResolverToModel(doc);
-        model = res.model;
-        resolvedTokens = res.resolvedTokens;
-      } else if (resolvedSource === 'dtcg') {
-        if (!isPlainRecord(args.dtcgTokens)) return toolError('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
-        model = parseDtcgIntoModel(args.dtcgTokens, brand);
+      resolvedSource = args.inputFormat as InFormat;
+      if (resolvedSource === 'dtcg' || resolvedSource === 'resolver') {
+        const parsed = JSON.parse(args.content);
+        if (!isPlainRecord(parsed)) {
+          throw new Error(`Invalid parameter "content": expected JSON object for inputFormat "${resolvedSource}".`);
+        }
+        if (resolvedSource === 'resolver') {
+          const res = parseResolverToModel(parsed);
+          model = res.model;
+          resolvedTokens = res.resolvedTokens;
+        } else {
+          model = parseDtcgIntoModel(parsed, brand);
+        }
       } else if (resolvedSource === 'css') {
-        if (typeof args.css !== 'string' || !args.css.trim()) return toolError('Invalid parameter "css": expected non-empty CSS string.');
-        model = parseCssIntoModel(args.css, brand);
+        model = parseCssIntoModel(args.content, brand);
       } else {
-        if (typeof args.designMd !== 'string' || !args.designMd.trim()) return toolError('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
-        model = parseDesignMdIntoModel(args.designMd, brand);
+        model = parseDesignMdIntoModel(args.content, brand);
       }
     }
-  } catch (err) {
-    return toolError(err instanceof Error ? err.message : String(err));
+  } else if (isPlainRecord(args.resolverDoc)) {
+    resolvedSource = 'resolver';
+    const res = parseResolverToModel(args.resolverDoc);
+    model = res.model;
+    resolvedTokens = res.resolvedTokens;
+  } else {
+    const sourceFormatArg = String(args.sourceFormat ?? 'auto');
+    if (!['auto', ...DTCG_IN_FORMATS].includes(sourceFormatArg)) {
+      throw new Error('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, or resolver.');
+    }
+    if (sourceFormatArg === 'auto') {
+      if (isPlainRecord(args.dtcgTokens)) {
+        resolvedSource =
+          args.dtcgTokens.version === DTCG_RESOLVER_VERSION && Array.isArray(args.dtcgTokens.resolutionOrder)
+            ? 'resolver'
+            : 'dtcg';
+      } else if (typeof args.css === 'string' && args.css.trim()) resolvedSource = 'css';
+      else if (typeof args.designMd === 'string' && args.designMd.trim()) resolvedSource = 'design-md';
+      else throw new Error('Provide "inputFormat" + "content", "resolverDoc", or one of "dtcgTokens", "css", or "designMd" to compile.');
+    } else {
+      resolvedSource = sourceFormatArg as InFormat;
+    }
+
+    if (resolvedSource === 'resolver') {
+      const doc = isPlainRecord(args.resolverDoc) ? args.resolverDoc : args.dtcgTokens;
+      if (!isPlainRecord(doc)) throw new Error('Invalid parameter "resolverDoc": expected DTCG 2025.10 resolver object.');
+      const res = parseResolverToModel(doc);
+      model = res.model;
+      resolvedTokens = res.resolvedTokens;
+    } else if (resolvedSource === 'dtcg') {
+      if (!isPlainRecord(args.dtcgTokens)) throw new Error('Invalid parameter "dtcgTokens": expected W3C DTCG JSON object.');
+      model = parseDtcgIntoModel(args.dtcgTokens, brand);
+    } else if (resolvedSource === 'css') {
+      if (typeof args.css !== 'string' || !args.css.trim()) throw new Error('Invalid parameter "css": expected non-empty CSS string.');
+      model = parseCssIntoModel(args.css, brand);
+    } else {
+      if (typeof args.designMd !== 'string' || !args.designMd.trim()) throw new Error('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
+      model = parseDesignMdIntoModel(args.designMd, brand);
+    }
   }
 
   let outputFormats: Array<'css' | 'dtcg' | 'design-md'>;
@@ -2660,13 +2876,13 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
       args.outputFormats.length === 0 ||
       args.outputFormats.some((f) => typeof f !== 'string' || !DTCG_OUT_FORMATS.includes(f as (typeof DTCG_OUT_FORMATS)[number]))
     ) {
-      return toolError('Invalid parameter "outputFormats": expected non-empty array of css, dtcg, design-md.');
+      throw new Error('Invalid parameter "outputFormats": expected non-empty array of css, dtcg, design-md.');
     }
     outputFormats = [...new Set(args.outputFormats as Array<'css' | 'dtcg' | 'design-md'>)];
   } else {
     const targetFormatArg = String(args.targetFormat ?? 'all');
     if (!['all', 'dtcg', 'css', 'design-md'].includes(targetFormatArg)) {
-      return toolError('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
+      throw new Error('Invalid parameter "targetFormat": expected all, dtcg, css, or design-md.');
     }
     outputFormats = targetFormatArg === 'all' ? [...DTCG_OUT_FORMATS] : [targetFormatArg as 'css' | 'dtcg' | 'design-md'];
   }
@@ -2861,7 +3077,7 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
     `Compiled ${resolvedSource} -> [${outputFormats.join(', ')}] (${tokenCount} tokens) for "${model.brand}" ` +
     `(contrast=${contrastReport.passed ? 'PASS' : 'WARN'}).`;
 
-  return toolSuccess(summary, {
+  return {
     brand: model.brand,
     inputFormat: resolvedSource,
     outputFormats,
@@ -2874,7 +3090,22 @@ function handleCompileDtcgTokens(rawArgs: unknown) {
     contrastReport,
     tokenCount,
     ...(resolvedTokens !== undefined ? { resolvedTokens } : {}),
-  });
+  };
+}
+
+export type CompiledEdgeDtcgTokens = ReturnType<typeof compileEdgeDtcgTokens>;
+
+function handleCompileDtcgTokens(rawArgs: unknown) {
+  const args = assertObjectArgs(rawArgs);
+  try {
+    const result = compileEdgeDtcgTokens(args);
+    const summary =
+      `Compiled ${result.inputFormat} -> [${result.outputFormats.join(', ')}] (${result.tokenCount} tokens) for "${result.brand}" ` +
+      `(contrast=${result.contrastReport.passed ? 'PASS' : 'WARN'}).`;
+    return toolSuccess(summary, result);
+  } catch (err) {
+    return toolError(err instanceof Error ? err.message : String(err));
+  }
 }
 
 function adaptDependenciesForFramework(deps: string[], framework: TargetFramework): string[] {
