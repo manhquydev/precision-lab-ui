@@ -555,6 +555,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         designMd: { type: 'string' },
         brand: { type: 'string', default: 'Precision Lab' },
         legacyThemeSyntax: { type: 'boolean', default: false },
+        shadcnCompat: { type: 'boolean', default: false },
         diffBefore: { type: 'string', description: 'Optional baseline DTCG JSON, CSS, or DESIGN.md content to diff contrast against.' },
       },
     },
@@ -2518,6 +2519,28 @@ function normalizeColorValue(raw: unknown): string | null {
       return oklchToHex(L, C, H);
     }
   }
+  const hslMatch = trimmed.match(
+    /^hsla?\(\s*(-?\d+(?:\.\d+)?)(?:deg)?\s*[,\s]\s*(\d+(?:\.\d+)?)%\s*[,\s]\s*(\d+(?:\.\d+)?)%(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i
+  );
+  if (hslMatch) {
+    const h = Number.parseFloat(hslMatch[1]);
+    const s = Number.parseFloat(hslMatch[2]);
+    const l = Number.parseFloat(hslMatch[3]);
+    if (Number.isFinite(h) && Number.isFinite(s) && Number.isFinite(l)) {
+      return hslToHex(h, s, l);
+    }
+  }
+  const bareHslMatch = trimmed.match(
+    /^(-?\d+(?:\.\d+)?)(?:deg)?\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%(?:\s*\/\s*[\d.]+%?)?$/i
+  );
+  if (bareHslMatch) {
+    const h = Number.parseFloat(bareHslMatch[1]);
+    const s = Number.parseFloat(bareHslMatch[2]);
+    const l = Number.parseFloat(bareHslMatch[3]);
+    if (Number.isFinite(h) && Number.isFinite(s) && Number.isFinite(l)) {
+      return hslToHex(h, s, l);
+    }
+  }
   return null;
 }
 
@@ -2981,6 +3004,10 @@ function parseCssIntoModel(css: string, brandFallback: string) {
   let darkExplicitGrad = false;
   let sawLightColor = false;
   let sawDarkColor = false;
+  let lightPrimaryFromAlias = false;
+  let darkPrimaryFromAlias = false;
+  let lightExplicitSecondary = false;
+  let darkExplicitSecondary = false;
   const radii = { sm: '0.25rem', md: '0.375rem', lg: '0.5rem' };
   const typography = {
     display: "'Space Grotesk', 'Inter', system-ui, sans-serif",
@@ -2997,10 +3024,15 @@ function parseCssIntoModel(css: string, brandFallback: string) {
     const body = match[2];
     const hasDarkSelector = /\.dark\b|data-theme\s*=\s*['"]dark['"]/i.test(selector);
     const hasLightSelector = /\.light\b|data-theme\s*=\s*['"]light['"]/i.test(selector);
+    const hasRootSelector = /:root\b/i.test(selector);
     const hasColorSchemeLightOnly = /color-scheme\s*:\s*light\s*;/i.test(body);
-    const isLight = hasLightSelector || (!hasDarkSelector && hasColorSchemeLightOnly);
+    const hasColorSchemeDarkOnly = /color-scheme\s*:\s*dark\s*;/i.test(body);
     const isTheme = selector.includes('@theme');
+    const isLight =
+      hasLightSelector ||
+      (!hasDarkSelector && !hasColorSchemeDarkOnly && (hasRootSelector || hasColorSchemeLightOnly || isTheme));
     const target = isLight ? light : dark;
+    const explicitInBlock = new Set<string>();
 
     const propRe = /(--[a-z0-9-]+)\s*:\s*([^;]+);/gi;
     let propMatch: RegExpExecArray | null;
@@ -3008,6 +3040,10 @@ function parseCssIntoModel(css: string, brandFallback: string) {
       const name = propMatch[1].toLowerCase();
       const val = propMatch[2].trim();
 
+      if (name === '--radius') {
+        radii.md = val;
+        continue;
+      }
       if (isTheme) {
         if (name === '--radius-sm') radii.sm = val;
         if (name === '--radius-md') radii.md = val;
@@ -3018,22 +3054,103 @@ function parseCssIntoModel(css: string, brandFallback: string) {
       }
 
       const assignColor = (t: CompiledPolaritySurface, isLightTarget: boolean, hex: string) => {
-        if (name === '--surface-canvas' || name === '--color-surface-canvas') t.canvas = hex;
-        else if (name === '--surface-elevated' || name === '--color-surface-elevated') t.elevated = hex;
-        else if (name === '--surface-muted' || name === '--color-surface-muted') t.muted = hex;
-        else if (name === '--text-primary' || name === '--color-text-primary') t.text = hex;
-        else if (name === '--text-muted') t.textMuted = hex;
-        else if (name === '--border-hairline' || name === '--color-border-hairline') t.border = hex;
-        else if (name === '--brand-primary' || name === '--color-brand-primary') t.primary = hex;
-        else if (name === '--brand-secondary' || name === '--color-brand-secondary') t.secondary = hex;
-        else if (name === '--brand-foreground' || name === '--color-brand-foreground') {
-          t.primaryForeground = hex;
-          if (isLightTarget) lightExplicitFg = true;
-          else darkExplicitFg = true;
+        const polarityKey = isLightTarget ? 'light' : 'dark';
+        const setExplicit = (field: string, apply: () => void) => {
+          explicitInBlock.add(`${polarityKey}:${field}`);
+          apply();
+        };
+        const setAlias = (field: string, apply: () => void) => {
+          if (explicitInBlock.has(`${polarityKey}:${field}`)) return true;
+          apply();
+          return true;
+        };
+
+        if (name === '--surface-canvas' || name === '--color-surface-canvas') {
+          setExplicit('canvas', () => {
+            t.canvas = hex;
+          });
+        } else if (name === '--surface-elevated' || name === '--color-surface-elevated') {
+          setExplicit('elevated', () => {
+            t.elevated = hex;
+          });
+        } else if (name === '--surface-muted' || name === '--color-surface-muted') {
+          setExplicit('muted', () => {
+            t.muted = hex;
+          });
+        } else if (name === '--text-primary' || name === '--color-text-primary') {
+          setExplicit('text', () => {
+            t.text = hex;
+          });
+        } else if (name === '--text-muted') {
+          setExplicit('textMuted', () => {
+            t.textMuted = hex;
+          });
+        } else if (name === '--border-hairline' || name === '--color-border-hairline') {
+          setExplicit('border', () => {
+            t.border = hex;
+          });
+        } else if (name === '--brand-primary' || name === '--color-brand-primary') {
+          setExplicit('primary', () => {
+            t.primary = hex;
+            if (isLightTarget) lightPrimaryFromAlias = false;
+            else darkPrimaryFromAlias = false;
+          });
+        } else if (name === '--brand-secondary' || name === '--color-brand-secondary') {
+          setExplicit('secondary', () => {
+            t.secondary = hex;
+            if (isLightTarget) lightExplicitSecondary = true;
+            else darkExplicitSecondary = true;
+          });
+        } else if (name === '--brand-foreground' || name === '--color-brand-foreground') {
+          setExplicit('primaryForeground', () => {
+            t.primaryForeground = hex;
+            if (isLightTarget) lightExplicitFg = true;
+            else darkExplicitFg = true;
+          });
         } else if (name === '--on-brand-gradient' || name === '--color-on-brand-gradient') {
-          t.onBrandGradient = hex;
-          if (isLightTarget) lightExplicitGrad = true;
-          else darkExplicitGrad = true;
+          setExplicit('onBrandGradient', () => {
+            t.onBrandGradient = hex;
+            if (isLightTarget) lightExplicitGrad = true;
+            else darkExplicitGrad = true;
+          });
+        } else if (name === '--background' || name === '--color-background') {
+          setAlias('canvas', () => {
+            t.canvas = hex;
+          });
+        } else if (name === '--card' || name === '--color-card' || name === '--popover') {
+          setAlias('elevated', () => {
+            t.elevated = hex;
+          });
+        } else if (name === '--muted' || name === '--color-muted') {
+          setAlias('muted', () => {
+            t.muted = hex;
+          });
+        } else if (name === '--foreground' || name === '--color-foreground') {
+          setAlias('text', () => {
+            t.text = hex;
+          });
+        } else if (name === '--border' || name === '--color-border' || name === '--input') {
+          setAlias('border', () => {
+            t.border = hex;
+          });
+        } else if (name === '--primary' || name === '--color-primary') {
+          setAlias('primary', () => {
+            t.primary = hex;
+            if (isLightTarget) lightPrimaryFromAlias = true;
+            else darkPrimaryFromAlias = true;
+          });
+        } else if (name === '--primary-foreground' || name === '--color-primary-foreground') {
+          setAlias('primaryForeground', () => {
+            t.primaryForeground = hex;
+            if (isLightTarget) lightExplicitFg = true;
+            else darkExplicitFg = true;
+          });
+        } else if (name === '--chart-2') {
+          setAlias('secondary', () => {
+            t.secondary = hex;
+            if (isLightTarget) lightExplicitSecondary = true;
+            else darkExplicitSecondary = true;
+          });
         } else {
           return false;
         }
@@ -3055,6 +3172,13 @@ function parseCssIntoModel(css: string, brandFallback: string) {
       if (!hex) continue;
       assignColor(target, isLight, hex);
     }
+  }
+
+  if (lightPrimaryFromAlias && !lightExplicitSecondary) {
+    light.secondary = light.primary;
+  }
+  if (darkPrimaryFromAlias && !darkExplicitSecondary) {
+    dark.secondary = dark.primary;
   }
 
   const polarity: 'dual' | 'light-only' | 'dark-only' =
@@ -3174,7 +3298,7 @@ function parseDesignMdIntoModel(designMd: string, brandFallback: string) {
       }
     }
 
-    const colorRegex = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b|oklch\([^)]+\)/gi;
+    const colorRegex = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b|oklch\([^)]+\)|hsla?\([^)]+\)/gi;
     const colorMatches = [...line.matchAll(colorRegex)];
     if (colorMatches.length === 0) continue;
     const lower = line.toLowerCase();
@@ -3249,6 +3373,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
   const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
   const brand = explicitBrand || 'Precision Lab';
   const legacyThemeSyntax = Boolean(args.legacyThemeSyntax);
+  const shadcnCompat = Boolean(args.shadcnCompat);
   const selection = isPlainRecord(args.selection) ? (args.selection as Record<string, string>) : {};
 
   const parseResolverToModel = (doc: Record<string, unknown>) => {
@@ -3423,6 +3548,62 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
     },
   };
 
+  const themeTokenLines = [
+    `  --color-surface-canvas: var(--surface-canvas);`,
+    `  --color-surface-elevated: var(--surface-elevated);`,
+    `  --color-surface-muted: var(--surface-muted);`,
+    `  --color-text-primary: var(--text-primary);`,
+    `  --color-border-hairline: var(--border-hairline);`,
+    `  --color-brand-primary: var(--brand-primary);`,
+    `  --color-brand-secondary: var(--brand-secondary);`,
+    `  --color-brand-foreground: var(--brand-foreground);`,
+    `  --color-on-brand-gradient: var(--on-brand-gradient);`,
+    `  --radius-sm: ${model.radii.sm};`,
+    `  --radius-md: ${model.radii.md};`,
+    `  --radius-lg: ${model.radii.lg};`,
+    `  --font-display: ${model.typography.display};`,
+    `  --font-body: ${model.typography.body};`,
+    `  --font-mono: ${model.typography.mono};`,
+    ...(shadcnCompat
+      ? [
+          `  --color-background: var(--background);`,
+          `  --color-foreground: var(--foreground);`,
+          `  --color-card: var(--card);`,
+          `  --color-muted: var(--muted);`,
+          `  --color-border: var(--border);`,
+          `  --color-primary: var(--primary);`,
+          `  --color-primary-foreground: var(--primary-foreground);`,
+        ]
+      : []),
+  ];
+
+  const shadcnBridgeLines = shadcnCompat
+    ? [
+        ``,
+        `/* shadcn/ui & Radix Compatibility Bridge */`,
+        `:root {`,
+        `  --background: var(--surface-canvas);`,
+        `  --foreground: var(--text-primary);`,
+        `  --card: var(--surface-elevated);`,
+        `  --card-foreground: var(--text-primary);`,
+        `  --popover: var(--surface-elevated);`,
+        `  --popover-foreground: var(--text-primary);`,
+        `  --muted: var(--surface-muted);`,
+        `  --muted-foreground: var(--text-primary);`,
+        `  --border: var(--border-hairline);`,
+        `  --input: var(--border-hairline);`,
+        `  --primary: var(--brand-primary);`,
+        `  --primary-foreground: var(--brand-foreground);`,
+        `  --secondary: var(--surface-muted);`,
+        `  --secondary-foreground: var(--text-primary);`,
+        `  --accent: var(--surface-elevated);`,
+        `  --accent-foreground: var(--text-primary);`,
+        `  --ring: var(--brand-primary);`,
+        `  --radius: ${model.radii.md};`,
+        `}`,
+      ]
+    : [];
+
   const emitSinglePolarityCss = (singlePolarity: 'light-only' | 'dark-only') => {
     const surface = singlePolarity === 'light-only' ? model.light : model.dark;
     const scheme = singlePolarity === 'light-only' ? 'light' : 'dark';
@@ -3451,22 +3632,9 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
       `}`,
       ``,
       themeHeader,
-      `  --color-surface-canvas: var(--surface-canvas);`,
-      `  --color-surface-elevated: var(--surface-elevated);`,
-      `  --color-surface-muted: var(--surface-muted);`,
-      `  --color-text-primary: var(--text-primary);`,
-      `  --color-border-hairline: var(--border-hairline);`,
-      `  --color-brand-primary: var(--brand-primary);`,
-      `  --color-brand-secondary: var(--brand-secondary);`,
-      `  --color-brand-foreground: var(--brand-foreground);`,
-      `  --color-on-brand-gradient: var(--on-brand-gradient);`,
-      `  --radius-sm: ${model.radii.sm};`,
-      `  --radius-md: ${model.radii.md};`,
-      `  --radius-lg: ${model.radii.lg};`,
-      `  --font-display: ${model.typography.display};`,
-      `  --font-body: ${model.typography.body};`,
-      `  --font-mono: ${model.typography.mono};`,
+      ...themeTokenLines,
       `}`,
+      ...shadcnBridgeLines,
     ].join('\n');
   };
 
@@ -3477,21 +3645,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
         ? [
             `/* Precision Lab UI — Tailwind v4 @theme & Dual-Polarity Tokens (${model.brand}) */`,
             `@theme {`,
-            `  --color-surface-canvas: var(--surface-canvas);`,
-            `  --color-surface-elevated: var(--surface-elevated);`,
-            `  --color-surface-muted: var(--surface-muted);`,
-            `  --color-text-primary: var(--text-primary);`,
-            `  --color-border-hairline: var(--border-hairline);`,
-            `  --color-brand-primary: var(--brand-primary);`,
-            `  --color-brand-secondary: var(--brand-secondary);`,
-            `  --color-brand-foreground: var(--brand-foreground);`,
-            `  --color-on-brand-gradient: var(--on-brand-gradient);`,
-            `  --radius-sm: ${model.radii.sm};`,
-            `  --radius-md: ${model.radii.md};`,
-            `  --radius-lg: ${model.radii.lg};`,
-            `  --font-display: ${model.typography.display};`,
-            `  --font-body: ${model.typography.body};`,
-            `  --font-mono: ${model.typography.mono};`,
+            ...themeTokenLines,
             `}`,
             ``,
             `:root, [data-theme="light"] {`,
@@ -3519,6 +3673,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
             `  --brand-foreground: ${model.dark.primaryForeground};`,
             `  --on-brand-gradient: ${model.dark.onBrandGradient};`,
             `}`,
+            ...shadcnBridgeLines,
           ].join('\n')
         : [
             `/* Precision Lab UI — Tailwind v4 @theme inline & light-dark() Tokens (${model.brand}) */`,
@@ -3536,22 +3691,9 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
             `}`,
             ``,
             `@theme inline {`,
-            `  --color-surface-canvas: var(--surface-canvas);`,
-            `  --color-surface-elevated: var(--surface-elevated);`,
-            `  --color-surface-muted: var(--surface-muted);`,
-            `  --color-text-primary: var(--text-primary);`,
-            `  --color-border-hairline: var(--border-hairline);`,
-            `  --color-brand-primary: var(--brand-primary);`,
-            `  --color-brand-secondary: var(--brand-secondary);`,
-            `  --color-brand-foreground: var(--brand-foreground);`,
-            `  --color-on-brand-gradient: var(--on-brand-gradient);`,
-            `  --radius-sm: ${model.radii.sm};`,
-            `  --radius-md: ${model.radii.md};`,
-            `  --radius-lg: ${model.radii.lg};`,
-            `  --font-display: ${model.typography.display};`,
-            `  --font-body: ${model.typography.body};`,
-            `  --font-mono: ${model.typography.mono};`,
+            ...themeTokenLines,
             `}`,
+            ...shadcnBridgeLines,
           ].join('\n');
 
   const designMdLines = [

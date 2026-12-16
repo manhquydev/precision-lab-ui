@@ -63,6 +63,7 @@ export interface CompileDtcgInput {
   content: string;
   brand?: string;
   legacyThemeSyntax?: boolean;
+  shadcnCompat?: boolean;
 }
 
 function validateSynthesizeInput(raw: unknown): SynthesizeDirectionInput {
@@ -103,7 +104,8 @@ function validateCompileDtcgInput(raw: unknown): CompileDtcgInput {
       : 'auto';
   const brand = typeof obj.brand === 'string' ? obj.brand : undefined;
   const legacyThemeSyntax = Boolean(obj.legacyThemeSyntax);
-  return { sourceFormat, content, brand, legacyThemeSyntax };
+  const shadcnCompat = Boolean(obj.shadcnCompat);
+  return { sourceFormat, content, brand, legacyThemeSyntax, shadcnCompat };
 }
 
 function detectFormatFromContent(content: string): 'dtcg' | 'css' | 'design-md' | 'resolver' {
@@ -144,6 +146,7 @@ export const runCompileDtcg = createServerFn({ method: 'POST' })
       content: data.content,
       brand: data.brand,
       legacyThemeSyntax: data.legacyThemeSyntax,
+      shadcnCompat: data.shadcnCompat,
       outputFormats: ['css', 'dtcg', 'design-md'],
     }) as unknown as CompileDtcgResponse;
   });

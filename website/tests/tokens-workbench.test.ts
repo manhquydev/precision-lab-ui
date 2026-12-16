@@ -299,4 +299,70 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(BRIEF_SCENARIO_MAP['local-booking'].recommendedRecipes).toContain('pricing-and-booking-trust');
     expect(BRIEF_SCENARIO_MAP['auth-settings'].recommendedRecipes).toContain('auth-and-settings-flow');
   });
+
+  it('ingests shadcn bare-HSL and hsl() globals.css (dual & single polarity) and emits shadcnCompat CSS bridge', () => {
+    const shadcnDualCss = `
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: hsl(0, 0%, 100%);
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --muted: 210 40% 96.1%;
+  --border: 214.3 31.8% 91.4%;
+  --radius: 0.5rem;
+}
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: hsla(222.2, 84%, 4.9%, 1);
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --muted: 217.2 32.6% 17.5%;
+  --border: 217.2 32.6% 17.5%;
+}`;
+
+    const compiled = compileEdgeDtcgTokens({
+      inputFormat: 'css',
+      content: shadcnDualCss,
+      brand: 'Shadcn Edge',
+      shadcnCompat: true,
+    });
+
+    expect(compiled.polarity).toBe('dual');
+    expect(compiled.contrastReport.passed).toBe(true);
+    const lightGroup = compiled.dtcgTokens.color.light as Record<string, { $value: string }>;
+    const darkGroup = compiled.dtcgTokens.color.dark as Record<string, { $value: string }>;
+    expect(lightGroup.canvas.$value).toBe('#FFFFFF');
+    expect(lightGroup.text.$value).toBe('#020817');
+    expect(lightGroup.brandPrimary.$value).toBe('#2563EB');
+    expect(lightGroup.brandSecondary.$value).toBe('#2563EB');
+    expect(darkGroup.canvas.$value).toBe('#020817');
+    expect(darkGroup.text.$value).toBe('#F8FAFC');
+    expect((compiled.dtcgTokens.radius as Record<string, { $value: string }>).md.$value).toBe('0.5rem');
+
+    expect(compiled.cssTokens).toContain('/* shadcn/ui & Radix Compatibility Bridge */');
+    expect(compiled.cssTokens).toContain('--background: var(--surface-canvas);');
+    expect(compiled.cssTokens).toContain('--radius: 0.5rem;');
+    expect(compiled.cssTokens).toContain('--color-background: var(--background);');
+    expect(compiled.cssTokens).toContain('--color-primary-foreground: var(--primary-foreground);');
+
+    const singleCss = `
+:root {
+  --surface-canvas: #FAFAFA;
+  --background: 222.2 84% 4.9%;
+  --foreground: hsl(222.2deg 84% 4.9%);
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+}`;
+    const single = compileEdgeDtcgTokens({
+      inputFormat: 'css',
+      content: singleCss,
+      brand: 'Shadcn Single Edge',
+    });
+    expect(single.polarity).toBe('light-only');
+    expect((single.dtcgTokens.color.light as Record<string, { $value: string }>).canvas.$value).toBe('#FAFAFA');
+  });
 });
