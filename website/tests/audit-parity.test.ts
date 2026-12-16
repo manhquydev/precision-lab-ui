@@ -5,10 +5,13 @@ import { describe, expect, it } from 'vitest';
 import {
   auditContent as webAuditContent,
   auditFileContent as webAuditFileContent,
+  auditUxBatchFiles as webAuditUxBatchFiles,
   auditUxSurfaceContent as webAuditUxSurfaceContent,
   extractOpeningTags as webExtractOpeningTags,
   RULE_SEVERITY as WEB_RULE_SEVERITY,
 } from '../src/lib/audit-engine';
+import { getAuditCopy } from '../src/components/audit/audit-copy';
+import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
   auditContent as cliAuditContent,
   auditFileContent as cliAuditFileContent,
@@ -419,6 +422,49 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
       expect(res.errors, `Expected 0 errors in ${rel}`).toBe(0);
       const slopFindings = res.findings.filter((f) => antiSlopRules.has(f.rule));
       expect(slopFindings, `Expected 0 anti-AI-slop findings in ${rel}`).toEqual([]);
+    }
+  });
+
+  it('aggregates multi-file batches via auditUxBatchFiles and preserves 6-locale audit-copy parity', () => {
+    const batch = webAuditUxBatchFiles(
+      [
+        {
+          filename: 'CheckoutModal.tsx',
+          code: 'export function CheckoutModal() { return <div onClick={() => {}}><button><svg /></button></div>; }\n',
+        },
+        {
+          filename: 'globals.css',
+          code: '.shell { min-height: 100vh; }\n',
+        },
+      ],
+      true,
+      'claude'
+    );
+
+    expect(batch.scannedFiles).toBe(2);
+    expect(batch.file).toBe('2 files');
+    expect(batch.files).toHaveLength(2);
+    expect(batch.errors).toBe(1);
+    expect(batch.warnings).toBe(2);
+    expect(batch.uxScore).toBe(Math.max(0, 100 - 1 * 15 - 2 * 5));
+    expect(batch.passed).toBe(false);
+    expect(batch.strictPassed).toBe(false);
+    expect(batch.effectivePassed).toBe(false);
+    expect(batch.findings.some((f) => f.file === 'CheckoutModal.tsx')).toBe(true);
+    expect(batch.findings.some((f) => f.file === 'globals.css')).toBe(true);
+    expect(batch.repairPrompt).toContain('CheckoutModal.tsx:');
+    expect(batch.repairPrompt).toContain('globals.css:');
+
+    const enCopy = getAuditCopy('en');
+    const enKeys = Object.keys(enCopy).sort();
+    expect(SUPPORTED_LOCALES).toHaveLength(6);
+    for (const locale of SUPPORTED_LOCALES) {
+      const locCopy = getAuditCopy(locale);
+      expect(Object.keys(locCopy).sort()).toEqual(enKeys);
+      for (const [key, val] of Object.entries(locCopy)) {
+        expect(val.trim().length, `Empty copy for ${locale}.${key}`).toBeGreaterThan(0);
+        expect(val, `Template leak in ${locale}.${key}`).not.toMatch(/\{\{.*?\}\}/);
+      }
     }
   });
 });

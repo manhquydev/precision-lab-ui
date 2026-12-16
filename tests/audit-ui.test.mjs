@@ -533,3 +533,66 @@ test('collectUxHeuristics reports 0 false positives across website/src and canon
   );
   assert.deepEqual(unexpectedRecipe, [], 'unexpected UX findings in canonical recipes');
 });
+
+test('CLI --format github emits escaped workflow annotations and --fail-under enforces UX score gate', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-github-ci-'));
+  try {
+    const warnOnlyFile = path.join(tmp, 'warn:file,1.css');
+    fs.writeFileSync(warnOnlyFile, '.hero-shell {\n  min-height: 100vh;\n}\n', 'utf8');
+
+    // Warning only (uxScore = 95): passes --fail-under 90, fails --fail-under 98
+    const passGate = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, warnOnlyFile, '--ux', '--fail-under', '90', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(passGate.status, 0, passGate.stderr);
+    const passJson = JSON.parse(passGate.stdout);
+    assert.equal(passJson.uxScore, 95);
+    assert.equal(passJson.failUnder, 90);
+    assert.equal(passJson.passed, true);
+
+    const failGate = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, warnOnlyFile, '--fail-under', '98', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(failGate.status, 1, failGate.stderr);
+    const failJson = JSON.parse(failGate.stdout);
+    assert.equal(failJson.uxScore, 95);
+    assert.equal(failJson.failUnder, 98);
+    assert.equal(failJson.passed, false);
+
+    // GitHub format annotations + escaping + repair prompt notice
+    const slopFile = path.join(tmp, 'Modal.tsx');
+    fs.writeFileSync(
+      slopFile,
+      'export const Modal = () => <div onClick={() => {}}><button><svg /></button></div>;\n',
+      'utf8'
+    );
+    const ghRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, tmp, '--ux', '--fail-under', '95', '--repair-prompt', '--format', 'github'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(ghRun.status, 1);
+    assert.match(ghRun.stdout, /^::error file=/m);
+    assert.match(ghRun.stdout, /^::warning file=.*warn%3Afile%2C1\.css/m);
+    assert.match(ghRun.stdout, /title=Precision Lab UI \(dvh-viewport\)::/);
+    assert.match(ghRun.stdout, /^::notice title=Precision Lab UI Audit::Scanned 2 file\(s\):/m);
+    assert.match(ghRun.stdout, /^::notice title=Precision Lab UI Repair Prompt::.*%0A/m);
+
+    // Invalid --fail-under values
+    for (const badVal of ['-1', '101', 'abc', 'NaN']) {
+      const badRun = spawnSync(
+        process.execPath,
+        [SCRIPT_PATH, warnOnlyFile, '--fail-under', badVal],
+        { encoding: 'utf8' }
+      );
+      assert.equal(badRun.status, 1);
+      assert.match(badRun.stderr, /Invalid --fail-under/);
+    }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

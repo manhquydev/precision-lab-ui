@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react';
 import {
   AlertTriangle,
   Check,
@@ -7,16 +13,22 @@ import {
   ChevronUp,
   Copy,
   FileCode2,
+  FolderUp,
   Play,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Terminal,
+  Trash2,
 } from 'lucide-react';
 import { FIXTURES, type AuditFixture } from '@/generated/content';
 import {
+  auditUxBatchFiles,
   auditUxSurfaceContent,
   buildAiRepairPrompt,
+  type BatchFileInput,
+  type BatchUxAuditResult,
   type RepairTargetAgent,
 } from '@/lib/audit-engine';
 import { useI18n } from '@/lib/i18n';
@@ -73,6 +85,71 @@ const AI_SLOP_SAMPLE = [
   '}',
 ].join('\n');
 
+const BATCH_SUPPORTED_EXTS = new Set([
+  '.tsx',
+  '.jsx',
+  '.ts',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.vue',
+  '.svelte',
+  '.css',
+  '.html',
+]);
+const MAX_BATCH_FILES = 25;
+const MAX_BATCH_BYTES = 512 * 1024;
+
+const GITHUB_CI_SNIPPET = [
+  '- name: Precision Lab UI Gate',
+  '  run: node .agents/skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --fail-under 85 --format github --strict',
+].join('\n');
+
+const BATCH_AI_FEATURE_SAMPLE: BatchFileInput[] = [
+  {
+    filename: 'CheckoutModal.tsx',
+    code: [
+      'export function CheckoutModal({ onClose, onConfirm }: { onClose: () => void; onConfirm: () => void }) {',
+      '  return (',
+      '    <div className="fixed inset-0 flex items-center justify-center">',
+      '      <' + 'div onClick={onConfirm} className="backdrop-blur-' + 'xl rounded-xl border p-6">',
+      '        <' + 'button onClick={onClose}><X className="h-4 w-4" /></' + 'button>',
+      '        <' + 'input className="text-sm" placeholder="Cardholder name" />',
+      '      </div>',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n'),
+  },
+  {
+    filename: 'AvatarDropzone.tsx',
+    code: [
+      'export function AvatarDropzone({ src }: { src: string }) {',
+      '  return (',
+      '    <section className="rounded-xl border p-4">',
+      '      <' + 'img src={src} className="h-16 w-16 rounded-full" />',
+      '      <' + 'button type="button" className="h-' + '8 px-3 outline-' + 'none">Upload<' + '/button>',
+      '    </section>',
+      '  );',
+      '}',
+    ].join('\n'),
+  },
+  {
+    filename: 'globals.css',
+    code: [
+      '.checkout-shell {',
+      '  min-height: 100' + 'vh;',
+      '  content-visibility: auto;',
+      '}',
+    ].join('\n'),
+  },
+];
+
+function getBatchFileExt(filename: string): string {
+  const dot = filename.lastIndexOf('.');
+  return dot === -1 ? '' : filename.slice(dot).toLowerCase();
+}
+
 function getUxScoreColor(score: number): string {
   if (score >= 85) return '#10B981';
   if (score >= 60) return '#F59E0B';
@@ -95,7 +172,13 @@ export function AuditSandbox() {
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedPatchKey, setCopiedPatchKey] = useState<string | null>(null);
+  const [batchFiles, setBatchFiles] = useState<BatchFileInput[]>([]);
+  const [activeBatchFilename, setActiveBatchFilename] = useState<string | null>(null);
+  const [batchError, setBatchError] = useState<string | null>(null);
+  const [isDraggingBatch, setIsDraggingBatch] = useState<boolean>(false);
+  const [batchResult, setBatchResult] = useState<BatchUxAuditResult | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const batchInputRef = useRef<HTMLInputElement | null>(null);
   const requestIdRef = useRef<number>(0);
   const urlSyncedRef = useRef(false);
 
@@ -220,7 +303,89 @@ export function AuditSandbox() {
     }
   }
 
+  function clearBatchState() {
+    setBatchFiles([]);
+    setActiveBatchFilename(null);
+    setBatchError(null);
+    setBatchResult(null);
+  }
+
+  function runBatchAudit(
+    files: BatchFileInput[],
+    nextStrict: boolean = strict,
+    nextAgent: RepairTargetAgent = targetAgent
+  ) {
+    const computed = auditUxBatchFiles(files, nextStrict, nextAgent);
+    setBatchFiles(files);
+    setBatchResult(computed);
+    setBatchError(null);
+    const first = files[0];
+    if (first) {
+      setActiveBatchFilename(first.filename);
+      setSelectedFixtureId('');
+      setCode(first.code);
+      const fileExt = getBatchFileExt(first.filename);
+      if (EXTENSION_OPTIONS.some((o) => o.ext === fileExt)) {
+        setExt(fileExt);
+      }
+    }
+  }
+
+  async function handleBatchFileList(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const allFiles = Array.from(fileList);
+    const supported = allFiles.filter((file) =>
+      BATCH_SUPPORTED_EXTS.has(getBatchFileExt(file.name))
+    );
+    if (supported.length === 0) {
+      setBatchError(copy.batchErrorUnsupported);
+      return;
+    }
+    if (supported.length > MAX_BATCH_FILES) {
+      setBatchError(copy.batchErrorTooMany);
+      return;
+    }
+    const totalBytes = supported.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > MAX_BATCH_BYTES) {
+      setBatchError(copy.batchErrorTooLarge);
+      return;
+    }
+    const loaded: BatchFileInput[] = await Promise.all(
+      supported.map(async (file) => ({
+        filename: file.name,
+        code: await file.text(),
+      }))
+    );
+    runBatchAudit(loaded, strict, targetAgent);
+  }
+
+  function handleBatchInputChange(e: ChangeEvent<HTMLInputElement>) {
+    void handleBatchFileList(e.target.files);
+    e.target.value = '';
+  }
+
+  function handleBatchDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setIsDraggingBatch(false);
+    void handleBatchFileList(e.dataTransfer?.files ?? null);
+  }
+
+  function handleLoadBatchSample() {
+    runBatchAudit(BATCH_AI_FEATURE_SAMPLE, strict, targetAgent);
+  }
+
+  function handleSelectBatchFile(item: BatchFileInput) {
+    setActiveBatchFilename(item.filename);
+    setSelectedFixtureId('');
+    setCode(item.code);
+    const fileExt = getBatchFileExt(item.filename);
+    if (EXTENSION_OPTIONS.some((o) => o.ext === fileExt)) {
+      setExt(fileExt);
+    }
+  }
+
   function handleSelectFixture(fixture: AuditFixture) {
+    clearBatchState();
     setSelectedFixtureId(fixture.id);
     setCode(fixture.code);
     setExt(fixture.ext);
@@ -228,19 +393,28 @@ export function AuditSandbox() {
   }
 
   function handleLoadAiSlop() {
+    clearBatchState();
     setSelectedFixtureId('ai-slop-sample');
     setCode(AI_SLOP_SAMPLE);
     setExt('.tsx');
     void executeWorkerAudit(AI_SLOP_SAMPLE, '.tsx', strict);
   }
 
+  const isBatchMode = batchResult !== null;
+  const activeResult = isBatchMode
+    ? {
+        ...batchResult,
+        strict,
+      }
+    : result;
+
   const activeRepairPrompt =
-    result.findings.length > 0
+    activeResult.findings.length > 0
       ? buildAiRepairPrompt({
-          file: result.file,
-          uxScore: result.uxScore,
-          findings: result.findings,
-          suggestedPatches: result.suggestedPatches,
+          file: activeResult.file,
+          uxScore: activeResult.uxScore,
+          findings: activeResult.findings,
+          suggestedPatches: activeResult.suggestedPatches,
           targetAgent,
         })
       : '';
@@ -248,6 +422,10 @@ export function AuditSandbox() {
   function handleToggleStrict() {
     const nextStrict = !strict;
     setStrict(nextStrict);
+    if (batchFiles.length > 0) {
+      setBatchResult(auditUxBatchFiles(batchFiles, nextStrict, targetAgent));
+      return;
+    }
     void executeWorkerAudit(code, ext, nextStrict);
   }
 
@@ -268,19 +446,19 @@ export function AuditSandbox() {
             data-testid="audit-verdict-pill"
             className="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-mono text-xs font-semibold uppercase tracking-wider"
             style={{
-              borderColor: result.effectivePassed ? '#10B981' : '#EF4444',
-              color: result.effectivePassed ? '#10B981' : '#EF4444',
-              backgroundColor: result.effectivePassed
+              borderColor: activeResult.effectivePassed ? '#10B981' : '#EF4444',
+              color: activeResult.effectivePassed ? '#10B981' : '#EF4444',
+              backgroundColor: activeResult.effectivePassed
                 ? 'rgba(16, 185, 129, 0.10)'
                 : 'rgba(239, 68, 68, 0.10)',
             }}
           >
-            {result.effectivePassed ? (
+            {activeResult.effectivePassed ? (
               <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
             ) : (
               <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
             )}
-            <span>{result.effectivePassed ? copy.verdictPass : copy.verdictFail}</span>
+            <span>{activeResult.effectivePassed ? copy.verdictPass : copy.verdictFail}</span>
           </span>
         </div>
         <p className="max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">
@@ -371,6 +549,126 @@ export function AuditSandbox() {
         </div>
       </section>
 
+      <section
+        aria-label={copy.batchHeading}
+        className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!isDraggingBatch) setIsDraggingBatch(true);
+        }}
+        onDragLeave={() => setIsDraggingBatch(false)}
+        onDrop={handleBatchDrop}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h2 className="font-mono text-xs uppercase tracking-wider text-[var(--text-primary)]">
+              {copy.batchHeading}
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">{copy.batchHint}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={batchInputRef}
+              id="audit-batch-upload"
+              type="file"
+              multiple
+              accept=".tsx,.jsx,.ts,.js,.mjs,.cjs,.vue,.svelte,.css,.html"
+              className="sr-only"
+              onChange={handleBatchInputChange}
+            />
+            <label
+              htmlFor="audit-batch-upload"
+              className="sr-only"
+            >
+              {copy.batchBrowse}
+            </label>
+            <button
+              type="button"
+              data-testid="batch-upload-btn"
+              onClick={() => batchInputRef.current?.click()}
+              className={`inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border px-3 font-mono text-xs transition-colors ${
+                isDraggingBatch
+                  ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)] hover:bg-[var(--surface-muted)]'
+              }`}
+            >
+              <FolderUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>{copy.batchBrowse}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="load-batch-sample-btn"
+              onClick={handleLoadBatchSample}
+              className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 font-mono text-xs text-amber-600 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
+            >
+              <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>{copy.loadBatchSample}</span>
+            </button>
+            {isBatchMode && (
+              <button
+                type="button"
+                data-testid="clear-batch-btn"
+                onClick={clearBatchState}
+                className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>{copy.clearBatch}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {batchError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 font-mono text-xs text-[#EF4444]"
+          >
+            {batchError}
+          </div>
+        )}
+
+        {isBatchMode && batchResult && (
+          <div className="mt-3 space-y-2 border-t border-[var(--border-hairline)] pt-3">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              {copy.batchFilesLabel} ({batchResult.scannedFiles})
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {batchResult.files.map((summary) => {
+                const fileItem = batchFiles.find((f) => f.filename === summary.filename);
+                const isActive = activeBatchFilename === summary.filename;
+                return (
+                  <button
+                    key={summary.filename}
+                    type="button"
+                    onClick={() => fileItem && handleSelectBatchFile(fileItem)}
+                    className={`inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border px-3 font-mono text-xs transition-colors ${
+                      isActive
+                        ? 'border-[var(--brand-primary)] bg-[var(--surface-muted)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    <FileCode2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <span>{summary.filename}</span>
+                    <span
+                      className="rounded px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
+                      style={{
+                        color: summary.findingCount > 0 ? '#EF4444' : '#10B981',
+                        backgroundColor:
+                          summary.findingCount > 0
+                            ? 'rgba(239, 68, 68, 0.12)'
+                            : 'rgba(16, 185, 129, 0.12)',
+                      }}
+                    >
+                      {summary.findingCount}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
       <section className="grid gap-6 lg:grid-cols-12">
         <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -411,7 +709,10 @@ export function AuditSandbox() {
               <button
                 type="button"
                 disabled={running}
-                onClick={() => void executeWorkerAudit(code, ext, strict)}
+                onClick={() => {
+                  clearBatchState();
+                  void executeWorkerAudit(code, ext, strict);
+                }}
                 className="brand-gradient-surface inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg px-4 text-sm font-medium text-[var(--on-brand-gradient)] disabled:opacity-60"
               >
                 <Play className="h-4 w-4" strokeWidth={1.75} />
@@ -462,9 +763,9 @@ export function AuditSandbox() {
               <p
                 data-testid="audit-ux-score-value"
                 className="mt-1 font-mono text-2xl font-semibold tabular-nums"
-                style={{ color: getUxScoreColor(result.uxScore) }}
+                style={{ color: getUxScoreColor(activeResult.uxScore) }}
               >
-                {result.uxScore}/100
+                {activeResult.uxScore}/100
               </p>
             </div>
 
@@ -474,9 +775,9 @@ export function AuditSandbox() {
               </p>
               <p
                 className="mt-1 font-mono text-2xl font-semibold tabular-nums"
-                style={{ color: result.errors > 0 ? '#EF4444' : '#10B981' }}
+                style={{ color: activeResult.errors > 0 ? '#EF4444' : '#10B981' }}
               >
-                {result.errors}
+                {activeResult.errors}
               </p>
             </div>
 
@@ -485,7 +786,7 @@ export function AuditSandbox() {
                 {copy.warningsLabel}
               </p>
               <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-amber-500">
-                {result.warnings}
+                {activeResult.warnings}
               </p>
             </div>
 
@@ -494,7 +795,7 @@ export function AuditSandbox() {
                 {copy.totalFindingsLabel}
               </p>
               <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
-                {result.findings.length}
+                {activeResult.findings.length}
               </p>
             </div>
 
@@ -503,14 +804,14 @@ export function AuditSandbox() {
                 {copy.modeLabel}
               </p>
               <p className="mt-1 font-mono text-lg font-semibold text-[var(--text-primary)]">
-                {result.strict ? copy.modeStrict : copy.modeStandard}
+                {activeResult.strict ? copy.modeStrict : copy.modeStandard}
               </p>
             </div>
           </div>
 
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
             <h2 className="mb-3 font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">
-              {copy.findingsHeading} ({result.file})
+              {copy.findingsHeading} ({activeResult.file})
             </h2>
 
             {activeRepairPrompt && (
@@ -588,7 +889,7 @@ export function AuditSandbox() {
               </div>
             )}
 
-            {result.findings.length === 0 ? (
+            {activeResult.findings.length === 0 ? (
               <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--border-hairline)] px-4 py-8 text-center">
                 <CheckCircle2 className="mb-2 h-6 w-6 text-[#10B981]" strokeWidth={1.75} />
                 <p className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
@@ -598,12 +899,12 @@ export function AuditSandbox() {
               </div>
             ) : (
               <ul className="max-h-[34rem] space-y-3 overflow-y-auto overscroll-contain pr-1">
-                {result.findings.map((finding, idx) => {
+                {activeResult.findings.map((finding, idx) => {
                   const isError = finding.severity === 'error';
-                  const patchKey = `${finding.rule}-${finding.line}-${idx}`;
+                  const patchKey = `${finding.file}-${finding.rule}-${finding.line}-${idx}`;
                   const matchedPatch =
-                    result.suggestedPatches[idx] ??
-                    result.suggestedPatches.find(
+                    activeResult.suggestedPatches[idx] ??
+                    activeResult.suggestedPatches.find(
                       (p) => p.rule === finding.rule && p.line === finding.line
                     );
                   const isCopied = copiedPatchKey === patchKey;
@@ -636,7 +937,9 @@ export function AuditSandbox() {
                         </div>
 
                         <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
-                          {copy.linePrefix} {finding.line}
+                          {isBatchMode
+                            ? `${finding.file}:${finding.line}`
+                            : `${copy.linePrefix} ${finding.line}`}
                         </span>
                       </div>
 
@@ -680,6 +983,39 @@ export function AuditSandbox() {
                 })}
               </ul>
             )}
+          </div>
+
+          <div
+            data-testid="github-ci-gate-card"
+            className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Terminal className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" strokeWidth={1.75} />
+                <h2 className="font-mono text-xs uppercase tracking-wider text-[var(--text-primary)]">
+                  {copy.ciGateHeading}
+                </h2>
+              </div>
+              <button
+                type="button"
+                data-testid="copy-ci-step-btn"
+                onClick={() => void handleCopyPatch('github-ci-step', GITHUB_CI_SNIPPET)}
+                className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              >
+                {copiedPatchKey === 'github-ci-step' ? (
+                  <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={1.75} />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+                <span>
+                  {copiedPatchKey === 'github-ci-step' ? copy.copiedCiStep : copy.copyCiStep}
+                </span>
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-[var(--text-muted)]">{copy.ciGateDesc}</p>
+            <pre className="mt-3 max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+              <code>{GITHUB_CI_SNIPPET}</code>
+            </pre>
           </div>
         </div>
       </section>
