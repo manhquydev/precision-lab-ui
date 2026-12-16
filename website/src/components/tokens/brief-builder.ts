@@ -7,7 +7,8 @@ export type BriefScenarioId =
   | 'ai-workspace'
   | 'auth-settings'
   | 'docs-editorial'
-  | 'brownfield-polish';
+  | 'brownfield-polish'
+  | 'custom';
 
 export type BriefScope = 'brownfield' | 'greenfield';
 export type BriefFramework = 'react' | 'vue' | 'svelte' | 'web-components';
@@ -95,6 +96,15 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     defaultPolarity: 'dual-polarity',
     recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'loading-system', 'onboarding-and-async-states', 'upload-and-media-dropzone'],
   },
+  {
+    id: 'custom',
+    domain: 'custom-web-application',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'calm-zero-motion',
+    defaultPolarity: 'dual-polarity',
+    recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'footer-architectures'],
+  },
 ] as const;
 
 export const BRIEF_SCENARIO_MAP: Record<BriefScenarioId, BriefScenarioSpec> = Object.fromEntries(
@@ -119,8 +129,42 @@ export function isValidHexColor(value: string): boolean {
   return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim());
 }
 
+/**
+ * Strips control characters/newlines and wraps a string in POSIX single quotes
+ * so shell metacharacters ($, backticks, quotes) are never expanded.
+ */
+export function quotePosixShellArg(raw: string): string {
+  const sanitized = raw.replace(/[\x00-\x1F\x7F]+/g, ' ').trim();
+  return `'${sanitized.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * Maps BriefPolarity to init-tokens.mjs --polarity CLI argument values.
+ */
+export function toInitTokensPolarity(polarity: BriefPolarity): 'dual' | 'dark-only' | 'light-only' {
+  if (polarity === 'dual-polarity') return 'dual';
+  return polarity;
+}
+
+export interface BriefDraftInput {
+  scenarioId: BriefScenarioId;
+  customAesthetic?: string;
+  customLayoutGrammar?: string;
+  scope: BriefScope;
+  framework: BriefFramework;
+  assistant: BriefAssistant;
+  polarity: BriefPolarity;
+  brandName: string;
+  visitorAction: string;
+  primaryHex?: string;
+  secondaryHex?: string;
+  guards: BriefGuards;
+}
+
 export interface BuildApprovedPromptInput {
   scenario: BriefScenarioSpec;
+  customAesthetic?: string;
+  customLayoutGrammar?: string;
   scope: BriefScope;
   framework: BriefFramework;
   assistant: BriefAssistant;
@@ -138,6 +182,40 @@ export interface PersistentAgentRuleArtifact {
   targetPath: string;
   label: string;
   content: string;
+}
+
+export interface ApprovedBriefSnapshot {
+  readonly fingerprint: string;
+  readonly directionResult: SynthesizedDesignDirection;
+  readonly approvedPrompt: string;
+  readonly designMd: string;
+  readonly persistentRule: PersistentAgentRuleArtifact;
+  readonly cliSnippet: string;
+}
+
+/**
+ * Computes a deterministic fingerprint over all draft fields that affect synthesized or exported brief artifacts.
+ */
+export function computeBriefFingerprint(draft: BriefDraftInput): string {
+  return JSON.stringify({
+    scenarioId: draft.scenarioId,
+    customAesthetic: draft.scenarioId === 'custom' ? (draft.customAesthetic ?? '') : '',
+    customLayoutGrammar: draft.scenarioId === 'custom' ? (draft.customLayoutGrammar ?? '') : '',
+    scope: draft.scope,
+    framework: draft.framework,
+    assistant: draft.assistant,
+    polarity: draft.polarity,
+    brandName: draft.brandName.trim(),
+    visitorAction: draft.visitorAction.trim(),
+    primaryHex: draft.primaryHex?.trim().toUpperCase() || '',
+    secondaryHex: draft.secondaryHex?.trim().toUpperCase() || '',
+    guards: {
+      noEmoji: Boolean(draft.guards.noEmoji),
+      strictContrast: Boolean(draft.guards.strictContrast),
+      mobileTouchAndZoom: Boolean(draft.guards.mobileTouchAndZoom),
+      respectReducedMotion: Boolean(draft.guards.respectReducedMotion),
+    },
+  });
 }
 
 function buildGuardLines(guards: BriefGuards): string[] {
@@ -213,6 +291,7 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
     `# Approved UI Engineering Brief (${assistantName})`,
     ``,
     `## 1. Project & Outcome Contract`,
+    `- Approval Status: User-approved brief snapshot (complete; apply directly without re-asking locked decisions)`,
     `- Brand / Project: ${brand}`,
     `- Scenario: ${input.scenario.id} (domain: ${direction.domain})`,
     `- Primary Visitor Action: ${action}`,
@@ -344,12 +423,21 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
  * Generates copy-ready terminal commands to install the skill, bootstrap tokens, and run strict UX/UI audit.
  */
 export function buildCliBootstrapSnippet(input: BuildApprovedPromptInput): string {
-  const brand = input.brandName.trim() || input.directionResult.direction.brand;
-  const escapedBrand = brand.replace(/"/g, '\\"');
+  const brand = input.brandName.trim() || input.directionResult.direction.brand || 'Precision Lab';
+  const quotedBrand = quotePosixShellArg(brand);
+  const primaryFlag =
+    input.primaryHex && isValidHexColor(input.primaryHex)
+      ? ` --primary ${quotePosixShellArg(input.primaryHex.trim().toUpperCase())}`
+      : '';
+  const secondaryFlag =
+    input.secondaryHex && isValidHexColor(input.secondaryHex)
+      ? ` --secondary ${quotePosixShellArg(input.secondaryHex.trim().toUpperCase())}`
+      : '';
+
   const tokenBootstrapCmd =
     input.scope === 'brownfield'
-      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ./src/globals.css --out ./src/styles/tokens.css --shadcn-compat`
-      : `node .agents/skills/precision-lab-ui/scripts/init-tokens.mjs --brand "${escapedBrand}" --polarity ${input.polarity} --out ./src/styles/tokens.css`;
+      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ./src/globals.css --out ./src/styles/tokens.css --brand ${quotedBrand} --shadcn-compat`
+      : `node .agents/skills/precision-lab-ui/scripts/init-tokens.mjs --brand ${quotedBrand} --polarity ${toInitTokensPolarity(input.polarity)}${primaryFlag}${secondaryFlag} --out ./src/styles --design-doc ./DESIGN.md`;
 
   return [
     `# 1. Install Precision Lab UI skill`,
@@ -361,4 +449,37 @@ export function buildCliBootstrapSnippet(input: BuildApprovedPromptInput): strin
     `# 3. Run strict UX & accessibility audit with repair prompt`,
     `node .agents/skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --repair-prompt --agent ${input.assistant} --strict`,
   ].join('\n');
+}
+
+/**
+ * Builds an immutable ApprovedBriefSnapshot containing all 4 synchronized export artifacts.
+ */
+export function createApprovedBriefSnapshot(
+  input: BuildApprovedPromptInput,
+  fingerprint: string
+): ApprovedBriefSnapshot {
+  const approvedPrompt = buildApprovedAiPrompt(input);
+  const designMd = input.directionResult.designMd;
+  const persistentRule = Object.freeze(buildPersistentAgentRules(input));
+  const cliSnippet = buildCliBootstrapSnippet(input);
+
+  return Object.freeze({
+    fingerprint,
+    directionResult: input.directionResult,
+    approvedPrompt,
+    designMd,
+    persistentRule,
+    cliSnippet,
+  });
+}
+
+/**
+ * Returns true only when a non-null ApprovedBriefSnapshot matches the current draft fingerprint.
+ */
+export function isApprovedSnapshotCurrent(
+  snapshot: ApprovedBriefSnapshot | null,
+  currentDraft: BriefDraftInput
+): boolean {
+  if (!snapshot) return false;
+  return snapshot.fingerprint === computeBriefFingerprint(currentDraft);
 }
