@@ -9,8 +9,8 @@
     "skills/precision-lab-ui"
   ],
   "suggestedPrompts": [
-    "Initialize Precision Lab UI tokens and DESIGN.md for my app",
-    "Audit my UI components for WCAG 2.2 AA mobile touch targets, iOS zoom, and reduced motion",
-    "Build an Obsidian Dark Swiss Editorial landing page or Admin Ops surface"
+    "Help me design a website interface: ask one material design question at a time, offer two directions or my own, and wait for my approval before choosing a preset or editing files",
+    "Initialize the approved Precision Lab UI preset tokens and DESIGN.md for my app",
+    "Audit my UI components in strict read-only mode for WCAG 2.2 AA mobile touch targets, iOS zoom, and reduced motion without editing files"
   ]
 }

@@ -2,7 +2,8 @@
   "mcpServers": {
     "precision-lab-ui": {
       "command": "node",
-      "args": ["mcp/server.mjs"]
+      "args": ["mcp/server.mjs", "--plugin-cwd"],
+      "cwd": "./"
     }
   }
 }

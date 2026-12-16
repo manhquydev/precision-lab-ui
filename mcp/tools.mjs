@@ -60,11 +60,30 @@ function hasPathTraversal(inputPath) {
   return normalized.split('/').some((seg) => seg === '..');
 }
 
-function resolveSafePath(inputPath, label) {
+function resolveWorkspaceBaseDir(context = {}) {
+  if (typeof context?.workspaceRoot === 'string' && context.workspaceRoot.trim() && path.isAbsolute(context.workspaceRoot)) {
+    return path.resolve(context.workspaceRoot);
+  }
+  if (context?.pluginCwd === true) {
+    return null;
+  }
+  return process.cwd();
+}
+
+function resolveSafePath(inputPath, label, context = {}) {
   if (hasPathTraversal(inputPath)) {
     throw new Error(`Invalid ${label}: path traversal ("..") or empty path is not allowed.`);
   }
-  return path.resolve(process.cwd(), inputPath);
+  if (path.isAbsolute(inputPath)) {
+    return path.resolve(inputPath);
+  }
+  const baseDir = resolveWorkspaceBaseDir(context);
+  if (!baseDir) {
+    throw new Error(
+      `Cannot resolve relative ${label} "${inputPath}" when running from the plugin directory without an MCP client workspace root. Pass an absolute path.`
+    );
+  }
+  return path.resolve(baseDir, inputPath);
 }
 
 function toolError(message) {
@@ -378,7 +397,7 @@ function handleGetDesignTokens(rawArgs) {
   return toolSuccess(summary, { tokens, tokensCss, designDoc });
 }
 
-function handleScaffoldDesignSystem(rawArgs) {
+function handleScaffoldDesignSystem(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   const brand = args.brand ?? 'Precision Lab';
   const preset = args.preset ?? 'a4-duo';
@@ -402,9 +421,9 @@ function handleScaffoldDesignSystem(rawArgs) {
   let designDocPath;
   let tokens;
   try {
-    outDir = resolveSafePath(outDirRaw, 'outDir');
+    outDir = resolveSafePath(outDirRaw, 'outDir', context);
     designDocPath = args.designDocPath
-      ? resolveSafePath(args.designDocPath, 'designDocPath')
+      ? resolveSafePath(args.designDocPath, 'designDocPath', context)
       : path.join(outDir, 'DESIGN.md');
     tokens = resolveTokens({
       brand,
@@ -449,7 +468,7 @@ function handleScaffoldDesignSystem(rawArgs) {
   return toolSuccess(text, { dryRun, tokens, files: fileSummaries });
 }
 
-function handleAuditUiCode(rawArgs) {
+function handleAuditUiCode(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   const strict = args.strict ?? false;
   if (typeof strict !== 'boolean') {
@@ -468,7 +487,7 @@ function handleAuditUiCode(rawArgs) {
   if (hasTarget) {
     let resolvedTarget;
     try {
-      resolvedTarget = resolveSafePath(args.targetPath, 'targetPath');
+      resolvedTarget = resolveSafePath(args.targetPath, 'targetPath', context);
     } catch (err) {
       return toolError(err.message);
     }
@@ -584,7 +603,7 @@ function handleGetComponentRecipe(rawArgs) {
   });
 }
 
-async function handleAuditLiveUi(rawArgs) {
+async function handleAuditLiveUi(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   if (typeof args.url !== 'string' || !args.url.trim()) {
     return toolError('Missing required parameter "url".');
@@ -613,7 +632,7 @@ async function handleAuditLiveUi(rawArgs) {
   let screenshotDir;
   if (args.screenshotDir !== undefined) {
     try {
-      screenshotDir = resolveSafePath(args.screenshotDir, 'screenshotDir');
+      screenshotDir = resolveSafePath(args.screenshotDir, 'screenshotDir', context);
     } catch (err) {
       return toolError(err.message);
     }
@@ -651,7 +670,7 @@ async function handleAuditLiveUi(rawArgs) {
   let playwrightFrom = null;
   if (args.playwrightFrom !== undefined) {
     try {
-      playwrightFrom = resolveSafePath(args.playwrightFrom, 'playwrightFrom');
+      playwrightFrom = resolveSafePath(args.playwrightFrom, 'playwrightFrom', context);
     } catch (err) {
       return toolError(err.message);
     }
@@ -923,7 +942,7 @@ function collectUxHeuristics(filePath, content) {
   return findings;
 }
 
-function handleAuditUxSurface(rawArgs) {
+function handleAuditUxSurface(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   const strict = args.strict ?? false;
   if (typeof strict !== 'boolean') {
@@ -947,7 +966,7 @@ function handleAuditUxSurface(rawArgs) {
     mode = 'path';
     let resolvedTarget;
     try {
-      resolvedTarget = resolveSafePath(args.targetPath, 'targetPath');
+      resolvedTarget = resolveSafePath(args.targetPath, 'targetPath', context);
     } catch (err) {
       return toolError(err.message);
     }
@@ -958,9 +977,10 @@ function handleAuditUxSurface(rawArgs) {
       if (scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
       findings.push(...baseReport.findings);
       const files = auditUiModule.collectFiles(resolvedTarget);
+      const baseDir = resolveWorkspaceBaseDir(context);
       for (const file of files) {
         const fileContent = fs.readFileSync(file, 'utf8');
-        const rel = path.relative(process.cwd(), file) || file;
+        const rel = baseDir ? path.relative(baseDir, file) || file : file;
         findings.push(...collectUxHeuristics(rel, fileContent));
       }
     } catch (err) {
@@ -1206,7 +1226,7 @@ test.describe('Precision Lab Mobile UX Audit', () => {
 `;
 }
 
-function handleScaffoldMobileQa(rawArgs) {
+function handleScaffoldMobileQa(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   const baseUrl = args.baseUrl ?? 'http://127.0.0.1:3000';
   const routes = args.routes ?? ['/', '/about', '/contact'];
@@ -1235,7 +1255,7 @@ function handleScaffoldMobileQa(rawArgs) {
 
   let outDir;
   try {
-    outDir = resolveSafePath(outDirRaw, 'outDir');
+    outDir = resolveSafePath(outDirRaw, 'outDir', context);
   } catch (err) {
     return toolError(err.message);
   }
@@ -1731,7 +1751,7 @@ function countDtcgTokens(obj) {
   return count;
 }
 
-function handleCompileDtcgTokens(rawArgs) {
+function handleCompileDtcgTokens(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   if (args.brand !== undefined && typeof args.brand !== 'string') {
     return toolError('Invalid parameter "brand": expected string.');
@@ -1745,7 +1765,7 @@ function handleCompileDtcgTokens(rawArgs) {
   let baseDir;
   if (args.baseDir !== undefined) {
     try {
-      baseDir = resolveSafePath(args.baseDir, 'baseDir');
+      baseDir = resolveSafePath(args.baseDir, 'baseDir', context);
     } catch (err) {
       return toolError(err.message);
     }
@@ -2144,22 +2164,22 @@ function handleLookupUiTerminology(rawArgs) {
   }
 }
 
-export async function callTool(name, args) {
+export async function callTool(name, args, context = {}) {
   switch (name) {
     case 'get_design_tokens':
       return handleGetDesignTokens(args);
     case 'scaffold_design_system':
-      return handleScaffoldDesignSystem(args);
+      return handleScaffoldDesignSystem(args, context);
     case 'audit_ui_code':
-      return handleAuditUiCode(args);
+      return handleAuditUiCode(args, context);
     case 'get_component_recipe':
       return handleGetComponentRecipe(args);
     case 'audit_live_ui':
-      return handleAuditLiveUi(args);
+      return handleAuditLiveUi(args, context);
     case 'audit_ux_surface':
-      return handleAuditUxSurface(args);
+      return handleAuditUxSurface(args, context);
     case 'scaffold_mobile_qa':
-      return handleScaffoldMobileQa(args);
+      return handleScaffoldMobileQa(args, context);
     case 'get_interaction_blueprint':
       return handleGetInteractionBlueprint(args);
     case 'synthesize_design_direction':
@@ -2167,7 +2187,7 @@ export async function callTool(name, args) {
     case 'search_pattern_registry':
       return handleSearchPatternRegistry(args);
     case 'compile_dtcg_tokens':
-      return handleCompileDtcgTokens(args);
+      return handleCompileDtcgTokens(args, context);
     case 'lookup_ui_terminology':
       return handleLookupUiTerminology(args);
     default:

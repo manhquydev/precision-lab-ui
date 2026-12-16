@@ -59,7 +59,7 @@ See [tokens reference](references/tokens.md).
   fs.writeFileSync(
     path.join(tmpDir, 'mcp_config.json'),
     JSON.stringify({
-      mcpServers: { 'precision-lab-ui': { command: 'node', type: 'stdio', args: ['mcp/server.mjs'] } },
+      mcpServers: { 'precision-lab-ui': { command: 'node', type: 'stdio', args: ['mcp/server.mjs', '--plugin-cwd'], cwd: './' } },
     }),
     'utf8'
   );
@@ -101,7 +101,7 @@ See [tokens reference](references/tokens.md).
       version: '2.0.1',
       skills: ['skills/precision-lab-ui'],
       mcpServers: {
-        'precision-lab-ui': { command: 'node', args: ['${extensionPath}/mcp/server.mjs'], cwd: '${extensionPath}' },
+        'precision-lab-ui': { command: 'node', args: ['${extensionPath}/mcp/server.mjs'] },
       },
     }),
     'utf8'
@@ -179,6 +179,18 @@ test('validateSkillRepo catches missing MCP/live scripts, broken MCP manifests, 
     fs.rmSync(path.join(tmpDir, 'mcp_config.json'));
     fs.rmSync(path.join(tmpDir, 'assets', 'icon.png'));
     fs.writeFileSync(
+      path.join(tmpDir, 'gemini-extension.json'),
+      JSON.stringify({
+        name: 'precision-lab-ui',
+        version: '2.0.1',
+        skills: ['skills/precision-lab-ui'],
+        mcpServers: {
+          'precision-lab-ui': { command: 'node', args: ['${extensionPath}/mcp/server.mjs'], cwd: '${extensionPath}' },
+        },
+      }),
+      'utf8'
+    );
+    fs.writeFileSync(
       path.join(tmpDir, '.claude-plugin', 'plugin.json'),
       JSON.stringify({
         name: 'precision-lab-ui',
@@ -212,6 +224,7 @@ test('validateSkillRepo catches missing MCP/live scripts, broken MCP manifests, 
     assert.ok(joined.includes('Missing MCP server entrypoint: mcp/server.mjs'));
     assert.ok(joined.includes('Missing live audit script: skills/precision-lab-ui/scripts/audit-live.mjs'));
     assert.ok(joined.includes('Missing root mcp_config.json manifest'));
+    assert.ok(joined.includes('Manifest gemini-extension.json must not set "cwd"'));
     assert.ok(joined.includes('Missing plugin icon: assets/icon.png'));
     assert.ok(joined.includes('Manifest .claude-plugin/plugin.json must set "icon"'));
     assert.ok(joined.includes('Manifest .antigravity-plugin/plugin.json must not include "mcpServers"'));

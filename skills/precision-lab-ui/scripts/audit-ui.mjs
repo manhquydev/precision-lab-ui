@@ -13,6 +13,9 @@ const DEFAULT_IGNORES = new Set([
   'build',
   'coverage',
   'generated',
+  '.agents',
+  '.claude',
+  '.codex',
 ]);
 
 const SCAN_EXTENSIONS = new Set(['.css', '.html', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);

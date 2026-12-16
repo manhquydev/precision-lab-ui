@@ -202,8 +202,9 @@ function validateManifests(repoRoot, errors) {
     const rel = path.relative(repoRoot, manifestPath).split(path.sep).join('/');
 
     if (rel === 'mcp_config.json') {
-      if (!hasMcpServerWiring(parsed?.mcpServers?.['precision-lab-ui'])) {
-        errors.push('Root mcp_config.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.');
+      const server = parsed?.mcpServers?.['precision-lab-ui'];
+      if (!hasMcpServerWiring(server) || server?.cwd !== './' || !Array.isArray(server?.args) || !server.args.includes('--plugin-cwd')) {
+        errors.push('Root mcp_config.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs with "--plugin-cwd" and "cwd": "./".');
       }
       continue;
     }
@@ -228,8 +229,11 @@ function validateManifests(repoRoot, errors) {
 
     if (rel === 'gemini-extension.json') {
       const server = parsed?.mcpServers?.['precision-lab-ui'];
-      if (!hasMcpServerWiring(server) || typeof server?.cwd !== 'string' || !server.cwd) {
-        errors.push('Manifest gemini-extension.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs with "cwd".');
+      if (!hasMcpServerWiring(server)) {
+        errors.push('Manifest gemini-extension.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs.');
+      }
+      if (server?.cwd !== undefined) {
+        errors.push('Manifest gemini-extension.json must not set "cwd" so relative project paths resolve in the caller workspace.');
       }
     }
 
