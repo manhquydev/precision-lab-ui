@@ -121,6 +121,7 @@ export const TOOL_DEFINITIONS = [
       additionalProperties: false,
       properties: {
         preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
+        polarity: { type: 'string', enum: ['dual', 'dark-only', 'light-only'], default: 'dual' },
         primary: { type: 'string' },
         secondary: { type: 'string' },
         brand: { type: 'string', default: 'Precision Lab' },
@@ -140,6 +141,7 @@ export const TOOL_DEFINITIONS = [
       properties: {
         brand: { type: 'string', default: 'Precision Lab' },
         preset: { type: 'string', enum: PRESET_NAMES, default: 'a4-duo' },
+        polarity: { type: 'string', enum: ['dual', 'dark-only', 'light-only'], default: 'dual' },
         primary: { type: 'string' },
         secondary: { type: 'string' },
         outDir: { type: 'string', default: '.' },
@@ -275,7 +277,7 @@ export const TOOL_DEFINITIONS = [
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES, default: 'swiss-editorial' },
         hue: { type: 'number', minimum: 0, maximum: 360 },
         secondaryHue: { type: 'number', minimum: 0, maximum: 360 },
-        polarity: { type: 'string', enum: ['dark-first', 'light-first', 'dual-polarity'], default: 'dark-first' },
+        polarity: { type: 'string', enum: ['dark-first', 'light-first', 'dual-polarity', 'dark-only', 'light-only'], default: 'dark-first' },
         layoutGrammar: { type: 'string', enum: LAYOUT_NAMES },
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
       },
@@ -365,6 +367,9 @@ function handleGetDesignTokens(rawArgs) {
   if (typeof preset !== 'string') {
     return toolError('Invalid parameter "preset": expected string.');
   }
+  if (args.polarity !== undefined && typeof args.polarity !== 'string') {
+    return toolError('Invalid parameter "polarity": expected string.');
+  }
   if (args.primary !== undefined && typeof args.primary !== 'string') {
     return toolError('Invalid parameter "primary": expected hex string.');
   }
@@ -377,6 +382,7 @@ function handleGetDesignTokens(rawArgs) {
     tokens = resolveTokens({
       brand,
       preset,
+      polarity: args.polarity ?? 'dual',
       primary: args.primary ?? null,
       secondary: args.secondary ?? null,
     });
@@ -390,9 +396,13 @@ function handleGetDesignTokens(rawArgs) {
   const designDoc = renderDesignDoc(designTemplate, tokens);
 
   const summary =
-    `Generated tokens for "${tokens.brand}" (preset: ${tokens.preset}):\n` +
-    `- Light duo: ${tokens.primary} -> ${tokens.secondary}\n` +
-    `- Dark duo: ${tokens.primaryDark} -> ${tokens.secondaryDark}`;
+    tokens.polarity === 'dark-only'
+      ? `Generated dark-only tokens for "${tokens.brand}" (preset: ${tokens.preset}):\n- Dark duo: ${tokens.primaryDark} -> ${tokens.secondaryDark}`
+      : tokens.polarity === 'light-only'
+        ? `Generated light-only tokens for "${tokens.brand}" (preset: ${tokens.preset}):\n- Light duo: ${tokens.primary} -> ${tokens.secondary}`
+        : `Generated tokens for "${tokens.brand}" (preset: ${tokens.preset}):\n` +
+          `- Light duo: ${tokens.primary} -> ${tokens.secondary}\n` +
+          `- Dark duo: ${tokens.primaryDark} -> ${tokens.secondaryDark}`;
 
   return toolSuccess(summary, { tokens, tokensCss, designDoc });
 }
@@ -409,6 +419,9 @@ function handleScaffoldDesignSystem(rawArgs, context = {}) {
   }
   if (typeof dryRun !== 'boolean') {
     return toolError('Invalid parameter "dryRun": expected boolean.');
+  }
+  if (args.polarity !== undefined && typeof args.polarity !== 'string') {
+    return toolError('Invalid parameter "polarity": expected string.');
   }
   if (args.primary !== undefined && typeof args.primary !== 'string') {
     return toolError('Invalid parameter "primary": expected hex string.');
@@ -428,6 +441,7 @@ function handleScaffoldDesignSystem(rawArgs, context = {}) {
     tokens = resolveTokens({
       brand,
       preset,
+      polarity: args.polarity ?? 'dual',
       primary: args.primary ?? null,
       secondary: args.secondary ?? null,
     });
@@ -1574,11 +1588,16 @@ function handleSynthesizeDesignDirection(rawArgs) {
       layoutGrammar: args.layoutGrammar,
       motionArchetype: args.motionArchetype,
     });
-    const summary =
-      `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):\n` +
-      `- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})\n` +
-      `- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`;
-    return toolSuccess(summary, result);
+    const summaryLines = [
+      `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):`,
+    ];
+    if (result.palette.light) {
+      summaryLines.push(`- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})`);
+    }
+    if (result.palette.dark) {
+      summaryLines.push(`- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`);
+    }
+    return toolSuccess(summaryLines.join('\n'), result);
   } catch (err) {
     return toolError(err.message);
   }

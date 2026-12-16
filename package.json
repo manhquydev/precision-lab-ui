@@ -18,6 +18,7 @@
     "CHANGELOG.md",
     "docs/PHILOSOPHY.md",
     "docs/ROADMAP.md",
+    "docs/PILOT.md",
     "assets/icon.png",
     ".agents/plugins/marketplace.json",
     ".antigravity-plugin/plugin.json",

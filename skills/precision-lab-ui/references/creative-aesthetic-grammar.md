@@ -56,7 +56,7 @@ Every motion archetype MUST animate compositor-only properties (`transform`, `op
 ## 3. Theme scope and optional OKLCH generation
 
 - For a custom or single theme, skip dual-polarity generators. Preserve the approved palette, typography and modes in the project's tokens and brief. Do not add a second mode or theme switcher to a single-theme design.
-- Only if the user selected Precision Lab dual polarity: use `creative-engine.mjs` (`synthesizeDesignDirection`) or the MCP tool `synthesize_design_direction` for gamut-clamped OKLCH accents.
+- Only if the user selected Precision Lab polarity (including `--polarity dark-only` or `--polarity light-only`): use `creative-engine.mjs` (`synthesizeDesignDirection`) or the MCP tool `synthesize_design_direction` for gamut-clamped OKLCH accents.
 - `synthesizeDesignDirection()` outputs:
   1. `palette` (Crisp Light & Obsidian Dark surfaces + accents),
   2. `contrastReport` (WCAG 2.2 AA ratio + APCA-W3 Lc),

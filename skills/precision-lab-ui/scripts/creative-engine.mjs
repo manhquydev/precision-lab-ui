@@ -390,6 +390,72 @@ function tuneAccentForContrast(L, C, H, darkInk = '#09090B', lightInk = '#FFFFFF
  * Synthesize a complete, contrast-verified creative design direction from brand, domain, and aesthetic axes.
  * @param {object} [options]
  */
+export const VALID_POLARITIES = [
+  'dark-first',
+  'light-first',
+  'dual-polarity',
+  'dark-only',
+  'light-only',
+];
+
+function buildContrastEntry(surface) {
+  const minGrad = Math.min(
+    contrastRatio(surface.onBrandGradient, surface.primary),
+    contrastRatio(surface.onBrandGradient, surface.secondary)
+  );
+  return {
+    bodyOnCanvas: measureContrast(surface.text, surface.canvas),
+    mutedOnCanvas: measureContrast(surface.textMuted, surface.canvas),
+    foregroundOnPrimary: measureContrast(surface.primaryForeground, surface.primary),
+    foregroundOnSecondary: measureContrast(surface.secondaryForeground, surface.secondary),
+    gradientWorstCase: {
+      foreground: surface.onBrandGradient,
+      minWcagRatio: Number(minGrad.toFixed(2)),
+      aaPass: minGrad >= 3.0,
+    },
+  };
+}
+
+function buildCssBlock(selector, colorScheme, surface) {
+  const lines = [`${selector} {`];
+  if (colorScheme) {
+    lines.push(`  color-scheme: ${colorScheme};`);
+  }
+  lines.push(
+    `  --surface-canvas: ${surface.canvas.toLowerCase()};`,
+    `  --surface-elevated: ${surface.elevated.toLowerCase()};`,
+    `  --surface-muted: ${surface.muted.toLowerCase()};`,
+    `  --text-primary: ${surface.text.toLowerCase()};`,
+    `  --text-muted: ${surface.textMuted.toLowerCase()};`,
+    `  --border-hairline: ${surface.border.toLowerCase()};`,
+    `  --brand-primary: ${surface.primary.toLowerCase()};`,
+    `  --brand-secondary: ${surface.secondary.toLowerCase()};`,
+    `  --brand-primary-hsl: ${formatHslTriplet(surface.primary)};`,
+    `  --brand-secondary-hsl: ${formatHslTriplet(surface.secondary)};`,
+    `  --brand-foreground: ${surface.primaryForeground.toLowerCase()};`,
+    `  --brand-secondary-foreground: ${surface.secondaryForeground.toLowerCase()};`,
+    `  --on-brand-gradient: ${surface.onBrandGradient.toLowerCase()};`,
+    `  --spot-rgb: ${formatRgbTriplet(surface.primary)};`,
+    `}`
+  );
+  return lines.join('\n');
+}
+
+function buildDtcgColorMode(modeLabel, surface) {
+  const cap = modeLabel === 'light' ? 'Light' : 'Dark';
+  return {
+    canvas: { $value: surface.canvas, $type: 'color', $description: `${cap} mode page canvas` },
+    elevated: { $value: surface.elevated, $type: 'color', $description: `${cap} mode elevated surface` },
+    muted: { $value: surface.muted, $type: 'color', $description: `${cap} mode muted surface` },
+    text: { $value: surface.text, $type: 'color', $description: `${cap} mode primary text` },
+    border: { $value: surface.border, $type: 'color', $description: `${cap} mode hairline border` },
+    brandPrimary: { $value: surface.primary, $type: 'color', $description: `${cap} mode brand primary` },
+    brandSecondary: { $value: surface.secondary, $type: 'color', $description: `${cap} mode brand secondary` },
+    brandForeground: { $value: surface.primaryForeground, $type: 'color', $description: `Auto-contrast ink on ${modeLabel} primary` },
+    onBrandGradient: { $value: surface.onBrandGradient, $type: 'color', $description: `Auto-contrast ink on ${modeLabel} brand gradient` },
+  };
+}
+
 export function synthesizeDesignDirection(options = {}) {
   const brand = (options.brand || 'Precision Lab').trim() || 'Precision Lab';
   const domain = (options.domain || 'developer-platform').trim() || 'developer-platform';
@@ -418,8 +484,8 @@ export function synthesizeDesignDirection(options = {}) {
   }
 
   const polarity = options.polarity || 'dark-first';
-  if (!['dark-first', 'light-first', 'dual-polarity'].includes(polarity)) {
-    throw new Error(`Unknown polarity "${polarity}". Expected dark-first, light-first, or dual-polarity.`);
+  if (!VALID_POLARITIES.includes(polarity)) {
+    throw new Error(`Unknown polarity "${polarity}". Expected ${VALID_POLARITIES.join(', ')}.`);
   }
 
   const baseHue = options.hue !== undefined && options.hue !== null ? Number(options.hue) : archetype.defaultHue;
@@ -467,111 +533,40 @@ export function synthesizeDesignDirection(options = {}) {
     onBrandGradient: pickGradientForeground(darkPrimary.hex, darkSecondary.hex),
   };
 
-  const contrastReport = {
-    light: {
-      bodyOnCanvas: measureContrast(lightSurface.text, lightSurface.canvas),
-      mutedOnCanvas: measureContrast(lightSurface.textMuted, lightSurface.canvas),
-      foregroundOnPrimary: measureContrast(lightSurface.primaryForeground, lightSurface.primary),
-      foregroundOnSecondary: measureContrast(lightSurface.secondaryForeground, lightSurface.secondary),
-      gradientWorstCase: {
-        foreground: lightSurface.onBrandGradient,
-        minWcagRatio: Number(
-          Math.min(
-            contrastRatio(lightSurface.onBrandGradient, lightSurface.primary),
-            contrastRatio(lightSurface.onBrandGradient, lightSurface.secondary)
-          ).toFixed(2)
-        ),
-        aaPass:
-          Math.min(
-            contrastRatio(lightSurface.onBrandGradient, lightSurface.primary),
-            contrastRatio(lightSurface.onBrandGradient, lightSurface.secondary)
-          ) >= 3.0,
-      },
-    },
-    dark: {
-      bodyOnCanvas: measureContrast(darkSurface.text, darkSurface.canvas),
-      mutedOnCanvas: measureContrast(darkSurface.textMuted, darkSurface.canvas),
-      foregroundOnPrimary: measureContrast(darkSurface.primaryForeground, darkSurface.primary),
-      foregroundOnSecondary: measureContrast(darkSurface.secondaryForeground, darkSurface.secondary),
-      gradientWorstCase: {
-        foreground: darkSurface.onBrandGradient,
-        minWcagRatio: Number(
-          Math.min(
-            contrastRatio(darkSurface.onBrandGradient, darkSurface.primary),
-            contrastRatio(darkSurface.onBrandGradient, darkSurface.secondary)
-          ).toFixed(2)
-        ),
-        aaPass:
-          Math.min(
-            contrastRatio(darkSurface.onBrandGradient, darkSurface.primary),
-            contrastRatio(darkSurface.onBrandGradient, darkSurface.secondary)
-          ) >= 3.0,
-      },
-    },
-  };
+  const isDarkOnly = polarity === 'dark-only';
+  const isLightOnly = polarity === 'light-only';
 
-  const cssTokens = [
-    `:root, .dark, [data-theme='dark'] {`,
-    `  --surface-canvas: ${darkSurface.canvas.toLowerCase()};`,
-    `  --surface-elevated: ${darkSurface.elevated.toLowerCase()};`,
-    `  --surface-muted: ${darkSurface.muted.toLowerCase()};`,
-    `  --text-primary: ${darkSurface.text.toLowerCase()};`,
-    `  --text-muted: ${darkSurface.textMuted.toLowerCase()};`,
-    `  --border-hairline: ${darkSurface.border.toLowerCase()};`,
-    `  --brand-primary: ${darkSurface.primary.toLowerCase()};`,
-    `  --brand-secondary: ${darkSurface.secondary.toLowerCase()};`,
-    `  --brand-primary-hsl: ${formatHslTriplet(darkSurface.primary)};`,
-    `  --brand-secondary-hsl: ${formatHslTriplet(darkSurface.secondary)};`,
-    `  --brand-foreground: ${darkSurface.primaryForeground.toLowerCase()};`,
-    `  --brand-secondary-foreground: ${darkSurface.secondaryForeground.toLowerCase()};`,
-    `  --on-brand-gradient: ${darkSurface.onBrandGradient.toLowerCase()};`,
-    `  --spot-rgb: ${formatRgbTriplet(darkSurface.primary)};`,
-    `}`,
-    ``,
-    `:root.light, .light, [data-theme='light'] {`,
-    `  --surface-canvas: ${lightSurface.canvas.toLowerCase()};`,
-    `  --surface-elevated: ${lightSurface.elevated.toLowerCase()};`,
-    `  --surface-muted: ${lightSurface.muted.toLowerCase()};`,
-    `  --text-primary: ${lightSurface.text.toLowerCase()};`,
-    `  --text-muted: ${lightSurface.textMuted.toLowerCase()};`,
-    `  --border-hairline: ${lightSurface.border.toLowerCase()};`,
-    `  --brand-primary: ${lightSurface.primary.toLowerCase()};`,
-    `  --brand-secondary: ${lightSurface.secondary.toLowerCase()};`,
-    `  --brand-primary-hsl: ${formatHslTriplet(lightSurface.primary)};`,
-    `  --brand-secondary-hsl: ${formatHslTriplet(lightSurface.secondary)};`,
-    `  --brand-foreground: ${lightSurface.primaryForeground.toLowerCase()};`,
-    `  --brand-secondary-foreground: ${lightSurface.secondaryForeground.toLowerCase()};`,
-    `  --on-brand-gradient: ${lightSurface.onBrandGradient.toLowerCase()};`,
-    `  --spot-rgb: ${formatRgbTriplet(lightSurface.primary)};`,
-    `}`,
-  ].join('\n');
+  const contrastReport = isDarkOnly
+    ? { dark: buildContrastEntry(darkSurface) }
+    : isLightOnly
+      ? { light: buildContrastEntry(lightSurface) }
+      : {
+          light: buildContrastEntry(lightSurface),
+          dark: buildContrastEntry(darkSurface),
+        };
+
+  const cssTokens = isDarkOnly
+    ? buildCssBlock(':root', 'dark', darkSurface)
+    : isLightOnly
+      ? buildCssBlock(':root', 'light', lightSurface)
+      : [
+          buildCssBlock(`:root, .dark, [data-theme='dark']`, null, darkSurface),
+          '',
+          buildCssBlock(`:root.light, .light, [data-theme='light']`, null, lightSurface),
+        ].join('\n');
+
+  const dtcgColor = isDarkOnly
+    ? { dark: buildDtcgColorMode('dark', darkSurface) }
+    : isLightOnly
+      ? { light: buildDtcgColorMode('light', lightSurface) }
+      : {
+          light: buildDtcgColorMode('light', lightSurface),
+          dark: buildDtcgColorMode('dark', darkSurface),
+        };
 
   const dtcgTokens = {
     $description: `${brand} (${domain}) — ${archetype.label} W3C DTCG Design Tokens`,
-    color: {
-      light: {
-        canvas: { $value: lightSurface.canvas, $type: 'color', $description: 'Light mode page canvas' },
-        elevated: { $value: lightSurface.elevated, $type: 'color', $description: 'Light mode elevated surface' },
-        muted: { $value: lightSurface.muted, $type: 'color', $description: 'Light mode muted surface' },
-        text: { $value: lightSurface.text, $type: 'color', $description: 'Light mode primary text' },
-        border: { $value: lightSurface.border, $type: 'color', $description: 'Light mode hairline border' },
-        brandPrimary: { $value: lightSurface.primary, $type: 'color', $description: 'Light mode brand primary' },
-        brandSecondary: { $value: lightSurface.secondary, $type: 'color', $description: 'Light mode brand secondary' },
-        brandForeground: { $value: lightSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on light primary' },
-        onBrandGradient: { $value: lightSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on light brand gradient' },
-      },
-      dark: {
-        canvas: { $value: darkSurface.canvas, $type: 'color', $description: 'Dark mode page canvas' },
-        elevated: { $value: darkSurface.elevated, $type: 'color', $description: 'Dark mode elevated surface' },
-        muted: { $value: darkSurface.muted, $type: 'color', $description: 'Dark mode muted surface' },
-        text: { $value: darkSurface.text, $type: 'color', $description: 'Dark mode primary text' },
-        border: { $value: darkSurface.border, $type: 'color', $description: 'Dark mode hairline border' },
-        brandPrimary: { $value: darkSurface.primary, $type: 'color', $description: 'Dark mode brand primary' },
-        brandSecondary: { $value: darkSurface.secondary, $type: 'color', $description: 'Dark mode brand secondary' },
-        brandForeground: { $value: darkSurface.primaryForeground, $type: 'color', $description: 'Auto-contrast ink on dark primary' },
-        onBrandGradient: { $value: darkSurface.onBrandGradient, $type: 'color', $description: 'Auto-contrast ink on dark brand gradient' },
-      },
-    },
+    color: dtcgColor,
     radius: {
       sm: { $value: archetype.radii.sm, $type: 'dimension', $description: 'Small interactive radius' },
       md: { $value: archetype.radii.md, $type: 'dimension', $description: 'Default card/input radius' },
@@ -583,6 +578,81 @@ export function synthesizeDesignDirection(options = {}) {
       mono: { $value: archetype.typography.mono, $type: 'fontFamily', $description: 'Monospace/telemetry font stack' },
     },
   };
+
+  const paletteSection = isDarkOnly
+    ? [
+        `## 2. Dark-Only OKLCH Palette`,
+        ``,
+        `| Token | Obsidian Dark |`,
+        `| :--- | :--- |`,
+        `| \`--surface-canvas\` | \`${darkSurface.canvas}\` |`,
+        `| \`--surface-elevated\` | \`${darkSurface.elevated}\` |`,
+        `| \`--surface-muted\` | \`${darkSurface.muted}\` |`,
+        `| \`--text-primary\` | \`${darkSurface.text}\` |`,
+        `| \`--text-muted\` | \`${darkSurface.textMuted}\` |`,
+        `| \`--border-hairline\` | \`${darkSurface.border}\` |`,
+        `| \`--brand-primary\` | \`${darkSurface.primary}\` |`,
+        `| \`--brand-secondary\` | \`${darkSurface.secondary}\` |`,
+        `| \`--brand-foreground\` | \`${darkSurface.primaryForeground}\` |`,
+        `| \`--on-brand-gradient\` | \`${darkSurface.onBrandGradient}\` |`,
+      ]
+    : isLightOnly
+      ? [
+          `## 2. Light-Only OKLCH Palette`,
+          ``,
+          `| Token | Crisp Light |`,
+          `| :--- | :--- |`,
+          `| \`--surface-canvas\` | \`${lightSurface.canvas}\` |`,
+          `| \`--surface-elevated\` | \`${lightSurface.elevated}\` |`,
+          `| \`--surface-muted\` | \`${lightSurface.muted}\` |`,
+          `| \`--text-primary\` | \`${lightSurface.text}\` |`,
+          `| \`--text-muted\` | \`${lightSurface.textMuted}\` |`,
+          `| \`--border-hairline\` | \`${lightSurface.border}\` |`,
+          `| \`--brand-primary\` | \`${lightSurface.primary}\` |`,
+          `| \`--brand-secondary\` | \`${lightSurface.secondary}\` |`,
+          `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` |`,
+          `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` |`,
+        ]
+      : [
+          `## 2. Dual-Polarity OKLCH Palette`,
+          ``,
+          `| Token | Crisp Light | Obsidian Dark |`,
+          `| :--- | :--- | :--- |`,
+          `| \`--surface-canvas\` | \`${lightSurface.canvas}\` | \`${darkSurface.canvas}\` |`,
+          `| \`--surface-elevated\` | \`${lightSurface.elevated}\` | \`${darkSurface.elevated}\` |`,
+          `| \`--surface-muted\` | \`${lightSurface.muted}\` | \`${darkSurface.muted}\` |`,
+          `| \`--text-primary\` | \`${lightSurface.text}\` | \`${darkSurface.text}\` |`,
+          `| \`--text-muted\` | \`${lightSurface.textMuted}\` | \`${darkSurface.textMuted}\` |`,
+          `| \`--border-hairline\` | \`${lightSurface.border}\` | \`${darkSurface.border}\` |`,
+          `| \`--brand-primary\` | \`${lightSurface.primary}\` | \`${darkSurface.primary}\` |`,
+          `| \`--brand-secondary\` | \`${lightSurface.secondary}\` | \`${darkSurface.secondary}\` |`,
+          `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` | \`${darkSurface.primaryForeground}\` |`,
+          `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` | \`${darkSurface.onBrandGradient}\` |`,
+        ];
+
+  const singleContrastRows = (label, report) => [
+    `| Pair | ${label} WCAG / APCA | Status |`,
+    `| :--- | :--- | :--- |`,
+    `| Body on Canvas | ${report.bodyOnCanvas.wcagRatio}:1 (Lc ${report.bodyOnCanvas.apcaLc}) | ${report.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Muted on Canvas | ${report.mutedOnCanvas.wcagRatio}:1 (Lc ${report.mutedOnCanvas.apcaLc}) | ${report.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Foreground on Primary | ${report.foregroundOnPrimary.wcagRatio}:1 (Lc ${report.foregroundOnPrimary.apcaLc}) | ${report.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Foreground on Secondary | ${report.foregroundOnSecondary.wcagRatio}:1 (Lc ${report.foregroundOnSecondary.apcaLc}) | ${report.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
+    `| Brand Gradient Worst-Case | ${report.gradientWorstCase.minWcagRatio}:1 | ${report.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+  ];
+
+  const contrastSection = isDarkOnly
+    ? singleContrastRows('Dark', contrastReport.dark)
+    : isLightOnly
+      ? singleContrastRows('Light', contrastReport.light)
+      : [
+          `| Pair | Light WCAG / APCA | Dark WCAG / APCA | Status |`,
+          `| :--- | :--- | :--- | :--- |`,
+          `| Body on Canvas | ${contrastReport.light.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.bodyOnCanvas.apcaLc}) | ${contrastReport.dark.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.bodyOnCanvas.apcaLc}) | ${contrastReport.light.bodyOnCanvas.aaPass && contrastReport.dark.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Muted on Canvas | ${contrastReport.light.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.mutedOnCanvas.apcaLc}) | ${contrastReport.dark.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.mutedOnCanvas.apcaLc}) | ${contrastReport.light.mutedOnCanvas.aaPass && contrastReport.dark.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Foreground on Primary | ${contrastReport.light.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnPrimary.apcaLc}) | ${contrastReport.dark.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnPrimary.apcaLc}) | ${contrastReport.light.foregroundOnPrimary.aaPass && contrastReport.dark.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Foreground on Secondary | ${contrastReport.light.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnSecondary.apcaLc}) | ${contrastReport.dark.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnSecondary.apcaLc}) | ${contrastReport.light.foregroundOnSecondary.aaPass && contrastReport.dark.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
+          `| Brand Gradient Worst-Case | ${contrastReport.light.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.dark.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.light.gradientWorstCase.aaPass && contrastReport.dark.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+        ];
 
   const designMd = [
     `# ${brand} — DESIGN.md`,
@@ -602,32 +672,13 @@ export function synthesizeDesignDirection(options = {}) {
     ``,
     `---`,
     ``,
-    `## 2. Dual-Polarity OKLCH Palette`,
-    ``,
-    `| Token | Crisp Light | Obsidian Dark |`,
-    `| :--- | :--- | :--- |`,
-    `| \`--surface-canvas\` | \`${lightSurface.canvas}\` | \`${darkSurface.canvas}\` |`,
-    `| \`--surface-elevated\` | \`${lightSurface.elevated}\` | \`${darkSurface.elevated}\` |`,
-    `| \`--surface-muted\` | \`${lightSurface.muted}\` | \`${darkSurface.muted}\` |`,
-    `| \`--text-primary\` | \`${lightSurface.text}\` | \`${darkSurface.text}\` |`,
-    `| \`--text-muted\` | \`${lightSurface.textMuted}\` | \`${darkSurface.textMuted}\` |`,
-    `| \`--border-hairline\` | \`${lightSurface.border}\` | \`${darkSurface.border}\` |`,
-    `| \`--brand-primary\` | \`${lightSurface.primary}\` | \`${darkSurface.primary}\` |`,
-    `| \`--brand-secondary\` | \`${lightSurface.secondary}\` | \`${darkSurface.secondary}\` |`,
-    `| \`--brand-foreground\` | \`${lightSurface.primaryForeground}\` | \`${darkSurface.primaryForeground}\` |`,
-    `| \`--on-brand-gradient\` | \`${lightSurface.onBrandGradient}\` | \`${darkSurface.onBrandGradient}\` |`,
+    ...paletteSection,
     ``,
     `---`,
     ``,
     `## 3. WCAG 2.2 AA & APCA Contrast Verification`,
     ``,
-    `| Pair | Light WCAG / APCA | Dark WCAG / APCA | Status |`,
-    `| :--- | :--- | :--- | :--- |`,
-    `| Body on Canvas | ${contrastReport.light.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.bodyOnCanvas.apcaLc}) | ${contrastReport.dark.bodyOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.bodyOnCanvas.apcaLc}) | ${contrastReport.light.bodyOnCanvas.aaPass && contrastReport.dark.bodyOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Muted on Canvas | ${contrastReport.light.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.light.mutedOnCanvas.apcaLc}) | ${contrastReport.dark.mutedOnCanvas.wcagRatio}:1 (Lc ${contrastReport.dark.mutedOnCanvas.apcaLc}) | ${contrastReport.light.mutedOnCanvas.aaPass && contrastReport.dark.mutedOnCanvas.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Foreground on Primary | ${contrastReport.light.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnPrimary.apcaLc}) | ${contrastReport.dark.foregroundOnPrimary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnPrimary.apcaLc}) | ${contrastReport.light.foregroundOnPrimary.aaPass && contrastReport.dark.foregroundOnPrimary.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Foreground on Secondary | ${contrastReport.light.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.light.foregroundOnSecondary.apcaLc}) | ${contrastReport.dark.foregroundOnSecondary.wcagRatio}:1 (Lc ${contrastReport.dark.foregroundOnSecondary.apcaLc}) | ${contrastReport.light.foregroundOnSecondary.aaPass && contrastReport.dark.foregroundOnSecondary.aaPass ? 'PASS' : 'WARN'} |`,
-    `| Brand Gradient Worst-Case | ${contrastReport.light.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.dark.gradientWorstCase.minWcagRatio}:1 | ${contrastReport.light.gradientWorstCase.aaPass && contrastReport.dark.gradientWorstCase.aaPass ? 'PASS' : 'WARN'} |`,
+    ...contrastSection,
     ``,
     `---`,
     ``,
@@ -673,10 +724,14 @@ export function synthesizeDesignDirection(options = {}) {
       shadowPhilosophy: archetype.shadowPhilosophy,
       motionSpec: motion,
     },
-    palette: {
-      light: lightSurface,
-      dark: darkSurface,
-    },
+    palette: isDarkOnly
+      ? { dark: darkSurface }
+      : isLightOnly
+        ? { light: lightSurface }
+        : {
+            light: lightSurface,
+            dark: darkSurface,
+          },
     contrastReport,
     cssTokens,
     dtcgTokens,
@@ -690,7 +745,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     process.stdout.write(
-      `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--polarity dark-first|light-first|dual-polarity]\n`
+      `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only]\n`
     );
     process.exit(0);
   }

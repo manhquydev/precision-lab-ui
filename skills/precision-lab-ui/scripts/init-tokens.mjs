@@ -8,6 +8,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ASSETS_DIR = path.resolve(__dirname, '..', 'assets');
 
+export const VALID_POLARITIES = ['dual', 'dark-only', 'light-only'];
+
 export const PRESETS = {
   'a4-duo': {
     primary: '#0069FF',
@@ -343,11 +345,55 @@ export function generateTokensCss(baseCss, tokens) {
     `--beam-c1: ${formatRgba(tokens.primary, 0.55)};`,
     `--beam-c2: ${formatRgba(tokens.secondary, 0.45)};`,
   ]);
+  const polarity = tokens.polarity || 'dual';
+  if (polarity === 'dark-only') {
+    out = out.replace(
+      /:root,\s*\n\.dark,\s*\n\[data-theme='dark'\]\s*\{/,
+      ':root {'
+    );
+    out = out.replace(
+      /\n:root\.light,\s*\n\.light,\s*\n\[data-theme='light'\]\s*\{[\s\S]*?\n\}\n/,
+      '\n'
+    );
+  } else if (polarity === 'light-only') {
+    out = out.replace(
+      /\n:root,\s*\n\.dark,\s*\n\[data-theme='dark'\]\s*\{[\s\S]*?\n\}\n/,
+      '\n'
+    );
+    out = out.replace(
+      /:root\.light,\s*\n\.light,\s*\n\[data-theme='light'\]\s*\{/,
+      ':root {'
+    );
+  }
   return out;
 }
 
 export function renderDesignDoc(template, tokens) {
-  return template
+  const polarity = tokens.polarity || 'dual';
+  let out = template;
+  if (polarity === 'dark-only') {
+    out = out
+      .replace(/\n### Crisp Light[\s\S]*?(?=\n---|\n## )/, '')
+      .replace(/^- \*\*Alternate Theme:\*\* Crisp Light[^\n]*\n/m, '')
+      .replace(/^- \*\*Light Mode Gradient[^\n]*\n/m, '')
+      .replace(/^- \*\*Light Accent Duo:[^\n]*\n/m, '')
+      .replace(
+        /- \*\*Focus Ring:\*\* `2px solid \{\{PRIMARY_HEX\}\}` \(light\) \/ `\{\{PRIMARY_DARK_HEX\}\}` \(dark\), `outline-offset: 2px`/,
+        '- **Focus Ring:** `2px solid {{PRIMARY_DARK_HEX}}`, `outline-offset: 2px`'
+      );
+  } else if (polarity === 'light-only') {
+    out = out
+      .replace(/\n### Obsidian Dark \(Default\)[\s\S]*?(?=\n### Crisp Light|\n---|\n## )/, '')
+      .replace('### Crisp Light\n', '### Crisp Light (Default)\n')
+      .replace(/^- \*\*Default Theme:\*\* Obsidian Dark[^\n]*\n/m, '')
+      .replace(/^- \*\*Dark Mode Gradient[^\n]*\n/m, '')
+      .replace(/^- \*\*Dark Accent Duo:[^\n]*\n/m, '')
+      .replace(
+        /- \*\*Focus Ring:\*\* `2px solid \{\{PRIMARY_HEX\}\}` \(light\) \/ `\{\{PRIMARY_DARK_HEX\}\}` \(dark\), `outline-offset: 2px`/,
+        '- **Focus Ring:** `2px solid {{PRIMARY_HEX}}`, `outline-offset: 2px`'
+      );
+  }
+  return out
     .replaceAll('{{BRAND_NAME}}', tokens.brand)
     .replaceAll('{{PRESET_NAME}}', tokens.preset)
     .replaceAll('{{PRIMARY_HEX}}', tokens.primary)
@@ -364,6 +410,7 @@ Generate customized Precision Lab UI CSS tokens and DESIGN.md.
 Options:
   --brand <name>        Brand name for DESIGN.md (default: "Precision Lab")
   --preset <name>       Color preset: a4-duo | indigo-cyan | amber-rose | monochrome-ink (default: a4-duo)
+  --polarity <mode>     Theme polarity: dual | dark-only | light-only (default: dual)
   --primary <#hex>      Override light-mode primary hex color (e.g. #0069FF)
   --secondary <#hex>    Override light-mode secondary hex color (e.g. #10B981)
   --out <dir>           Output directory for CSS files (default: .)
@@ -378,6 +425,7 @@ export function parseArgs(argv) {
   const opts = {
     brand: 'Precision Lab',
     preset: 'a4-duo',
+    polarity: 'dual',
     primary: null,
     secondary: null,
     out: '.',
@@ -392,13 +440,14 @@ export function parseArgs(argv) {
       opts.help = true;
     } else if (arg === '--dry-run') {
       opts.dryRun = true;
-    } else if (arg === '--brand' || arg === '--preset' || arg === '--primary' || arg === '--secondary' || arg === '--out' || arg === '--design-doc') {
+    } else if (arg === '--brand' || arg === '--preset' || arg === '--polarity' || arg === '--primary' || arg === '--secondary' || arg === '--out' || arg === '--design-doc') {
       const val = argv[i + 1];
       if (!val || val.startsWith('--')) {
         throw new Error(`Missing value for ${arg}`);
       }
       if (arg === '--brand') opts.brand = val;
       if (arg === '--preset') opts.preset = val;
+      if (arg === '--polarity') opts.polarity = val;
       if (arg === '--primary') opts.primary = val;
       if (arg === '--secondary') opts.secondary = val;
       if (arg === '--out') opts.out = val;
@@ -419,6 +468,12 @@ export function resolveTokens(opts) {
       `Unknown preset "${opts.preset}". Valid presets: ${Object.keys(PRESETS).join(', ')}`
     );
   }
+  const polarity = opts.polarity ?? 'dual';
+  if (!VALID_POLARITIES.includes(polarity)) {
+    throw new Error(
+      `Unknown polarity "${polarity}". Valid polarities: ${VALID_POLARITIES.join(', ')}`
+    );
+  }
 
   const primary = opts.primary ? normalizeHex(opts.primary) : presetSpec.primary;
   const secondary = opts.secondary ? normalizeHex(opts.secondary) : presetSpec.secondary;
@@ -428,6 +483,7 @@ export function resolveTokens(opts) {
   return {
     brand: opts.brand.trim() || 'Precision Lab',
     preset: opts.preset,
+    polarity,
     primary,
     secondary,
     primaryDark,

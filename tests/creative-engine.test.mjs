@@ -102,3 +102,31 @@ test('CLI outputs valid JSON direction and rejects unknown aesthetic', () => {
   assert.equal(parsed.direction.aesthetic, 'neo-brutalist');
   assert.equal(parsed.direction.hue, 35);
 });
+
+test('synthesizeDesignDirection supports dark-only and light-only single-polarity outputs', () => {
+  const darkOnly = synthesizeDesignDirection({
+    brand: 'Night Ops',
+    domain: 'security',
+    aesthetic: 'swiss-editorial',
+    polarity: 'dark-only',
+  });
+  assert.deepEqual(Object.keys(darkOnly.palette), ['dark']);
+  assert.deepEqual(Object.keys(darkOnly.contrastReport), ['dark']);
+  assert.deepEqual(Object.keys(darkOnly.dtcgTokens.color), ['dark']);
+  assert.match(darkOnly.cssTokens, /^:root \{\n  color-scheme: dark;/);
+  assert.doesNotMatch(darkOnly.cssTokens, /\.light\b|\[data-theme='light'\]|\.dark\b/);
+  assert.doesNotMatch(darkOnly.designMd, /Crisp Light/);
+
+  const lightOnly = synthesizeDesignDirection({
+    brand: 'Daylight Press',
+    domain: 'publishing',
+    aesthetic: 'warm-organic',
+    polarity: 'light-only',
+  });
+  assert.deepEqual(Object.keys(lightOnly.palette), ['light']);
+  assert.deepEqual(Object.keys(lightOnly.contrastReport), ['light']);
+  assert.deepEqual(Object.keys(lightOnly.dtcgTokens.color), ['light']);
+  assert.match(lightOnly.cssTokens, /^:root \{\n  color-scheme: light;/);
+  assert.doesNotMatch(lightOnly.cssTokens, /\.dark\b|\[data-theme='dark'\]|\.light\b/);
+  assert.doesNotMatch(lightOnly.designMd, /Obsidian Dark/);
+});
