@@ -48,7 +48,7 @@ function buildLlmsFullTxt(): string {
     '',
     '- `npx skills add manhquydev/precision-lab-ui`: Install standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`.',
     '- `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "<Name>" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md`: Generate CSS tokens and DESIGN.md only if the user explicitly chose that preset (append `--shadcn-compat` for brownfield shadcn/ui projects).',
-    `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (strict: exit 1 on findings or no supported files).`,
+    `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (supports \`--format json|text|github\` and \`--fail-under <score>\`; strict exits 1 on findings or no supported files).`,
     '- `node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --repair-prompt`: Run UX heuristic checks and emit a structured AI repair prompt for any findings.',
     `- \`node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 --theme both --viewports both --strict\`: Run ${SYSTEM_COUNTS.liveChecks}-check opt-in Playwright live browser audit.`,
     '',

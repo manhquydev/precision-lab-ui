@@ -155,8 +155,8 @@ export const SYSTEM_COUNTS: SystemCounts = {
   "mcpPrompts": 6,
   "staticRules": 18,
   "liveChecks": 13,
-  "terminologyTerms": 43,
-  "disambiguations": 12,
+  "terminologyTerms": 53,
+  "disambiguations": 15,
   "disciplines": 13
 };
 
@@ -345,7 +345,7 @@ export const MCP_RESOURCES_META: McpResourceMeta[] = [
     "uri": "precision-lab://terminology",
     "name": "terminology.json",
     "title": "Precision Lab UI Terminology & Discipline Atlas",
-    "description": "Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.",
+    "description": "Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (53 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.",
     "mimeType": "application/json"
   },
   {
@@ -670,8 +670,8 @@ export const REFERENCES: ReferenceDoc[] = [
     "filename": "ui-terminology-and-disciplines.md",
     "title": "UI Terminology & Design Disciplines SSOT",
     "summary": "`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names,",
-    "lineCount": 29,
-    "content": "# UI Terminology & Design Disciplines SSOT\n\n`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names, design disciplines, disambiguations, recipes, and MCP blueprints.\n\n## 1. Lookup Workflow\n\nWhen a user describes a UI element informally (for example, \"the green dot pill in the footer\" or \"nút ba chấm dọc ở cuối bảng\"):\n\n1. Call the `lookup_ui_terminology` MCP tool (or inspect `assets/terminology.json`) with the phrase, discipline, or disambiguation ID.\n2. Resolve the canonical `slug`, `recipeSlug` (in `assets/registry.json`), and `blueprintSurface` (in `get_interaction_blueprint`).\n3. Check `confusedWith` and `disambiguations` before choosing between similar primitives (e.g., `toast` vs `snackbar` vs `banner`, or `tooltip` vs `popover` vs `modal-dialog`).\n\n## 2. Thirteen Disciplines\n\n`terminology.json` organizes Precision Lab UI decisions across 13 discipline profiles:\n\n- **Visual & Structure:** `ui` (User Interface), `ia` (Information Architecture), `visual-hierarchy`, `design-tokens`\n- **Interaction & Psychology:** `ux` (User Experience), `ixd` (Interaction Design), `laws-of-ux`, `motion`\n- **Quality, Language & Systems:** `a11y` (WCAG 2.2 AA), `ax` (Agent Experience), `content-design`, `performance-ux`, `dx` (Developer Experience)\n\n## 3. Twelve Classic Disambiguations\n\nUse the `disambiguations` matrix whenever two or three patterns overlap:\n\n- `toast-vs-snackbar-vs-banner` | `tooltip-vs-popover-vs-dialog` | `drawer-vs-sheet-vs-modal`\n- `skip-to-content-vs-back-to-top` | `checkbox-vs-switch-vs-radio` | `tabs-vs-segmented-control`\n- `select-vs-combobox-vs-dropdown` | `kebab-vs-meatball-vs-hamburger` | `badge-vs-tag-vs-pill`\n- `skeleton-vs-spinner-vs-progress` | `breadcrumbs-vs-stepper-vs-pagination` | `inline-error-vs-banner-vs-empty-state`\n"
+    "lineCount": 30,
+    "content": "# UI Terminology & Design Disciplines SSOT\n\n`assets/terminology.json` is the machine-readable single source of truth mapping everyday English and Vietnamese descriptions (\"casual phrases\") to canonical UI/UX component names, design disciplines, disambiguations, recipes, and MCP blueprints.\n\n## 1. Lookup Workflow\n\nWhen a user describes a UI element informally (for example, \"the green dot pill in the footer\" or \"nút ba chấm dọc ở cuối bảng\"):\n\n1. Call the `lookup_ui_terminology` MCP tool (or inspect `assets/terminology.json`) with the phrase, discipline, or disambiguation ID.\n2. Resolve the canonical `slug`, `recipeSlug` (in `assets/registry.json`), and `blueprintSurface` (in `get_interaction_blueprint`).\n3. Check `confusedWith` and `disambiguations` before choosing between similar primitives (e.g., `toast` vs `snackbar` vs `banner`, or `tooltip` vs `popover` vs `modal-dialog`).\n\n## 2. Thirteen Disciplines\n\n`terminology.json` organizes Precision Lab UI decisions across 13 discipline profiles:\n\n- **Visual & Structure:** `ui` (User Interface), `ia` (Information Architecture), `visual-hierarchy`, `design-tokens`\n- **Interaction & Psychology:** `ux` (User Experience), `ixd` (Interaction Design), `laws-of-ux`, `motion`\n- **Quality, Language & Systems:** `a11y` (WCAG 2.2 AA), `ax` (Agent Experience), `content-design`, `performance-ux`, `dx` (Developer Experience)\n\n## 3. Fifteen Classic Disambiguations\n\nUse the `disambiguations` matrix whenever two or three patterns overlap (53 canonical terms covering all 24 recipes):\n\n- `toast-vs-snackbar-vs-banner` | `tooltip-vs-popover-vs-dialog` | `drawer-vs-sheet-vs-modal`\n- `skip-to-content-vs-back-to-top` | `checkbox-vs-switch-vs-radio` | `tabs-vs-segmented-control`\n- `select-vs-combobox-vs-dropdown` | `kebab-vs-meatball-vs-hamburger` | `badge-vs-tag-vs-pill`\n- `skeleton-vs-spinner-vs-progress` | `breadcrumbs-vs-stepper-vs-pagination` | `inline-error-vs-banner-vs-empty-state`\n- `empty-state-vs-error-retry-vs-skeleton` | `passkey-vs-otp-vs-api-key` | `file-dropzone-vs-form-field`\n"
   },
   {
     "slug": "vietnamese-conventions",
@@ -2100,12 +2100,12 @@ export const FIXTURES: AuditFixture[] = [
   }
 ];
 
-export const README_CONTENT: string = "# Precision Lab UI\n\n**Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, automated static/live UI auditing, and a zero-dependency MCP server.**\n\n[![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)\n[![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)\n[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)\n[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)\n\n> Read in Vietnamese: **[README.vi.md](README.vi.md)** | Architecture & North Star: **[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md)** | Roadmap: **[docs/ROADMAP.md](docs/ROADMAP.md)**\n\n`precision-lab-ui` gives frontend teams and AI coding agents a complete, production-hardened UI system built for Next.js, React 19, and Tailwind CSS v4. It pairs strict Swiss editorial minimalism and WCAG 2.2 AA mobile ergonomics with zero-dependency CLI guardrails and an embedded Model Context Protocol (MCP) server.\n\n---\n\n## Design Identity & Palette\n\nBuilt on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `linear()` tactile spring physics.\n\n| Token Role | Obsidian Dark (Default) | Crisp Light | Notes |\n| :--- | :--- | :--- | :--- |\n| **Canvas (`--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |\n| **Elevated Surface (`--card`)** | `#111115` | `#FAFAFA` | Cards, popovers, admin panels |\n| **Primary Text (`--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast ink polarity |\n| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Secondary metadata and captions |\n| **Hairline Border (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `1px` structural dividers |\n| **Brand Accent (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Parameterizable via `init-tokens` |\n| **Semantic Verdict** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Same | Status pills and audit outputs |\n\n**Typography Trio:**\n- **Display:** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (prevents Vietnamese diacritic fallback mismatches)\n- **Body:** `Inter`, `system-ui`, `-apple-system`, `sans-serif`\n- **Mono:** `JetBrains Mono`, `Consolas`, `monospace` (metrics, timestamps, `⌘K` keycaps, status pills, code)\n\n**Key Surfaces:**\n- **Public Swiss Editorial:** Numbered monograph sections (`01`, `02`, `03`), `1px` hairline dividers, 12-column hero split, and native `<dialog>` mobile drawer.\n- **`⌘K` Command Palette:** Keyboard-first navigation (`⌘K` / `Ctrl+K`) with accent-insensitive bilingual keyword matching.\n- **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.\n- **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).\n- **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.\n- **Multilingual Typography & Paraglide i18n:** 6-locale compile-time i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.\n\n---\n\n## Guardrails That Run Automatically\n\nStatic checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-in runtime browser checks (`audit-live.mjs` via Playwright) catch real regressions before merge:\n\n| Check | Mode | What It Catches |\n| :--- | :--- | :--- |\n| `no-ui-emoji` | Static (`error`) | Pictographic emojis in UI components, badges, or docs instead of stroke icons |\n| `ios-input-zoom` | Static (`error`) | Mobile `<input>`, `<textarea>`, or `<select>` (single- or multi-line JSX) below `16px` |\n| `forbidden-surface-gradient` | Static (`error`) | Brand gradients applied to tables, form inputs, sidebars, or body rows |\n| `touch-target-44` | Static (`warn`) | Interactive controls under `44x44px` on coarse pointers |\n| `dvh-viewport` | Static (`warn`) | Raw `100vh` / `h-screen` instead of `100dvh` (`h-dvh`) |\n| `reduced-motion-guard` | Static (`warn`) | Keyframes/animations missing `@media (prefers-reduced-motion: reduce)` |\n| `shadow-stacking` | Static (`warn`) | Stacked heavy box-shadows competing with `1px` Swiss hairlines |\n| `no-raw-template-leak` | Static (`warn`) | Unreplaced `{{TOKEN}}` placeholders or internal jargon leaking into UI copy |\n| `ime-safe-enter-submit` | Static (`error`) | Enter-key submit handlers missing `isComposing` / `keyCode !== 229` IME guard |\n| `color-scheme-meta-sync` | Static (`warn`) | `localStorage` theme toggles missing `colorScheme` / `meta[name=\"color-scheme\"]` sync |\n| `overflow-risk-layout` | Static (`warn`) | Unclipped negative horizontal offsets or `<pre>` blocks missing `overflow-x-auto` |\n| `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |\n| `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |\n| `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |\n| `oklch-apca-palette-contrast` | Static (`warn`) | CSS selector blocks failing WCAG AA (`4.5:1`) or APCA Lc contrast in hex or `oklch()` |\n| `theme-inline-var` | Static (`warn`) | Tailwind v4 `@theme` blocks referencing `var(--...)` without `@theme inline` |\n| `img-alt-required` | Static (`error`) | `<img>` elements missing `alt` attributes |\n| `focus-visible-ring` | Static (`warn`) | `outline-none` / `outline: none` without a `focus-visible` ring replacement |\n| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient/OKLCH/`color(srgb)` fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |\n| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets, CLS, `--mask-selectors` visual diff |\n| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed`/`sticky` control overlaps |\n| Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |\n\n---\n\n## Quick Start\n\nInstall into any supported AI coding environment in one command:\n\n| Tool | Install Command |\n| :--- | :--- |\n| **Universal (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |\n| **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` then `/plugin install precision-lab-ui@precision-lab-marketplace` |\n| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |\n| **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |\n| **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |\n| **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (or `-a opencode`) |\n\n> **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.\n\n**Start with your own design direction:**\n1. *\"Help me design a site for a local independent cinema. Reuse what I’ve already decided and ask one question at a time about choices that would change the design. Suggest two directions and let me choose or propose my own. Recap the brief and wait for my approval before choosing a preset or editing files.\"*\n2. *\"I’ve chosen the `indigo-cyan` preset for Vector Ops. Initialize those tokens in `./src/styles` and generate `DESIGN.md`.\"*\n3. *\"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout.\"*\n4. *\"Audit `./src/components` with `audit_ui_code` in strict mode. Report findings without changing files.\"*\n\nA complete, approved brief does not need another interview. See the [design interview guide](skills/precision-lab-ui/references/creative-aesthetic-grammar.md#design-interview).\n\n---\n\n## CLI & Built-in MCP Server\n\nAll CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime dependencies.\n\n> **Upgrading from v5?** A scan with no supported files now fails. Check the [migration notes](CHANGELOG.md#breaking-changes-and-migration) before updating CI or MCP clients.\n\n### CLI Commands\n\nThe commands below use paths relative to the Precision Lab UI checkout. To audit a separate application, run from that application and give Node the absolute path to the script in your checkout or installed skill folder. For a standalone skill installed inside your project, for example:\n\n```bash\nnode \"$PWD/.agents/skills/precision-lab-ui/scripts/audit-ui.mjs\" ./src --format text --strict\n```\n\nFor a local npm consumer, run `npm pack` in the checkout, install that local tarball in your application, and run `./node_modules/.bin/precision-lab-audit ./src --format text --strict`. This does not require a package published to npm.\n\n```bash\n# 1. Scaffold brand tokens, modern-ui.css, and DESIGN.md\nnode skills/precision-lab-ui/scripts/init-tokens.mjs \\\n  --brand \"Acme Lab\" \\\n  --preset a4-duo \\\n  --out ./src/styles \\\n  --design-doc ./DESIGN.md\n\n# 2. Static UI audit (single- and multi-line JSX, CSS, HTML, Vue, Svelte)\nnode skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\n\n# 3. Live browser audit (opt-in Playwright; exits 2 with install hint if absent)\nnode skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \\\n  --theme both \\\n  --viewports both \\\n  --screenshot-dir ./artifacts/qa \\\n  --strict\n```\n\n- `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--polarity <dual|dark-only|light-only>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.\n- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`. The auditor scans `.mjs` and `.cjs` modules. A path with no supported files fails even without `--strict`; to audit a generated site, point directly to its `dist` directory.\n- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).\n- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--help`.\n\n### Built-in & Remote MCP Server\n\nFrom the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):\n\n```json\n{\n  \"mcpServers\": {\n    \"precision-lab-ui\": {\n      \"command\": \"node\",\n      \"args\": [\"mcp/server.mjs\"]\n    },\n    \"precision-lab-ui-remote\": {\n      \"type\": \"streamable-http\",\n      \"url\": \"https://precision-lab-ui.manhquydev.workers.dev/mcp\"\n    }\n  }\n}\n```\n\n| MCP Tool | Purpose & Key Arguments |\n| :--- | :--- |\n| `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |\n| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |\n| `compile_dtcg_tokens` | Bidirectionally compile dual- or single-polarity W3C DTCG 2025.10 JSON (with resolver sets/modifiers & alias cycle detection), Tailwind v4 `@theme inline` + `light-dark()` CSS, and `DESIGN.md` with WCAG AA, APCA Lc, and optional `diffBefore` contrast diff verification (`inputFormat`, `content`, `brand`, `outputFormats`, `diffBefore`) |\n| `search_pattern_registry` | Search all 24 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \\| vue \\| svelte \\| web-components`, `includeCode`) |\n| `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |\n| `audit_ui_code` | Run all 18 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |\n| `get_component_recipe` | Fetch any of the 24 React recipes or 14 design references (`kind`: `\"recipe\" \\| \"reference\"`, `name`) |\n| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |\n| `audit_ux_surface` | Run 18 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |\n| `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |\n| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 10 surfaces including `sticky-docs-shell`, `navigation-chrome`, and `feedback-primitives` (`surface`) |\n| `lookup_ui_terminology` | Reverse-lookup 43 canonical UI terms, 12 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |\n\nAlso exposes 19 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, and 14 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).\n\n---\n\n## Presets & Component Recipes\n\n### Brand Duo Presets\n\n| Preset | Light Accent (`135deg`) | Dark Accent (`135deg`) | Best For |\n| :--- | :--- | :--- | :--- |\n| `a4-duo` (default) | `#0069FF` -> `#10B981` | `#3387FF` -> `#34D399` | Precision engineering & developer tools |\n| `indigo-cyan` | `#4F46E5` -> `#06B6D4` | `#6366F1` -> `#22D3EE` | Data platforms & analytics consoles |\n| `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |\n| `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |\n\n### Ready-to-Adapt React + Tailwind v4 Recipes (24 Total)\n\nLocated in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):\n- `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, `form-validation-kit.tsx` — Token-pure core interactive primitives with `data-slot`/`data-state` hooks, WAI-ARIA 1.2 wiring, `visualViewport` keyboard clearance, and WCAG 2.2 AA touch/IME safety.\n- `navigation-chrome.tsx`, `feedback-primitives.tsx`, `footer-architectures.tsx` — `SkipToContent`, `Breadcrumbs`, `ScrollSpyToc`, `BackToTop`, `Toast`/`Banner`/`EmptyState`/`StatusPill`, and the 5-archetype `FooterSystem`.\n- `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.\n- `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.\n- `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.\n- `command-palette.tsx` — `⌘K` modal palette with keyboard navigation and zero-emoji icons.\n- `cinematic-wordmark.tsx` — 4-layer optical spotlight wordmark with `IntersectionObserver` gating.\n- `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton`, and `CopyMorphButton`.\n- `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.\n- `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.\n- `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx` — Zero-WebGL 3D Canvas, 2.5D depth, View Transitions, and native `<dialog>` overlays.\n- `auth-and-settings-flow.tsx`, `pricing-and-booking-trust.tsx`, `onboarding-and-async-states.tsx`, `upload-and-media-dropzone.tsx` — Auth/OTP/API-key flows, pricing & VietQR booking trust, onboarding checklists & async non-happy-path states, and accessible file upload dropzones.\n\n---\n\n## Development & License\n\n```bash\nnpm test          # Run node:test suites (tokens, static audit, live audit, MCP server, manifests)\nnpm run validate  # Validate skill frontmatter, line budgets, links, and provider manifests\n```\n\nReleased under the [MIT License](LICENSE) (c) 2026 `manhquydev`.\n";
+export const README_CONTENT: string = "# Precision Lab UI\n\n**Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, automated static/live UI auditing, and a zero-dependency MCP server.**\n\n[![CI](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/manhquydev/precision-lab-ui/actions/workflows/ci.yml)\n[![License: MIT](https://img.shields.io/badge/License-MIT-0069FF.svg)](LICENSE)\n[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-09090B.svg)](package.json)\n[![MCP](https://img.shields.io/badge/MCP-2026--07--28-10B981.svg)](mcp_config.json)\n\n> Read in Vietnamese: **[README.vi.md](README.vi.md)** | Architecture & North Star: **[docs/PHILOSOPHY.md](docs/PHILOSOPHY.md)** | Roadmap: **[docs/ROADMAP.md](docs/ROADMAP.md)**\n\n`precision-lab-ui` gives frontend teams and AI coding agents a complete, production-hardened UI system built for Next.js, React 19, and Tailwind CSS v4. It pairs strict Swiss editorial minimalism and WCAG 2.2 AA mobile ergonomics with zero-dependency CLI guardrails and an embedded Model Context Protocol (MCP) server.\n\n---\n\n## Design Identity & Palette\n\nBuilt on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `linear()` tactile spring physics.\n\n| Token Role | Obsidian Dark (Default) | Crisp Light | Notes |\n| :--- | :--- | :--- | :--- |\n| **Canvas (`--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |\n| **Elevated Surface (`--card`)** | `#111115` | `#FAFAFA` | Cards, popovers, admin panels |\n| **Primary Text (`--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast ink polarity |\n| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Secondary metadata and captions |\n| **Hairline Border (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `1px` structural dividers |\n| **Brand Accent (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Parameterizable via `init-tokens` |\n| **Semantic Verdict** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Same | Status pills and audit outputs |\n\n**Typography Trio:**\n- **Display:** `Space Grotesk`, `Be Vietnam Pro`, `Inter`, `system-ui`, `sans-serif` (prevents Vietnamese diacritic fallback mismatches)\n- **Body:** `Inter`, `system-ui`, `-apple-system`, `sans-serif`\n- **Mono:** `JetBrains Mono`, `Consolas`, `monospace` (metrics, timestamps, `⌘K` keycaps, status pills, code)\n\n**Key Surfaces:**\n- **Public Swiss Editorial:** Numbered monograph sections (`01`, `02`, `03`), `1px` hairline dividers, 12-column hero split, and native `<dialog>` mobile drawer.\n- **`⌘K` Command Palette:** Keyboard-first navigation (`⌘K` / `Ctrl+K`) with accent-insensitive bilingual keyword matching.\n- **`CinematicWordmark`:** 4-layer optical spotlight gated by `IntersectionObserver` (`0%` CPU offscreen) with static reduced-motion fallback.\n- **Tactile Motion:** Progressive `linear()` spring curves (`--ease-spring-smooth`, `--ease-spring-bounce`) and compositor-only 3-tier loading states (`pl-breathe`, `pl-orbit`, `pl-bar-slide`, `pl-shimmer`).\n- **Object-First Admin Ops:** Domain-object workspaces with a 4-rung edit ladder (inline text -> inline native control -> popover composite -> modal), `<= 6` visible fields per form, and `StickySaveBar` on dirty state.\n- **Multilingual Typography & Paraglide i18n:** 6-locale compile-time i18n (`en`, `vi`, `zh`, `ja`, `ko`, `es`) via Paraglide JS with `.prose` `line-height: 1.85` for Vietnamese diacritics and CJK (`Noto Sans SC` / `Noto Sans JP`, `line-height: 1.8+`, IME-safe Enter guards), `₫` tabular currency, VietQR, and Zalo support.\n\n---\n\n## Guardrails That Run Automatically\n\nStatic checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-in runtime browser checks (`audit-live.mjs` via Playwright) catch real regressions before merge:\n\n| Check | Mode | What It Catches |\n| :--- | :--- | :--- |\n| `no-ui-emoji` | Static (`error`) | Pictographic emojis in UI components, badges, or docs instead of stroke icons |\n| `ios-input-zoom` | Static (`error`) | Mobile `<input>`, `<textarea>`, or `<select>` (single- or multi-line JSX) below `16px` |\n| `forbidden-surface-gradient` | Static (`error`) | Brand gradients applied to tables, form inputs, sidebars, or body rows |\n| `touch-target-44` | Static (`warn`) | Interactive controls under `44x44px` on coarse pointers |\n| `dvh-viewport` | Static (`warn`) | Raw `100vh` / `h-screen` instead of `100dvh` (`h-dvh`) |\n| `reduced-motion-guard` | Static (`warn`) | Keyframes/animations missing `@media (prefers-reduced-motion: reduce)` |\n| `shadow-stacking` | Static (`warn`) | Stacked heavy box-shadows competing with `1px` Swiss hairlines |\n| `no-raw-template-leak` | Static (`warn`) | Unreplaced `{{TOKEN}}` placeholders or internal jargon leaking into UI copy |\n| `ime-safe-enter-submit` | Static (`error`) | Enter-key submit handlers missing `isComposing` / `keyCode !== 229` IME guard |\n| `color-scheme-meta-sync` | Static (`warn`) | `localStorage` theme toggles missing `colorScheme` / `meta[name=\"color-scheme\"]` sync |\n| `overflow-risk-layout` | Static (`warn`) | Unclipped negative horizontal offsets or `<pre>` blocks missing `overflow-x-auto` |\n| `content-visibility-trap` | Static (`warn`) | `content-visibility: auto` causing scroll-jump and measurement glitches |\n| `missing-touch-action` | Static (`warn`) | Global CSS `:root` + `button`/`a` rules missing `touch-action: manipulation` |\n| `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |\n| `oklch-apca-palette-contrast` | Static (`warn`) | CSS selector blocks failing WCAG AA (`4.5:1`) or APCA Lc contrast in hex or `oklch()` |\n| `theme-inline-var` | Static (`warn`) | Tailwind v4 `@theme` blocks referencing `var(--...)` without `@theme inline` |\n| `img-alt-required` | Static (`error`) | `<img>` elements missing `alt` attributes |\n| `focus-visible-ring` | Static (`warn`) | `outline-none` / `outline: none` without a `focus-visible` ring replacement |\n| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient/OKLCH/`color(srgb)` fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |\n| Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets, CLS, `--mask-selectors` visual diff |\n| Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed`/`sticky` control overlaps |\n| Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |\n\n---\n\n## Quick Start\n\nInstall into any supported AI coding environment in one command:\n\n| Tool | Install Command |\n| :--- | :--- |\n| **Universal (`skills.sh`)** | `npx skills add manhquydev/precision-lab-ui` |\n| **Claude Code** | `/plugin marketplace add manhquydev/precision-lab-ui` then `/plugin install precision-lab-ui@precision-lab-marketplace` |\n| **OpenAI Codex** | `codex plugin marketplace add manhquydev/precision-lab-ui && codex plugin add precision-lab-ui@precision-lab-codex` |\n| **Gemini CLI** | `gemini extensions install https://github.com/manhquydev/precision-lab-ui` |\n| **Google Antigravity** | `git clone https://github.com/manhquydev/precision-lab-ui.git && agy plugin install ./precision-lab-ui` |\n| **Cursor / OpenCode** | `npx skills add manhquydev/precision-lab-ui -a cursor` (or `-a opencode`) |\n\n> **Skill vs. Plugin Install:** `npx skills add manhquydev/precision-lab-ui` installs the standalone skill + CLI scripts into `.agents/skills/precision-lab-ui/`. Full plugin installs (`agy` / `claude` / `codex` / `gemini`) also wire the built-in MCP server automatically.\n\n**Start with your own design direction:**\n1. *\"Help me design a site for a local independent cinema. Reuse what I’ve already decided and ask one question at a time about choices that would change the design. Suggest two directions and let me choose or propose my own. Recap the brief and wait for my approval before choosing a preset or editing files.\"*\n2. *\"I’ve chosen the `indigo-cyan` preset for Vector Ops. Initialize those tokens in `./src/styles` and generate `DESIGN.md`.\"*\n3. *\"Build an object-first Admin Ops detail view for Orders using `AdminPageHeader`, `AdminStatCard`, `StickySaveBar`, and a `44px`-safe mobile layout.\"*\n4. *\"Audit `./src/components` with `audit_ui_code` in strict mode. Report findings without changing files.\"*\n\nA complete, approved brief does not need another interview. See the [design interview guide](skills/precision-lab-ui/references/creative-aesthetic-grammar.md#design-interview).\n\n---\n\n## CLI & Built-in MCP Server\n\nAll CLI scripts and the MCP server run on **Node.js >= 20** with zero runtime dependencies.\n\n> **Upgrading from v5?** A scan with no supported files now fails. Check the [migration notes](CHANGELOG.md#breaking-changes-and-migration) before updating CI or MCP clients.\n\n### CLI Commands\n\nThe commands below use paths relative to the Precision Lab UI checkout. To audit a separate application, run from that application and give Node the absolute path to the script in your checkout or installed skill folder. For a standalone skill installed inside your project, for example:\n\n```bash\nnode \"$PWD/.agents/skills/precision-lab-ui/scripts/audit-ui.mjs\" ./src --format text --strict\n```\n\nFor a local npm consumer, run `npm pack` in the checkout, install that local tarball in your application, and run `./node_modules/.bin/precision-lab-audit ./src --format text --strict`. This does not require a package published to npm.\n\n```bash\n# 1. Scaffold brand tokens, modern-ui.css, and DESIGN.md\nnode skills/precision-lab-ui/scripts/init-tokens.mjs \\\n  --brand \"Acme Lab\" \\\n  --preset a4-duo \\\n  --out ./src/styles \\\n  --design-doc ./DESIGN.md\n\n# 2. Static UI audit (single- and multi-line JSX, CSS, HTML, Vue, Svelte)\nnode skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\n\n# 3. Live browser audit (opt-in Playwright; exits 2 with install hint if absent)\nnode skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \\\n  --theme both \\\n  --viewports both \\\n  --screenshot-dir ./artifacts/qa \\\n  --strict\n```\n\n- `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--polarity <dual|dark-only|light-only>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.\n- `audit-ui.mjs` flags: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (repeatable), `--help`. The auditor scans `.mjs` and `.cjs` modules. A path with no supported files fails even without `--strict`; to audit a generated site, point directly to its `dist` directory.\n- `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).\n- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--help`.\n\n### Built-in & Remote MCP Server\n\nFrom the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node mcp/server.mjs`, stdio JSON-RPC 2.0 supporting MCP `2026-07-28` `server/discover` and `2025-11-25` `initialize`), or connect directly to the **Remote Streamable HTTP MCP** endpoint (`https://precision-lab-ui.manhquydev.workers.dev/mcp`):\n\n```json\n{\n  \"mcpServers\": {\n    \"precision-lab-ui\": {\n      \"command\": \"node\",\n      \"args\": [\"mcp/server.mjs\"]\n    },\n    \"precision-lab-ui-remote\": {\n      \"type\": \"streamable-http\",\n      \"url\": \"https://precision-lab-ui.manhquydev.workers.dev/mcp\"\n    }\n  }\n}\n```\n\n| MCP Tool | Purpose & Key Arguments |\n| :--- | :--- |\n| `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |\n| `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |\n| `compile_dtcg_tokens` | Bidirectionally compile dual- or single-polarity W3C DTCG 2025.10 JSON (with resolver sets/modifiers & alias cycle detection), Tailwind v4 `@theme inline` + `light-dark()` CSS, and `DESIGN.md` with WCAG AA, APCA Lc, and optional `diffBefore` contrast diff verification (`inputFormat`, `content`, `brand`, `outputFormats`, `diffBefore`) |\n| `search_pattern_registry` | Search all 24 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \\| vue \\| svelte \\| web-components`, `includeCode`) |\n| `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |\n| `audit_ui_code` | Run all 18 static rules on a directory (`targetPath`) or inline code (`content` + `filename`, `strict`) |\n| `get_component_recipe` | Fetch any of the 24 React recipes or 14 design references (`kind`: `\"recipe\" \\| \"reference\"`, `name`) |\n| `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |\n| `audit_ux_surface` | Run 18 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |\n| `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |\n| `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 10 surfaces including `sticky-docs-shell`, `navigation-chrome`, and `feedback-primitives` (`surface`) |\n| `lookup_ui_terminology` | Reverse-lookup 53 canonical UI terms, 15 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |\n\nAlso exposes 19 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, and 14 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).\n\n---\n\n## Presets & Component Recipes\n\n### Brand Duo Presets\n\n| Preset | Light Accent (`135deg`) | Dark Accent (`135deg`) | Best For |\n| :--- | :--- | :--- | :--- |\n| `a4-duo` (default) | `#0069FF` -> `#10B981` | `#3387FF` -> `#34D399` | Precision engineering & developer tools |\n| `indigo-cyan` | `#4F46E5` -> `#06B6D4` | `#6366F1` -> `#22D3EE` | Data platforms & analytics consoles |\n| `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |\n| `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |\n\n### Ready-to-Adapt React + Tailwind v4 Recipes (24 Total)\n\nLocated in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):\n- `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, `form-validation-kit.tsx` — Token-pure core interactive primitives with `data-slot`/`data-state` hooks, WAI-ARIA 1.2 wiring, `visualViewport` keyboard clearance, and WCAG 2.2 AA touch/IME safety.\n- `navigation-chrome.tsx`, `feedback-primitives.tsx`, `footer-architectures.tsx` — `SkipToContent`, `Breadcrumbs`, `ScrollSpyToc`, `BackToTop`, `Toast`/`Banner`/`EmptyState`/`StatusPill`, and the 5-archetype `FooterSystem`.\n- `ai-agent-surface.tsx` — Streaming AI message card, reduced-motion thinking indicator, tool-call trace pills, and inline citations.\n- `tactile-controls.tsx` — Compositor-sliding `SegmentedControl`, `tabular-nums` `BudgetMeter`, `TactileSwitch`, and `FeedbackActionPill`.\n- `adaptive-bento-grid.tsx` — Asymmetric `2x2` / `2x1` / `1x1` Bento feature matrix driven purely by semantic CSS variables.\n- `command-palette.tsx` — `⌘K` modal palette with keyboard navigation and zero-emoji icons.\n- `cinematic-wordmark.tsx` — 4-layer optical spotlight wordmark with `IntersectionObserver` gating.\n- `motion-primitives.tsx` — `SpotlightGrid`, `Tilt3DCard`, `MagneticButton`, and `CopyMorphButton`.\n- `admin-surface-patterns.tsx` — `AdminCard`, `AdminPageHeader`, `AdminStatCard`, `AdminModal`, `ConfirmDialog`, `StickySaveBar`, `AdminEmptyState`.\n- `loading-system.tsx` — `BrandLogoSplash`, `BrandTopProgress`, `BrandSpinner`, `AiThinkingLoader`, `ContextualSkeletons`.\n- `tactical-3d-canvas.tsx`, `parallax-depth-stage.tsx`, `theme-view-transition.tsx`, `editorial-overlays.tsx` — Zero-WebGL 3D Canvas, 2.5D depth, View Transitions, and native `<dialog>` overlays.\n- `auth-and-settings-flow.tsx`, `pricing-and-booking-trust.tsx`, `onboarding-and-async-states.tsx`, `upload-and-media-dropzone.tsx` — Auth/OTP/API-key flows, pricing & VietQR booking trust, onboarding checklists & async non-happy-path states, and accessible file upload dropzones.\n\n---\n\n## Development & License\n\n```bash\nnpm test          # Run node:test suites (tokens, static audit, live audit, MCP server, manifests)\nnpm run validate  # Validate skill frontmatter, line budgets, links, and provider manifests\n```\n\nReleased under the [MIT License](LICENSE) (c) 2026 `manhquydev`.\n";
 
 export const PHILOSOPHY_DOC: OptionalDoc | null = {
   "title": "Precision Lab UI — Product Philosophy & North Star",
   "summary": "Precision Lab UI is not a generic component library and not a passive style guide. It is an **AI Design Operating System for Web** that closes the loop between **creative taste**, ",
-  "content": "# Precision Lab UI — Product Philosophy & North Star\n\n## North Star: AI Design Operating System for Web\n\nPrecision Lab UI is not a generic component library and not a passive style guide. It is an **AI Design Operating System for Web** that closes the loop between **creative taste**, **agent-executable patterns**, and **objective engineering verification**.\n\nEvery AI coding agent can emit working JSX, yet most AI-generated interfaces collapse into the same rounded-card, low-contrast, desktop-only boilerplate. Precision Lab UI prevents that failure mode by separating **Layer 2 Creative Design Axes** (what makes a product feel authored and memorable) from **Layer 1 Invariant Engineering Laws** (what keeps it accessible, fast, and regression-free on real mobile hardware).\n\n---\n\n## The Three Pillars\n\n### Pillar 1: Creative Taste Engine\n- **6 Aesthetic Archetypes:** `swiss-editorial`, `neo-brutalist`, `warm-organic`, `spatial-bento`, `high-craft-monochrome`, and `kinetic-typographic`.\n- **5 Layout Grammars:** `editorial-monograph`, `bento-modular`, `asymmetric-split`, `dashboard-workbench`, and `narrative-scroll`.\n- **5 Motion Archetypes:** `calm-zero-motion`, `tactical-canvas-2d`, `css-3d-micro-tilt`, `parallax-depth-2_5d`, and `kinetic-type-choreography`.\n- **OKLCH + W3C DTCG Tokens:** Gamut-clamped OKLCH color synthesis for Obsidian Dark and Crisp Light polarities, exported simultaneously as CSS custom properties and W3C Design Tokens Community Group (`dtcgTokens`) JSON.\n- **Dynamic Multi-Aesthetic `DESIGN.md`:** `synthesizeDesignDirection()` emits a bespoke, portable `DESIGN.md` tailored to the brand, domain, archetype, layout grammar, and motion tier—actively countering AI-slop cookie-cutter defaults.\n\n### Pillar 2: Agent-First Pattern Registry\nAdapted from the best ideas in **DesignBookmark Motion** (visual behavior recipes), **shadcn Registry** (single-source machine-readable catalog), and **NameThatUI** (reverse-lookup component terminology):\n- **Single Source of Truth (`registry.json` & `terminology.json`):** Canonical manifests drive the MCP server (`search_pattern_registry`, `lookup_ui_terminology`, `precision-lab://registry/json`, `precision-lab://terminology`), skill documentation, and web workbench.\n- **Stack-Agnostic Behavior Prompts:** Every pattern ships with a concise `Copy for Claude / Codex / Agent` behavior prompt describing layout invariants, compositor-only motion, and accessibility constraints—usable in React, Next.js, Vue, Svelte, or vanilla HTML/CSS.\n- **Executable React 19 + Tailwind v4 References:** 24 production-tested, token-pure `.tsx` reference recipes (including 5 core interactive primitives, 5-archetype `FooterSystem`, WCAG `navigation-chrome`, `feedback-primitives`, `auth-and-settings-flow`, `pricing-and-booking-trust`, `onboarding-and-async-states`, and `upload-and-media-dropzone`) that pass `--strict` static auditing out of the box.\n- **Bilingual Reverse-Lookup Glossary & 13 Disciplines:** `terminology.json` maps 43 canonical UI elements, 12 classic \"vs.\" disambiguations, and 13 cross-discipline profiles (`UI`, `UX`, `IA`, `IxD`, `A11y`, `AX`, `Design Tokens`, `Visual Hierarchy`, `Laws of UX`, `Motion`, `Content Design`, `Performance UX`, `DX`) from everyday English/Vietnamese descriptions directly to `recipeSlug` and `blueprintSurface`.\n\n### Pillar 3: Objective Engineering Critic\n- **Non-Negotiable Contrast:** WCAG 2.2 AA (>= 4.5:1 normal, >= 3.0:1 large) and APCA-W3 Lc verification with automatic `--brand-foreground` and `--on-brand-gradient` ink selection.\n- **Mobile & Touch Ergonomics:** >= 44x44px coarse-pointer touch targets, `touch-action: manipulation`, >= 16px inputs (`text-base md:text-sm`) to prevent iOS Safari auto-zoom, and `dvh` viewport discipline.\n- **Vietnamese & IME Safety:** `isComposing || keyCode === 229` Enter-submit guards and diacritic-safe line-height/font stacks (`Be Vietnam Pro` / `Space Grotesk` / `Inter`).\n- **iOS `WKWebView` GPU/VRAM Budgets:** Zero mobile `backdrop-blur` on large/stacked surfaces, compositor-only animations (`transform`, `opacity`), and strict `prefers-reduced-motion` fallbacks.\n- **Automated Enforcement:** **18 static rules** (`audit-ui.mjs`) + **13 multi-device Playwright checks** (`audit-live.mjs`, including `cls-threshold`, `visual-regression`, and `--mask-selectors`) exposed over CLI and **12 MCP tools** (`19` resources, `6` prompts, `10` interaction blueprints, `14` canonical references).\n\n---\n\n## Explicit Anti-Scope: What We Deliberately Never Build\n\nPrecision Lab UI is **Web-First** and **framework-agnostic** at the token, prompt, and audit layers:\n1. **No Native Mobile SDKs:** No SwiftUI, UIKit, Jetpack Compose, or React Native runtime wrappers.\n2. **No Heavy WebGL / Three.js Game Engines:** No shader graphs, physics engines, or multi-megabyte 3D asset pipelines; depth is achieved with Zero-WebGL Canvas 2D and CSS 3D transforms.\n3. **No Root npm Runtime Dependencies:** Root `package.json` strictly maintains **0 runtime and 0 dev dependencies** (pure Node >= 20 ESM) so the CLI, token engine, static auditor, and MCP server install and boot instantaneously anywhere.\n\n---\n\n## Benchmark Matrix (`ak-xia` Competitive Positioning)\n\n| System / Reference | Core Strength | Gap Closed by `precision-lab-ui` |\n| :--- | :--- | :--- |\n| **DesignBookmark Motion** | Curated tactile micro-interaction inspiration & motion feel | Adds machine-readable `registry.json`, stack-agnostic agent prompts, and automated reduced-motion/compositor enforcement |\n| **shadcn MCP / Registry** | Canonical JSON registry & copy-paste React/Tailwind primitives | Adds 6 aesthetic archetypes beyond one default look, OKLCH dual-polarity auto-contrast, and built-in static + Playwright QA |\n| **21st.dev** | Broad community component marketplace | Replaces inconsistent third-party quality with strict 18-rule static audit, 44px mobile ergonomics, and zero-dependency MCP delivery |\n| **`DESIGN.md` / getdesign** | Human/agent-readable design direction documents | Upgrades static templates into dynamic OKLCH-synthesized `DESIGN.md` paired with W3C DTCG JSON and contrast proofs |\n| **Motion Primitives** | Focused React motion building blocks | Adds compositor-only / `WKWebView` VRAM budgets, `(hover: hover)` gating, and non-React prompt portability |\n| **Shopify Polaris** | Mature enterprise admin ergonomics & accessibility rigor | Generalizes object-first Admin Ops + editorial/spatial archetypes without locking teams into a single commerce React package |\n| **NameThatUI** | Visual reverse-lookup dictionary for everyday UI descriptions & AI prompt snippets | Delivers an open MIT bilingual EN/VI SSOT (`terminology.json`) wired directly to MCP tool #12 (`lookup_ui_terminology`), 13 beyond-UI/UX disciplines, 12 disambiguations, recipe slugs, and live dual-polarity `/glossary` |\n"
+  "content": "# Precision Lab UI — Product Philosophy & North Star\n\n## North Star: AI Design Operating System for Web\n\nPrecision Lab UI is not a generic component library and not a passive style guide. It is an **AI Design Operating System for Web** that closes the loop between **creative taste**, **agent-executable patterns**, and **objective engineering verification**.\n\nEvery AI coding agent can emit working JSX, yet most AI-generated interfaces collapse into the same rounded-card, low-contrast, desktop-only boilerplate. Precision Lab UI prevents that failure mode by separating **Layer 2 Creative Design Axes** (what makes a product feel authored and memorable) from **Layer 1 Invariant Engineering Laws** (what keeps it accessible, fast, and regression-free on real mobile hardware).\n\n---\n\n## The Three Pillars\n\n### Pillar 1: Creative Taste Engine\n- **6 Aesthetic Archetypes:** `swiss-editorial`, `neo-brutalist`, `warm-organic`, `spatial-bento`, `high-craft-monochrome`, and `kinetic-typographic`.\n- **5 Layout Grammars:** `editorial-monograph`, `bento-modular`, `asymmetric-split`, `dashboard-workbench`, and `narrative-scroll`.\n- **5 Motion Archetypes:** `calm-zero-motion`, `tactical-canvas-2d`, `css-3d-micro-tilt`, `parallax-depth-2_5d`, and `kinetic-type-choreography`.\n- **OKLCH + W3C DTCG Tokens:** Gamut-clamped OKLCH color synthesis for Obsidian Dark and Crisp Light polarities, exported simultaneously as CSS custom properties and W3C Design Tokens Community Group (`dtcgTokens`) JSON.\n- **Dynamic Multi-Aesthetic `DESIGN.md`:** `synthesizeDesignDirection()` emits a bespoke, portable `DESIGN.md` tailored to the brand, domain, archetype, layout grammar, and motion tier—actively countering AI-slop cookie-cutter defaults.\n\n### Pillar 2: Agent-First Pattern Registry\nAdapted from the best ideas in **DesignBookmark Motion** (visual behavior recipes), **shadcn Registry** (single-source machine-readable catalog), and **NameThatUI** (reverse-lookup component terminology):\n- **Single Source of Truth (`registry.json` & `terminology.json`):** Canonical manifests drive the MCP server (`search_pattern_registry`, `lookup_ui_terminology`, `precision-lab://registry/json`, `precision-lab://terminology`), skill documentation, and web workbench.\n- **Stack-Agnostic Behavior Prompts:** Every pattern ships with a concise `Copy for Claude / Codex / Agent` behavior prompt describing layout invariants, compositor-only motion, and accessibility constraints—usable in React, Next.js, Vue, Svelte, or vanilla HTML/CSS.\n- **Executable React 19 + Tailwind v4 References:** 24 production-tested, token-pure `.tsx` reference recipes (including 5 core interactive primitives, 5-archetype `FooterSystem`, WCAG `navigation-chrome`, `feedback-primitives`, `auth-and-settings-flow`, `pricing-and-booking-trust`, `onboarding-and-async-states`, and `upload-and-media-dropzone`) that pass `--strict` static auditing out of the box.\n- **Bilingual Reverse-Lookup Glossary & 13 Disciplines:** `terminology.json` maps 53 canonical UI elements (100% 24/24 recipe coverage), 15 classic \"vs.\" disambiguations, and 13 cross-discipline profiles (`UI`, `UX`, `IA`, `IxD`, `A11y`, `AX`, `Design Tokens`, `Visual Hierarchy`, `Laws of UX`, `Motion`, `Content Design`, `Performance UX`, `DX`) from everyday English/Vietnamese descriptions directly to `recipeSlug` and `blueprintSurface`.\n\n### Pillar 3: Objective Engineering Critic\n- **Non-Negotiable Contrast:** WCAG 2.2 AA (>= 4.5:1 normal, >= 3.0:1 large) and APCA-W3 Lc verification with automatic `--brand-foreground` and `--on-brand-gradient` ink selection.\n- **Mobile & Touch Ergonomics:** >= 44x44px coarse-pointer touch targets, `touch-action: manipulation`, >= 16px inputs (`text-base md:text-sm`) to prevent iOS Safari auto-zoom, and `dvh` viewport discipline.\n- **Vietnamese & IME Safety:** `isComposing || keyCode === 229` Enter-submit guards and diacritic-safe line-height/font stacks (`Be Vietnam Pro` / `Space Grotesk` / `Inter`).\n- **iOS `WKWebView` GPU/VRAM Budgets:** Zero mobile `backdrop-blur` on large/stacked surfaces, compositor-only animations (`transform`, `opacity`), and strict `prefers-reduced-motion` fallbacks.\n- **Automated Enforcement:** **18 static rules** (`audit-ui.mjs`) + **13 multi-device Playwright checks** (`audit-live.mjs`, including `cls-threshold`, `visual-regression`, and `--mask-selectors`) exposed over CLI and **12 MCP tools** (`19` resources, `6` prompts, `10` interaction blueprints, `14` canonical references).\n\n---\n\n## Explicit Anti-Scope: What We Deliberately Never Build\n\nPrecision Lab UI is **Web-First** and **framework-agnostic** at the token, prompt, and audit layers:\n1. **No Native Mobile SDKs:** No SwiftUI, UIKit, Jetpack Compose, or React Native runtime wrappers.\n2. **No Heavy WebGL / Three.js Game Engines:** No shader graphs, physics engines, or multi-megabyte 3D asset pipelines; depth is achieved with Zero-WebGL Canvas 2D and CSS 3D transforms.\n3. **No Root npm Runtime Dependencies:** Root `package.json` strictly maintains **0 runtime and 0 dev dependencies** (pure Node >= 20 ESM) so the CLI, token engine, static auditor, and MCP server install and boot instantaneously anywhere.\n\n---\n\n## Benchmark Matrix (`ak-xia` Competitive Positioning)\n\n| System / Reference | Core Strength | Gap Closed by `precision-lab-ui` |\n| :--- | :--- | :--- |\n| **DesignBookmark Motion** | Curated tactile micro-interaction inspiration & motion feel | Adds machine-readable `registry.json`, stack-agnostic agent prompts, and automated reduced-motion/compositor enforcement |\n| **shadcn MCP / Registry** | Canonical JSON registry & copy-paste React/Tailwind primitives | Adds 6 aesthetic archetypes beyond one default look, OKLCH dual-polarity auto-contrast, and built-in static + Playwright QA |\n| **21st.dev** | Broad community component marketplace | Replaces inconsistent third-party quality with strict 18-rule static audit, 44px mobile ergonomics, and zero-dependency MCP delivery |\n| **`DESIGN.md` / getdesign** | Human/agent-readable design direction documents | Upgrades static templates into dynamic OKLCH-synthesized `DESIGN.md` paired with W3C DTCG JSON and contrast proofs |\n| **Motion Primitives** | Focused React motion building blocks | Adds compositor-only / `WKWebView` VRAM budgets, `(hover: hover)` gating, and non-React prompt portability |\n| **Shopify Polaris** | Mature enterprise admin ergonomics & accessibility rigor | Generalizes object-first Admin Ops + editorial/spatial archetypes without locking teams into a single commerce React package |\n| **NameThatUI** | Visual reverse-lookup dictionary for everyday UI descriptions & AI prompt snippets | Delivers an open MIT bilingual EN/VI SSOT (`terminology.json`) wired directly to MCP tool #12 (`lookup_ui_terminology`), 13 beyond-UI/UX disciplines, 15 disambiguations, 53 terms across all 24 recipe slugs, and live dual-polarity `/glossary` |\n"
 };
 
 export const ROADMAP_DOC: OptionalDoc | null = {
@@ -2675,6 +2675,92 @@ export const TERMINOLOGY_DATA: TerminologyData = {
           "persistence": "Replaces empty table or list body",
           "interaction": "Offers primary CTA to create or reset filters",
           "whenToUse": "Zero search results or first-time blank workspace"
+        }
+      ]
+    },
+    {
+      "id": "empty-state-vs-error-retry-vs-skeleton",
+      "title": "Empty State vs Error Retry vs Skeleton",
+      "terms": [
+        "empty-state",
+        "error-retry-and-offline-state",
+        "skeleton"
+      ],
+      "summary": "Skeletons reserve layout while loading; empty states explain zero data after load; error/offline retry states recover from failed requests.",
+      "summaryVi": "Skeleton giữ chỗ khi đang tải; empty state giải thích khi dữ liệu rỗng; trạng thái lỗi/mất mạng cho phép thử lại khi kết nối thất bại.",
+      "differences": [
+        {
+          "term": "empty-state",
+          "persistence": "Shown after successful fetch returns zero items",
+          "interaction": "Primary CTA to create first item or clear filters",
+          "whenToUse": "Blank workspace or zero matching search results"
+        },
+        {
+          "term": "error-retry-and-offline-state",
+          "persistence": "Shown when network or API request fails",
+          "interaction": "role='alert' notice with >= 44px Retry button",
+          "whenToUse": "5xx errors, timeouts, or navigator offline states"
+        },
+        {
+          "term": "skeleton",
+          "persistence": "Transient placeholder during active data fetch",
+          "interaction": "Non-interactive pulse matching final layout geometry",
+          "whenToUse": "Initial page load or route transition under 3 seconds"
+        }
+      ]
+    },
+    {
+      "id": "passkey-vs-otp-vs-api-key",
+      "title": "Passkey vs OTP vs API Key",
+      "terms": [
+        "passkey-and-magic-link",
+        "otp-input",
+        "api-key-vault"
+      ],
+      "summary": "Passkeys and magic links authenticate humans passwordlessly; OTP verifies a short-lived code; API key vaults manage long-lived machine credentials.",
+      "summaryVi": "Passkey và magic link đăng nhập không mật khẩu; OTP xác thực mã dùng một lần; API key vault quản lý khóa truy cập dài hạn cho máy/tích hợp.",
+      "differences": [
+        {
+          "term": "passkey-and-magic-link",
+          "persistence": "User session credential (WebAuthn or emailed token)",
+          "interaction": "One-tap biometric prompt or email link sign-in",
+          "whenToUse": "Primary passwordless user login and account recovery"
+        },
+        {
+          "term": "otp-input",
+          "persistence": "Short-lived 6-digit verification code (minutes)",
+          "interaction": "Auto-advance digits, paste split, and resend timer",
+          "whenToUse": "2FA step-up, phone/email verification, or checkout confirmation"
+        },
+        {
+          "term": "api-key-vault",
+          "persistence": "Long-lived secret token scoped to an account or workspace",
+          "interaction": "Masked reveal, copy-once creation, and ConfirmAlertDialog revoke",
+          "whenToUse": "Developer settings for programmatic API or CLI access"
+        }
+      ]
+    },
+    {
+      "id": "file-dropzone-vs-form-field",
+      "title": "File Dropzone vs Form Field",
+      "terms": [
+        "file-upload-dropzone",
+        "placeholder-text"
+      ],
+      "summary": "A file dropzone handles drag-and-drop binary uploads with MIME/size validation; a form field captures structured text, numeric, or choice values.",
+      "summaryVi": "File dropzone xử lý kéo thả tệp tin kèm kiểm tra định dạng/dung lượng; form field thu thập dữ liệu chữ, số hoặc lựa chọn có cấu trúc.",
+      "differences": [
+        {
+          "term": "file-upload-dropzone",
+          "persistence": "Displays queued files, progress bars, and remove actions",
+          "interaction": "Drag-over highlight plus >= 44px sr-only file input trigger",
+          "whenToUse": "Uploading documents, images, CSVs, or media assets"
+        },
+        {
+          "term": "placeholder-text",
+          "persistence": "Inline label, input control, hint, and error slot",
+          "interaction": "Keyboard typing, IME composition, and blur/submit validation",
+          "whenToUse": "Names, emails, slugs, URLs, and structured metadata"
         }
       ]
     }
@@ -4072,6 +4158,337 @@ export const TERMINOLOGY_DATA: TerminologyData = {
       "aiPrompt": "Use ConfirmAlertDialog from form-validation-kit with role='alertdialog', aria-describedby, and WCAG AA destructive confirmation.",
       "recipeSlug": "form-validation-kit",
       "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "otp-input",
+      "canonicalName": "6-Digit OTP Input",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ux",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "6-digit verification code boxes",
+        "one-time passcode input with paste support",
+        "two-factor authentication code slots"
+      ],
+      "casualPhrasesVi": [
+        "ô nhập mã OTP 6 số",
+        "ô nhập mã xác thực một lần",
+        "khung nhập mã 2FA tự chuyển ô"
+      ],
+      "summary": "A segmented 6-digit verification code input supporting full-code paste, arrow/backspace navigation, and a cooldown resend timer.",
+      "summaryVi": "Nhóm ô nhập mã xác thực 6 chữ số hỗ trợ dán toàn bộ mã, điều hướng mũi tên/xóa lùi và bộ đếm gửi lại mã.",
+      "confusedWith": [
+        "passkey-and-magic-link",
+        "placeholder-text"
+      ],
+      "whenToUse": "Email/phone verification, 2FA step-up challenges, or sensitive action confirmation.",
+      "avoidWhen": "Long-lived passwords or API tokens (use Password/API Key Vault).",
+      "a11yNotes": "Label each slot with aria-label ('Digit 1 of 6'), use inputMode='numeric' and autocomplete='one-time-code', and keep >= 44x44px hit targets.",
+      "aiPrompt": "Use OtpVerificationCard from auth-and-settings-flow with 6 >=44px numeric slots, one-time-code paste split, and live resend countdown.",
+      "recipeSlug": "auth-and-settings-flow",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "passkey-and-magic-link",
+      "canonicalName": "Passkey & Magic Link Sign-In",
+      "category": "actions",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "passwordless login with biometric passkey",
+        "email magic link sign-in button",
+        "sign in without typing a password"
+      ],
+      "casualPhrasesVi": [
+        "đăng nhập không mật khẩu bằng passkey",
+        "nút gửi liên kết đăng nhập qua email",
+        "xác thực sinh trắc học hoặc magic link"
+      ],
+      "summary": "Passwordless authentication triggers combining WebAuthn passkeys and emailed magic links alongside token-pure sign-in cards.",
+      "summaryVi": "Cơ chế đăng nhập không mật khẩu kết hợp WebAuthn passkey và magic link qua email trong thẻ đăng nhập chuẩn token.",
+      "confusedWith": [
+        "otp-input",
+        "api-key-vault"
+      ],
+      "whenToUse": "Reducing login friction, preventing credential stuffing, and offering fast biometric sign-in.",
+      "avoidWhen": "Machine-to-machine CLI/API authentication (use API Key Vault).",
+      "a11yNotes": "Provide >= 44px touch targets, clear role='alert' error summaries, and explicit fallback to email magic link when WebAuthn is unavailable.",
+      "aiPrompt": "Use AuthSignInCard from auth-and-settings-flow with Passkey/Magic-Link triggers, password visibility toggle, and role='alert' validation.",
+      "recipeSlug": "auth-and-settings-flow",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "api-key-vault",
+      "canonicalName": "Account API Key Vault",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "ux",
+        "dx",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "masked API secret key list with copy and revoke",
+        "developer token settings table",
+        "create and revoke workspace API keys"
+      ],
+      "casualPhrasesVi": [
+        "danh sách API key ẩn ký tự có sao chép và thu hồi",
+        "cài đặt mã token cho lập trình viên",
+        "quản lý khóa truy cập API"
+      ],
+      "summary": "A security-focused settings panel displaying masked API keys with reveal/copy-once feedback, scope badges, and destructive revoke confirmation.",
+      "summaryVi": "Bảng cài đặt bảo mật hiển thị API key dạng che mờ kèm sao chép, nhãn quyền hạn và hộp thoại xác nhận trước khi thu hồi.",
+      "confusedWith": [
+        "passkey-and-magic-link",
+        "data-table"
+      ],
+      "whenToUse": "Account or workspace developer settings for managing programmatic tokens.",
+      "avoidWhen": "End-user login credentials (use Passkey & Magic Link or OTP Input).",
+      "a11yNotes": "Mask secrets by default with monospace tabular-nums, announce copy status via aria-live='polite', and guard revoke with ConfirmAlertDialog.",
+      "aiPrompt": "Use AccountApiKeySettings from auth-and-settings-flow with masked tokens, CopyMorphButton feedback, and ConfirmAlertDialog revoke guard.",
+      "recipeSlug": "auth-and-settings-flow",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "pricing-tier-matrix",
+      "canonicalName": "Pricing Tier Matrix",
+      "category": "layout",
+      "disciplines": [
+        "visual-hierarchy",
+        "ui",
+        "ux",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "3-column SaaS pricing table with monthly/yearly toggle",
+        "highlighted recommended plan card",
+        "subscription plan comparison grid"
+      ],
+      "casualPhrasesVi": [
+        "bảng giá 3 gói dịch vụ có nút chuyển tháng/năm",
+        "lưới so sánh gói đăng ký nổi bật gói khuyên dùng",
+        "thẻ bảng giá SaaS"
+      ],
+      "summary": "An asymmetric 3-tier pricing comparison grid paired with a radiogroup billing cadence toggle and an elevated recommended tier.",
+      "summaryVi": "Lưới so sánh 3 gói giá bất đối xứng đi kèm bộ chuyển chu kỳ thanh toán dạng radiogroup và gói đề xuất được nhấn mạnh.",
+      "confusedWith": [
+        "bento-grid",
+        "segmented-control"
+      ],
+      "whenToUse": "SaaS subscription pages comparing Starter, Pro, and Enterprise tiers.",
+      "avoidWhen": "Feature showcases without pricing or billing cadence (use Adaptive Bento Grid).",
+      "a11yNotes": "Implement billing toggle as role='radiogroup' with aria-checked, use tabular-nums for prices, and never rely on color alone for the recommended badge.",
+      "aiPrompt": "Use PricingTierMatrix from pricing-and-booking-trust with asymmetric 3-tier cards, radiogroup billing toggle, and tabular-nums pricing.",
+      "recipeSlug": "pricing-and-booking-trust",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "time-slot-booking-card",
+      "canonicalName": "Time-Slot Booking & Trust Card",
+      "category": "inputs",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "appointment time picker with VietQR checkout trust",
+        "booking slot selector card",
+        "schedule consultation time grid with security footer"
+      ],
+      "casualPhrasesVi": [
+        "thẻ chọn khung giờ đặt lịch kèm thanh toán VietQR",
+        "lưới chọn giờ hẹn đáng tin cậy",
+        "khung đặt lịch và xác nhận thanh toán"
+      ],
+      "summary": "A booking and checkout card combining >= 44px time-slot radio buttons, clear cancellation guarantees, and a localized VietQR trust footer.",
+      "summaryVi": "Thẻ đặt lịch và thanh toán kết hợp các nút chọn khung giờ tối thiểu 44px, chính sách hủy rõ ràng và chân trang tin cậy VietQR.",
+      "confusedWith": [
+        "segmented-control",
+        "placeholder-text"
+      ],
+      "whenToUse": "Service bookings, consultation scheduling, or localized checkout trust flows.",
+      "avoidWhen": "Free-form date/time entry in admin filters (use Form Field).",
+      "a11yNotes": "Every slot button must be >= 44x44px with aria-pressed or radio semantics, clear disabled states for booked slots, and high-contrast trust badges.",
+      "aiPrompt": "Use BookingCheckoutTrustCard from pricing-and-booking-trust with >=44px slot selectors, tabular-nums times, and VietQR trust footer.",
+      "recipeSlug": "pricing-and-booking-trust",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "onboarding-checklist",
+      "canonicalName": "Onboarding Checklist Card",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "laws-of-ux",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "getting started setup checklist with progress bar",
+        "new user activation steps card",
+        "workspace setup progress tracker"
+      ],
+      "casualPhrasesVi": [
+        "danh sách các bước thiết lập ban đầu có thanh tiến độ",
+        "thẻ hướng dẫn người dùng mới hoàn thành cài đặt",
+        "bộ đếm tiến trình khởi tạo tài khoản"
+      ],
+      "summary": "A progressive activation checklist card with a semantic role='progressbar', tabular-nums completion counter, and deep links to each setup step.",
+      "summaryVi": "Thẻ danh sách kiểm tra kích hoạt ban đầu có thanh tiến độ role='progressbar', bộ đếm tabular-nums và liên kết tới từng bước.",
+      "confusedWith": [
+        "accordion",
+        "empty-state"
+      ],
+      "whenToUse": "Guiding newly signed-up users through 3-6 essential workspace setup steps.",
+      "avoidWhen": "Single-item zero-data placeholders (use Empty State).",
+      "a11yNotes": "Expose role='progressbar' with aria-valuenow/aria-valuemin/aria-valuemax, >= 44px step action links, and clear done/pending status text.",
+      "aiPrompt": "Use OnboardingChecklistCard from onboarding-and-async-states with role='progressbar', tabular-nums counter, and >=44px step actions.",
+      "recipeSlug": "onboarding-and-async-states",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "error-retry-and-offline-state",
+      "canonicalName": "Async Error, Offline & Restricted State",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "a11y",
+        "content-design",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "network error retry screen",
+        "offline connection lost state with retry button",
+        "permission denied or restricted access state"
+      ],
+      "casualPhrasesVi": [
+        "màn hình báo lỗi mạng có nút thử lại",
+        "trạng thái mất kết nối hoặc không có quyền truy cập",
+        "khung thông báo lỗi tải dữ liệu và thử lại"
+      ],
+      "summary": "A unified async surface state for failed fetches, offline connections, and restricted permissions with actionable recovery controls.",
+      "summaryVi": "Khung trạng thái bất đồng bộ thống nhất cho lỗi tải dữ liệu, mất kết nối mạng hoặc thiếu quyền kèm nút khôi phục rõ ràng.",
+      "confusedWith": [
+        "empty-state",
+        "skeleton",
+        "banner"
+      ],
+      "whenToUse": "Recovering from API failures, offline detection, or 403/restricted views inside a page region.",
+      "avoidWhen": "Successful queries that simply returned zero records (use Empty State).",
+      "a11yNotes": "Use role='alert' for error/offline states, explain why it failed in plain language, and provide a >= 44px Retry or Request Access button.",
+      "aiPrompt": "Use AsyncSurfaceState from onboarding-and-async-states for empty, error, offline, and restricted variants with >=44px recovery CTA.",
+      "recipeSlug": "onboarding-and-async-states",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "file-upload-dropzone",
+      "canonicalName": "File Upload Dropzone",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ux",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "drag and drop file upload box",
+        "image or PDF dropzone with progress bar",
+        "file picker zone with size and MIME validation"
+      ],
+      "casualPhrasesVi": [
+        "khung kéo thả tải file lên",
+        "vùng chọn tệp tin có thanh tiến trình tải lên",
+        "ô tải ảnh hoặc tài liệu kiểm tra dung lượng"
+      ],
+      "summary": "A drag-and-drop upload surface backed by a real sr-only file input, >= 44px browse button, MIME/size role='alert' validation, and progress bars.",
+      "summaryVi": "Vùng kéo thả tệp tin xây dựng trên thẻ input file chuẩn, nút chọn tệp >= 44px, kiểm tra định dạng/dung lượng role='alert' và thanh tiến trình.",
+      "confusedWith": [
+        "placeholder-text",
+        "onboarding-checklist"
+      ],
+      "whenToUse": "Uploading avatars, documents, CSV imports, or media assets with instant validation.",
+      "avoidWhen": "Plain text URLs or short string inputs (use Form Field).",
+      "a11yNotes": "Keep a native <input type='file' class='sr-only'> linked to a >= 44px button, announce errors via role='alert', and label each file's remove button.",
+      "aiPrompt": "Use FileUploadDropzone from upload-and-media-dropzone with sr-only file input, >=44px browse trigger, role='alert' validation, and progress bars.",
+      "recipeSlug": "upload-and-media-dropzone",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "cinematic-hero-wordmark",
+      "canonicalName": "Cinematic Hero Wordmark",
+      "category": "layout",
+      "disciplines": [
+        "visual-hierarchy",
+        "ui",
+        "motion",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "oversized editorial hero display typography",
+        "animated brand wordmark lockup at top of landing page",
+        "high-contrast typographic hero banner"
+      ],
+      "casualPhrasesVi": [
+        "chữ tiêu đề thương hiệu cỡ lớn ở đầu trang",
+        "logo chữ hiển thị nổi bật với hiệu ứng mượt",
+        "khối chữ hero tương phản cao"
+      ],
+      "summary": "A high-contrast display wordmark and typographic hero lockup using compositor-only transforms and a static prefers-reduced-motion fallback.",
+      "summaryVi": "Khối chữ thương hiệu cỡ lớn tương phản cao ở đầu trang, dùng chuyển động chỉ trên compositor và giữ tĩnh khi bật giảm chuyển động.",
+      "confusedWith": [
+        "bento-grid",
+        "spotlight-tilt-card"
+      ],
+      "whenToUse": "Editorial landing pages, studio portfolios, and product launch heroes.",
+      "avoidWhen": "Dense Admin Ops workspaces where vertical space must stay compact.",
+      "a11yNotes": "Maintain >= 4.5:1 text contrast over surface, animate only transform/opacity, and render immediately without motion under prefers-reduced-motion.",
+      "aiPrompt": "Use CinematicWordmark from cinematic-wordmark with compositor-only reveal, crisp polarity tokens, and reduced-motion static fallback.",
+      "recipeSlug": "cinematic-wordmark",
+      "blueprintSurface": "hero-3d"
+    },
+    {
+      "slug": "spotlight-tilt-card",
+      "canonicalName": "Spotlight & 3D Tilt Card",
+      "category": "layout",
+      "disciplines": [
+        "motion",
+        "ixd",
+        "ui",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "cursor-following spotlight glow card",
+        "3D perspective tilt hover card with border beam",
+        "tactile magnetic motion card"
+      ],
+      "casualPhrasesVi": [
+        "thẻ hiệu ứng ánh sáng theo con trỏ chuột",
+        "thẻ nghiêng 3D khi di chuột có viền sáng",
+        "thẻ tương tác chuyển động mượt"
+      ],
+      "summary": "Tactile motion primitives (SpotlightGrid, Tilt3DCard, BorderBeamCard, MagneticButton) constrained to GPU-composited properties and reduced-motion guards.",
+      "summaryVi": "Bộ nguyên thủy chuyển động xúc giác (SpotlightGrid, Tilt3DCard, BorderBeamCard, MagneticButton) chỉ dùng thuộc tính GPU và tôn trọng giảm chuyển động.",
+      "confusedWith": [
+        "bento-grid",
+        "cinematic-hero-wordmark"
+      ],
+      "whenToUse": "Feature showcase grids, interactive product cards, and tactile marketing surfaces.",
+      "avoidWhen": "Data tables, long-form reading surfaces, or high-frequency admin forms.",
+      "a11yNotes": "Disable pointer tilt/beam animations under prefers-reduced-motion, keep focus rings visible, and never block text selection or pointer clicks.",
+      "aiPrompt": "Use SpotlightGrid and Tilt3DCard from motion-primitives with compositor-only transforms and prefers-reduced-motion static fallback.",
+      "recipeSlug": "motion-primitives",
+      "blueprintSurface": "parallax-story"
     }
   ]
 };

@@ -748,7 +748,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(viRes.result.structuredContent.version).toBe(SKILL_VERSION);
     expect(viRes.result.structuredContent.compact).toBe(true);
     expect(viRes.result.structuredContent.nextAction).toBeTruthy();
-    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(43);
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(53);
     expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
     expect(viRes.result.structuredContent.matches.length).toBeLessThanOrEqual(8);
     expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
@@ -774,6 +774,27 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(fullTermRes.result.structuredContent.compact).toBe(false);
     expect(fullTermRes.result.structuredContent.matches[0].whenToUse).toBeTruthy();
     expect(fullTermRes.result.structuredContent.matches[0].avoidWhen).toBeTruthy();
+
+    const viRecipeCases: Array<[string, string]> = [
+      ['khung kéo thả tải file', 'upload-and-media-dropzone'],
+      ['ô nhập mã OTP 6 số', 'auth-and-settings-flow'],
+      ['màn hình báo lỗi mạng', 'onboarding-and-async-states'],
+    ];
+    for (const [viQuery, expectedRecipeSlug] of viRecipeCases) {
+      const lookupRes = (await handleEdgeMcpMessage({
+        jsonrpc: '2.0',
+        id: 97,
+        method: 'tools/call',
+        params: { name: 'lookup_ui_terminology', arguments: { query: viQuery } },
+      })) as {
+        result: {
+          structuredContent: {
+            matches: Array<{ slug: string; recipeSlug?: string }>;
+          };
+        };
+      };
+      expect(lookupRes.result.structuredContent.matches[0]?.recipeSlug).toBe(expectedRecipeSlug);
+    }
 
     const defaultScaffoldRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',

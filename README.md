@@ -170,7 +170,7 @@ From the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node m
 | `audit_ux_surface` | Run 18 static rules + deep UX/3D/interaction heuristics (`targetPath` or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 10 surfaces including `sticky-docs-shell`, `navigation-chrome`, and `feedback-primitives` (`surface`) |
-| `lookup_ui_terminology` | Reverse-lookup 43 canonical UI terms, 12 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
+| `lookup_ui_terminology` | Reverse-lookup 53 canonical UI terms, 15 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
 
 Also exposes 19 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, and 14 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 

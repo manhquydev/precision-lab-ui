@@ -547,6 +547,92 @@
           "whenToUse": "Zero search results or first-time blank workspace"
         }
       ]
+    },
+    {
+      "id": "empty-state-vs-error-retry-vs-skeleton",
+      "title": "Empty State vs Error Retry vs Skeleton",
+      "terms": [
+        "empty-state",
+        "error-retry-and-offline-state",
+        "skeleton"
+      ],
+      "summary": "Skeletons reserve layout while loading; empty states explain zero data after load; error/offline retry states recover from failed requests.",
+      "summaryVi": "Skeleton giữ chỗ khi đang tải; empty state giải thích khi dữ liệu rỗng; trạng thái lỗi/mất mạng cho phép thử lại khi kết nối thất bại.",
+      "differences": [
+        {
+          "term": "empty-state",
+          "persistence": "Shown after successful fetch returns zero items",
+          "interaction": "Primary CTA to create first item or clear filters",
+          "whenToUse": "Blank workspace or zero matching search results"
+        },
+        {
+          "term": "error-retry-and-offline-state",
+          "persistence": "Shown when network or API request fails",
+          "interaction": "role='alert' notice with >= 44px Retry button",
+          "whenToUse": "5xx errors, timeouts, or navigator offline states"
+        },
+        {
+          "term": "skeleton",
+          "persistence": "Transient placeholder during active data fetch",
+          "interaction": "Non-interactive pulse matching final layout geometry",
+          "whenToUse": "Initial page load or route transition under 3 seconds"
+        }
+      ]
+    },
+    {
+      "id": "passkey-vs-otp-vs-api-key",
+      "title": "Passkey vs OTP vs API Key",
+      "terms": [
+        "passkey-and-magic-link",
+        "otp-input",
+        "api-key-vault"
+      ],
+      "summary": "Passkeys and magic links authenticate humans passwordlessly; OTP verifies a short-lived code; API key vaults manage long-lived machine credentials.",
+      "summaryVi": "Passkey và magic link đăng nhập không mật khẩu; OTP xác thực mã dùng một lần; API key vault quản lý khóa truy cập dài hạn cho máy/tích hợp.",
+      "differences": [
+        {
+          "term": "passkey-and-magic-link",
+          "persistence": "User session credential (WebAuthn or emailed token)",
+          "interaction": "One-tap biometric prompt or email link sign-in",
+          "whenToUse": "Primary passwordless user login and account recovery"
+        },
+        {
+          "term": "otp-input",
+          "persistence": "Short-lived 6-digit verification code (minutes)",
+          "interaction": "Auto-advance digits, paste split, and resend timer",
+          "whenToUse": "2FA step-up, phone/email verification, or checkout confirmation"
+        },
+        {
+          "term": "api-key-vault",
+          "persistence": "Long-lived secret token scoped to an account or workspace",
+          "interaction": "Masked reveal, copy-once creation, and ConfirmAlertDialog revoke",
+          "whenToUse": "Developer settings for programmatic API or CLI access"
+        }
+      ]
+    },
+    {
+      "id": "file-dropzone-vs-form-field",
+      "title": "File Dropzone vs Form Field",
+      "terms": [
+        "file-upload-dropzone",
+        "placeholder-text"
+      ],
+      "summary": "A file dropzone handles drag-and-drop binary uploads with MIME/size validation; a form field captures structured text, numeric, or choice values.",
+      "summaryVi": "File dropzone xử lý kéo thả tệp tin kèm kiểm tra định dạng/dung lượng; form field thu thập dữ liệu chữ, số hoặc lựa chọn có cấu trúc.",
+      "differences": [
+        {
+          "term": "file-upload-dropzone",
+          "persistence": "Displays queued files, progress bars, and remove actions",
+          "interaction": "Drag-over highlight plus >= 44px sr-only file input trigger",
+          "whenToUse": "Uploading documents, images, CSVs, or media assets"
+        },
+        {
+          "term": "placeholder-text",
+          "persistence": "Inline label, input control, hint, and error slot",
+          "interaction": "Keyboard typing, IME composition, and blur/submit validation",
+          "whenToUse": "Names, emails, slugs, URLs, and structured metadata"
+        }
+      ]
     }
   ],
   "terms": [
@@ -1942,6 +2028,337 @@
       "aiPrompt": "Use ConfirmAlertDialog from form-validation-kit with role='alertdialog', aria-describedby, and WCAG AA destructive confirmation.",
       "recipeSlug": "form-validation-kit",
       "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "otp-input",
+      "canonicalName": "6-Digit OTP Input",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ux",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "6-digit verification code boxes",
+        "one-time passcode input with paste support",
+        "two-factor authentication code slots"
+      ],
+      "casualPhrasesVi": [
+        "ô nhập mã OTP 6 số",
+        "ô nhập mã xác thực một lần",
+        "khung nhập mã 2FA tự chuyển ô"
+      ],
+      "summary": "A segmented 6-digit verification code input supporting full-code paste, arrow/backspace navigation, and a cooldown resend timer.",
+      "summaryVi": "Nhóm ô nhập mã xác thực 6 chữ số hỗ trợ dán toàn bộ mã, điều hướng mũi tên/xóa lùi và bộ đếm gửi lại mã.",
+      "confusedWith": [
+        "passkey-and-magic-link",
+        "placeholder-text"
+      ],
+      "whenToUse": "Email/phone verification, 2FA step-up challenges, or sensitive action confirmation.",
+      "avoidWhen": "Long-lived passwords or API tokens (use Password/API Key Vault).",
+      "a11yNotes": "Label each slot with aria-label ('Digit 1 of 6'), use inputMode='numeric' and autocomplete='one-time-code', and keep >= 44x44px hit targets.",
+      "aiPrompt": "Use OtpVerificationCard from auth-and-settings-flow with 6 >=44px numeric slots, one-time-code paste split, and live resend countdown.",
+      "recipeSlug": "auth-and-settings-flow",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "passkey-and-magic-link",
+      "canonicalName": "Passkey & Magic Link Sign-In",
+      "category": "actions",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "passwordless login with biometric passkey",
+        "email magic link sign-in button",
+        "sign in without typing a password"
+      ],
+      "casualPhrasesVi": [
+        "đăng nhập không mật khẩu bằng passkey",
+        "nút gửi liên kết đăng nhập qua email",
+        "xác thực sinh trắc học hoặc magic link"
+      ],
+      "summary": "Passwordless authentication triggers combining WebAuthn passkeys and emailed magic links alongside token-pure sign-in cards.",
+      "summaryVi": "Cơ chế đăng nhập không mật khẩu kết hợp WebAuthn passkey và magic link qua email trong thẻ đăng nhập chuẩn token.",
+      "confusedWith": [
+        "otp-input",
+        "api-key-vault"
+      ],
+      "whenToUse": "Reducing login friction, preventing credential stuffing, and offering fast biometric sign-in.",
+      "avoidWhen": "Machine-to-machine CLI/API authentication (use API Key Vault).",
+      "a11yNotes": "Provide >= 44px touch targets, clear role='alert' error summaries, and explicit fallback to email magic link when WebAuthn is unavailable.",
+      "aiPrompt": "Use AuthSignInCard from auth-and-settings-flow with Passkey/Magic-Link triggers, password visibility toggle, and role='alert' validation.",
+      "recipeSlug": "auth-and-settings-flow",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "api-key-vault",
+      "canonicalName": "Account API Key Vault",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "ux",
+        "dx",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "masked API secret key list with copy and revoke",
+        "developer token settings table",
+        "create and revoke workspace API keys"
+      ],
+      "casualPhrasesVi": [
+        "danh sách API key ẩn ký tự có sao chép và thu hồi",
+        "cài đặt mã token cho lập trình viên",
+        "quản lý khóa truy cập API"
+      ],
+      "summary": "A security-focused settings panel displaying masked API keys with reveal/copy-once feedback, scope badges, and destructive revoke confirmation.",
+      "summaryVi": "Bảng cài đặt bảo mật hiển thị API key dạng che mờ kèm sao chép, nhãn quyền hạn và hộp thoại xác nhận trước khi thu hồi.",
+      "confusedWith": [
+        "passkey-and-magic-link",
+        "data-table"
+      ],
+      "whenToUse": "Account or workspace developer settings for managing programmatic tokens.",
+      "avoidWhen": "End-user login credentials (use Passkey & Magic Link or OTP Input).",
+      "a11yNotes": "Mask secrets by default with monospace tabular-nums, announce copy status via aria-live='polite', and guard revoke with ConfirmAlertDialog.",
+      "aiPrompt": "Use AccountApiKeySettings from auth-and-settings-flow with masked tokens, CopyMorphButton feedback, and ConfirmAlertDialog revoke guard.",
+      "recipeSlug": "auth-and-settings-flow",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "pricing-tier-matrix",
+      "canonicalName": "Pricing Tier Matrix",
+      "category": "layout",
+      "disciplines": [
+        "visual-hierarchy",
+        "ui",
+        "ux",
+        "laws-of-ux"
+      ],
+      "casualPhrases": [
+        "3-column SaaS pricing table with monthly/yearly toggle",
+        "highlighted recommended plan card",
+        "subscription plan comparison grid"
+      ],
+      "casualPhrasesVi": [
+        "bảng giá 3 gói dịch vụ có nút chuyển tháng/năm",
+        "lưới so sánh gói đăng ký nổi bật gói khuyên dùng",
+        "thẻ bảng giá SaaS"
+      ],
+      "summary": "An asymmetric 3-tier pricing comparison grid paired with a radiogroup billing cadence toggle and an elevated recommended tier.",
+      "summaryVi": "Lưới so sánh 3 gói giá bất đối xứng đi kèm bộ chuyển chu kỳ thanh toán dạng radiogroup và gói đề xuất được nhấn mạnh.",
+      "confusedWith": [
+        "bento-grid",
+        "segmented-control"
+      ],
+      "whenToUse": "SaaS subscription pages comparing Starter, Pro, and Enterprise tiers.",
+      "avoidWhen": "Feature showcases without pricing or billing cadence (use Adaptive Bento Grid).",
+      "a11yNotes": "Implement billing toggle as role='radiogroup' with aria-checked, use tabular-nums for prices, and never rely on color alone for the recommended badge.",
+      "aiPrompt": "Use PricingTierMatrix from pricing-and-booking-trust with asymmetric 3-tier cards, radiogroup billing toggle, and tabular-nums pricing.",
+      "recipeSlug": "pricing-and-booking-trust",
+      "blueprintSurface": "editorial-footer"
+    },
+    {
+      "slug": "time-slot-booking-card",
+      "canonicalName": "Time-Slot Booking & Trust Card",
+      "category": "inputs",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y",
+        "content-design"
+      ],
+      "casualPhrases": [
+        "appointment time picker with VietQR checkout trust",
+        "booking slot selector card",
+        "schedule consultation time grid with security footer"
+      ],
+      "casualPhrasesVi": [
+        "thẻ chọn khung giờ đặt lịch kèm thanh toán VietQR",
+        "lưới chọn giờ hẹn đáng tin cậy",
+        "khung đặt lịch và xác nhận thanh toán"
+      ],
+      "summary": "A booking and checkout card combining >= 44px time-slot radio buttons, clear cancellation guarantees, and a localized VietQR trust footer.",
+      "summaryVi": "Thẻ đặt lịch và thanh toán kết hợp các nút chọn khung giờ tối thiểu 44px, chính sách hủy rõ ràng và chân trang tin cậy VietQR.",
+      "confusedWith": [
+        "segmented-control",
+        "placeholder-text"
+      ],
+      "whenToUse": "Service bookings, consultation scheduling, or localized checkout trust flows.",
+      "avoidWhen": "Free-form date/time entry in admin filters (use Form Field).",
+      "a11yNotes": "Every slot button must be >= 44x44px with aria-pressed or radio semantics, clear disabled states for booked slots, and high-contrast trust badges.",
+      "aiPrompt": "Use BookingCheckoutTrustCard from pricing-and-booking-trust with >=44px slot selectors, tabular-nums times, and VietQR trust footer.",
+      "recipeSlug": "pricing-and-booking-trust",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "onboarding-checklist",
+      "canonicalName": "Onboarding Checklist Card",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "laws-of-ux",
+        "ui",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "getting started setup checklist with progress bar",
+        "new user activation steps card",
+        "workspace setup progress tracker"
+      ],
+      "casualPhrasesVi": [
+        "danh sách các bước thiết lập ban đầu có thanh tiến độ",
+        "thẻ hướng dẫn người dùng mới hoàn thành cài đặt",
+        "bộ đếm tiến trình khởi tạo tài khoản"
+      ],
+      "summary": "A progressive activation checklist card with a semantic role='progressbar', tabular-nums completion counter, and deep links to each setup step.",
+      "summaryVi": "Thẻ danh sách kiểm tra kích hoạt ban đầu có thanh tiến độ role='progressbar', bộ đếm tabular-nums và liên kết tới từng bước.",
+      "confusedWith": [
+        "accordion",
+        "empty-state"
+      ],
+      "whenToUse": "Guiding newly signed-up users through 3-6 essential workspace setup steps.",
+      "avoidWhen": "Single-item zero-data placeholders (use Empty State).",
+      "a11yNotes": "Expose role='progressbar' with aria-valuenow/aria-valuemin/aria-valuemax, >= 44px step action links, and clear done/pending status text.",
+      "aiPrompt": "Use OnboardingChecklistCard from onboarding-and-async-states with role='progressbar', tabular-nums counter, and >=44px step actions.",
+      "recipeSlug": "onboarding-and-async-states",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "error-retry-and-offline-state",
+      "canonicalName": "Async Error, Offline & Restricted State",
+      "category": "feedback",
+      "disciplines": [
+        "ux",
+        "a11y",
+        "content-design",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "network error retry screen",
+        "offline connection lost state with retry button",
+        "permission denied or restricted access state"
+      ],
+      "casualPhrasesVi": [
+        "màn hình báo lỗi mạng có nút thử lại",
+        "trạng thái mất kết nối hoặc không có quyền truy cập",
+        "khung thông báo lỗi tải dữ liệu và thử lại"
+      ],
+      "summary": "A unified async surface state for failed fetches, offline connections, and restricted permissions with actionable recovery controls.",
+      "summaryVi": "Khung trạng thái bất đồng bộ thống nhất cho lỗi tải dữ liệu, mất kết nối mạng hoặc thiếu quyền kèm nút khôi phục rõ ràng.",
+      "confusedWith": [
+        "empty-state",
+        "skeleton",
+        "banner"
+      ],
+      "whenToUse": "Recovering from API failures, offline detection, or 403/restricted views inside a page region.",
+      "avoidWhen": "Successful queries that simply returned zero records (use Empty State).",
+      "a11yNotes": "Use role='alert' for error/offline states, explain why it failed in plain language, and provide a >= 44px Retry or Request Access button.",
+      "aiPrompt": "Use AsyncSurfaceState from onboarding-and-async-states for empty, error, offline, and restricted variants with >=44px recovery CTA.",
+      "recipeSlug": "onboarding-and-async-states",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "file-upload-dropzone",
+      "canonicalName": "File Upload Dropzone",
+      "category": "inputs",
+      "disciplines": [
+        "ixd",
+        "ux",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "drag and drop file upload box",
+        "image or PDF dropzone with progress bar",
+        "file picker zone with size and MIME validation"
+      ],
+      "casualPhrasesVi": [
+        "khung kéo thả tải file lên",
+        "vùng chọn tệp tin có thanh tiến trình tải lên",
+        "ô tải ảnh hoặc tài liệu kiểm tra dung lượng"
+      ],
+      "summary": "A drag-and-drop upload surface backed by a real sr-only file input, >= 44px browse button, MIME/size role='alert' validation, and progress bars.",
+      "summaryVi": "Vùng kéo thả tệp tin xây dựng trên thẻ input file chuẩn, nút chọn tệp >= 44px, kiểm tra định dạng/dung lượng role='alert' và thanh tiến trình.",
+      "confusedWith": [
+        "placeholder-text",
+        "onboarding-checklist"
+      ],
+      "whenToUse": "Uploading avatars, documents, CSV imports, or media assets with instant validation.",
+      "avoidWhen": "Plain text URLs or short string inputs (use Form Field).",
+      "a11yNotes": "Keep a native <input type='file' class='sr-only'> linked to a >= 44px button, announce errors via role='alert', and label each file's remove button.",
+      "aiPrompt": "Use FileUploadDropzone from upload-and-media-dropzone with sr-only file input, >=44px browse trigger, role='alert' validation, and progress bars.",
+      "recipeSlug": "upload-and-media-dropzone",
+      "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "cinematic-hero-wordmark",
+      "canonicalName": "Cinematic Hero Wordmark",
+      "category": "layout",
+      "disciplines": [
+        "visual-hierarchy",
+        "ui",
+        "motion",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "oversized editorial hero display typography",
+        "animated brand wordmark lockup at top of landing page",
+        "high-contrast typographic hero banner"
+      ],
+      "casualPhrasesVi": [
+        "chữ tiêu đề thương hiệu cỡ lớn ở đầu trang",
+        "logo chữ hiển thị nổi bật với hiệu ứng mượt",
+        "khối chữ hero tương phản cao"
+      ],
+      "summary": "A high-contrast display wordmark and typographic hero lockup using compositor-only transforms and a static prefers-reduced-motion fallback.",
+      "summaryVi": "Khối chữ thương hiệu cỡ lớn tương phản cao ở đầu trang, dùng chuyển động chỉ trên compositor và giữ tĩnh khi bật giảm chuyển động.",
+      "confusedWith": [
+        "bento-grid",
+        "spotlight-tilt-card"
+      ],
+      "whenToUse": "Editorial landing pages, studio portfolios, and product launch heroes.",
+      "avoidWhen": "Dense Admin Ops workspaces where vertical space must stay compact.",
+      "a11yNotes": "Maintain >= 4.5:1 text contrast over surface, animate only transform/opacity, and render immediately without motion under prefers-reduced-motion.",
+      "aiPrompt": "Use CinematicWordmark from cinematic-wordmark with compositor-only reveal, crisp polarity tokens, and reduced-motion static fallback.",
+      "recipeSlug": "cinematic-wordmark",
+      "blueprintSurface": "hero-3d"
+    },
+    {
+      "slug": "spotlight-tilt-card",
+      "canonicalName": "Spotlight & 3D Tilt Card",
+      "category": "layout",
+      "disciplines": [
+        "motion",
+        "ixd",
+        "ui",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "cursor-following spotlight glow card",
+        "3D perspective tilt hover card with border beam",
+        "tactile magnetic motion card"
+      ],
+      "casualPhrasesVi": [
+        "thẻ hiệu ứng ánh sáng theo con trỏ chuột",
+        "thẻ nghiêng 3D khi di chuột có viền sáng",
+        "thẻ tương tác chuyển động mượt"
+      ],
+      "summary": "Tactile motion primitives (SpotlightGrid, Tilt3DCard, BorderBeamCard, MagneticButton) constrained to GPU-composited properties and reduced-motion guards.",
+      "summaryVi": "Bộ nguyên thủy chuyển động xúc giác (SpotlightGrid, Tilt3DCard, BorderBeamCard, MagneticButton) chỉ dùng thuộc tính GPU và tôn trọng giảm chuyển động.",
+      "confusedWith": [
+        "bento-grid",
+        "cinematic-hero-wordmark"
+      ],
+      "whenToUse": "Feature showcase grids, interactive product cards, and tactile marketing surfaces.",
+      "avoidWhen": "Data tables, long-form reading surfaces, or high-frequency admin forms.",
+      "a11yNotes": "Disable pointer tilt/beam animations under prefers-reduced-motion, keep focus rings visible, and never block text selection or pointer clicks.",
+      "aiPrompt": "Use SpotlightGrid and Tilt3DCard from motion-primitives with compositor-only transforms and prefers-reduced-motion static fallback.",
+      "recipeSlug": "motion-primitives",
+      "blueprintSurface": "parallax-story"
     }
   ]
 }

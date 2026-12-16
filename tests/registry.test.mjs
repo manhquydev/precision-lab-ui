@@ -117,8 +117,26 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   const terminology = JSON.parse(termRaw);
   assert.equal(terminology.version, '6.0.0');
   assert.equal(terminology.disciplines.length, 13);
-  assert.equal(terminology.disambiguations.length, 12);
-  assert.ok(terminology.terms.length >= 38);
+  assert.equal(terminology.disambiguations.length, 15);
+  assert.ok(terminology.terms.length >= 53);
+
+  const termSlugs = new Set(terminology.terms.map((t) => t.slug));
+  for (const disamb of terminology.disambiguations) {
+    for (const refSlug of disamb.terms) {
+      assert.ok(termSlugs.has(refSlug), `Disambiguation ${disamb.id} references unknown term ${refSlug}`);
+    }
+  }
+
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
+  );
+  const coveredRecipeSlugs = new Set(terminology.terms.map((t) => t.recipeSlug).filter(Boolean));
+  for (const item of registry.items) {
+    assert.ok(
+      coveredRecipeSlugs.has(item.slug),
+      `Recipe ${item.slug} in registry.json must be referenced by at least one term.recipeSlug in terminology.json`
+    );
+  }
 
   const compactDefault = lookupUiTerminology(terminology, {});
   assert.equal(compactDefault.compact, true);
