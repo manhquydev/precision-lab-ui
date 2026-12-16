@@ -15,6 +15,7 @@ test('npm-style bin links invoke the CLI (and MCP speaks JSON-RPC)', { skip: pro
       ['precision-lab-init', `${scripts}/init-tokens.mjs`, ['--help'], 0],
       ['precision-lab-audit', `${scripts}/audit-ui.mjs`, ['tests/fixtures/flawed', '--strict'], 1],
       ['precision-lab-audit-live', `${scripts}/audit-live.mjs`, ['--help'], 0],
+      ['precision-lab-scan', `${scripts}/scan-project.mjs`, ['--help'], 0],
     ];
     for (const [bin, file, args, exitCode] of cli) {
       const link = path.join(dir, bin);

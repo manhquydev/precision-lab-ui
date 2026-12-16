@@ -26,7 +26,9 @@ export type RecipeSlug =
   | 'onboarding-and-async-states'
   | 'upload-and-media-dropzone'
   | 'responsive-app-shell'
-  | 'kpi-and-sparkline-telemetry';
+  | 'kpi-and-sparkline-telemetry'
+  | 'ai-approval-and-diff-review'
+  | 'faceted-filter-and-wizard';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -450,6 +452,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Zero-dependency SVG sparkline, tabular-nums TrendDeltaPill, ComparisonMeterList, and .sr-only data table fallback with 44px timeframe filters.',
       },
+      'ai-approval-and-diff-review': {
+        index: '27',
+        tabLabel: 'AI Approval & Diff',
+        title: 'AI Approval & Diff Review',
+        summary:
+          'Human-in-the-loop AI proposal card with unified/split semantic diff (+/- markers), risk level pill, input-safe A/R/E shortcuts, and rollback bar.',
+      },
+      'faceted-filter-and-wizard': {
+        index: '28',
+        tabLabel: 'Filter & Wizard',
+        title: 'Faceted Filter & Multi-Step Wizard',
+        summary:
+          'IME-safe FacetedFilterToolbar with aria-pressed pills and tabular-nums count, paired with a validated MultiStepWizard and safe-area footer.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -831,6 +847,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Biểu đồ đường SVG không phụ thuộc thư viện, TrendDeltaPill dùng tabular-nums, thanh so sánh và bảng dữ liệu ẩn .sr-only kèm bộ lọc 44px.',
       },
+      'ai-approval-and-diff-review': {
+        index: '27',
+        tabLabel: 'Duyệt AI & Diff',
+        title: 'Phê Duyệt AI & Xem Diff Mã Nguồn',
+        summary:
+          'Thẻ kiểm duyệt đề xuất AI với chế độ xem diff gộp/tách đôi (+/-), nhãn mức độ rủi ro, phím tắt A/R/E an toàn ô nhập và thanh hoàn tác.',
+      },
+      'faceted-filter-and-wizard': {
+        index: '28',
+        tabLabel: 'Bộ Lọc & Wizard',
+        title: 'Bộ Lọc Đa Tiêu Chí & Trình Hướng Dẫn Nhiều Bước',
+        summary:
+          'Thanh lọc an toàn IME với thẻ aria-pressed và bộ đếm tabular-nums, kết hợp trình hướng dẫn có kiểm tra hợp lệ và chân trang safe-area.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -1186,6 +1216,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'KPI 与 Sparkline 遥测套件',
         summary: '零依赖 SVG 趋势线、tabular-nums 涨跌徽章、对比进度条与 .sr-only 表格回退，配备 44px 时间范围筛选器。',
       },
+      'ai-approval-and-diff-review': {
+        index: '27',
+        tabLabel: 'AI 审批与 Diff',
+        title: 'AI 审批网关与 Diff 审阅',
+        summary: '人机协同 AI 提案卡片，支持统一/分栏语义 Diff（+/- 标记）、风险等级徽章、输入框安全的 A/R/E 快捷键与撤销栏。',
+      },
+      'faceted-filter-and-wizard': {
+        index: '28',
+        tabLabel: '分面筛选与向导',
+        title: '分面筛选与多步向导',
+        summary: 'IME 安全的分面筛选栏（aria-pressed 与 tabular-nums 计数），搭配带校验网关与安全区底栏的多步向导。',
+      },
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1527,6 +1569,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'KPI テレメトリ',
         title: 'KPI & スパークラインテレメトリ',
         summary: '依存なしの SVG スパークライン、tabular-nums 増減バッジ、比較メーター、.sr-only データテーブルを備えた 44px 時間枠フィルター付き集計UI。',
+      },
+      'ai-approval-and-diff-review': {
+        index: '27',
+        tabLabel: 'AI 承認 & Diff',
+        title: 'AI 承認ゲート & Diff レビュー',
+        summary: '統合/分割のセマンティック Diff（+/- 記号）、リスクバッジ、入力欄に干渉しない A/R/E ショートカット、ロールバックバーを備えた承認カード。',
+      },
+      'faceted-filter-and-wizard': {
+        index: '28',
+        tabLabel: '絞り込み & ウィザード',
+        title: 'ファセット絞り込み & マルチステップウィザード',
+        summary: 'IME 対応検索と aria-pressed ピル、tabular-nums 件数表示に加え、検証ゲートとセーフエリア対応フッター付きのウィザードを提供。',
       },
     },
     commandPalette: {
@@ -1870,6 +1924,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'KPI 및 스파크라인 텔레메트리',
         summary: '무의존성 SVG 스파크라인, tabular-nums 등락 배지, 비교 미터 및 .sr-only 데이터 표 대체와 44px 기간 필터를 제공.',
       },
+      'ai-approval-and-diff-review': {
+        index: '27',
+        tabLabel: 'AI 승인 및 Diff',
+        title: 'AI 승인 게이트 및 Diff 검토',
+        summary: '통합/분할 시맨틱 Diff(+/- 표기), 위험 등급 배지, 입력창 안전 A/R/E 단축키 및 되돌리기 바를 갖춘 휴먼 인 더 루프 카드.',
+      },
+      'faceted-filter-and-wizard': {
+        index: '28',
+        tabLabel: '필터 및 마법사',
+        title: '패싯 필터 및 다단계 마법사',
+        summary: 'IME 안전 검색과 aria-pressed 필터 칩, tabular-nums 카운트, 검증 게이트 및 세이프 에어리어 하단 바를 갖춘 마법사.',
+      },
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -2211,6 +2277,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Telemetría KPI',
         title: 'Telemetría KPI y Sparkline SVG',
         summary: 'Sparkline SVG sin dependencias, TrendDeltaPill con tabular-nums, barras comparativas y tabla .sr-only con filtros de 44px.',
+      },
+      'ai-approval-and-diff-review': {
+        index: '27',
+        tabLabel: 'Aprobación IA y Diff',
+        title: 'Aprobación IA y Revisión de Diff',
+        summary: 'Tarjeta de propuesta IA con diff unificado/dividido (+/-), insignia de riesgo, atajos A/R/E seguros en inputs y barra de deshacer.',
+      },
+      'faceted-filter-and-wizard': {
+        index: '28',
+        tabLabel: 'Filtros y Asistente',
+        title: 'Filtro por Facetas y Asistente Multipaso',
+        summary: 'Barra de filtros segura para IME con píldoras aria-pressed y conteo tabular-nums, más asistente validado con pie safe-area.',
       },
     },
     commandPalette: {

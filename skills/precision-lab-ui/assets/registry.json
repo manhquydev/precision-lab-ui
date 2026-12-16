@@ -1,8 +1,8 @@
 {
-  "version": "6.0.0",
+  "version": "6.1.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 26,
+    "recipes": 28,
     "references": 14,
     "mcpTools": 12,
     "mcpResources": 19,
@@ -427,6 +427,37 @@
       "description": "Zero-dependency SVG sparkline, KPI grid, comparison meters, and sr-only table fallback with timeframe filters.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build KpiTelemetryGrid, SvgSparkline (pure SVG polyline + area fill using var(--brand-primary) and vectorEffect='non-scaling-stroke'), ComparisonMeterList, and TrendDeltaPill (tabular-nums, Lucide icons, +/- prefix).\nWrap sparklines in <figure> with <figcaption> and an .sr-only <table> fallback for screen readers.\nInclude >= 44px (min-h-11) timeframe filter buttons with type='button', aria-pressed, and motion-reduce:transition-none."
+    },
+    {
+      "slug": "ai-approval-and-diff-review",
+      "name": "AI Approval & Diff Review",
+      "filename": "ai-approval-and-diff-review.tsx",
+      "category": "ai-agent",
+      "tags": ["approval", "diff", "hitl", "rollback", "shortcuts"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Human-in-the-loop AI proposal card with unified/split semantic diff, risk pill, A/R/E shortcuts, and rollback bar.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build AiApprovalAndDiffReview with unified/split semantic diff (+/- markers and sr-only labels, never color-only), risk level pill (standard/elevated/destructive), A/R/E keyboard shortcuts guarding input/textarea/select/contentEditable and IME composition, optional revision note input (text-base md:text-sm, autoComplete='off', <label>), and undo/rollback bar with min-h-11 min-w-11 touch-manipulation type='button' controls."
+    },
+    {
+      "slug": "faceted-filter-and-wizard",
+      "name": "Faceted Filter & Multi-Step Wizard",
+      "filename": "faceted-filter-and-wizard.tsx",
+      "category": "controls",
+      "tags": ["filter", "facets", "wizard", "stepper", "validation"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "FacetedFilterToolbar with IME-safe search and aria-pressed pills, paired with MultiStepWizard and safe-area footer.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build FacetedFilterToolbar (text-base md:text-sm autoComplete='off' search with IME-safe Enter guard, aria-pressed facet pills, tabular-nums active count, clear-all, and 375px mobile filter toggle) and MultiStepWizard (ordered step rail with aria-current='step', validation gate, draft-saved status badge, and sticky footer with pb-[env(safe-area-inset-bottom,0px)] and min-h-11 type='button' actions)."
     }
   ]
 }

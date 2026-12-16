@@ -494,7 +494,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   let extraStats = {};
 
   if (absRoot === DEFAULT_REPO_ROOT) {
-    const expectedVersion = '6.0.0';
+    const expectedVersion = '6.1.0';
     const pkgPath = path.join(absRoot, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
     if (pkg.version !== expectedVersion) {
@@ -528,7 +528,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     const resourceCount = listResources().length;
     const toolDefsBytes = Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8');
 
-    if (recipeFiles.length !== 26) errors.push(`Expected 26 recipes (got ${recipeFiles.length}).`);
+    if (recipeFiles.length !== 28) errors.push(`Expected 28 recipes (got ${recipeFiles.length}).`);
     if (refFiles.length !== 14) errors.push(`Expected 14 references (got ${refFiles.length}).`);
     if (staticRuleCount !== 18) errors.push(`Expected 18 static rules (got ${staticRuleCount}).`);
     if (resourceCount !== 19) errors.push(`Expected 19 MCP resources (got ${resourceCount}).`);

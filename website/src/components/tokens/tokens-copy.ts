@@ -75,6 +75,7 @@ export interface TokensCopy {
     brownfieldTextareaPlaceholder: string;
     loadSampleTailwindBtn: string;
     loadSampleCssBtn: string;
+    loadSampleComponentsJsonBtn: string;
     uploadFileBtn: string;
     extractDraftBtn: string;
     extractingDraftBtn: string;
@@ -307,6 +308,7 @@ const EN_COPY: TokensCopy = {
     brownfieldTextareaPlaceholder: 'Paste :root / .dark CSS variables or module.exports = { theme: { colors: ... } }',
     loadSampleTailwindBtn: 'Load Sample tailwind.config',
     loadSampleCssBtn: 'Load Sample globals.css',
+    loadSampleComponentsJsonBtn: 'Load Sample components.json',
     uploadFileBtn: 'Upload .css / .ts / .js',
     extractDraftBtn: 'Extract into Draft',
     extractingDraftBtn: 'Extracting...',
@@ -540,6 +542,7 @@ const VI_COPY: TokensCopy = {
     brownfieldTextareaPlaceholder: 'Dán biến CSS :root / .dark hoặc module.exports = { theme: { colors: ... } }',
     loadSampleTailwindBtn: 'Nạp mẫu tailwind.config',
     loadSampleCssBtn: 'Nạp mẫu globals.css',
+    loadSampleComponentsJsonBtn: 'Nạp mẫu components.json',
     uploadFileBtn: 'Tải tệp .css / .ts / .js',
     extractDraftBtn: 'Trích xuất vào Draft',
     extractingDraftBtn: 'Đang trích xuất...',
@@ -773,6 +776,7 @@ const ZH_COPY: TokensCopy = {
     brownfieldTextareaPlaceholder: '粘贴 :root / .dark CSS 变量或 module.exports = { theme: { colors: ... } }',
     loadSampleTailwindBtn: '加载 tailwind.config 示例',
     loadSampleCssBtn: '加载 globals.css 示例',
+    loadSampleComponentsJsonBtn: '加载 components.json 示例',
     uploadFileBtn: '上传 .css / .ts / .js',
     extractDraftBtn: '提取到草稿',
     extractingDraftBtn: '提取中...',
@@ -1005,6 +1009,7 @@ const JA_COPY: TokensCopy = {
     brownfieldTextareaPlaceholder: ':root / .dark の CSS 変数または module.exports = { theme: { colors: ... } } を貼り付け',
     loadSampleTailwindBtn: 'サンプル tailwind.config を読込',
     loadSampleCssBtn: 'サンプル globals.css を読込',
+    loadSampleComponentsJsonBtn: 'サンプル components.json を読込',
     uploadFileBtn: '.css / .ts / .js を選択',
     extractDraftBtn: 'Draft に抽出',
     extractingDraftBtn: '抽出中...',
@@ -1238,6 +1243,7 @@ const KO_COPY: TokensCopy = {
     brownfieldTextareaPlaceholder: ':root / .dark CSS 변수 또는 module.exports = { theme: { colors: ... } } 붙여넣기',
     loadSampleTailwindBtn: '샘플 tailwind.config 불러오기',
     loadSampleCssBtn: '샘플 globals.css 불러오기',
+    loadSampleComponentsJsonBtn: '샘플 components.json 불러오기',
     uploadFileBtn: '.css / .ts / .js 업로드',
     extractDraftBtn: 'Draft로 추출',
     extractingDraftBtn: '추출 중...',
@@ -1471,6 +1477,7 @@ const ES_COPY: TokensCopy = {
     brownfieldTextareaPlaceholder: 'Pega variables CSS :root / .dark o module.exports = { theme: { colors: ... } }',
     loadSampleTailwindBtn: 'Cargar tailwind.config de ejemplo',
     loadSampleCssBtn: 'Cargar globals.css de ejemplo',
+    loadSampleComponentsJsonBtn: 'Cargar components.json de ejemplo',
     uploadFileBtn: 'Subir .css / .ts / .js',
     extractDraftBtn: 'Extraer al borrador',
     extractingDraftBtn: 'Extrayendo...',

@@ -163,15 +163,15 @@ From the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node m
 | `get_design_tokens` | Return CSS tokens & theme variables including `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Synthesize bespoke aesthetic/layout/motion direction, OKLCH dual-polarity palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
 | `compile_dtcg_tokens` | Bidirectionally compile dual- or single-polarity W3C DTCG 2025.10 JSON (with resolver sets/modifiers & alias cycle detection), Tailwind v4 `@theme inline` + `light-dark()` CSS, `tailwind.config.js/ts` color extraction, and `DESIGN.md` with WCAG AA, APCA Lc, and optional `diffBefore` contrast diff verification (`inputFormat`, `content`, `brand`, `outputFormats`, `diffBefore`) |
-| `search_pattern_registry` | Search all 26 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
+| `search_pattern_registry` | Search all 28 recipes in `registry.json` by `query`, `category`, or `aesthetic` with formatted `agentPrompt` and framework starter code (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Generate `precision-tokens.css`, `precision-modern-ui.css`, and `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
 | `audit_ui_code` | Run all 18 static rules on a directory (`targetPath`), multiple paths (`paths`), or inline code (`content` + `filename`, `strict`) |
-| `get_component_recipe` | Fetch any of the 26 React recipes or 14 design references (`kind`: `"recipe" \| "reference"`, `name`) |
+| `get_component_recipe` | Fetch any of the 28 React recipes or 14 design references (`kind`: `"recipe" \| "reference"`, `name`) |
 | `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Run 18 static rules + 12 deep UX/3D/interaction heuristics (`targetPath`, `paths`, or `content` + `filename`, `strict`) returning UX score, `remediation`, and `suggestedPatches` |
+| `audit_ux_surface` | Run 18 static rules + 16 deep UX/3D/interaction heuristics (`targetPath`, `paths`, or `content` + `filename`, `strict`, `fixDryRun`, `emitHook`) returning UX score, `remediation`, and `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 10 surfaces including `sticky-docs-shell`, `navigation-chrome`, and `feedback-primitives` (`surface`) |
-| `lookup_ui_terminology` | Reverse-lookup 57 canonical UI terms, 15 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
+| `lookup_ui_terminology` | Reverse-lookup 61 canonical UI terms, 15 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
 
 Also exposes 19 MCP resources (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, and 14 `precision-lab://references/<slug>` guides) and 6 prompts (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 
@@ -188,7 +188,7 @@ Also exposes 19 MCP resources (`precision-lab://tokens/css`, `precision-lab://mo
 | `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Creative studios & high-contrast editorial |
 | `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Pure Swiss typography & minimal docs |
 
-### Ready-to-Adapt React + Tailwind v4 Recipes (26 Total)
+### Ready-to-Adapt React + Tailwind v4 Recipes (28 Total)
 
 Located in [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), indexed in [`registry.json`](skills/precision-lab-ui/assets/registry.json), and served via the **Public shadcn-compatible Registry** (`/r/registry.json` and `/r/{slug}.json?framework=react|vue|svelte|web-components`):
 - `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, `form-validation-kit.tsx` — Token-pure core interactive primitives with `data-slot`/`data-state` hooks, WAI-ARIA 1.2 wiring, `visualViewport` keyboard clearance, and WCAG 2.2 AA touch/IME safety.

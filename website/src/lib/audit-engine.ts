@@ -35,11 +35,34 @@ export type UxHeuristicRuleId =
   | 'implicit-button-type'
   | 'dead-interactive-link'
   | 'z-index-arms-race'
-  | 'unsized-img-cls';
+  | 'unsized-img-cls'
+  | 'arbitrary-color-drift'
+  | 'unwrapped-wide-table'
+  | 'form-autocomplete-wiring'
+  | 'fixed-bottom-safe-area';
 
 export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
 
 export type RepairTargetAgent = 'generic' | 'claude' | 'cursor' | 'codex' | 'antigravity';
+
+export type SafeFixRuleId =
+  | 'implicit-button-type'
+  | 'dvh-viewport'
+  | 'ios-input-zoom'
+  | 'sticky-ancestor-overflow';
+
+export type AgentHookTarget = 'claude' | 'cursor' | 'git-pre-commit';
+
+export interface AppliedSafeFix {
+  rule: SafeFixRuleId;
+  count: number;
+}
+
+export interface SafeFixResult {
+  content: string;
+  changed: boolean;
+  appliedFixes: AppliedSafeFix[];
+}
 
 export interface BuildAiRepairPromptInput {
   file: string;
@@ -1101,6 +1124,22 @@ export const UX_PATCH_EXAMPLES: Record<
     replacementHint: 'Provide explicit `width` & `height` attributes or `aspect-*` / `w-* h-*` sizing on `<img>` to prevent CLS.',
     patchExample: '<' + 'img src="/hero.webp" alt="Hero" width={800} height={450} className="w-full h-auto" />',
   },
+  'arbitrary-color-drift': {
+    replacementHint: 'Consolidate arbitrary hex Tailwind color utilities into semantic CSS custom properties (`var(--surface-*)`, `var(--text-*)`).',
+    patchExample: 'className="bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-hairline)]"',
+  },
+  'unwrapped-wide-table': {
+    replacementHint: 'Wrap `<table>` in an `overflow-x-auto` container so wide tables do not cause horizontal page overflow.',
+    patchExample: '<div className="overflow-x-auto"><' + 'table className="w-full">...</table></div>',
+  },
+  'form-autocomplete-wiring': {
+    replacementHint: 'Wire `autoComplete` on email, password, and tel inputs for password managers and mobile autofill.',
+    patchExample: '<' + 'input id="email" type="email" autoComplete="email" className="min-h-11 text-base md:text-sm" />',
+  },
+  'fixed-bottom-safe-area': {
+    replacementHint: 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` to `fixed bottom-0` bars for iOS/Android home-indicator clearance.',
+    patchExample: 'className="fixed bottom-0 inset-x-0 pb-[env(safe-area-inset-bottom)]"',
+  },
 };
 
 const REPAIR_AGENT_HEADERS: Record<RepairTargetAgent, string> = {
@@ -1415,11 +1454,27 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
           });
         }
       }
-    } else if (isUiMarkup && (lowerTag === 'button' || lowerTag === 'a' || lowerTag === 'img')) {
+      if (
+        lowerTag === 'input' &&
+        new RegExp('<' + 'form\\b', 'i').test(content) &&
+        !hasSpreadProps &&
+        !/\b(?:readOnly|readonly|disabled)\b/i.test(tag.text) &&
+        /\btype\s*=\s*(?:["'](?:email|password|tel)["']|\{\s*["'](?:email|password|tel)["']\s*\})/i.test(tag.text) &&
+        !/\bauto[cC]omplete\s*=/.test(tag.text)
+      ) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'form-autocomplete-wiring',
+          severity: 'warn',
+          message: '`<input>` with `type="email"`, `type="password"`, or `type="tel"` is missing `autoComplete` for autofill and password managers.',
+        });
+      }
+    } else if (isUiMarkup && (lowerTag === 'button' || lowerTag === 'a' || lowerTag === 'img' || lowerTag === 'table')) {
       const lineText = lines[tag.startLine - 1] || '';
       if (
         /^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText) ||
-        /['"`]<(?:button|a|img)\b/i.test(lineText)
+        /['"`]<(?:button|a|img|table)\b/i.test(lineText)
       ) {
         continue;
       }
@@ -1466,6 +1521,40 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
             });
           }
         }
+      } else if (lowerTag === 'table') {
+        if (/\bsr-only\b/.test(tag.text)) continue;
+        const hasSelfOverflow = /\boverflow-(?:x-auto|auto|x-scroll)\b/.test(tag.text);
+        const prevStart = Math.max(0, tag.startLine - 1 - 6);
+        const prevWindow = lines.slice(prevStart, tag.startLine - 1).join('\n');
+        const hasWrapperOverflow = /\boverflow-(?:x-auto|auto|x-scroll)\b/.test(prevWindow);
+        if (!hasSelfOverflow && !hasWrapperOverflow) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'unwrapped-wide-table',
+            severity: 'warn',
+            message: '`<table>` lacks an `overflow-x-auto` (`overflow-auto` / `overflow-x-scroll`) wrapper within its preceding 6 lines, risking horizontal overflow on mobile.',
+          });
+        }
+      }
+    }
+    if (
+      isUiMarkup &&
+      /\bclass(?:Name)?\s*=/.test(tag.text) &&
+      /\bfixed\b/.test(tag.text) &&
+      /\bbottom-0\b/.test(tag.text) &&
+      !/\b(?:inset-0|top-0)\b/.test(tag.text) &&
+      !/safe-area-inset-bottom|\bpb-safe\b/.test(tag.text)
+    ) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (!/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'fixed-bottom-safe-area',
+          severity: 'warn',
+          message: 'Fixed bottom element (`fixed bottom-0`) lacks `safe-area-inset-bottom` or `pb-safe` padding for mobile home indicators.',
+        });
       }
     }
   }
@@ -1500,6 +1589,27 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
           message: 'Arbitrary 3+-digit `z-[...]` or `zIndex >= 100` creates a z-index arms race; use semantic layering tokens or `z-10`–`z-50`.',
         });
       }
+    }
+  }
+
+  // 16. Arbitrary color drift (component files hardcoding >= 4 distinct arbitrary hex Tailwind utilities)
+  const componentExts = new Set(['.tsx', '.jsx', '.vue', '.svelte']);
+  if (
+    componentExts.has(ext) &&
+    !/(?:tokens|theme|palette|preview|Demo|copy)/i.test(filePath)
+  ) {
+    const arbHexRe = /\b(?:bg|text|border|ring|from|to)-\[#[0-9a-fA-F]{3,8}\]/g;
+    const matches = content.match(arbHexRe) || [];
+    const distinctHex = new Set(matches.map((m) => m.toLowerCase()));
+    if (distinctHex.size >= 4) {
+      const firstLine = lines.findIndex((l) => /\b(?:bg|text|border|ring|from|to)-\[#[0-9a-fA-F]{3,8}\]/.test(l)) + 1 || 1;
+      findings.push({
+        file: filePath,
+        line: firstLine,
+        rule: 'arbitrary-color-drift',
+        severity: 'info' as AuditSeverity,
+        message: `Component hardcodes ${distinctHex.size} distinct arbitrary hex Tailwind utilities instead of semantic CSS variables.`,
+      });
     }
   }
 
@@ -1601,4 +1711,276 @@ export function auditUxBatchFiles(
     suggestedPatches,
     repairPrompt,
   };
+}
+
+export const SAFE_FIX_RULES: readonly SafeFixRuleId[] = [
+  'implicit-button-type',
+  'dvh-viewport',
+  'ios-input-zoom',
+  'sticky-ancestor-overflow',
+];
+
+const SAFE_FIX_SCAN_EXTS = new Set(['.css', '.html', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);
+const SAFE_FIX_UI_MARKUP_EXTS = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.html']);
+
+function mapOpeningTags(
+  content: string,
+  targetTags: string[],
+  transform: (tagName: string, rawTag: string, startLine: number, lineText: string) => string
+): string {
+  const tagSet = new Set(targetTags);
+  const lines = content.split(/\r?\n/);
+  let out = '';
+  let lastIndex = 0;
+  let i = 0;
+  let line = 1;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let inHtmlComment = false;
+
+  while (i < content.length) {
+    const ch = content[i];
+    const next = content[i + 1];
+
+    if (ch === '\n') {
+      inLineComment = false;
+      line += 1;
+      i += 1;
+      continue;
+    }
+    if (inLineComment) {
+      i += 1;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i += 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (inHtmlComment) {
+      if (ch === '-' && next === '-' && content[i + 2] === '>') {
+        inHtmlComment = false;
+        i += 3;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      inLineComment = true;
+      i += 2;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      inBlockComment = true;
+      i += 2;
+      continue;
+    }
+    if (ch === '<' && next === '!' && content.slice(i, i + 4) === '<!--') {
+      inHtmlComment = true;
+      i += 4;
+      continue;
+    }
+
+    if (ch === '<' && /[a-z]/i.test(next || '')) {
+      const m = content.slice(i).match(/^<([a-z][a-z0-9-]*)(?=[\s/>])/i);
+      if (m) {
+        const tagName = m[1].toLowerCase();
+        const startLine = line;
+        let j = i + m[0].length;
+        let braceDepth = 0;
+        let quote: string | null = null;
+        let endLine = line;
+
+        while (j < content.length) {
+          const c = content[j];
+          if (c === '\n') endLine += 1;
+          if (quote) {
+            if (c === '\\') {
+              if (content[j + 1] === '\n') endLine += 1;
+              j += 2;
+              continue;
+            }
+            if (c === quote) quote = null;
+            j += 1;
+            continue;
+          }
+          if (c === '"' || c === "'" || c === '`') {
+            quote = c;
+          } else if (c === '{') {
+            braceDepth += 1;
+          } else if (c === '}') {
+            if (braceDepth > 0) braceDepth -= 1;
+          } else if (c === '>' && braceDepth === 0) {
+            const rawTag = content.slice(i, j + 1);
+            if (tagSet.has(tagName)) {
+              const lineText = lines[startLine - 1] || '';
+              const replaced = transform(tagName, rawTag, startLine, lineText);
+              if (replaced !== rawTag) {
+                out += content.slice(lastIndex, i) + replaced;
+                lastIndex = j + 1;
+              }
+            }
+            i = j + 1;
+            line = endLine;
+            break;
+          }
+          j += 1;
+        }
+        if (j < content.length) continue;
+      }
+    }
+    i += 1;
+  }
+
+  out += content.slice(lastIndex);
+  return out;
+}
+
+export function applySafeUiFixes(content: string, filename = 'component.tsx'): SafeFixResult {
+  const ext = getExtension(filename);
+  if (!SAFE_FIX_SCAN_EXTS.has(ext)) {
+    return { content, changed: false, appliedFixes: [] };
+  }
+
+  const counts: Record<SafeFixRuleId, number> = {
+    'implicit-button-type': 0,
+    'dvh-viewport': 0,
+    'ios-input-zoom': 0,
+    'sticky-ancestor-overflow': 0,
+  };
+
+  let next = content;
+  const isUiMarkup = SAFE_FIX_UI_MARKUP_EXTS.has(ext);
+
+  if (isUiMarkup) {
+    next = mapOpeningTags(next, ['button', 'input', 'textarea', 'select'], (tagName, rawTag, _startLine, lineText) => {
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText) || new RegExp('[\'"`]<' + tagName + '\\b', 'i').test(lineText)) {
+        return rawTag;
+      }
+      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(rawTag);
+      if (tagName === 'button') {
+        if (!hasSpreadProps && !/\btype\s*=\s*(?:["'](?:button|submit|reset)["']|\{)/.test(rawTag)) {
+          counts['implicit-button-type'] += 1;
+          return rawTag.replace(/^<button\b/i, '<button type="button"');
+        }
+        return rawTag;
+      }
+      const hasSmallText = /(?<![:\w-])text-(xs|sm)\b/.test(rawTag);
+      const hasBaseOverride = /\btext-(base|lg|xl|\[16px\]|\[1rem\])\b/.test(rawTag);
+      if (hasSmallText && !hasBaseOverride) {
+        counts['ios-input-zoom'] += 1;
+        return rawTag.replace(/(?<![:\w-])text-(xs|sm)\b/, 'text-base md:text-$1');
+      }
+      return rawTag;
+    });
+  }
+
+  const dvhLines = next.split(/\r?\n/);
+  let dvhChanged = false;
+  for (let i = 0; i < dvhLines.length; i += 1) {
+    const line = dvhLines[i];
+    if (/\bpt-\[\d+vh\]/.test(line)) continue;
+    let updated = line.replace(/\b(min-h-|max-h-|h-)\[(\d+(?:\.\d+)?)vh\]/g, '$1[$2dvh]');
+    updated = updated.replace(/\b(100|90|80)vh\b/g, '$1dvh');
+    if (updated !== line) {
+      dvhLines[i] = updated;
+      dvhChanged = true;
+      counts['dvh-viewport'] += 1;
+    }
+  }
+  if (dvhChanged) {
+    next = dvhLines.join('\n');
+  }
+
+  const hasSticky = /\bsticky\b|position\s*:\s*sticky/.test(next);
+  const hasOverflowClip = /\boverflow-(?:x-)?clip\b/.test(next);
+  if (hasSticky && !hasOverflowClip) {
+    const layoutHintRe = /\b(?:html|body|main|app|shell|layout|wrapper|container|min-h-|max-w-|flex|grid)\b/i;
+    const stickyLines = next.split(/\r?\n/);
+    let stickyChanged = false;
+    for (let i = 0; i < stickyLines.length; i += 1) {
+      const l = stickyLines[i];
+      if (/\boverflow-x-hidden\b/.test(l)) {
+        stickyLines[i] = l.replace(/\boverflow-x-hidden\b/g, 'overflow-x-clip');
+        stickyChanged = true;
+        counts['sticky-ancestor-overflow'] += 1;
+      } else if (/\boverflow-hidden\b/.test(l) && layoutHintRe.test(l) && !/\brounded-/.test(l)) {
+        stickyLines[i] = l.replace(/\boverflow-hidden\b/, 'overflow-x-clip');
+        stickyChanged = true;
+        counts['sticky-ancestor-overflow'] += 1;
+      }
+    }
+    if (stickyChanged) {
+      next = stickyLines.join('\n');
+    }
+  }
+
+  const appliedFixes: AppliedSafeFix[] = SAFE_FIX_RULES
+    .filter((rule) => counts[rule] > 0)
+    .map((rule) => ({ rule, count: counts[rule] }));
+
+  return {
+    content: next,
+    changed: next !== content,
+    appliedFixes,
+  };
+}
+
+export function generateAgentHookConfig(target: AgentHookTarget): string {
+  if (target === 'claude') {
+    return (
+      JSON.stringify(
+        {
+          hooks: {
+            PostToolUse: [
+              {
+                matcher: 'Edit|MultiEdit|Write',
+                hooks: [
+                  {
+                    type: 'command',
+                    command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        null,
+        2
+      ) + '\n'
+    );
+  }
+  if (target === 'cursor') {
+    return (
+      JSON.stringify(
+        {
+          version: 1,
+          hooks: {
+            afterFileEdit: [
+              {
+                command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+              },
+            ],
+          },
+        },
+        null,
+        2
+      ) + '\n'
+    );
+  }
+  if (target === 'git-pre-commit') {
+    return [
+      '#!/usr/bin/env sh',
+      'set -eu',
+      '',
+      'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+      '',
+    ].join('\n');
+  }
+  throw new Error(`Invalid hook target "${String(target)}". Expected one of: claude, cursor, git-pre-commit.`);
 }

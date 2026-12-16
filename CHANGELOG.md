@@ -5,6 +5,22 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.1.0] - 2026-12-16
+
+### Added
+
+- **Brownfield Project UI Scanner (`precision-lab-scan`) & `components.json` Importer:**
+  - Added `skills/precision-lab-ui/scripts/scan-project.mjs` (`scanProjectUi`, `formatAntiReinventionRules`) to inspect `package.json`, `components.json`, existing UI primitives, and CSS/Tailwind tokens without `eval`, emitting anti-reinvention guardrails for `DESIGN.md`, `CLAUDE.md`, `.cursor/rules`, and `AGENTS.md`.
+  - Added `website/src/lib/components-json-importer.ts` and wired `components.json` inventory parsing into `/tokens?tab=brief` and `scaffold_design_system` (`scanProjectDir` / `componentsJson`).
+- **1-Command shadcn Registry `cssVars` & `/r/theme.json`:**
+  - Added `skills/precision-lab-ui/scripts/shadcn-registry.mjs` and `website/src/lib/shadcn-registry-vars.ts` (`buildShadcnCssVars`, `buildShadcnThemeRegistryItem`) with clean `--`-free keys and WCAG AA contrast across all 4 presets and polarity modes, wired into `/r/$slug` and `buildShadcnRegistryItem`.
+- **16 UX Heuristics, Deterministic `--fix` & Agent Hooks (`--emit-hook`):**
+  - Added 4 UX heuristics (`arbitrary-color-drift`, `unwrapped-wide-table`, `form-autocomplete-wiring`, `fixed-bottom-safe-area`) in `ux-heuristics.mjs` and `website/src/lib/audit-engine.ts` (`12 -> 16` UX heuristics).
+  - Added `applySafeUiFixes` (`--fix`, `--fix-dry-run`) and `generateAgentHookConfig` (`--emit-hook claude|cursor|git-pre-commit`) across CLI, `/audit` sandbox, and `audit_ux_surface` MCP tool (`fixDryRun`, `emitHook`).
+- **28 Recipes & 61 Canonical EN/VI Terms:**
+  - Added `ai-approval-and-diff-review.tsx` and `faceted-filter-and-wizard.tsx` (`26 -> 28` recipes) with 4-framework adapter parity and live interactive demos in `/recipes`.
+  - Expanded `terminology.json` (`57 -> 61` canonical EN/VI terms) with full 28/28 recipe coverage.
+
 ## [6.0.0] - 2026-12-15
 
 ### Breaking changes and migration

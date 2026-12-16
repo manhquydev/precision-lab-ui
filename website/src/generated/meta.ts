@@ -81,17 +81,17 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "6.0.0";
+export const SKILL_VERSION = "6.1.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 26,
+  "recipes": 28,
   "references": 14,
   "mcpTools": 12,
   "mcpResources": 19,
   "mcpPrompts": 6,
   "staticRules": 18,
   "liveChecks": 13,
-  "terminologyTerms": 57,
+  "terminologyTerms": 61,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -241,6 +241,20 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "ai-approval-and-diff-review",
+    "name": "Ai Approval And Diff Review",
+    "filename": "ai-approval-and-diff-review.tsx",
+    "description": "Precision Lab Recipe: AI Approval & Diff Review",
+    "category": "ai-agent",
+    "tags": [
+      "approval",
+      "diff",
+      "hitl",
+      "rollback",
+      "shortcuts"
+    ]
+  },
+  {
     "slug": "auth-and-settings-flow",
     "name": "Auth And Settings Flow",
     "filename": "auth-and-settings-flow.tsx",
@@ -309,6 +323,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "navigation",
       "mobile",
       "dialog"
+    ]
+  },
+  {
+    "slug": "faceted-filter-and-wizard",
+    "name": "Faceted Filter And Wizard",
+    "filename": "faceted-filter-and-wizard.tsx",
+    "description": "Precision Lab Recipe: Faceted Filter & Multi-Step Wizard",
+    "category": "controls",
+    "tags": [
+      "filter",
+      "facets",
+      "wizard",
+      "stepper",
+      "validation"
     ]
   },
   {
