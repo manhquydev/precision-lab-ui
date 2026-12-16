@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOOL_DEFINITIONS, INTERACTION_BLUEPRINTS, lookupUiTerminology, searchPatternRegistry } from '../mcp/tools.mjs';
 import { listResources, listPrompts } from '../mcp/resources.mjs';
-import { RULE_SEVERITY, auditContent } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import { RULE_SEVERITY, auditContent, auditDirectory } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 import { LIVE_RULE_SEVERITY } from '../skills/precision-lab-ui/scripts/audit-live.mjs';
 import { parseFrontmatter } from '../skills/precision-lab-ui/scripts/validate-skill.mjs';
 import { SUPPORTED_FRAMEWORKS, adaptPatternForFramework } from '../skills/precision-lab-ui/scripts/framework-adapters.mjs';
@@ -175,4 +175,38 @@ test('adaptPatternForFramework generates genuine, audit-clean semantic code for 
   }
   const fb = adaptPatternForFramework(registry.items.find((i) => i.slug === 'feedback-primitives'), 'web-components');
   assert.match(fb.starterCode, /popover="auto"/);
+});
+
+test('all 20 recipes and all 80 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
+  const recipesDir = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'recipes');
+  const recipeAudit = auditDirectory(recipesDir);
+  assert.equal(recipeAudit.scannedFiles, 20);
+  assert.equal(recipeAudit.errors, 0, `Recipe audit errors: ${JSON.stringify(recipeAudit.findings)}`);
+  assert.equal(recipeAudit.warnings, 0, `Recipe audit warnings: ${JSON.stringify(recipeAudit.findings)}`);
+
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
+  );
+  assert.equal(registry.items.length, 20);
+
+  const targetFilenameByFramework = {
+    react: 'Comp.tsx',
+    vue: 'Comp.vue',
+    svelte: 'Comp.svelte',
+    'web-components': 'comp.ts',
+  };
+
+  let variantCount = 0;
+  for (const item of registry.items) {
+    for (const fw of SUPPORTED_FRAMEWORKS) {
+      const adapted = adaptPatternForFramework(item, fw);
+      const targetFilename = targetFilenameByFramework[fw];
+      assert.ok(targetFilename, `Unexpected framework: ${fw}`);
+      const audit = auditContent(adapted.starterCode, targetFilename);
+      assert.equal(audit.errors, 0, `Strict audit errors for ${item.slug} (${fw}): ${JSON.stringify(audit.findings)}`);
+      assert.equal(audit.warnings, 0, `Strict audit warnings for ${item.slug} (${fw}): ${JSON.stringify(audit.findings)}`);
+      variantCount += 1;
+    }
+  }
+  assert.equal(variantCount, 80);
 });

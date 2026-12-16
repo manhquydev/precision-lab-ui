@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TOOL_DEFINITIONS, searchPatternRegistry, lookupUiTerminology } from '../../../mcp/tools.mjs';
 import { listResources } from '../../../mcp/resources.mjs';
-import { RULE_SEVERITY } from './audit-ui.mjs';
+import { RULE_SEVERITY, auditDirectory } from './audit-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -544,6 +544,13 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     const compactTermBytes = Buffer.byteLength(JSON.stringify(lookupUiTerminology(termData, {})), 'utf8');
     if (compactRegistryBytes >= 5000) errors.push(`Compact search_pattern_registry exceeds 5000 bytes (${compactRegistryBytes}).`);
     if (compactTermBytes >= 8000) errors.push(`Compact lookup_ui_terminology exceeds 8000 bytes (${compactTermBytes}).`);
+
+    const recipeAudit = auditDirectory(path.join(assetsDir, 'recipes'));
+    if (recipeAudit.errors > 0 || recipeAudit.warnings > 0) {
+      errors.push(
+        `Recipe directory failed strict static UI audit (${recipeAudit.errors} errors, ${recipeAudit.warnings} warnings).`
+      );
+    }
 
     extraStats = {
       recipeCount: recipeFiles.length,

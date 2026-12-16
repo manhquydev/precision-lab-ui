@@ -165,7 +165,7 @@ export function CommandPalette({
             onKeyDown={handleInputKeyDown}
             placeholder={placeholder}
             autoFocus
-            className="min-w-0 w-full bg-transparent py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] md:text-sm"
+            className="min-w-0 w-full rounded bg-transparent py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40 md:text-sm"
           />
           <button
             type="button"

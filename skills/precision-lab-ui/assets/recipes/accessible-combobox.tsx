@@ -238,7 +238,7 @@ export function Combobox({
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy}
           data-slot="combobox-input"
-          className="min-h-[44px] w-full min-w-0 touch-manipulation bg-transparent px-3 py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] md:text-sm"
+          className="min-h-[44px] w-full min-w-0 touch-manipulation rounded bg-transparent px-3 py-2 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40 md:text-sm"
         />
 
         {clearable && !disabled && (value !== null || query.length > 0) && (
