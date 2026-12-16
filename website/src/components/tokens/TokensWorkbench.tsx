@@ -31,12 +31,14 @@ import {
   ASSISTANT_LABELS,
   BRIEF_SCENARIOS,
   BRIEF_SCENARIO_MAP,
+  SAMPLE_COMPONENTS_JSON,
   SAMPLE_GLOBALS_CSS,
   SAMPLE_TAILWIND_CONFIG,
   computeBriefFingerprint,
   createApprovedBriefSnapshot,
   detectBrownfieldSourceFormat,
   extractBrownfieldFromCompiledDtcg,
+  extractBrownfieldFromComponentsJson,
   extractBrownfieldFromTailwindConfig,
   isApprovedSnapshotCurrent,
   isValidHexColor,
@@ -50,6 +52,7 @@ import {
   type BriefScope,
   type BrownfieldExtractionResult,
 } from './brief-builder';
+import type { ComponentsJsonInventory } from '@/lib/components-json-importer';
 
 type WorkbenchTab = 'brief' | 'studio' | 'compiler' | 'diff';
 type StudioOutputTab = 'css' | 'dtcg' | 'designMd' | 'mcp';
@@ -279,6 +282,7 @@ export function TokensWorkbench({
   const [brownfieldFilename, setBrownfieldFilename] = useState<string>('');
   const [brownfieldExtracting, setBrownfieldExtracting] = useState<boolean>(false);
   const [brownfieldSummary, setBrownfieldSummary] = useState<BrownfieldExtractionResult | null>(null);
+  const [componentsInventory, setComponentsInventory] = useState<ComponentsJsonInventory | null>(null);
 
   // Tab 1: Direction & Polarity Studio state
   const [brand, setBrand] = useState('Precision Lab');
@@ -603,6 +607,7 @@ export function TokensWorkbench({
     primaryHex: briefPrimaryHex.trim() || undefined,
     secondaryHex: briefSecondaryHex.trim() || undefined,
     guards: briefGuards,
+    componentsInventory,
   };
   const currentFingerprint = computeBriefFingerprint(currentDraftInput);
   const activeApprovedSnapshot = isApprovedSnapshotCurrent(approvedSnapshot, currentDraftInput)
@@ -677,7 +682,15 @@ export function TokensWorkbench({
     try {
       const detected = detectBrownfieldSourceFormat(brownfieldSource, brownfieldFilename);
       let extracted: BrownfieldExtractionResult;
-      if (detected === 'tailwind-config') {
+      if (detected === 'components-json') {
+        extracted = extractBrownfieldFromComponentsJson(brownfieldSource);
+        if (!extracted.componentsInventory?.valid) {
+          setBriefError(copy.brief.extractNoColorsError);
+          return;
+        }
+        if (extracted.frameworkHint) setBriefFramework(extracted.frameworkHint);
+        setComponentsInventory(extracted.componentsInventory);
+      } else if (detected === 'tailwind-config') {
         extracted = extractBrownfieldFromTailwindConfig(brownfieldSource);
       } else {
         const compiled = await runCompileDtcg({
@@ -692,7 +705,7 @@ export function TokensWorkbench({
         );
       }
 
-      if (!extracted.primaryHex && extracted.tokenCount === 0) {
+      if (detected !== 'components-json' && !extracted.primaryHex && extracted.tokenCount === 0) {
         setBriefError(copy.brief.extractNoColorsError);
         return;
       }
@@ -771,6 +784,7 @@ export function TokensWorkbench({
           secondaryHex: sHex || undefined,
           guards: briefGuards,
           directionResult,
+          componentsInventory,
         },
         currentFingerprint
       );
@@ -1250,6 +1264,19 @@ export function TokensWorkbench({
                       <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                       <span>{copy.brief.loadSampleCssBtn}</span>
                     </button>
+                    <button
+                      type="button"
+                      data-testid="load-sample-components-json-btn"
+                      onClick={() => {
+                        setBrownfieldSource(SAMPLE_COMPONENTS_JSON);
+                        setBrownfieldFilename('components.json');
+                        setBriefError(null);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                    >
+                      <Code2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{copy.brief.loadSampleComponentsJsonBtn}</span>
+                    </button>
                     <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)]">
                       <input
                         type="file"
@@ -1303,6 +1330,9 @@ export function TokensWorkbench({
                         {brownfieldSummary.polarity}
                         {brownfieldSummary.primaryHex ? ` | ${brownfieldSummary.primaryHex}` : ''}
                         {brownfieldSummary.secondaryHex ? ` / ${brownfieldSummary.secondaryHex}` : ''}
+                        {brownfieldSummary.componentsInventory?.valid
+                          ? ` | ${brownfieldSummary.componentsInventory.uiAlias ?? 'ui'} (${brownfieldSummary.componentsInventory.components.length})`
+                          : ''}
                       </div>
                     ) : null}
                   </div>

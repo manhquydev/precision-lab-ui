@@ -3,6 +3,11 @@ import {
   extractTailwindConfigColors,
   isTailwindConfigSource,
 } from '@/lib/tailwind-config-extractor';
+import {
+  isComponentsJsonSource,
+  parseComponentsJsonInventory,
+  type ComponentsJsonInventory,
+} from '@/lib/components-json-importer';
 
 export type BriefScenarioId =
   | 'saas-pricing'
@@ -163,6 +168,7 @@ export interface BriefDraftInput {
   primaryHex?: string;
   secondaryHex?: string;
   guards: BriefGuards;
+  componentsInventory?: ComponentsJsonInventory | null;
 }
 
 export interface BuildApprovedPromptInput {
@@ -179,6 +185,7 @@ export interface BuildApprovedPromptInput {
   secondaryHex?: string;
   guards: BriefGuards;
   directionResult: SynthesizedDesignDirection;
+  componentsInventory?: ComponentsJsonInventory | null;
 }
 
 export interface PersistentAgentRuleArtifact {
@@ -219,6 +226,7 @@ export function computeBriefFingerprint(draft: BriefDraftInput): string {
       mobileTouchAndZoom: Boolean(draft.guards.mobileTouchAndZoom),
       respectReducedMotion: Boolean(draft.guards.respectReducedMotion),
     },
+    componentsGuardrail: draft.componentsInventory?.valid ? draft.componentsInventory.guardrailBlock : '',
   });
 }
 
@@ -324,6 +332,9 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
     cssTokens,
     `\`\`\``,
     ``,
+    ...(input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+      ? [input.componentsInventory.guardrailBlock, ``]
+      : []),
     `## 5. Verification Before Reporting Done`,
     `- Verify 0 horizontal overflow at 375px mobile and 1440px desktop viewports.`,
     `- Verify keyboard focus-visible rings on all interactive controls and zero console/runtime errors.`,
@@ -379,6 +390,9 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
     cssTokens,
     `\`\`\``,
     ``,
+    ...(input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+      ? [input.componentsInventory.guardrailBlock, ``]
+      : []),
     `### Mandatory Verification`,
     `Run before reporting UI work complete:`,
     `\`\`\`bash`,
@@ -463,7 +477,11 @@ export function createApprovedBriefSnapshot(
   fingerprint: string
 ): ApprovedBriefSnapshot {
   const approvedPrompt = buildApprovedAiPrompt(input);
-  const designMd = input.directionResult.designMd;
+  const baseDesignMd = input.directionResult.designMd;
+  const designMd =
+    input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+      ? `${baseDesignMd.trimEnd()}\n\n${input.componentsInventory.guardrailBlock}\n`
+      : baseDesignMd;
   const persistentRule = Object.freeze(buildPersistentAgentRules(input));
   const cliSnippet = buildCliBootstrapSnippet(input);
 
@@ -523,13 +541,46 @@ export const SAMPLE_GLOBALS_CSS = `:root {
   --border: 240 3.7% 15.9%;
 }`;
 
+export const SAMPLE_COMPONENTS_JSON = `{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/app/globals.css",
+    "baseColor": "zinc",
+    "cssVariables": true
+  },
+  "aliases": {
+    "components": "@/components",
+    "ui": "@/components/ui",
+    "utils": "@/lib/utils"
+  }
+}
+Components: Button, Card, Dialog, Input, Select`;
+
 export interface BrownfieldExtractionResult {
-  detectedFormat: 'tailwind-config' | 'css' | 'dtcg';
+  detectedFormat: 'tailwind-config' | 'css' | 'dtcg' | 'components-json';
   primaryHex?: string;
   secondaryHex?: string;
   polarity: BriefPolarity;
   tokenCount: number;
   extractedColors: Record<string, string>;
+  frameworkHint?: BriefFramework;
+  componentsInventory?: ComponentsJsonInventory;
+}
+
+export function extractBrownfieldFromComponentsJson(source: string): BrownfieldExtractionResult {
+  const inventory = parseComponentsJsonInventory(source);
+  return {
+    detectedFormat: 'components-json',
+    polarity: 'dual-polarity',
+    tokenCount: inventory.components.length,
+    extractedColors: {},
+    frameworkHint: 'react',
+    componentsInventory: inventory,
+  };
 }
 
 function readDtcgColorValue(node: unknown): string | undefined {
@@ -622,9 +673,15 @@ export function extractBrownfieldFromCompiledDtcg(
   };
 }
 
-export function detectBrownfieldSourceFormat(source: string, filename = ''): 'tailwind-config' | 'dtcg' | 'css' {
+export function detectBrownfieldSourceFormat(
+  source: string,
+  filename = ''
+): 'tailwind-config' | 'components-json' | 'dtcg' | 'css' {
   if (isTailwindConfigSource(source, filename)) {
     return 'tailwind-config';
+  }
+  if (isComponentsJsonSource(source)) {
+    return 'components-json';
   }
   const trimmed = source.trim();
   if (trimmed.startsWith('{')) {
