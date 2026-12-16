@@ -50,6 +50,12 @@ export interface TokensCopy {
     copyPromptPrefix: string;
     copyDesignMdBtn: string;
     customizeInStudioBtn: string;
+    rulesOutputTitle: string;
+    rulesOutputHint: string;
+    copyRulesPrefix: string;
+    downloadRulesPrefix: string;
+    cliOutputTitle: string;
+    copyCliBtn: string;
     emptyOutputHint: string;
     invalidHexError: string;
   };
@@ -252,6 +258,12 @@ const EN_COPY: TokensCopy = {
     copyPromptPrefix: 'Copy Prompt for',
     copyDesignMdBtn: 'Copy DESIGN.md',
     customizeInStudioBtn: 'Customize in Studio',
+    rulesOutputTitle: 'Persistent Repo AI Rule',
+    rulesOutputHint: 'Save this contract in your repository so future AI sessions enforce your locked tokens and guards automatically.',
+    copyRulesPrefix: 'Copy',
+    downloadRulesPrefix: 'Download',
+    cliOutputTitle: 'Terminal Bootstrap & CI Audit',
+    copyCliBtn: 'Copy CLI Commands',
     emptyOutputHint: 'Configure your brief on the left and generate a contrast-verified prompt + DESIGN.md.',
     invalidHexError: 'Enter a valid #RGB or #RRGGBB hex color (for example #1B4332).',
   },
@@ -455,6 +467,12 @@ const VI_COPY: TokensCopy = {
     copyPromptPrefix: 'Sao Chép Prompt cho',
     copyDesignMdBtn: 'Sao Chép DESIGN.md',
     customizeInStudioBtn: 'Tùy Chỉnh Trong Studio',
+    rulesOutputTitle: 'Tệp Quy Tắc AI Lưu Trong Repo',
+    rulesOutputHint: 'Lưu đặc tả này vào kho mã để các phiên AI sau tự động tuân thủ token và quy chuẩn đã khóa.',
+    copyRulesPrefix: 'Sao Chép',
+    downloadRulesPrefix: 'Tải Xuống',
+    cliOutputTitle: 'Lệnh Khởi Tạo Terminal & Kiểm Tra CI',
+    copyCliBtn: 'Sao Chép Lệnh CLI',
     emptyOutputHint: 'Cấu hình brief ở bên trái và nhấn tạo để nhận prompt chuẩn xác minh tương phản + DESIGN.md.',
     invalidHexError: 'Nhập mã màu hex hợp lệ dạng #RGB hoặc #RRGGBB (ví dụ #1B4332).',
   },
@@ -658,6 +676,12 @@ const ZH_COPY: TokensCopy = {
     copyPromptPrefix: '复制提示词用于',
     copyDesignMdBtn: '复制 DESIGN.md',
     customizeInStudioBtn: '在工作室中微调',
+    rulesOutputTitle: '仓库持久化 AI 规则文件',
+    rulesOutputHint: '将此契约保存至代码库，让后续 AI 会话自动遵循已锁定的令牌与可访问性守卫。',
+    copyRulesPrefix: '复制',
+    downloadRulesPrefix: '下载',
+    cliOutputTitle: '终端引导与 CI 审计命令',
+    copyCliBtn: '复制 CLI 命令',
     emptyOutputHint: '在左侧配置项目简报并生成经对比度验证的提示词与 DESIGN.md。',
     invalidHexError: '请输入有效的 #RGB 或 #RRGGBB 十六进制颜色（例如 #1B4332）。',
   },
@@ -860,6 +884,12 @@ const JA_COPY: TokensCopy = {
     copyPromptPrefix: 'プロンプトをコピー:',
     copyDesignMdBtn: 'DESIGN.md をコピー',
     customizeInStudioBtn: 'スタジオで調整',
+    rulesOutputTitle: 'リポジトリ永続 AI ルール',
+    rulesOutputHint: 'このコントラクトをリポジトリに保存すると、今後の AI セッションでもロックしたトークンとガードが自動適用されます。',
+    copyRulesPrefix: 'コピー:',
+    downloadRulesPrefix: 'ダウンロード:',
+    cliOutputTitle: 'ターミナル初期設定 & CI 監査',
+    copyCliBtn: 'CLI コマンドをコピー',
     emptyOutputHint: '左側でブリーフを設定し、コントラスト検証済みプロンプトと DESIGN.md を生成します。',
     invalidHexError: '有効な #RGB または #RRGGBB の Hex カラーを入力してください（例: #1B4332）。',
   },
@@ -1063,6 +1093,12 @@ const KO_COPY: TokensCopy = {
     copyPromptPrefix: '프롬프트 복사:',
     copyDesignMdBtn: 'DESIGN.md 복사',
     customizeInStudioBtn: '스튜디오에서 조정',
+    rulesOutputTitle: '저장소 영구 AI 규칙 파일',
+    rulesOutputHint: '이 계약을 저장소에 저장하면 이후 AI 세션에서도 잠긴 토큰과 가드가 자동으로 적용됩니다.',
+    copyRulesPrefix: '복사:',
+    downloadRulesPrefix: '다운로드:',
+    cliOutputTitle: '터미널 부트스트랩 및 CI 감사',
+    copyCliBtn: 'CLI 명령 복사',
     emptyOutputHint: '왼쪽에서 브리프를 구성하고 대비 검증된 프롬프트와 DESIGN.md를 생성하세요.',
     invalidHexError: '유효한 #RGB 또는 #RRGGBB 16진수 색상을 입력하세요 (예: #1B4332).',
   },
@@ -1266,6 +1302,12 @@ const ES_COPY: TokensCopy = {
     copyPromptPrefix: 'Copiar Prompt para',
     copyDesignMdBtn: 'Copiar DESIGN.md',
     customizeInStudioBtn: 'Personalizar en Estudio',
+    rulesOutputTitle: 'Regla IA Persistente en Repo',
+    rulesOutputHint: 'Guarda este contrato en tu repositorio para que futuras sesiones de IA respeten tus tokens y guardias bloqueados.',
+    copyRulesPrefix: 'Copiar',
+    downloadRulesPrefix: 'Descargar',
+    cliOutputTitle: 'Bootstrap de Terminal y Auditoría CI',
+    copyCliBtn: 'Copiar Comandos CLI',
     emptyOutputHint: 'Configura tu brief a la izquierda y genera un prompt verificado por contraste + DESIGN.md.',
     invalidHexError: 'Introduce un color hexadecimal #RGB o #RRGGBB válido (por ejemplo #1B4332).',
   },
