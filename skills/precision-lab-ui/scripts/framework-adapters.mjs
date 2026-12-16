@@ -1639,6 +1639,212 @@ function toggle() {
        });`
     ),
   },
+  'auth-and-settings-flow': {
+    addendum: 'AuthSignInCard (autoComplete="username"/"current-password", 44px password reveal toggle, Passkey/Magic-Link, role="alert"), OtpVerificationCard (numeric 6-digit OTP, tabular-nums countdown), and AccountApiKeySettings.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { onSubmit?: (p: { email: string; password: string }) => void; errorMessage?: string; }
+
+export function ${n}({ onSubmit, errorMessage }: ${n}Props) {
+  const emailId = React.useId();
+  const pwId = React.useId();
+  const errId = React.useId();
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [showPw, setShowPw] = React.useState(false);
+
+  return (
+    <form
+      data-slot="auth-sign-in-card"
+      onSubmit={(e) => { e.preventDefault(); onSubmit?.({ email, password }); }}
+      className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
+    >
+      {errorMessage && (
+        <div id={errId} role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">
+          {errorMessage}
+        </div>
+      )}
+      <div className="space-y-1">
+        <label htmlFor={emailId} className="block text-xs font-medium text-[var(--text-primary)]">Email</label>
+        <input id={emailId} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)}
+          aria-describedby={errorMessage ? errId : undefined}
+          className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]" />
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={pwId} className="block text-xs font-medium text-[var(--text-primary)]">Password</label>
+        <div className="relative flex items-center">
+          <input id={pwId} type={showPw ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
+            aria-describedby={errorMessage ? errId : undefined}
+            className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] pl-3 pr-12 text-base md:text-sm text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]" />
+          <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}
+            className="absolute right-0 inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-r-lg text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+            {showPw ? 'Hide' : 'Show'}
+          </button>
+        </div>
+      </div>
+      <button type="submit" className="min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+        Sign in
+      </button>
+    </form>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const email = ref('');
+const password = ref('');
+const showPw = ref(false);
+const emit = defineEmits<{ submit: [payload: { email: string; password: string }] }>();
+</script>
+<template>
+  <form data-slot="auth-sign-in-card" class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5" @submit.prevent="emit('submit', { email, password })">
+    <label class="block text-xs font-medium text-[var(--text-primary)]">Email
+      <input v-model="email" type="email" autocomplete="username" class="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)]" />
+    </label>
+    <div class="relative flex items-center">
+      <input v-model="password" :type="showPw ? 'text' : 'password'" autocomplete="current-password" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] pl-3 pr-12 text-base md:text-sm text-[var(--text-primary)]" />
+      <button type="button" :aria-label="showPw ? 'Hide password' : 'Show password'" :aria-pressed="showPw" class="absolute right-0 min-h-11 min-w-11 touch-manipulation px-2 text-xs text-[var(--text-muted)]" @click="showPw = !showPw">{{ showPw ? 'Hide' : 'Show' }}</button>
+    </div>
+    <button type="submit" class="min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)]">Sign in</button>
+  </form>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { onSubmit?: (p: { email: string; password: string }) => void; }
+  let { onSubmit }: Props = $props();
+  let email = $state('');
+  let password = $state('');
+  let showPw = $state(false);
+</script>
+<form data-slot="auth-sign-in-card" onsubmit={(e) => { e.preventDefault(); onSubmit?.({ email, password }); }} class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <label class="block text-xs font-medium text-[var(--text-primary)]">Email
+    <input bind:value={email} type="email" autocomplete="username" class="mt-1 min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm text-[var(--text-primary)]" />
+  </label>
+  <div class="relative flex items-center">
+    <input bind:value={password} type={showPw ? 'text' : 'password'} autocomplete="current-password" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] pl-3 pr-12 text-base md:text-sm text-[var(--text-primary)]" />
+    <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw} onclick={() => (showPw = !showPw)} class="absolute right-0 min-h-11 min-w-11 touch-manipulation px-2 text-xs text-[var(--text-muted)]">{showPw ? 'Hide' : 'Show'}</button>
+  </div>
+  <button type="submit" class="min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)]">Sign in</button>
+</form>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.stack { display: grid; gap: 0.75rem; } .row { display: flex; gap: 0.5rem; align-items: center; } .row > input { flex: 1; min-width: 0; }`,
+      `<form class="surface stack" data-slot="auth-sign-in-card" id="auth-form">
+        <input class="field" type="email" autocomplete="username" placeholder="engineer@company.com" required />
+        <div class="row">
+          <input class="field" id="pw-input" type="password" autocomplete="current-password" placeholder="Password" required />
+          <button type="button" class="btn-ghost" id="pw-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <button type="submit" class="btn">Sign in</button>
+      </form>`,
+      `const pw = this.#root.querySelector('#pw-input');
+       const tog = this.#root.querySelector('#pw-toggle');
+       tog?.addEventListener('click', () => {
+         const next = pw?.getAttribute('type') === 'password';
+         pw?.setAttribute('type', next ? 'text' : 'password');
+         tog.setAttribute('aria-pressed', String(next));
+         tog.setAttribute('aria-label', next ? 'Hide password' : 'Show password');
+         tog.textContent = next ? 'Hide' : 'Show';
+       });`
+    ),
+  },
+  'pricing-and-booking-trust': {
+    addendum: 'PricingTierMatrix (role="radiogroup" billing toggle, tabular-nums, asymmetric 3-tier grid collapsing at 375px, --brand-primary/--brand-foreground highlight) and BookingCheckoutTrustCard (44px slot selectors, VietQR trust footer).',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { onSelect?: (tierId: string, interval: 'monthly' | 'annual') => void; }
+
+export function ${n}({ onSelect }: ${n}Props) {
+  const [interval, setInterval] = React.useState<'monthly' | 'annual'>('annual');
+  const tiers = [
+    { id: 'starter', name: 'Starter', price: interval === 'annual' ? 15 : 19, recommended: false },
+    { id: 'pro', name: 'Studio Pro', price: interval === 'annual' ? 39 : 49, recommended: true },
+    { id: 'enterprise', name: 'Enterprise', price: interval === 'annual' ? 119 : 149, recommended: false },
+  ];
+  return (
+    <section data-slot="pricing-tier-matrix" className="min-w-0 space-y-5">
+      <div role="radiogroup" aria-label="Billing interval" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+        {(['monthly', 'annual'] as const).map((mode) => (
+          <button key={mode} type="button" role="radio" aria-checked={interval === mode} onClick={() => setInterval(mode)}
+            className={\`min-h-11 touch-manipulation rounded-md px-3.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] \${interval === mode ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'text-[var(--text-muted)]'}\`}>
+            {mode === 'annual' ? 'Annual (Save 20%)' : 'Monthly'}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1.15fr_1fr]">
+        {tiers.map((t) => (
+          <article key={t.id} className={\`min-w-0 rounded-xl border p-5 \${t.recommended ? 'border-[var(--brand-primary)] bg-[var(--surface-elevated)]' : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)]'}\`}>
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">{t.name}</h3>
+            <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">\${t.price}/mo</p>
+            <button type="button" onClick={() => onSelect?.(t.id, interval)}
+              className={\`mt-4 min-h-11 w-full touch-manipulation rounded-lg px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] \${t.recommended ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'border border-[var(--border-hairline)] text-[var(--text-primary)]'}\`}>
+              Select {t.name}
+            </button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const interval = ref<'monthly' | 'annual'>('annual');
+const emit = defineEmits<{ select: [tierId: string, interval: 'monthly' | 'annual'] }>();
+</script>
+<template>
+  <section data-slot="pricing-tier-matrix" class="min-w-0 space-y-5">
+    <div role="radiogroup" aria-label="Billing interval" class="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+      <button type="button" role="radio" :aria-checked="interval === 'monthly'" class="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium" @click="interval = 'monthly'">Monthly</button>
+      <button type="button" role="radio" :aria-checked="interval === 'annual'" class="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium" @click="interval = 'annual'">Annual</button>
+    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1.15fr_1fr]">
+      <article class="min-w-0 rounded-xl border border-[var(--brand-primary)] bg-[var(--surface-elevated)] p-5">
+        <h3 class="text-base font-semibold text-[var(--text-primary)]">Studio Pro</h3>
+        <p class="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">\${{ interval === 'annual' ? 39 : 49 }}/mo</p>
+        <button type="button" class="mt-4 min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)]" @click="emit('select', 'pro', interval)">Select Studio Pro</button>
+      </article>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { onSelect?: (tierId: string, interval: 'monthly' | 'annual') => void; }
+  let { onSelect }: Props = $props();
+  let interval = $state<'monthly' | 'annual'>('annual');
+</script>
+<section data-slot="pricing-tier-matrix" class="min-w-0 space-y-5">
+  <div role="radiogroup" aria-label="Billing interval" class="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+    <button type="button" role="radio" aria-checked={interval === 'monthly'} onclick={() => (interval = 'monthly')} class="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium">Monthly</button>
+    <button type="button" role="radio" aria-checked={interval === 'annual'} onclick={() => (interval = 'annual')} class="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium">Annual</button>
+  </div>
+  <article class="min-w-0 rounded-xl border border-[var(--brand-primary)] bg-[var(--surface-elevated)] p-5">
+    <h3 class="text-base font-semibold text-[var(--text-primary)]">Studio Pro</h3>
+    <p class="mt-2 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">\${interval === 'annual' ? 39 : 49}/mo</p>
+    <button type="button" onclick={() => onSelect?.('pro', interval)} class="mt-4 min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-sm font-medium text-[var(--brand-foreground)]">Select Studio Pro</button>
+  </article>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; } .price { font-family: monospace; font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 700; }`,
+      `<div data-slot="pricing-tier-matrix">
+        <div role="radiogroup" aria-label="Billing interval">
+          <button type="button" class="btn-ghost" role="radio" aria-checked="false" id="m-btn">Monthly</button>
+          <button type="button" class="btn" role="radio" aria-checked="true" id="a-btn">Annual</button>
+        </div>
+        <div class="grid">
+          <article class="surface">
+            <h3>Studio Pro</h3>
+            <p class="price" id="pro-price">$39/mo</p>
+            <button type="button" class="btn">Choose Studio Pro</button>
+          </article>
+        </div>
+      </div>`,
+      `const mBtn = this.#root.querySelector('#m-btn');
+       const aBtn = this.#root.querySelector('#a-btn');
+       const price = this.#root.querySelector('#pro-price');
+       mBtn?.addEventListener('click', () => { mBtn.setAttribute('aria-checked', 'true'); aBtn?.setAttribute('aria-checked', 'false'); if (price) price.textContent = '$49/mo'; });
+       aBtn?.addEventListener('click', () => { aBtn.setAttribute('aria-checked', 'true'); mBtn?.setAttribute('aria-checked', 'false'); if (price) price.textContent = '$39/mo'; });`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {

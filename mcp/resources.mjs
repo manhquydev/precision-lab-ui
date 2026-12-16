@@ -80,7 +80,7 @@ export function listResources() {
       uri: 'precision-lab://registry/json',
       name: 'registry.json',
       title: 'Precision Lab Pattern Registry',
-      description: 'Single Source of Truth JSON registry for all 20 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
+      description: 'Single Source of Truth JSON registry for all 22 recipes, categories, aesthetic tags, live counts, and stack-agnostic agent prompts.',
       mimeType: 'application/json',
     },
     {

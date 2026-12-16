@@ -141,7 +141,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const auditTool = toolsListRes.result.tools.find((t) => t.name === 'audit_ui_code');
     assert.match(auditTool.description, /18 static rules/);
     const recipeTool = toolsListRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    assert.match(recipeTool.description, /20 recipes/);
+    assert.match(recipeTool.description, /22 recipes/);
     assert.match(recipeTool.description, /14 references/);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -272,7 +272,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 20);
+    assert.equal(listRecipes.result.structuredContent.items.length, 22);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -510,7 +510,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(compactSearchRes.result.isError, undefined);
     assert.equal(compactSearchRes.result.structuredContent.compact, true);
-    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 20);
+    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 22);
     assert.ok(compactSearchRes.result.structuredContent.nextAction);
     assert.equal(compactSearchRes.result.structuredContent.items[0].starterCode, undefined);
     assert.ok(
@@ -722,7 +722,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
     assert.equal(parsedRegistry.version, RELEASE_VERSION);
-    assert.equal(parsedRegistry.items.length, 20);
+    assert.equal(parsedRegistry.items.length, 22);
 
     const termRead = await client.request('resources/read', { uri: 'precision-lab://terminology' });
     assert.equal(termRead.result.contents[0].mimeType, 'application/json');
