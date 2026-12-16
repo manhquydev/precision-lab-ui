@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.2.0` — Brownfield Brand Extraction, 20-Rule Audit & Full-Page `registry:block` Blueprints (Current)
+## `v6.3.0` — Rules-of-Hooks Guard, `<10.8KB` MCP Diet & Interactive `PageBlocksWorkbench` (Current)
+
+- **Wave 10 (`v6.3.0`):** Fixed `website/src/routes/recipes.tsx` Rules-of-Hooks crash (`<RecipeCard>` extraction), added UX Heuristic #19 `react-hook-in-callback` + `--format markdown` in `audit-ui.mjs` (`19` UX heuristics), compressed MCP tool definitions to `<10.8KB` headroom (`10,489` bytes with 1-to-1 Edge parity), shipped interactive `PageBlocksWorkbench` on `/recipes`, and added `validate-skill.mjs --pilot-report` evidence generation.
+
+## `v6.2.0` — Brownfield Brand Extraction, 20-Rule Audit & Full-Page `registry:block` Blueprints
 
 - **Wave 9 (`v6.2.0`):** Web-source brand extractor (`brand-extractor.mjs` / `brand-extractor.ts` + `compile_dtcg_tokens` `web-source` + `/tokens?tab=brief`), MCP Tool #13 `scan_project_ui` (`scanProjectPayloads` + local/Edge parity), 20 static rules + 18 UX heuristics (Tailwind v4 color-wrap/mixed-v3-v4 & WCAG 2.2 `positive-tabindex`/`link-purpose-clarity`), 30 recipes / 65 canonical EN/VI terms (`ai-prompt-composer`, `billing-and-quota-plans`), and 4 full-page `registry:block` blueprints (`block-ai-chat-studio`, `block-saas-landing`, `block-admin-ops-console`, `block-settings-and-billing`) served via `/r/registry.json`, `/r/block-*.json`, and `/recipes`.
 

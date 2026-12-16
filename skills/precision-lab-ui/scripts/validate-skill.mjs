@@ -494,7 +494,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   let extraStats = {};
 
   if (absRoot === DEFAULT_REPO_ROOT) {
-    const expectedVersion = '6.2.0';
+    const expectedVersion = '6.3.0';
     const pkgPath = path.join(absRoot, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
     if (pkg.version !== expectedVersion) {

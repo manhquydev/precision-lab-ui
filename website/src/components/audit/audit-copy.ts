@@ -69,7 +69,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '20 Static Rules + 18 Deep UX Heuristics',
+    eyebrow: '20 Static Rules + 19 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -95,7 +95,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 20 static guardrails and 18 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 20 static guardrails and 19 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -135,7 +135,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: 'Hook Copied',
   },
   vi: {
-    eyebrow: '20 quy tắc tĩnh + 18 heuristic UX chuyên sâu',
+    eyebrow: '20 quy tắc tĩnh + 19 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -161,7 +161,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 18 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 19 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -201,7 +201,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: 'Đã chép Hook',
   },
   zh: {
-    eyebrow: '20 条静态规则 + 18 项深度 UX 启发式检查',
+    eyebrow: '20 条静态规则 + 19 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -227,7 +227,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 18 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 19 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -267,7 +267,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: '已复制钩子',
   },
   ja: {
-    eyebrow: '20 静的ルール + 18 深度 UX ヒューリスティック',
+    eyebrow: '20 静的ルール + 19 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -293,7 +293,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 18 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 19 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -333,7 +333,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: 'フックをコピー済み',
   },
   ko: {
-    eyebrow: '20개 정적 규칙 + 18개 심층 UX 휴리스틱',
+    eyebrow: '20개 정적 규칙 + 19개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -359,7 +359,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 20개 정적 가드레일과 18개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 20개 정적 가드레일과 19개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -399,7 +399,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: '훅 복사됨',
   },
   es: {
-    eyebrow: '20 reglas estáticas + 18 heurísticas UX profundas',
+    eyebrow: '20 reglas estáticas + 19 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -425,7 +425,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 18 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 19 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -540,6 +540,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Add explicit `autoComplete` (`email`, `current-password`, `new-password`, `tel`) on email/password/tel `<input>` elements inside `<form>`.',
     'fixed-bottom-safe-area':
       'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
+    'react-hook-in-callback':
+      'Never call React hooks (`useState`, `useEffect`, `useMemo`, etc.) inside `.map()`, `.filter()`, or `.forEach()` callbacks; extract a child component and call the hook at its top level.',
   },
   vi: {
     'no-ui-emoji':
@@ -614,6 +616,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thêm thuộc tính `autoComplete` (`email`, `current-password`, `new-password`, `tel`) cho các `<input>` email/password/tel trong `<form>`.',
     'fixed-bottom-safe-area':
       'Thêm `pb-[env(safe-area-inset-bottom)]` hoặc `pb-safe` cho thanh `fixed bottom-0` để tránh thanh điều hướng dưới cùng trên mobile.',
+    'react-hook-in-callback':
+      'Không gọi React hook (`useState`, `useEffect`, `useMemo`, v.v.) bên trong callback `.map()`, `.filter()`, `.forEach()`; hãy tách thành component con và gọi hook ở cấp cao nhất của nó.',
   },
   zh: {
     'no-ui-emoji':
@@ -688,6 +692,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '为 `<form>` 中的 email/password/tel `<input>` 添加显式 `autoComplete` 属性以支持自动填充与密码管理器。',
     'fixed-bottom-safe-area':
       '为 `fixed bottom-0` 底栏添加 `pb-[env(safe-area-inset-bottom)]` 或 `pb-safe`，避开移动端底部手势条。',
+    'react-hook-in-callback':
+      '切勿在 `.map()`、`.filter()` 或 `.forEach()` 回调中调用 React Hook（`useState`、`useEffect`、`useMemo` 等）；请提取子组件并在其顶层调用 Hook。',
   },
   ja: {
     'no-ui-emoji':
@@ -762,6 +768,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<form>` 内の email/password/tel `<input>` に `autoComplete` 属性を指定し、自動入力やパスワードマネージャーに対応させてください。',
     'fixed-bottom-safe-area':
       '`fixed bottom-0` バーに `pb-[env(safe-area-inset-bottom)]` または `pb-safe` を追加し、モバイルのホームインジケーターと重ならないようにしてください。',
+    'react-hook-in-callback':
+      '`.map()`、`.filter()`、`.forEach()` のコールバック内で React フック（`useState`、`useEffect`、`useMemo` など）を呼び出さないでください。子コンポーネントを切り出し、そのトップレベルでフックを呼び出してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -836,6 +844,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<form>` 내부의 email/password/tel `<input>`에 자동 완성 및 비밀번호 관리자를 위한 `autoComplete` 속성을 추가하세요.',
     'fixed-bottom-safe-area':
       '모바일 홈 인디케이터와 겹치지 않도록 `fixed bottom-0` 바에 `pb-[env(safe-area-inset-bottom)]` 또는 `pb-safe`를 추가하세요.',
+    'react-hook-in-callback':
+      '`.map()`, `.filter()`, `.forEach()` 콜백 내부에서 React 훅(`useState`, `useEffect`, `useMemo` 등)을 호출하지 마세요. 자식 컴포넌트로 분리한 뒤 최상위에서 훅을 호출하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -910,6 +920,8 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Agrega `autoComplete` (`email`, `current-password`, `new-password`, `tel`) en los `<input>` de email/password/tel dentro de `<form>`.',
     'fixed-bottom-safe-area':
       'Agrega `pb-[env(safe-area-inset-bottom)]` o `pb-safe` en barras `fixed bottom-0` para respetar la zona segura inferior en móviles.',
+    'react-hook-in-callback':
+      'Nunca llames hooks de React (`useState`, `useEffect`, `useMemo`, etc.) dentro de callbacks `.map()`, `.filter()` o `.forEach()`; extrae un componente hijo y llama el hook en su nivel superior.',
   },
 };
 

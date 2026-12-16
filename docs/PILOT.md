@@ -82,8 +82,13 @@ Cam on ban nhieu!
 Send this after the participant finishes so they can paste back only non-sensitive metadata:
 
 ```text
-Thanks for completing the session! Could you run these read-only commands in your project folder and share the output plus your assistant host/version?
+Thanks for completing the session! Could you run the 1-command evidence report in your project folder and share the output plus your assistant host/version?
 
+Option A — 1-command report (recommended; reads only non-sensitive metadata, never reads .env* or secrets):
+  npx precision-lab-scan . --pilot-report
+  (or if installed locally without npx: node .agents/skills/precision-lab-ui/scripts/scan-project.mjs . --pilot-report)
+
+Option B — Manual read-only fallback commands:
 1. Host & version: <ASSISTANT_NAME> <ASSISTANT_VERSION>
 2. Working tree check (before/after approval notes if applicable):
    git status --short

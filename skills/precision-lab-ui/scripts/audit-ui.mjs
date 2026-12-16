@@ -1450,7 +1450,7 @@ Static UI auditor for Precision Lab UI rules.
 An audit with no supported files exits with code 1 (unless --changed or --since is used).
 
 Options:
-  --format <text|json|github>  Output format (default: text)
+  --format <text|json|github|markdown>  Output format (default: text)
   --strict                     Treat warnings as failures (exit code 1)
   --ignore <glob/dir>          Ignore matching directory or glob (repeatable)
   --changed                    Scan only git working-tree changed and untracked UI files
@@ -1479,6 +1479,49 @@ function escapeGithubProperty(value) {
   return escapeGithubData(value)
     .replace(/:/g, '%3A')
     .replace(/,/g, '%2C');
+}
+
+function escapeMarkdownCell(value) {
+  return String(value ?? '')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ');
+}
+
+export function formatMarkdownReport(report) {
+  const scannedFiles = report?.scannedFiles ?? 0;
+  const errors = report?.errors ?? 0;
+  const warnings = report?.warnings ?? 0;
+  const passed =
+    typeof report?.passed === 'boolean' ? report.passed : errors === 0;
+  const status = passed ? 'PASS' : 'FAIL';
+
+  const lines = [
+    '## Precision Lab UI Audit',
+    '',
+    `- **Files scanned:** ${scannedFiles}`,
+    `- **Errors:** ${errors}`,
+    `- **Warnings:** ${warnings}`,
+  ];
+  if (typeof report?.uxScore === 'number') {
+    lines.push(`- **UX Score:** ${report.uxScore}/100`);
+  }
+  lines.push(`- **Status:** ${status}`);
+
+  const findings = Array.isArray(report?.findings) ? report.findings : [];
+  if (findings.length > 0) {
+    lines.push('');
+    lines.push('| File:Line | Severity | Rule | Message |');
+    lines.push('| --- | --- | --- | --- |');
+    for (const f of findings) {
+      const fileLoc = `${escapeMarkdownCell(f.file)}:${f.line ?? 1}`;
+      const sev = escapeMarkdownCell(f.severity);
+      const rule = escapeMarkdownCell(f.rule);
+      const msg = escapeMarkdownCell(f.message);
+      lines.push(`| \`${fileLoc}\` | ${sev} | \`${rule}\` | ${msg} |`);
+    }
+  }
+
+  return lines.join('\n') + '\n';
 }
 
 export function parseArgs(argv) {
@@ -1567,8 +1610,8 @@ export function parseArgs(argv) {
       i += 1;
     } else if (arg === '--format') {
       const val = argv[i + 1];
-      if (!val || !['text', 'json', 'github'].includes(val)) {
-        throw new Error(`Invalid --format "${val}". Expected "text", "json", or "github".`);
+      if (!val || !['text', 'json', 'github', 'markdown'].includes(val)) {
+        throw new Error(`Invalid --format "${val}". Expected "text", "json", "github", or "markdown".`);
       }
       opts.format = val;
       i += 1;
@@ -1765,6 +1808,10 @@ export function runAudit(argv = process.argv.slice(2)) {
         `::notice title=Precision Lab UI Repair Prompt::${escapeGithubData(uxExtras.repairPrompt)}\n`
       );
     }
+  } else if (opts.format === 'markdown') {
+    process.stdout.write(
+      formatMarkdownReport({ ...report, ...uxExtras, passed: !failed })
+    );
   } else {
     for (const f of report.findings) {
       process.stdout.write(`[${f.severity}] ${f.file}:${f.line} (${f.rule}) ${f.message}\n`);

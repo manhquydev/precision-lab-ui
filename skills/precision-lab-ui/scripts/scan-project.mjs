@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { compileDtcgTokens, parseTailwindConfigTokens } from './dtcg-compiler.mjs';
 import { isMainModule } from './is-main-module.mjs';
 
@@ -911,6 +914,161 @@ export function formatAntiReinventionRules(scanResult, target = 'design-md') {
   return `${body}\n`;
 }
 
+function inspectWorkingTree(rootDir) {
+  let statusOut;
+  try {
+    statusOut = execFileSync('git', ['status', '--porcelain'], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch {
+    return {
+      isGitRepo: false,
+      clean: null,
+      modifiedCount: 0,
+      untrackedCount: 0,
+      headSha: null,
+    };
+  }
+
+  const lines = statusOut.split(/\r?\n/).filter((line) => line.length > 0);
+  let untrackedCount = 0;
+  let modifiedCount = 0;
+  for (const line of lines) {
+    if (line.startsWith('?? ')) {
+      untrackedCount += 1;
+    } else {
+      modifiedCount += 1;
+    }
+  }
+
+  let headSha = null;
+  try {
+    const revOut = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+    headSha = revOut || null;
+  } catch {
+    headSha = null;
+  }
+
+  return {
+    isGitRepo: true,
+    clean: lines.length === 0,
+    modifiedCount,
+    untrackedCount,
+    headSha,
+  };
+}
+
+function extractSkillMetadataVersion(skillMarkdown) {
+  const fmMatch = skillMarkdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!fmMatch) return null;
+  const verMatch = fmMatch[1].match(/^\s*version:\s*["']?([^"'\r\n]+)["']?\s*$/m);
+  return verMatch ? verMatch[1].trim() : null;
+}
+
+function inspectInstalledSkill(rootDir, homeDir) {
+  const candidates = [
+    path.join(rootDir, '.agents', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(rootDir, '.claude', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(rootDir, 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.agents', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.gemini', 'config', 'skills', 'precision-lab-ui', 'SKILL.md'),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) continue;
+      const content = fs.readFileSync(candidate);
+      const sha256 = createHash('sha256').update(content).digest('hex');
+      const version = extractSkillMetadataVersion(content.toString('utf8'));
+      const relToRoot = path.relative(rootDir, candidate);
+      const relToHome = path.relative(homeDir, candidate);
+      let displayPath = candidate;
+      if (relToRoot && !relToRoot.startsWith('..') && !path.isAbsolute(relToRoot)) {
+        displayPath = relToRoot.replace(/\\/g, '/');
+      } else if (relToHome && !relToHome.startsWith('..') && !path.isAbsolute(relToHome)) {
+        displayPath = `~/${relToHome.replace(/\\/g, '/')}`;
+      }
+      return {
+        found: true,
+        path: displayPath,
+        sha256,
+        version,
+      };
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  return {
+    found: false,
+    path: null,
+    sha256: null,
+    version: null,
+  };
+}
+
+/**
+ * Generate a non-sensitive post-session pilot evidence report for a project directory.
+ * Never reads .env* files, credentials, git remotes, or source file contents.
+ */
+export function generatePilotEvidenceReport(rootDir = '.', options = {}) {
+  const resolvedRoot = path.resolve(rootDir || '.');
+  if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory()) {
+    throw new Error(`Project directory does not exist: ${resolvedRoot}`);
+  }
+
+  const homeDir = options.homeDir || os.homedir();
+  const scan = scanProjectUi(resolvedRoot, options);
+  const workingTree = inspectWorkingTree(resolvedRoot);
+  const installedSkill = inspectInstalledSkill(resolvedRoot, homeDir);
+
+  return {
+    generatedAt: new Date().toISOString(),
+    nodeVersion: process.version,
+    platform: `${process.platform}-${process.arch}`,
+    workingTree,
+    installedSkill,
+    projectStack: {
+      framework: scan.framework,
+      tailwindVersion: scan.tailwindVersion,
+      primitiveBase: scan.primitiveBase,
+      iconLibrary: scan.iconLibrary,
+      uiComponentCount: scan.inventory.components.length,
+    },
+  };
+}
+
+export function formatPilotEvidenceReport(report) {
+  const wt = report.workingTree;
+  const wtSummary = wt.isGitRepo
+    ? `${wt.clean ? 'clean' : 'dirty'} (modified: ${wt.modifiedCount}, untracked: ${wt.untrackedCount}, head: ${wt.headSha ?? 'unborn'})`
+    : 'not a git repository';
+  const skill = report.installedSkill;
+  const skillSummary = skill.found
+    ? `${skill.path} (version: ${skill.version ?? 'unknown'}, sha256: ${skill.sha256})`
+    : 'not found in standard project or home skill paths';
+  const stack = report.projectStack;
+
+  return [
+    '### Precision Lab UI — Post-Session Pilot Evidence',
+    '',
+    `- **Generated:** ${report.generatedAt}`,
+    `- **Node / Platform:** \`${report.nodeVersion}\` / \`${report.platform}\``,
+    `- **Working Tree:** ${wtSummary}`,
+    `- **Installed Skill:** ${skillSummary}`,
+    `- **Project Stack:** framework=\`${stack.framework}\`, tailwind=\`${stack.tailwindVersion}\`, primitiveBase=\`${stack.primitiveBase}\`, iconLibrary=\`${stack.iconLibrary}\`, uiComponentCount=\`${stack.uiComponentCount}\``,
+    '- **Assistant Host / Version:** <ASSISTANT_NAME> <ASSISTANT_VERSION>',
+    '- **Mobile (375px) & Desktop (1440px) Preview:** <PASS_OR_FAIL>',
+    '',
+  ].join('\n');
+}
+
 export function printHelp() {
   process.stdout.write(`Usage: scan-project.mjs [dir] [options]
 
@@ -919,6 +1077,7 @@ Scan a brownfield project for UI framework, components.json, UI primitives, and 
 Options:
   --format <text|json|markdown>         Output format (default: text)
   --emit-rules <design-md|claude|cursor|agents>  Emit anti-reinvention rules for target
+  --pilot-report                        Emit non-sensitive post-session pilot evidence report
   --out <path>                          Write output to file path instead of stdout
   -h, --help                            Show this help message
 `);
@@ -929,6 +1088,7 @@ export function parseArgs(argv) {
     dir: '.',
     format: 'text',
     emitRules: null,
+    pilotReport: false,
     out: null,
     help: false,
   };
@@ -938,6 +1098,8 @@ export function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       opts.help = true;
+    } else if (arg === '--pilot-report') {
+      opts.pilotReport = true;
     } else if (arg === '--format' || arg === '--emit-rules' || arg === '--out') {
       const val = argv[i + 1];
       if (!val || val.startsWith('--')) {
@@ -1001,6 +1163,31 @@ export function runScanProjectCli(argv = process.argv.slice(2)) {
   if (opts.help) {
     printHelp();
     return { exitCode: 0, help: true };
+  }
+
+  if (opts.pilotReport) {
+    let report;
+    try {
+      report = generatePilotEvidenceReport(opts.dir);
+    } catch (err) {
+      process.stderr.write(`Error: ${err.message}\n`);
+      return { exitCode: 1 };
+    }
+
+    const output =
+      opts.format === 'json'
+        ? `${JSON.stringify(report, null, 2)}\n`
+        : formatPilotEvidenceReport(report);
+
+    if (opts.out) {
+      const outPath = path.resolve(process.cwd(), opts.out);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, output, 'utf8');
+    } else {
+      process.stdout.write(output);
+    }
+
+    return { exitCode: 0, pilotReport: report, output };
   }
 
   let scan;
