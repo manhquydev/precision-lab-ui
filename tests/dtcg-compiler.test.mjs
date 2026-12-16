@@ -7,10 +7,14 @@ import { spawnSync } from 'node:child_process';
 import {
   DTCG_SCHEMA_URL,
   DTCG_RESOLVER_VERSION,
+  DTCG_INPUT_FORMATS,
   resolveDtcgAliases,
   resolveDtcgResolver,
   compileDtcgTokens,
   diffDtcgContrast,
+  parseTailwindConfigTokens,
+  isTailwindConfigSource,
+  runDtcgCompilerCli,
 } from '../skills/precision-lab-ui/scripts/dtcg-compiler.mjs';
 
 const COMPILER_SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/dtcg-compiler.mjs');
@@ -772,4 +776,128 @@ test('compileDtcgTokens ingests dual-polarity and single-polarity shadcn bare-HS
   assert.equal(singleResult.outputs.dtcg.color.light.canvas.$value, '#FAFAFA');
   assert.equal(singleResult.outputs.dtcg.color.light.text.$value, '#020817');
   assert.equal(singleResult.outputs.dtcg.color.light.brandSecondary.$value, '#2563EB');
+});
+
+test('parseTailwindConfigTokens statically parses theme.colors, extend.colors, shade maps, and multi-format colors with zero eval', () => {
+  assert.ok(DTCG_INPUT_FORMATS.includes('tailwind-config'));
+
+  const adversarialConfig = `
+    // Top-level adversarial helper that MUST NEVER execute
+    function dangerousHelper() {
+      process.exit(1);
+      throw new Error('Must never execute!');
+    }
+    const nope = (() => { throw new Error('IIFE must never execute'); });
+
+    /** @type {import('tailwindcss').Config} */
+    module.exports = {
+      darkMode: 'class',
+      content: ['./src/**/*.{ts,tsx}'],
+      theme: {
+        colors: {
+          __proto__: { polluted: '#FF0000' },
+          constructor: '#FF0000',
+          prototype: '#FF0000',
+          brand: {
+            DEFAULT: '#111111', // overridden by extend.colors.brand.DEFAULT
+            400: '#4D9AFF',
+          },
+          background: 'rgb(255, 255, 255)',
+          foreground: 'hsl(240, 10%, 3.9%)',
+          muted: 'oklch(0.92 0.01 240)',
+        },
+        extend: {
+          colors: {
+            brand: {
+              DEFAULT: '#0069FF',
+              500: '#0069FF',
+            },
+            secondary: '221.2 83.2% 53.3%',
+            card: '#F4F4F5',
+            border: '#E4E4E7',
+          },
+        },
+      },
+    };
+  `;
+
+  assert.equal(isTailwindConfigSource(adversarialConfig), true);
+  assert.equal(isTailwindConfigSource(':root { --primary: #0069FF; }'), false);
+  assert.equal(isTailwindConfigSource('{"color": {"brand": "#0069FF"}}'), false);
+
+  const parsed = parseTailwindConfigTokens(adversarialConfig);
+  assert.equal(parsed.polarity, 'light-only');
+  assert.equal(parsed.light.brandPrimary, '#0069FF');
+  assert.equal(parsed.light.brandSecondary, '#2563EB');
+  assert.equal(parsed.light.canvas, '#FFFFFF');
+  assert.equal(parsed.light.text, '#09090B');
+  assert.equal(parsed.light.elevated, '#F4F4F5');
+  assert.equal(parsed.light.border, '#E4E4E7');
+  assert.ok(parsed.light.muted && /^#[0-9A-F]{6}$/.test(parsed.light.muted));
+  assert.equal(parsed.extractedColors['brand.400'], '#4D9AFF');
+  assert.equal(Object.prototype.polluted, undefined);
+
+  const compiled = compileDtcgTokens({
+    inputFormat: 'tailwind-config',
+    content: adversarialConfig,
+    brand: 'Adversarial Brand',
+    outputFormats: ['css', 'dtcg', 'design-md'],
+  });
+  assert.equal(compiled.inputFormat, 'tailwind-config');
+  assert.equal(compiled.outputs.dtcg.color.light.brandPrimary.$value, '#0069FF');
+  assert.equal(compiled.outputs.dtcg.color.dark, undefined);
+  assert.ok(compiled.outputs.css.includes('--brand-primary: #0069FF;'));
+});
+
+test('parseTailwindConfigTokens infers dark-only and dual polarity and CLI auto-detects tailwind.config.ts', () => {
+  const darkOnlyConfig = `
+    export default {
+      theme: {
+        colors: {
+          background: '#09090B',
+          foreground: '#FAFAFA',
+          primary: '#38BDF8',
+        },
+      },
+    } satisfies Config;
+  `;
+  const darkParsed = parseTailwindConfigTokens(darkOnlyConfig);
+  assert.equal(darkParsed.polarity, 'dark-only');
+  assert.equal(darkParsed.dark.canvas, '#09090B');
+  assert.equal(darkParsed.dark.brandPrimary, '#38BDF8');
+
+  const dualConfig = `
+    export default {
+      theme: {
+        colors: {
+          background: '#FFFFFF',
+          foreground: '#09090B',
+          primary: '#0069FF',
+          dark: {
+            background: '#09090B',
+            foreground: '#FAFAFA',
+            primary: '#60A5FA',
+          },
+        },
+      },
+    };
+  `;
+  const dualParsed = parseTailwindConfigTokens(dualConfig);
+  assert.equal(dualParsed.polarity, 'dual');
+  assert.equal(dualParsed.light.brandPrimary, '#0069FF');
+  assert.equal(dualParsed.dark.brandPrimary, '#60A5FA');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-tw-cli-'));
+  try {
+    const cfgPath = path.join(tmpDir, 'tailwind.config.ts');
+    const outPath = path.join(tmpDir, 'tokens.css');
+    fs.writeFileSync(cfgPath, dualConfig, 'utf8');
+    const cliRes = runDtcgCompilerCli(['--input', cfgPath, '--out', outPath]);
+    assert.equal(cliRes.exitCode, 0);
+    assert.equal(cliRes.result.inputFormat, 'tailwind-config');
+    const emitted = fs.readFileSync(outPath, 'utf8');
+    assert.ok(emitted.includes('light-dark(#0069FF, #60A5FA)'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

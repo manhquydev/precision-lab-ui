@@ -1,4 +1,8 @@
 import type { SynthesizedDesignDirection } from '@/server/edge-mcp';
+import {
+  extractTailwindConfigColors,
+  isTailwindConfigSource,
+} from '@/lib/tailwind-config-extractor';
 
 export type BriefScenarioId =
   | 'saas-pricing'
@@ -482,4 +486,149 @@ export function isApprovedSnapshotCurrent(
 ): boolean {
   if (!snapshot) return false;
   return snapshot.fingerprint === computeBriefFingerprint(currentDraft);
+}
+
+export const SAMPLE_TAILWIND_CONFIG = `import type { Config } from 'tailwindcss';
+
+export default {
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          DEFAULT: '#0069FF',
+          500: '#0069FF',
+          400: '#4D9AFF',
+        },
+        secondary: '#0EA5E9',
+        background: '#FFFFFF',
+        foreground: '#09090B',
+      },
+    },
+  },
+} satisfies Config;`;
+
+export const SAMPLE_GLOBALS_CSS = `:root {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --primary: 158 64% 32%;
+  --secondary: 160 84% 39%;
+  --border: 240 5.9% 90%;
+}
+
+.dark {
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --primary: 158 64% 48%;
+  --secondary: 160 84% 45%;
+  --border: 240 3.7% 15.9%;
+}`;
+
+export interface BrownfieldExtractionResult {
+  detectedFormat: 'tailwind-config' | 'css' | 'dtcg';
+  primaryHex?: string;
+  secondaryHex?: string;
+  polarity: BriefPolarity;
+  tokenCount: number;
+  extractedColors: Record<string, string>;
+}
+
+function readDtcgColorValue(node: unknown): string | undefined {
+  if (!node || typeof node !== 'object') return undefined;
+  const obj = node as Record<string, unknown>;
+  const val = obj.$value ?? obj.hex;
+  if (typeof val === 'string' && isValidHexColor(val)) {
+    return val.trim().toUpperCase();
+  }
+  if (val && typeof val === 'object' && typeof (val as Record<string, unknown>).hex === 'string') {
+    const hex = (val as Record<string, unknown>).hex as string;
+    if (isValidHexColor(hex)) return hex.trim().toUpperCase();
+  }
+  return undefined;
+}
+
+export function extractBrownfieldFromTailwindConfig(source: string): BrownfieldExtractionResult {
+  const parsed = extractTailwindConfigColors(source);
+  const primaryHex =
+    parsed.light.brandPrimary ??
+    parsed.dark.brandPrimary ??
+    Object.values(parsed.extractedColors)[0];
+  const secondaryHex =
+    parsed.light.brandSecondary ??
+    parsed.dark.brandSecondary;
+
+  const polarity: BriefPolarity =
+    parsed.polarity === 'dual'
+      ? 'dual-polarity'
+      : parsed.polarity === 'dark-only'
+        ? 'dark-only'
+        : 'light-only';
+
+  return {
+    detectedFormat: 'tailwind-config',
+    primaryHex,
+    secondaryHex,
+    polarity,
+    tokenCount: parsed.tokenCount,
+    extractedColors: parsed.extractedColors,
+  };
+}
+
+export function extractBrownfieldFromCompiledDtcg(
+  dtcgTokens: Record<string, unknown>,
+  detectedFormat: 'css' | 'dtcg'
+): BrownfieldExtractionResult {
+  const colorRoot = (dtcgTokens.color && typeof dtcgTokens.color === 'object'
+    ? dtcgTokens.color
+    : {}) as Record<string, unknown>;
+  const hasLight = Boolean(colorRoot.light && typeof colorRoot.light === 'object');
+  const hasDark = Boolean(colorRoot.dark && typeof colorRoot.dark === 'object');
+
+  const polarity: BriefPolarity =
+    hasLight && hasDark ? 'dual-polarity' : hasDark ? 'dark-only' : 'light-only';
+
+  const activeGroup = ((hasLight ? colorRoot.light : hasDark ? colorRoot.dark : colorRoot) ??
+    {}) as Record<string, unknown>;
+  const brandGroup = (activeGroup.brand && typeof activeGroup.brand === 'object'
+    ? activeGroup.brand
+    : {}) as Record<string, unknown>;
+
+  const primaryHex =
+    readDtcgColorValue(brandGroup.primary) ?? readDtcgColorValue(activeGroup.brandPrimary);
+  const secondaryHex =
+    readDtcgColorValue(brandGroup.secondary) ?? readDtcgColorValue(activeGroup.brandSecondary);
+
+  const extractedColors: Record<string, string> = {};
+  const collect = (node: unknown, prefix = '') => {
+    if (!node || typeof node !== 'object') return;
+    const hex = readDtcgColorValue(node);
+    if (hex) {
+      extractedColors[prefix || 'color'] = hex;
+      return;
+    }
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+      if (k.startsWith('$')) continue;
+      collect(v, prefix ? `${prefix}.${k}` : k);
+    }
+  };
+  collect(activeGroup);
+
+  return {
+    detectedFormat,
+    primaryHex,
+    secondaryHex,
+    polarity,
+    tokenCount: Object.keys(extractedColors).length,
+    extractedColors,
+  };
+}
+
+export function detectBrownfieldSourceFormat(source: string, filename = ''): 'tailwind-config' | 'dtcg' | 'css' {
+  if (isTailwindConfigSource(source, filename)) {
+    return 'tailwind-config';
+  }
+  const trimmed = source.trim();
+  if (trimmed.startsWith('{')) {
+    return 'dtcg';
+  }
+  return 'css';
 }

@@ -7,16 +7,26 @@ import { HOME_COPY } from '../src/components/home/home-copy';
 import {
   BRIEF_SCENARIOS,
   BRIEF_SCENARIO_MAP,
+  SAMPLE_GLOBALS_CSS,
+  SAMPLE_TAILWIND_CONFIG,
   buildApprovedAiPrompt,
   buildCliBootstrapSnippet,
   buildPersistentAgentRules,
   computeBriefFingerprint,
   createApprovedBriefSnapshot,
+  detectBrownfieldSourceFormat,
+  extractBrownfieldFromCompiledDtcg,
+  extractBrownfieldFromTailwindConfig,
   isApprovedSnapshotCurrent,
   quotePosixShellArg,
   toInitTokensPolarity,
   type BriefDraftInput,
 } from '../src/components/tokens/brief-builder';
+import {
+  extractTailwindConfigColors,
+  isTailwindConfigSource,
+  parseTailwindConfigTokens,
+} from '../src/lib/tailwind-config-extractor';
 import { TOKENS_COPY } from '../src/components/tokens/tokens-copy';
 import { RECIPES } from '../src/generated/content';
 import { SUPPORTED_LOCALES } from '../src/lib/i18n';
@@ -700,6 +710,108 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
       expect(briefCopy.downloadRulesPrefix.trim().length).toBeGreaterThan(0);
       expect(briefCopy.cliOutputTitle.trim().length).toBeGreaterThan(0);
       expect(briefCopy.copyCliBtn.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.brownfieldTitle.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.loadSampleTailwindBtn.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.loadSampleCssBtn.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.extractDraftBtn.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.extractedSummaryPrefix.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it('extracts tailwind.config and globals.css into Draft state without eval and invalidates prior approval', () => {
+    const adversarialTw = `
+      function exploit() { process.exit(1); throw new Error('never'); }
+      export default {
+        theme: {
+          extend: {
+            colors: {
+              brand: { DEFAULT: '#0069FF', 500: '#0069FF', 400: '#4D9AFF' },
+              secondary: '221.2 83.2% 53.3%',
+              background: '#FFFFFF',
+              foreground: '#09090B',
+            },
+          },
+        },
+      };
+    `;
+    expect(isTailwindConfigSource(adversarialTw)).toBe(true);
+    const twParsed = parseTailwindConfigTokens(adversarialTw);
+    expect(twParsed.light.brandPrimary).toBe('#0069FF');
+    expect(twParsed.light.brandSecondary).toBe('#2563EB');
+    expect(extractTailwindConfigColors(SAMPLE_TAILWIND_CONFIG).light.brandPrimary).toBe('#0069FF');
+
+    expect(detectBrownfieldSourceFormat(SAMPLE_TAILWIND_CONFIG, 'tailwind.config.ts')).toBe('tailwind-config');
+    expect(detectBrownfieldSourceFormat(SAMPLE_GLOBALS_CSS, 'globals.css')).toBe('css');
+
+    const twDraft = extractBrownfieldFromTailwindConfig(SAMPLE_TAILWIND_CONFIG);
+    expect(twDraft.detectedFormat).toBe('tailwind-config');
+    expect(twDraft.primaryHex).toBe('#0069FF');
+    expect(twDraft.secondaryHex).toBe('#0EA5E9');
+    expect(twDraft.polarity).toBe('light-only');
+
+    const compiledCss = compileEdgeDtcgTokens({
+      inputFormat: 'css',
+      content: SAMPLE_GLOBALS_CSS,
+      outputFormats: ['dtcg'],
+    });
+    const cssDraft = extractBrownfieldFromCompiledDtcg(
+      compiledCss.outputs.dtcg as Record<string, unknown>,
+      'css'
+    );
+    expect(cssDraft.detectedFormat).toBe('css');
+    expect(cssDraft.polarity).toBe('dual-polarity');
+    expect(cssDraft.primaryHex).toBeTruthy();
+
+    // Verify extracting into Draft invalidates an existing ApprovedBriefSnapshot
+    const scenario = BRIEF_SCENARIO_MAP['brownfield-polish'];
+    const baseDraft: BriefDraftInput = {
+      scenarioId: scenario.id,
+      scope: 'brownfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'Acme Studio',
+      visitorAction: 'Sign in',
+      primaryHex: '#1B4332',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+    };
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Acme Studio',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'dual-polarity',
+      primaryHex: '#1B4332',
+    });
+    const snapshot = createApprovedBriefSnapshot(
+      {
+        scenario,
+        scope: 'brownfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'dual-polarity',
+        brandName: 'Acme Studio',
+        visitorAction: 'Sign in',
+        primaryHex: '#1B4332',
+        guards: baseDraft.guards,
+        directionResult,
+      },
+      computeBriefFingerprint(baseDraft)
+    );
+    expect(isApprovedSnapshotCurrent(snapshot, baseDraft)).toBe(true);
+
+    const afterExtractDraft: BriefDraftInput = {
+      ...baseDraft,
+      primaryHex: twDraft.primaryHex,
+      secondaryHex: twDraft.secondaryHex,
+      polarity: twDraft.polarity,
+    };
+    expect(isApprovedSnapshotCurrent(snapshot, afterExtractDraft)).toBe(false);
   });
 });

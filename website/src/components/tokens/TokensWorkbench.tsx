@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,6 +16,7 @@ import {
   Sparkles,
   Sun,
   Terminal,
+  Upload,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import type { ContrastDiffReport, SynthesizedDesignDirection } from '@/server/edge-mcp';
@@ -30,8 +31,13 @@ import {
   ASSISTANT_LABELS,
   BRIEF_SCENARIOS,
   BRIEF_SCENARIO_MAP,
+  SAMPLE_GLOBALS_CSS,
+  SAMPLE_TAILWIND_CONFIG,
   computeBriefFingerprint,
   createApprovedBriefSnapshot,
+  detectBrownfieldSourceFormat,
+  extractBrownfieldFromCompiledDtcg,
+  extractBrownfieldFromTailwindConfig,
   isApprovedSnapshotCurrent,
   isValidHexColor,
   type ApprovedBriefSnapshot,
@@ -42,6 +48,7 @@ import {
   type BriefPolarity,
   type BriefScenarioId,
   type BriefScope,
+  type BrownfieldExtractionResult,
 } from './brief-builder';
 
 type WorkbenchTab = 'brief' | 'studio' | 'compiler' | 'diff';
@@ -262,6 +269,10 @@ export function TokensWorkbench() {
   } | null>(null);
   const [approvedSnapshot, setApprovedSnapshot] = useState<ApprovedBriefSnapshot | null>(null);
   const [briefInvalidated, setBriefInvalidated] = useState(false);
+  const [brownfieldSource, setBrownfieldSource] = useState<string>('');
+  const [brownfieldFilename, setBrownfieldFilename] = useState<string>('');
+  const [brownfieldExtracting, setBrownfieldExtracting] = useState<boolean>(false);
+  const [brownfieldSummary, setBrownfieldSummary] = useState<BrownfieldExtractionResult | null>(null);
 
   // Tab 1: Direction & Polarity Studio state
   const [brand, setBrand] = useState('Precision Lab');
@@ -634,6 +645,67 @@ export function TokensWorkbench() {
         secondaryHex: sHex || undefined,
       },
     });
+  }
+
+  async function handleBrownfieldFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setBrownfieldSource(text);
+      setBrownfieldFilename(file.name);
+      setBriefError(null);
+    } catch {
+      setBriefError(copy.brief.extractNoColorsError);
+    }
+  }
+
+  async function handleExtractBrownfieldTokens() {
+    if (!brownfieldSource.trim()) {
+      setBriefError(copy.brief.extractEmptyError);
+      return;
+    }
+
+    setBrownfieldExtracting(true);
+    setBriefError(null);
+    try {
+      const detected = detectBrownfieldSourceFormat(brownfieldSource, brownfieldFilename);
+      let extracted: BrownfieldExtractionResult;
+      if (detected === 'tailwind-config') {
+        extracted = extractBrownfieldFromTailwindConfig(brownfieldSource);
+      } else {
+        const compiled = await runCompileDtcg({
+          data: {
+            sourceFormat: detected,
+            content: brownfieldSource,
+          },
+        });
+        extracted = extractBrownfieldFromCompiledDtcg(
+          compiled.dtcgTokens as Record<string, unknown>,
+          detected
+        );
+      }
+
+      if (!extracted.primaryHex && extracted.tokenCount === 0) {
+        setBriefError(copy.brief.extractNoColorsError);
+        return;
+      }
+
+      if (extracted.primaryHex) setBriefPrimaryHex(extracted.primaryHex);
+      if (extracted.secondaryHex) setBriefSecondaryHex(extracted.secondaryHex);
+      else if (extracted.primaryHex) setBriefSecondaryHex('');
+      setBriefPolarity(extracted.polarity);
+      setBrownfieldSummary(extracted);
+      if (approvedSnapshot) {
+        setApprovedSnapshot(null);
+        setBriefInvalidated(true);
+      }
+      setDraftPreview(null);
+    } catch (err) {
+      setBriefError(err instanceof Error ? err.message : copy.brief.extractNoColorsError);
+    } finally {
+      setBrownfieldExtracting(false);
+    }
   }
 
   async function handlePreviewDraftBrief() {
@@ -1132,6 +1204,104 @@ export function TokensWorkbench() {
                   );
                 })}
               </div>
+              {briefScope === 'brownfield' ? (
+                <div
+                  data-testid="brownfield-import-panel"
+                  className="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4"
+                >
+                  <div className="min-w-0">
+                    <h3 className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                      {copy.brief.brownfieldTitle}
+                    </h3>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      {copy.brief.brownfieldHint}
+                    </p>
+                  </div>
+                  <div className="flex min-w-0 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      data-testid="load-sample-tailwind-config-btn"
+                      onClick={() => {
+                        setBrownfieldSource(SAMPLE_TAILWIND_CONFIG);
+                        setBrownfieldFilename('tailwind.config.ts');
+                        setBriefError(null);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                    >
+                      <Code2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{copy.brief.loadSampleTailwindBtn}</span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="load-sample-globals-css-btn"
+                      onClick={() => {
+                        setBrownfieldSource(SAMPLE_GLOBALS_CSS);
+                        setBrownfieldFilename('globals.css');
+                        setBriefError(null);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                    >
+                      <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{copy.brief.loadSampleCssBtn}</span>
+                    </button>
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-within:outline-none focus-within:ring-2 focus-within:ring-[var(--focus-ring-color)]">
+                      <input
+                        type="file"
+                        accept=".css,.js,.ts,.mjs,.cjs,.mts,.cts,.json"
+                        onChange={(e) => void handleBrownfieldFileChange(e)}
+                        className="sr-only"
+                      />
+                      <Upload className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{copy.brief.uploadFileBtn}</span>
+                    </label>
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="brownfield-source-input"
+                      className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                    >
+                      {copy.brief.brownfieldTextareaLabel}
+                    </label>
+                    <textarea
+                      id="brownfield-source-input"
+                      rows={5}
+                      value={brownfieldSource}
+                      onChange={(e) => {
+                        setBrownfieldSource(e.target.value);
+                        setBrownfieldFilename('');
+                      }}
+                      placeholder={copy.brief.brownfieldTextareaPlaceholder}
+                      className="min-h-24 w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      data-testid="extract-brownfield-tokens-btn"
+                      onClick={() => void handleExtractBrownfieldTokens()}
+                      disabled={brownfieldExtracting}
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--brand-primary)]/20 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>
+                        {brownfieldExtracting ? copy.brief.extractingDraftBtn : copy.brief.extractDraftBtn}
+                      </span>
+                    </button>
+                    {brownfieldSummary ? (
+                      <div
+                        role="status"
+                        data-testid="brownfield-extract-summary"
+                        className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-1.5 font-mono text-xs text-[var(--text-primary)]"
+                      >
+                        {copy.brief.extractedSummaryPrefix}: {brownfieldSummary.detectedFormat} |{' '}
+                        {brownfieldSummary.polarity}
+                        {brownfieldSummary.primaryHex ? ` | ${brownfieldSummary.primaryHex}` : ''}
+                        {brownfieldSummary.secondaryHex ? ` / ${brownfieldSummary.secondaryHex}` : ''}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="min-w-0">
                   <label
