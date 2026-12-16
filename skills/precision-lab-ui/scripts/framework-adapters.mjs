@@ -2715,6 +2715,434 @@ function toggleFacet(f: string) {
       </section>`
     ),
   },
+
+  'ai-prompt-composer': {
+    addendum: 'Multimodal AI prompt composer with auto-growing <textarea> (text-base md:text-sm, IME-safe Enter submit vs Shift+Enter newline), >= 44px attachment chip remove buttons, model & reasoning-tier selector, / quick-prompt pills, tabular-nums context token budget meter (role="progressbar"), and Send vs Stop-streaming button.',
+    react: (n) => `import * as React from 'react';
+
+export interface ComposerAttachment { id: string; name: string; sizeLabel: string; }
+export interface ${n}Props {
+  models?: string[];
+  maxContextTokens?: number;
+  isStreaming?: boolean;
+  onSend?: (payload: { prompt: string; model: string; tier: string }) => void;
+  onStop?: () => void;
+}
+
+export function ${n}({
+  models = ['Claude Sonnet 4.5', 'Gemini 2.5 Pro'],
+  maxContextTokens = 32000,
+  isStreaming = false,
+  onSend,
+  onStop,
+}: ${n}Props) {
+  const id = React.useId();
+  const [prompt, setPrompt] = React.useState('');
+  const [model, setModel] = React.useState(models[0] ?? 'Claude Sonnet 4.5');
+  const [tier, setTier] = React.useState('Medium');
+  const [attachments, setAttachments] = React.useState<ComposerAttachment[]>([
+    { id: '1', name: 'tokens.css', sizeLabel: '4.2 KB' },
+  ]);
+  const usedTokens = Math.min(maxContextTokens, attachments.length * 1450 + Math.ceil(prompt.trim().length / 4));
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (!isStreaming && prompt.trim()) {
+        onSend?.({ prompt: prompt.trim(), model, tier });
+        setPrompt('');
+      }
+    }
+  }
+
+  return (
+    <section data-slot="ai-prompt-composer" aria-label="AI prompt composer" className="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={\`\${id}-model\`} className="sr-only">Model</label>
+          <select id={\`\${id}-model\`} value={model} onChange={(e) => setModel(e.target.value)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-base md:text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+            {models.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+          <div role="radiogroup" aria-label="Reasoning tier" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0.5">
+            {['Low', 'Medium', 'High'].map((t) => (
+              <button key={t} type="button" role="radio" aria-checked={tier === t} onClick={() => setTier(t)} className={\`min-h-11 touch-manipulation rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none \${tier === t ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'text-[var(--text-muted)]'}\`}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div role="progressbar" aria-label="Context token budget" aria-valuemin={0} aria-valuemax={maxContextTokens} aria-valuenow={usedTokens} className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+          {usedTokens.toLocaleString()} / {maxContextTokens.toLocaleString()} tok
+        </div>
+      </div>
+      {attachments.length > 0 && (
+        <ul className="mb-3 flex flex-wrap gap-2" aria-label="Attached context files">
+          {attachments.map((att) => (
+            <li key={att.id} className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] pl-2.5 pr-1 text-xs">
+              <span className="font-mono text-[11px]">{att.name}</span>
+              <button type="button" aria-label={\`Remove \${att.name}\`} onClick={() => setAttachments((p) => p.filter((x) => x.id !== att.id))} className="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+        <label htmlFor={\`\${id}-prompt\`} className="sr-only">Prompt input</label>
+        <textarea id={\`\${id}-prompt\`} aria-label="Prompt input" rows={2} value={prompt} onChange={(e) => setPrompt(e.target.value)} onKeyDown={handleKeyDown} className="min-h-11 w-full resize-none bg-transparent text-base md:text-sm text-[var(--text-primary)] focus-visible:outline-none" />
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+          <div className="flex flex-wrap gap-1.5">
+            {['/audit', '/tokens', '/refactor'].map((cmd) => (
+              <button key={cmd} type="button" onClick={() => setPrompt(\`\${cmd} \`)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+                {cmd}
+              </button>
+            ))}
+          </div>
+          {isStreaming ? (
+            <button type="button" onClick={onStop} className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Stop</button>
+          ) : (
+            <button type="button" onClick={() => { if (prompt.trim()) { onSend?.({ prompt: prompt.trim(), model, tier }); setPrompt(''); } }} className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Send</button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed, ref } from 'vue';
+const props = withDefaults(defineProps<{ maxContextTokens?: number; isStreaming?: boolean }>(), { maxContextTokens: 32000, isStreaming: false });
+const emit = defineEmits<{ send: [payload: { prompt: string; model: string; tier: string }]; stop: [] }>();
+const prompt = ref('');
+const model = ref('Claude Sonnet 4.5');
+const tier = ref('Medium');
+const attachments = ref([{ id: '1', name: 'tokens.css' }]);
+const usedTokens = computed(() => Math.min(props.maxContextTokens, attachments.value.length * 1450 + Math.ceil(prompt.value.trim().length / 4)));
+function submit() {
+  if (!props.isStreaming && prompt.value.trim()) {
+    emit('send', { prompt: prompt.value.trim(), model: model.value, tier: tier.value });
+    prompt.value = '';
+  }
+}
+function onKeyDown(e: KeyboardEvent) {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    submit();
+  }
+}
+</script>
+<template>
+  <section data-slot="ai-prompt-composer" aria-label="AI prompt composer" class="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="vue-composer-model" class="sr-only">Model</label>
+        <select id="vue-composer-model" v-model="model" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-base md:text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+          <option value="Claude Sonnet 4.5">Claude Sonnet 4.5</option>
+          <option value="Gemini 2.5 Pro">Gemini 2.5 Pro</option>
+        </select>
+        <div role="radiogroup" aria-label="Reasoning tier" class="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0.5">
+          <button v-for="t in ['Low', 'Medium', 'High']" :key="t" type="button" role="radio" :aria-checked="tier === t" @click="tier = t" class="min-h-11 touch-manipulation rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none" :class="tier === t ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'text-[var(--text-muted)]'">{{ t }}</button>
+        </div>
+      </div>
+      <div role="progressbar" aria-label="Context token budget" :aria-valuenow="usedTokens" aria-valuemin="0" :aria-valuemax="props.maxContextTokens" class="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+        {{ usedTokens }} / {{ props.maxContextTokens }} tok
+      </div>
+    </div>
+    <ul v-if="attachments.length" class="mb-3 flex flex-wrap gap-2" aria-label="Attached context files">
+      <li v-for="att in attachments" :key="att.id" class="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] pl-2.5 pr-1 text-xs">
+        <span class="font-mono text-[11px]">{{ att.name }}</span>
+        <button type="button" :aria-label="'Remove ' + att.name" @click="attachments = attachments.filter((x) => x.id !== att.id)" class="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Remove</button>
+      </li>
+    </ul>
+    <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+      <label for="vue-composer-prompt" class="sr-only">Prompt input</label>
+      <textarea id="vue-composer-prompt" v-model="prompt" rows="2" aria-label="Prompt input" @keydown="onKeyDown" class="min-h-11 w-full resize-none bg-transparent text-base md:text-sm text-[var(--text-primary)] focus-visible:outline-none" />
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+        <div class="flex flex-wrap gap-1.5">
+          <button v-for="cmd in ['/audit', '/tokens', '/refactor']" :key="cmd" type="button" @click="prompt = cmd + ' '" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{{ cmd }}</button>
+        </div>
+        <button v-if="props.isStreaming" type="button" @click="emit('stop')" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Stop</button>
+        <button v-else type="button" @click="submit" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Send</button>
+      </div>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { maxContextTokens?: number; isStreaming?: boolean; onSend?: (p: { prompt: string; model: string; tier: string }) => void; onStop?: () => void; }
+  let { maxContextTokens = 32000, isStreaming = false, onSend, onStop }: Props = $props();
+  let prompt = $state('');
+  let model = $state('Claude Sonnet 4.5');
+  let tier = $state('Medium');
+  let attachments = $state([{ id: '1', name: 'tokens.css' }]);
+  const usedTokens = $derived(Math.min(maxContextTokens, attachments.length * 1450 + Math.ceil(prompt.trim().length / 4)));
+  function submit() {
+    if (!isStreaming && prompt.trim()) {
+      onSend?.({ prompt: prompt.trim(), model, tier });
+      prompt = '';
+    }
+  }
+  function handleKeyDown(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+  }
+</script>
+<section data-slot="ai-prompt-composer" aria-label="AI prompt composer" class="min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2 pb-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <label for="sv-composer-model" class="sr-only">Model</label>
+      <select id="sv-composer-model" bind:value={model} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 text-base md:text-xs text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+        <option value="Claude Sonnet 4.5">Claude Sonnet 4.5</option>
+        <option value="Gemini 2.5 Pro">Gemini 2.5 Pro</option>
+      </select>
+      <div role="radiogroup" aria-label="Reasoning tier" class="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0.5">
+        {#each ['Low', 'Medium', 'High'] as t}
+          <button type="button" role="radio" aria-checked={tier === t} onclick={() => (tier = t)} class="min-h-11 touch-manipulation rounded-md px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none {tier === t ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'text-[var(--text-muted)]'}">{t}</button>
+        {/each}
+      </div>
+    </div>
+    <div role="progressbar" aria-label="Context token budget" aria-valuenow={usedTokens} aria-valuemin={0} aria-valuemax={maxContextTokens} class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{usedTokens} / {maxContextTokens} tok</div>
+  </div>
+  {#if attachments.length > 0}
+    <ul class="mb-3 flex flex-wrap gap-2" aria-label="Attached context files">
+      {#each attachments as att (att.id)}
+        <li class="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] pl-2.5 pr-1 text-xs">
+          <span class="font-mono text-[11px]">{att.name}</span>
+          <button type="button" aria-label="Remove {att.name}" onclick={() => (attachments = attachments.filter((x) => x.id !== att.id))} class="inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Remove</button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+  <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+    <label for="sv-composer-prompt" class="sr-only">Prompt input</label>
+    <textarea id="sv-composer-prompt" bind:value={prompt} rows={2} aria-label="Prompt input" onkeydown={handleKeyDown} class="min-h-11 w-full resize-none bg-transparent text-base md:text-sm text-[var(--text-primary)] focus-visible:outline-none"></textarea>
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+      <div class="flex flex-wrap gap-1.5">
+        {#each ['/audit', '/tokens', '/refactor'] as cmd}
+          <button type="button" onclick={() => (prompt = cmd + ' ')} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-2.5 font-mono text-xs text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{cmd}</button>
+        {/each}
+      </div>
+      {#if isStreaming}
+        <button type="button" onclick={onStop} class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Stop</button>
+      {:else}
+        <button type="button" onclick={submit} class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Send</button>
+      {/if}
+    </div>
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; } .budget { font-family: var(--font-mono, monospace); font-size: 0.75rem; font-variant-numeric: tabular-nums; } textarea.field { width: 100%; min-height: 56px; padding: 0.625rem; resize: vertical; } .actions { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }`,
+      `<section class="surface" data-slot="ai-prompt-composer" aria-label="AI prompt composer">
+        <div class="bar">
+          <label for="wc-model" style="position:absolute;width:1px;height:1px;overflow:hidden;">Model</label>
+          <select id="wc-model" class="field" aria-label="Model"><option>Claude Sonnet 4.5</option><option>Gemini 2.5 Pro</option></select>
+          <div role="progressbar" aria-label="Context token budget" aria-valuemin="0" aria-valuemax="32000" aria-valuenow="1450" class="budget">1,450 / 32,000 tok</div>
+        </div>
+        <label for="wc-prompt" style="position:absolute;width:1px;height:1px;overflow:hidden;">Prompt input</label>
+        <textarea id="wc-prompt" class="field" aria-label="Prompt input" rows="2"></textarea>
+        <div class="actions">
+          <button type="button" class="btn-ghost" id="pill-audit">/audit</button>
+          <button type="button" class="btn" id="send-btn">Send</button>
+        </div>
+      </section>`,
+      `const ta = this.#root.querySelector('#wc-prompt');
+       const send = this.#root.querySelector('#send-btn');
+       this.#root.querySelector('#pill-audit')?.addEventListener('click', () => { if (ta) ta.value = '/audit '; ta?.focus(); });
+       ta?.addEventListener('keydown', (e) => {
+         if (e.isComposing || e.keyCode === 229) return;
+         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send?.click(); }
+       });
+       send?.addEventListener('click', () => {
+         if (ta && ta.value.trim()) {
+           this.dispatchEvent(new CustomEvent('prompt-send', { detail: { prompt: ta.value.trim() }, bubbles: true }));
+           ta.value = '';
+         }
+       });`
+    ),
+  },
+
+  'billing-and-quota-plans': {
+    addendum: 'SaaS billing & usage quota workspace with monthly/annual segmented toggle (min-h-11 touch-manipulation), tabular-nums role="meter" quota bars, 3 plan tier cards, native <dialog closedby="any" className="overscroll-contain"> confirmation modal, and <div className="overflow-x-auto"><table> invoice history.',
+    react: (n) => `import * as React from 'react';
+
+export interface BillingPlan { id: string; name: string; monthlyPrice: number; annualPrice: number; recommended?: boolean; }
+export interface ${n}Props { currentPlanId?: string; onConfirmPlanChange?: (planId: string, cycle: 'monthly' | 'annual') => void; }
+
+export function ${n}({ currentPlanId = 'studio-pro', onConfirmPlanChange }: ${n}Props) {
+  const [cycle, setCycle] = React.useState<'monthly' | 'annual'>('annual');
+  const [activeId, setActiveId] = React.useState(currentPlanId);
+  const [pending, setPending] = React.useState<BillingPlan | null>(null);
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const plans: BillingPlan[] = [
+    { id: 'starter', name: 'Starter', monthlyPrice: 19, annualPrice: 15 },
+    { id: 'studio-pro', name: 'Studio Pro', monthlyPrice: 49, annualPrice: 39, recommended: true },
+    { id: 'enterprise', name: 'Enterprise', monthlyPrice: 149, annualPrice: 119 },
+  ];
+
+  return (
+    <section data-slot="billing-and-quota-plans" className="min-w-0 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-[var(--text-primary)]">Billing & usage quotas</h2>
+        <div role="radiogroup" aria-label="Billing cycle" className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+          {(['monthly', 'annual'] as const).map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={cycle === c} onClick={() => setCycle(c)} className={\`min-h-11 touch-manipulation rounded-md px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none \${cycle === c ? 'bg-[var(--brand-primary)] text-[var(--brand-foreground)]' : 'text-[var(--text-muted)]'}\`}>
+              {c === 'monthly' ? 'Monthly' : 'Annual'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <div className="flex justify-between text-xs"><span>Inference tokens</span><span className="font-mono tabular-nums">68%</span></div>
+        <div role="meter" aria-label="Inference tokens" aria-valuemin={0} aria-valuemax={1000000} aria-valuenow={680000} className="mt-2 h-2 w-full overflow-hidden rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+          <div className="h-full w-[68%] bg-[var(--brand-primary)]" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {plans.map((p) => (
+          <article key={p.id} className="min-w-0 flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">{p.name}</h3>
+              <p className="mt-3 font-mono text-2xl font-bold tabular-nums text-[var(--text-primary)]">\${cycle === 'annual' ? p.annualPrice : p.monthlyPrice}<span className="text-xs font-normal text-[var(--text-muted)]">/mo</span></p>
+            </div>
+            <button type="button" onClick={() => { setPending(p); dialogRef.current?.showModal(); }} className="mt-4 min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+              {activeId === p.id ? 'Current plan' : \`Switch to \${p.name}\`}
+            </button>
+          </article>
+        ))}
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <table className="w-full min-w-[480px] text-left text-xs">
+          <thead><tr className="border-b border-[var(--border-hairline)]"><th className="py-2 pr-4">Invoice</th><th className="py-2 pr-4">Date</th><th className="py-2">Amount</th></tr></thead>
+          <tbody><tr><td className="py-2 pr-4 font-mono tabular-nums">INV-2026-011</td><td className="py-2 pr-4 font-mono tabular-nums">2026-12-01</td><td className="py-2 font-mono tabular-nums">$39.00</td></tr></tbody>
+        </table>
+      </div>
+      <dialog ref={dialogRef} closedby="any" aria-label="Confirm plan change" className="overscroll-contain m-auto w-[min(92vw,420px)] rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5 text-[var(--text-primary)]">
+        <h3 className="text-base font-semibold">Confirm plan change</h3>
+        <p className="mt-2 text-xs text-[var(--text-muted)]">{pending ? \`Switch to \${pending.name} (\${cycle}).\` : 'Confirm switch.'}</p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={() => dialogRef.current?.close()} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Cancel</button>
+          <button type="button" onClick={() => { if (pending) { setActiveId(pending.id); onConfirmPlanChange?.(pending.id, cycle); } dialogRef.current?.close(); }} className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Confirm</button>
+        </div>
+      </dialog>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const cycle = ref<'monthly' | 'annual'>('annual');
+const activeId = ref('studio-pro');
+const pendingName = ref('Studio Pro');
+const dialogRef = ref<HTMLDialogElement | null>(null);
+const plans = [
+  { id: 'starter', name: 'Starter', monthly: 19, annual: 15 },
+  { id: 'studio-pro', name: 'Studio Pro', monthly: 49, annual: 39 },
+  { id: 'enterprise', name: 'Enterprise', monthly: 149, annual: 119 },
+];
+function openConfirm(name: string) {
+  pendingName.value = name;
+  dialogRef.value?.showModal();
+}
+</script>
+<template>
+  <section data-slot="billing-and-quota-plans" class="min-w-0 space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-lg font-semibold text-[var(--text-primary)]">Billing & usage quotas</h2>
+      <div role="radiogroup" aria-label="Billing cycle" class="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+        <button type="button" role="radio" :aria-checked="cycle === 'monthly'" @click="cycle = 'monthly'" class="min-h-11 touch-manipulation rounded-md px-3.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Monthly</button>
+        <button type="button" role="radio" :aria-checked="cycle === 'annual'" @click="cycle = 'annual'" class="min-h-11 touch-manipulation rounded-md px-3.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Annual</button>
+      </div>
+    </div>
+    <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <div role="meter" aria-label="Inference tokens" aria-valuemin="0" aria-valuemax="1000000" aria-valuenow="680000" class="font-mono text-xs tabular-nums">680,000 / 1,000,000 tok</div>
+    </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <article v-for="p in plans" :key="p.id" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5">
+        <h3 class="text-sm font-semibold">{{ p.name }}</h3>
+        <p class="mt-2 font-mono text-2xl font-bold tabular-nums">\${{ cycle === 'annual' ? p.annual : p.monthly }}</p>
+        <button type="button" @click="openConfirm(p.name)" class="mt-4 min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{{ activeId === p.id ? 'Current plan' : 'Switch to ' + p.name }}</button>
+      </article>
+    </div>
+    <div class="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <table class="w-full min-w-[480px] text-left text-xs">
+        <thead><tr><th class="py-2 pr-4">Invoice</th><th class="py-2">Amount</th></tr></thead>
+        <tbody><tr><td class="py-2 pr-4 font-mono tabular-nums">INV-2026-011</td><td class="py-2 font-mono tabular-nums">$39.00</td></tr></tbody>
+      </table>
+    </div>
+    <dialog ref="dialogRef" closedby="any" aria-label="Confirm plan change" class="overscroll-contain m-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5">
+      <p class="text-sm font-semibold">Switch to {{ pendingName }}</p>
+      <button type="button" @click="dialogRef?.close()" class="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Close</button>
+    </dialog>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  let cycle = $state<'monthly' | 'annual'>('annual');
+  let activeId = $state('studio-pro');
+  let pendingName = $state('Studio Pro');
+  let dialogEl: HTMLDialogElement | undefined = $state();
+  const plans = [
+    { id: 'starter', name: 'Starter', monthly: 19, annual: 15 },
+    { id: 'studio-pro', name: 'Studio Pro', monthly: 49, annual: 39 },
+    { id: 'enterprise', name: 'Enterprise', monthly: 149, annual: 119 },
+  ];
+</script>
+<section data-slot="billing-and-quota-plans" class="min-w-0 space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold text-[var(--text-primary)]">Billing & usage quotas</h2>
+    <div role="radiogroup" aria-label="Billing cycle" class="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+      <button type="button" role="radio" aria-checked={cycle === 'monthly'} onclick={() => (cycle = 'monthly')} class="min-h-11 touch-manipulation rounded-md px-3.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Monthly</button>
+      <button type="button" role="radio" aria-checked={cycle === 'annual'} onclick={() => (cycle = 'annual')} class="min-h-11 touch-manipulation rounded-md px-3.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Annual</button>
+    </div>
+  </div>
+  <div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+    <div role="meter" aria-label="Inference tokens" aria-valuemin={0} aria-valuemax={1000000} aria-valuenow={680000} class="font-mono text-xs tabular-nums">680,000 / 1,000,000 tok</div>
+  </div>
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    {#each plans as p (p.id)}
+      <article class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5">
+        <h3 class="text-sm font-semibold">{p.name}</h3>
+        <p class="mt-2 font-mono text-2xl font-bold tabular-nums">\${cycle === 'annual' ? p.annual : p.monthly}</p>
+        <button type="button" onclick={() => { pendingName = p.name; dialogEl?.showModal(); }} class="mt-4 min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{activeId === p.id ? 'Current plan' : 'Switch to ' + p.name}</button>
+      </article>
+    {/each}
+  </div>
+  <div class="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+    <table class="w-full min-w-[480px] text-left text-xs">
+      <thead><tr><th class="py-2 pr-4">Invoice</th><th class="py-2">Amount</th></tr></thead>
+      <tbody><tr><td class="py-2 pr-4 font-mono tabular-nums">INV-2026-011</td><td class="py-2 font-mono tabular-nums">$39.00</td></tr></tbody>
+    </table>
+  </div>
+  <dialog bind:this={dialogEl} closedby="any" aria-label="Confirm plan change" class="overscroll-contain m-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-5">
+    <p class="text-sm font-semibold">Switch to {pendingName}</p>
+    <button type="button" onclick={() => dialogEl?.close()} class="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Close</button>
+  </dialog>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; } .table-wrap { overflow-x: auto; margin-top: 0.75rem; } table { width: 100%; border-collapse: collapse; font-size: 0.75rem; } td, th { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border-hairline, #e4e4e7); } dialog { border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 1rem; padding: 1.25rem; overscroll-behavior: contain; }`,
+      `<section class="surface" data-slot="billing-and-quota-plans">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <strong>Billing & usage quotas</strong>
+          <div role="radiogroup" aria-label="Billing cycle"><button type="button" class="btn-ghost" role="radio" aria-checked="false">Monthly</button> <button type="button" class="btn" role="radio" aria-checked="true">Annual</button></div>
+        </div>
+        <div role="meter" aria-label="Inference tokens" aria-valuemin="0" aria-valuemax="1000000" aria-valuenow="680000" style="margin-top:0.75rem;font-variant-numeric:tabular-nums;">680,000 / 1,000,000 tok</div>
+        <div class="grid">
+          <div class="surface"><strong>Starter</strong><div>$15/mo</div><button type="button" class="btn" id="open-plan-dlg">Switch</button></div>
+          <div class="surface"><strong>Studio Pro</strong><div>$39/mo</div><button type="button" class="btn-ghost">Current</button></div>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Amount</th></tr></thead><tbody><tr><td>INV-2026-011</td><td>$39.00</td></tr></tbody></table></div>
+        <dialog id="plan-dlg" closedby="any" class="overscroll-contain"><p>Confirm plan switch</p><button type="button" class="btn" id="close-plan-dlg">Close</button></dialog>
+      </section>`,
+      `const dlg = this.#root.querySelector('#plan-dlg');
+       this.#root.querySelector('#open-plan-dlg')?.addEventListener('click', () => dlg?.showModal());
+       this.#root.querySelector('#close-plan-dlg')?.addEventListener('click', () => dlg?.close());`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {
