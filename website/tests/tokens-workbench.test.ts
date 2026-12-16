@@ -6,6 +6,7 @@ import {
   buildApprovedAiPrompt,
 } from '../src/components/tokens/brief-builder';
 import { TOKENS_COPY } from '../src/components/tokens/tokens-copy';
+import { RECIPES } from '../src/generated/content';
 import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
   compileEdgeDtcgTokens,
@@ -282,7 +283,20 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(prompt).toContain('Acme Cloud');
     expect(prompt).toContain('Start a 14-day trial');
     expect(prompt).toContain('#1B4332');
-    expect(prompt).toContain('pricing-matrix');
+    expect(prompt).toContain('pricing-and-booking-trust');
+    expect(prompt).toContain('/r/pricing-and-booking-trust.json?framework=react');
     expect(prompt).toContain('Brownfield mode:');
+  });
+
+  it('keeps every BRIEF_SCENARIOS recommendedRecipes slug aligned with canonical RECIPES', () => {
+    const canonicalSlugs = new Set(RECIPES.map((r) => r.slug));
+    for (const scenario of BRIEF_SCENARIOS) {
+      expect(scenario.recommendedRecipes.length).toBeGreaterThan(0);
+      for (const slug of scenario.recommendedRecipes) {
+        expect(canonicalSlugs.has(slug)).toBe(true);
+      }
+    }
+    expect(BRIEF_SCENARIO_MAP['local-booking'].recommendedRecipes).toContain('pricing-and-booking-trust');
+    expect(BRIEF_SCENARIO_MAP['auth-settings'].recommendedRecipes).toContain('auth-and-settings-flow');
   });
 });
