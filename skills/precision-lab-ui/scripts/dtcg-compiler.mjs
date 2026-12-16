@@ -86,6 +86,38 @@ function parseJsonInput(input, label = 'JSON') {
   return input;
 }
 
+function hslToHex(h, sPercent, lPercent) {
+  const hue = ((h % 360) + 360) % 360;
+  const s = Math.max(0, Math.min(100, sPercent)) / 100;
+  const l = Math.max(0, Math.min(100, lPercent)) / 100;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  if (hue < 60) {
+    r = c;
+    g = x;
+  } else if (hue < 120) {
+    r = x;
+    g = c;
+  } else if (hue < 180) {
+    g = c;
+    b = x;
+  } else if (hue < 240) {
+    g = x;
+    b = c;
+  } else if (hue < 300) {
+    r = x;
+    b = c;
+  } else {
+    r = c;
+    b = x;
+  }
+  return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
 function parseColorValue(raw) {
   if (isPlainObject(raw)) {
     if (typeof raw.hex === 'string') {
@@ -135,6 +167,28 @@ function parseColorValue(raw) {
     const b = Number(rgbMatch[3]);
     if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
       return rgbToHex(r, g, b);
+    }
+  }
+  const hslMatch = cleaned.match(
+    /^hsla?\(\s*(-?\d+(?:\.\d+)?)(?:deg)?\s*[,\s]\s*(\d+(?:\.\d+)?)%\s*[,\s]\s*(\d+(?:\.\d+)?)%(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i
+  );
+  if (hslMatch) {
+    const h = Number.parseFloat(hslMatch[1]);
+    const s = Number.parseFloat(hslMatch[2]);
+    const l = Number.parseFloat(hslMatch[3]);
+    if (Number.isFinite(h) && Number.isFinite(s) && Number.isFinite(l)) {
+      return hslToHex(h, s, l);
+    }
+  }
+  const bareHslMatch = cleaned.match(
+    /^(-?\d+(?:\.\d+)?)(?:deg)?\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%(?:\s*\/\s*[\d.]+%?)?$/i
+  );
+  if (bareHslMatch) {
+    const h = Number.parseFloat(bareHslMatch[1]);
+    const s = Number.parseFloat(bareHslMatch[2]);
+    const l = Number.parseFloat(bareHslMatch[3]);
+    if (Number.isFinite(h) && Number.isFinite(s) && Number.isFinite(l)) {
+      return hslToHex(h, s, l);
     }
   }
   return null;
@@ -808,6 +862,26 @@ const CSS_VAR_TO_KEY = {
   '--color-on-brand-gradient': 'onBrandGradient',
 };
 
+const SHADCN_CSS_VAR_TO_KEY = {
+  '--background': 'canvas',
+  '--color-background': 'canvas',
+  '--card': 'elevated',
+  '--color-card': 'elevated',
+  '--popover': 'elevated',
+  '--muted': 'muted',
+  '--color-muted': 'muted',
+  '--foreground': 'text',
+  '--color-foreground': 'text',
+  '--border': 'border',
+  '--color-border': 'border',
+  '--input': 'border',
+  '--primary': 'brandPrimary',
+  '--color-primary': 'brandPrimary',
+  '--primary-foreground': 'brandForeground',
+  '--color-primary-foreground': 'brandForeground',
+  '--chart-2': 'brandSecondary',
+};
+
 const BULLET_ROLE_TO_KEY = {
   canvas: 'canvas',
   'surface-canvas': 'canvas',
@@ -848,6 +922,8 @@ function parseCssInput(content, model) {
   const blockRe = /([^{}]+)\{([^{}]*)\}/g;
   let sawLight = false;
   let sawDark = false;
+  const ingestedViaPrimaryAlias = { light: false, dark: false };
+  const hasExplicitSecondary = { light: false, dark: false };
   let match;
   while ((match = blockRe.exec(stripped)) !== null) {
     const selector = match[1].trim().toLowerCase();
@@ -875,6 +951,28 @@ function parseCssInput(content, model) {
       }
     }
     const isTheme = selector.startsWith('@theme');
+    const explicitInBlock = new Set();
+
+    const applyColor = (polarity, key, hex, prop, isExplicit) => {
+      const marker = `${polarity}:${key}`;
+      if (isExplicit) {
+        explicitInBlock.add(marker);
+        model[polarity][key] = hex;
+        if (key === 'brandSecondary') hasExplicitSecondary[polarity] = true;
+        if (key === 'brandPrimary') ingestedViaPrimaryAlias[polarity] = false;
+      } else {
+        if (explicitInBlock.has(marker)) return;
+        model[polarity][key] = hex;
+        if (prop === '--primary' || prop === '--color-primary') {
+          ingestedViaPrimaryAlias[polarity] = true;
+        }
+        if (prop === '--chart-2') {
+          hasExplicitSecondary[polarity] = true;
+        }
+      }
+      if (polarity === 'light') sawLight = true;
+      else sawDark = true;
+    };
 
     for (const decl of body.split(';')) {
       const colonIdx = decl.indexOf(':');
@@ -883,6 +981,10 @@ function parseCssInput(content, model) {
       const val = decl.slice(colonIdx + 1).trim();
       if (!prop.startsWith('--') || !val) continue;
 
+      if (prop === '--radius') {
+        model.radius.md = val;
+        continue;
+      }
       if (prop === '--radius-sm' || prop === '--radius-md' || prop === '--radius-lg') {
         model.radius[prop.slice('--radius-'.length)] = val;
         continue;
@@ -892,21 +994,18 @@ function parseCssInput(content, model) {
         continue;
       }
 
-      const key = CSS_VAR_TO_KEY[prop];
+      const explicitKey = CSS_VAR_TO_KEY[prop];
+      const aliasKey = SHADCN_CSS_VAR_TO_KEY[prop];
+      const key = explicitKey ?? aliasKey;
       if (!key) continue;
+      const isExplicit = Boolean(explicitKey);
 
       const lightDark = splitLightDarkArgs(val);
       if (lightDark) {
         const lightHex = parseColorValue(lightDark.lightRaw);
         const darkHex = parseColorValue(lightDark.darkRaw);
-        if (lightHex) {
-          model.light[key] = lightHex;
-          sawLight = true;
-        }
-        if (darkHex) {
-          model.dark[key] = darkHex;
-          sawDark = true;
-        }
+        if (lightHex) applyColor('light', key, lightHex, prop, isExplicit);
+        if (darkHex) applyColor('dark', key, darkHex, prop, isExplicit);
         continue;
       }
 
@@ -914,12 +1013,16 @@ function parseCssInput(content, model) {
       if (!hex) continue;
 
       if (isDarkBlock && !isLightBlock) {
-        model.dark[key] = hex;
-        sawDark = true;
+        applyColor('dark', key, hex, prop, isExplicit);
       } else if (isLightBlock || isTheme) {
-        model.light[key] = hex;
-        sawLight = true;
+        applyColor('light', key, hex, prop, isExplicit);
       }
+    }
+  }
+
+  for (const polarity of ['light', 'dark']) {
+    if (ingestedViaPrimaryAlias[polarity] && !hasExplicitSecondary[polarity]) {
+      model[polarity].brandSecondary = model[polarity].brandPrimary;
     }
   }
 
@@ -1019,7 +1122,7 @@ function parseDesignMdInput(content, model) {
         : sectionMode === 'dark'
           ? 'dark'
           : 'light';
-      const pairRe = /([a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{3,6}|oklch\([^)]+\)|rgb\([^)]+\))/gi;
+      const pairRe = /([a-zA-Z0-9_-]+)\s*:\s*(#[0-9a-fA-F]{3,6}|oklch\([^)]+\)|rgb\([^)]+\)|hsla?\([^)]+\))/gi;
       let pairMatch;
       while ((pairMatch = pairRe.exec(line)) !== null) {
         const roleKey = BULLET_ROLE_TO_KEY[pairMatch[1].toLowerCase()];
@@ -1082,8 +1185,8 @@ function evaluateContrast(model) {
   };
 }
 
-function buildThemeTokenLines(model) {
-  return [
+function buildThemeTokenLines(model, { shadcnCompat = false } = {}) {
+  const lines = [
     `  --color-surface-canvas: var(--surface-canvas);`,
     `  --color-surface-elevated: var(--surface-elevated);`,
     `  --color-surface-muted: var(--surface-muted);`,
@@ -1100,10 +1203,50 @@ function buildThemeTokenLines(model) {
     `  --font-body: ${model.typography.body};`,
     `  --font-mono: ${model.typography.mono};`,
   ];
+  if (shadcnCompat) {
+    lines.push(
+      `  --color-background: var(--background);`,
+      `  --color-foreground: var(--foreground);`,
+      `  --color-card: var(--card);`,
+      `  --color-muted: var(--muted);`,
+      `  --color-border: var(--border);`,
+      `  --color-primary: var(--primary);`,
+      `  --color-primary-foreground: var(--primary-foreground);`
+    );
+  }
+  return lines;
 }
 
-function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
-  const themeLines = buildThemeTokenLines(model);
+function buildShadcnCompatBridgeLines(model) {
+  return [
+    ``,
+    `/* shadcn/ui & Radix Compatibility Bridge */`,
+    `:root {`,
+    `  --background: var(--surface-canvas);`,
+    `  --foreground: var(--text-primary);`,
+    `  --card: var(--surface-elevated);`,
+    `  --card-foreground: var(--text-primary);`,
+    `  --popover: var(--surface-elevated);`,
+    `  --popover-foreground: var(--text-primary);`,
+    `  --muted: var(--surface-muted);`,
+    `  --muted-foreground: var(--text-primary);`,
+    `  --border: var(--border-hairline);`,
+    `  --input: var(--border-hairline);`,
+    `  --primary: var(--brand-primary);`,
+    `  --primary-foreground: var(--brand-foreground);`,
+    `  --secondary: var(--surface-muted);`,
+    `  --secondary-foreground: var(--text-primary);`,
+    `  --accent: var(--surface-elevated);`,
+    `  --accent-foreground: var(--text-primary);`,
+    `  --ring: var(--brand-primary);`,
+    `  --radius: ${model.radius.md};`,
+    `}`,
+  ];
+}
+
+function emitTailwindCss(model, { legacyThemeSyntax = false, shadcnCompat = false } = {}) {
+  const themeLines = buildThemeTokenLines(model, { shadcnCompat });
+  const compatLines = shadcnCompat ? buildShadcnCompatBridgeLines(model) : [];
 
   if (model.polarity === 'light-only' || model.polarity === 'dark-only') {
     const isDark = model.polarity === 'dark-only';
@@ -1129,6 +1272,7 @@ function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
       themeHeader,
       ...themeLines,
       `}`,
+      ...compatLines,
     ].join('\n');
   }
 
@@ -1162,6 +1306,7 @@ function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
       `  --brand-foreground: ${model.dark.brandForeground};`,
       `  --on-brand-gradient: ${model.dark.onBrandGradient};`,
       `}`,
+      ...compatLines,
     ].join('\n');
   }
 
@@ -1183,6 +1328,7 @@ function emitTailwindCss(model, { legacyThemeSyntax = false } = {}) {
     `@theme inline {`,
     ...themeLines,
     `}`,
+    ...compatLines,
   ].join('\n');
 }
 
@@ -1313,6 +1459,7 @@ export function compileDtcgTokens({
   brand = 'Precision Lab',
   outputFormats = DTCG_OUTPUT_FORMATS,
   legacyThemeSyntax = false,
+  shadcnCompat = false,
   baseDir,
 } = {}) {
   const effectiveFormat = inputFormat === undefined && resolverDoc !== undefined ? 'resolver' : inputFormat;
@@ -1392,7 +1539,10 @@ export function compileDtcgTokens({
   const contrastReport = evaluateContrast(model);
   const outputs = {};
   if (requested.includes('css')) {
-    outputs.css = emitTailwindCss(model, { legacyThemeSyntax: Boolean(legacyThemeSyntax) });
+    outputs.css = emitTailwindCss(model, {
+      legacyThemeSyntax: Boolean(legacyThemeSyntax),
+      shadcnCompat: Boolean(shadcnCompat),
+    });
   }
   if (requested.includes('dtcg')) {
     outputs.dtcg = emitDtcgJson(model);
@@ -1560,6 +1710,7 @@ function printHelp() {
       `  --brand <name>                 Brand name (default: "Precision Lab")`,
       `  --selection <json>             Modifier selection JSON for resolver inputs`,
       `  --legacy-theme                 Emit classic @theme + :root / .dark CSS instead of @theme inline + light-dark()`,
+      `  --shadcn-compat                Append shadcn/ui & Radix CSS variable compatibility bridge`,
       `  --format <text|json>           Output format for --diff (default: text)`,
       `  --out <file>                   Write compiled output to file`,
       `  -h, --help                     Show this help message`,
@@ -1577,6 +1728,7 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
     brand: 'Precision Lab',
     selection: {},
     legacyThemeSyntax: false,
+    shadcnCompat: false,
     format: 'text',
     out: null,
     help: false,
@@ -1588,6 +1740,8 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
       opts.help = true;
     } else if (arg === '--legacy-theme') {
       opts.legacyThemeSyntax = true;
+    } else if (arg === '--shadcn-compat') {
+      opts.shadcnCompat = true;
     } else if (arg === '--diff') {
       const beforeFile = argv[i + 1];
       const afterFile = argv[i + 2];
@@ -1669,6 +1823,7 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
     brand: opts.brand,
     outputFormats,
     legacyThemeSyntax: opts.legacyThemeSyntax,
+    shadcnCompat: opts.shadcnCompat,
     baseDir: path.dirname(inputPath),
   });
 

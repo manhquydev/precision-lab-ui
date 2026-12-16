@@ -130,6 +130,34 @@ const SAMPLE_TAILWIND_CSS = `/* Precision Lab UI — Tailwind v4 @theme inline &
   --radius-lg: 14px;
 }`;
 
+const SAMPLE_SHADCN_GLOBALS_CSS = `/* shadcn/ui & v0 globals.css (bare HSL channels) */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --popover: 0 0% 100%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --muted: 210 40% 96.1%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --popover: 222.2 84% 4.9%;
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --muted: 217.2 32.6% 17.5%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+}`;
+
 const SAMPLE_DESIGN_MD = `# Acme Studio — DESIGN.md
 
 ## Palette & Polarity
@@ -222,6 +250,7 @@ export function TokensWorkbench() {
   const [sourceFormat, setSourceFormat] = useState<SourceFormatOption>('auto');
   const [compilerBrand, setCompilerBrand] = useState('Precision Lab');
   const [legacyThemeSyntax, setLegacyThemeSyntax] = useState(false);
+  const [shadcnCompat, setShadcnCompat] = useState(false);
   const [compilerInput, setCompilerInput] = useState(SAMPLE_DTCG_JSON);
   const [compilerOutputTab, setCompilerOutputTab] = useState<CompilerOutputTab>('css');
   const [compilerLoading, setCompilerLoading] = useState(false);
@@ -485,6 +514,7 @@ export function TokensWorkbench() {
           content: contentToCompile,
           brand: compilerBrand.trim() || undefined,
           legacyThemeSyntax,
+          shadcnCompat,
         },
       });
       setCompilerResult(res);
@@ -1569,6 +1599,16 @@ export function TokensWorkbench() {
                 >
                   {copy.compiler.samples.designMd}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompilerInput(SAMPLE_SHADCN_GLOBALS_CSS);
+                    setSourceFormat('css');
+                  }}
+                  className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-xs text-[var(--text-primary)] hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                >
+                  {copy.compiler.loadShadcnSampleBtn}
+                </button>
               </div>
             </div>
 
@@ -1635,6 +1675,22 @@ export function TokensWorkbench() {
                 {legacyThemeSyntax ? 'ON' : 'OFF'}
               </button>
             </div>
+
+            <label
+              htmlFor="compiler-shadcn-compat"
+              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2"
+            >
+              <input
+                id="compiler-shadcn-compat"
+                type="checkbox"
+                checked={shadcnCompat}
+                onChange={(e) => setShadcnCompat(e.target.checked)}
+                className="h-4 w-4 shrink-0 rounded border-[var(--border-hairline)] accent-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+              />
+              <span className="text-sm font-medium text-[var(--text-primary)]">
+                {copy.compiler.shadcnCompatLabel}
+              </span>
+            </label>
 
             <div className="min-w-0">
               <label

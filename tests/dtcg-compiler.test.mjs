@@ -703,3 +703,73 @@ test('compileDtcgTokens parses multi-pair bullet lines in DESIGN.md and diffDtcg
   assert.equal(diff.deltas.length, 4);
   assert.ok(diff.regressions.some((r) => r.polarity === 'dark' && r.pair === 'text on canvas'));
 });
+
+test('compileDtcgTokens ingests dual-polarity and single-polarity shadcn bare-HSL & hsl() globals.css and emits shadcnCompat bridge', () => {
+  const shadcnDualCss = `
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: hsl(0, 0%, 100%);
+  --popover: hsl(0deg 0% 100% / 1);
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96.1%;
+  --muted: 210 40% 96.1%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --radius: 0.5rem;
+}
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: hsla(222.2, 84%, 4.9%, 1);
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 47.4% 11.2%;
+  --secondary: 217.2 32.6% 17.5%;
+  --muted: 217.2 32.6% 17.5%;
+  --border: 217.2 32.6% 17.5%;
+}`;
+
+  const dualResult = compileDtcgTokens({
+    inputFormat: 'css',
+    content: shadcnDualCss,
+    brand: 'Shadcn Dual',
+    outputFormats: ['css', 'dtcg'],
+    shadcnCompat: true,
+  });
+
+  assert.equal(dualResult.outputs.dtcg.color.light.canvas.$value, '#FFFFFF');
+  assert.equal(dualResult.outputs.dtcg.color.light.text.$value, '#020817');
+  assert.equal(dualResult.outputs.dtcg.color.light.brandPrimary.$value, '#2563EB');
+  assert.equal(dualResult.outputs.dtcg.color.light.brandSecondary.$value, '#2563EB');
+  assert.equal(dualResult.outputs.dtcg.color.dark.canvas.$value, '#020817');
+  assert.equal(dualResult.outputs.dtcg.color.dark.text.$value, '#F8FAFC');
+  assert.equal(dualResult.outputs.dtcg.radius.md.$value, '0.5rem');
+  assert.equal(dualResult.contrastReport.passed, true);
+
+  assert.ok(dualResult.outputs.css.includes('/* shadcn/ui & Radix Compatibility Bridge */'));
+  assert.ok(dualResult.outputs.css.includes('--background: var(--surface-canvas);'));
+  assert.ok(dualResult.outputs.css.includes('--radius: 0.5rem;'));
+  assert.ok(dualResult.outputs.css.includes('--color-background: var(--background);'));
+  assert.ok(dualResult.outputs.css.includes('--color-primary-foreground: var(--primary-foreground);'));
+
+  const shadcnSingleCss = `
+:root {
+  --surface-canvas: #FAFAFA;
+  --background: 222.2 84% 4.9%;
+  --foreground: hsl(222.2 84% 4.9% / 0.95);
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+}`;
+
+  const singleResult = compileDtcgTokens({
+    inputFormat: 'css',
+    content: shadcnSingleCss,
+    brand: 'Shadcn Single',
+    outputFormats: ['dtcg'],
+  });
+  assert.equal(singleResult.outputs.dtcg.color.dark, undefined);
+  assert.equal(singleResult.outputs.dtcg.color.light.canvas.$value, '#FAFAFA');
+  assert.equal(singleResult.outputs.dtcg.color.light.text.$value, '#020817');
+  assert.equal(singleResult.outputs.dtcg.color.light.brandSecondary.$value, '#2563EB');
+});

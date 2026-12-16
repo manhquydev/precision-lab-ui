@@ -117,6 +117,8 @@ export interface TokensCopy {
     brandPlaceholder: string;
     legacyThemeLabel: string;
     legacyThemeHint: string;
+    loadShadcnSampleBtn: string;
+    shadcnCompatLabel: string;
     inputLabel: string;
     inputPlaceholder: string;
     compileBtn: string;
@@ -317,6 +319,8 @@ const EN_COPY: TokensCopy = {
     brandLabel: 'Brand Override',
     brandPlaceholder: 'Precision Lab',
     legacyThemeLabel: 'Legacy @theme syntax',
+    loadShadcnSampleBtn: 'Load shadcn / v0 globals.css',
+    shadcnCompatLabel: 'Emit shadcn/ui & Radix CSS variable bridge',
     legacyThemeHint: 'Emit :root + .dark blocks instead of @theme inline + light-dark()',
     inputLabel: 'Source Token Input',
     inputPlaceholder: 'Paste W3C DTCG JSON, Resolver JSON, Tailwind v4 CSS, or DESIGN.md...',
@@ -518,6 +522,8 @@ const VI_COPY: TokensCopy = {
     brandLabel: 'Tên Thương Hiệu',
     brandPlaceholder: 'Precision Lab',
     legacyThemeLabel: 'Cú pháp @theme cũ',
+    loadShadcnSampleBtn: 'Nạp globals.css shadcn / v0',
+    shadcnCompatLabel: 'Xuất cầu nối biến CSS shadcn/ui & Radix',
     legacyThemeHint: 'Xuất khối :root + .dark thay cho @theme inline + light-dark()',
     inputLabel: 'Dữ Liệu Token Nguồn',
     inputPlaceholder: 'Dán W3C DTCG JSON, Resolver JSON, Tailwind v4 CSS hoặc DESIGN.md...',
@@ -718,6 +724,8 @@ const ZH_COPY: TokensCopy = {
     brandLabel: '品牌覆盖',
     brandPlaceholder: 'Precision Lab',
     legacyThemeLabel: '旧版 @theme 语法',
+    loadShadcnSampleBtn: '加载 shadcn / v0 globals.css',
+    shadcnCompatLabel: '输出 shadcn/ui 与 Radix CSS 变量兼容层',
     legacyThemeHint: '输出 :root + .dark 块而非 @theme inline + light-dark()',
     inputLabel: '源令牌输入',
     inputPlaceholder: '粘贴 W3C DTCG JSON、Resolver JSON、Tailwind v4 CSS 或 DESIGN.md...',
@@ -919,6 +927,8 @@ const JA_COPY: TokensCopy = {
     brandLabel: 'ブランド上書き',
     brandPlaceholder: 'Precision Lab',
     legacyThemeLabel: 'レガシー @theme 構文',
+    loadShadcnSampleBtn: 'shadcn / v0 globals.css を読み込む',
+    shadcnCompatLabel: 'shadcn/ui と Radix の CSS 変数ブリッジを出力',
     legacyThemeHint: '@theme inline + light-dark() の代わりに :root + .dark を出力',
     inputLabel: 'ソーストークン入力',
     inputPlaceholder: 'W3C DTCG JSON、Resolver JSON、Tailwind v4 CSS、DESIGN.md を貼り付け...',
@@ -1120,6 +1130,8 @@ const KO_COPY: TokensCopy = {
     brandLabel: '브랜드 재정의',
     brandPlaceholder: 'Precision Lab',
     legacyThemeLabel: '레거시 @theme 구문',
+    loadShadcnSampleBtn: 'shadcn / v0 globals.css 불러오기',
+    shadcnCompatLabel: 'shadcn/ui 및 Radix CSS 변수 브리지 출력',
     legacyThemeHint: '@theme inline + light-dark() 대신 :root + .dark 블록 출력',
     inputLabel: '소스 토큰 입력',
     inputPlaceholder: 'W3C DTCG JSON, Resolver JSON, Tailwind v4 CSS 또는 DESIGN.md 붙여넣기...',
@@ -1321,6 +1333,8 @@ const ES_COPY: TokensCopy = {
     brandLabel: 'Marca Personalizada',
     brandPlaceholder: 'Precision Lab',
     legacyThemeLabel: 'Sintaxis @theme clásica',
+    loadShadcnSampleBtn: 'Cargar globals.css de shadcn / v0',
+    shadcnCompatLabel: 'Emitir puente de variables CSS para shadcn/ui y Radix',
     legacyThemeHint: 'Emitir bloques :root + .dark en lugar de @theme inline + light-dark()',
     inputLabel: 'Entrada de Tokens de Origen',
     inputPlaceholder: 'Pega W3C DTCG JSON, Resolver JSON, Tailwind v4 CSS o DESIGN.md...',
