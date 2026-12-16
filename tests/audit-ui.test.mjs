@@ -413,3 +413,27 @@ test('the CLI scans native JS modules and applies static rules to both extension
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('auditDirectory ignores .agents, .claude, and .codex by default while allowing direct targeting', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-ignore-agents-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'index.html'), '<img src="/hero.png" alt="Hero">', 'utf8');
+    for (const hiddenDir of ['.agents', '.claude', '.codex']) {
+      const skillDir = path.join(tmp, hiddenDir, 'skills', 'precision-lab-ui');
+      fs.mkdirSync(skillDir, { recursive: true });
+      fs.writeFileSync(path.join(skillDir, 'recipe.tsx'), '<img src="/bad.png" />', 'utf8');
+    }
+
+    const report = auditDirectory(tmp);
+    assert.equal(report.scannedFiles, 1);
+    assert.equal(report.errors, 0);
+    assert.equal(report.warnings, 0);
+    assert.deepEqual(report.findings, []);
+
+    const direct = auditDirectory(path.join(tmp, '.agents', 'skills', 'precision-lab-ui'));
+    assert.equal(direct.scannedFiles, 1);
+    assert.equal(direct.errors, 1);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
