@@ -75,10 +75,12 @@ const TARGET_AGENT_OPTIONS: Array<{ value: RepairTargetAgent; label: string }> =
 const AI_SLOP_SAMPLE = [
   'export function PricingModal({ onClose, selectPlan }: { onClose: () => void; selectPlan: () => void }) {',
   '  return (',
-  '    <div className="fixed inset-0 flex items-center justify-center">',
+  '    <div className="fixed inset-0 z-[' + '9999] flex items-center justify-center">',
   '      <' + 'div onClick={selectPlan} className="backdrop-blur-' + 'xl rounded-xl border p-6">',
+  '        <' + 'img src="/hero.png" alt="Preview" />',
   '        <' + 'button onClick={onClose}><X className="h-4 w-4" /></' + 'button>',
   '        <' + 'input className="text-sm" placeholder="Work email" />',
+  '        <' + 'a href="#">Learn more</' + 'a>',
   '      </div>',
   '    </div>',
   '  );',
@@ -680,7 +682,12 @@ export function AuditSandbox() {
               <select
                 id="audit-filename-select"
                 value={ext}
-                onChange={(e) => setExt(e.target.value)}
+                onChange={(e) => {
+                  const nextExt = e.target.value;
+                  setExt(nextExt);
+                  const liveUpdated = auditUxSurfaceContent(code, filenameForExt(nextExt), strict, targetAgent);
+                  setResult({ ...liveUpdated, strict });
+                }}
                 className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
               >
                 {EXTENSION_OPTIONS.map((option) => (
@@ -708,6 +715,7 @@ export function AuditSandbox() {
 
               <button
                 type="button"
+                data-testid="run-audit-btn"
                 disabled={running}
                 onClick={() => {
                   clearBatchState();
@@ -732,8 +740,12 @@ export function AuditSandbox() {
               id="audit-code-textarea"
               value={code}
               onChange={(e) => {
+                const nextCode = e.target.value;
+                if (batchResult !== null) clearBatchState();
                 setSelectedFixtureId('');
-                setCode(e.target.value);
+                setCode(nextCode);
+                const liveUpdated = auditUxSurfaceContent(nextCode, filenameForExt(ext), strict, targetAgent);
+                setResult({ ...liveUpdated, strict });
               }}
               rows={18}
               spellCheck={false}
