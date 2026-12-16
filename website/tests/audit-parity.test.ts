@@ -47,8 +47,8 @@ function readFixtureFiles(category: 'clean' | 'flawed') {
 }
 
 describe('audit-engine 1-to-1 parity with skills/precision-lab-ui/scripts/audit-ui.mjs', () => {
-  it('matches RULE_SEVERITY across all 18 shared static rules including v5.0.0 rules', () => {
-    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(18);
+  it('matches RULE_SEVERITY across all 20 shared static rules including v5.0.0 and wave9 rules', () => {
+    expect(Object.keys(WEB_RULE_SEVERITY)).toHaveLength(20);
     expect(WEB_RULE_SEVERITY['oklch-apca-palette-contrast']).toBe('warn');
     expect(WEB_RULE_SEVERITY['theme-inline-var']).toBe('warn');
     expect(WEB_RULE_SEVERITY['img-alt-required']).toBe('error');
@@ -533,7 +533,7 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
       '  return (',
       '    <div className="z-50">',
       '      <button type="button">OK</button>',
-      '      <a href="#details">Details</a>',
+      '      <a href="#details">View pricing details</a>',
       '      <img src="/ok.png" alt="OK" className="h-full w-full" />',
       '    </div>',
       '  );',
@@ -626,5 +626,39 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
     for (const target of ['claude', 'cursor', 'git-pre-commit'] as const) {
       expect(webGenerateAgentHookConfig(target)).toBe(cliGenerateAgentHookConfig(target));
     }
+  });
+
+  it('matches 1-to-1 on wave9 Tailwind v4 & WCAG 2.2 audit guards and positive-tabindex safe fix', () => {
+    const cssInput = [
+      '@import "tailwindcss";',
+      '@tailwind utilities;',
+      ':root { --primary: oklch(0.6 0.2 250); --bare: 222.2 47.4% 11.2%; }',
+      '@theme inline {',
+      '  --color-primary: hsl(var(--primary));',
+      '  --color-bare: hsl(var(--bare));',
+      '  --color-nested: rgb(oklch(0.5 0.2 120));',
+      '}',
+    ].join('\n');
+    expect(webAuditFileContent('tokens.css', cssInput)).toEqual(
+      cliAuditFileContent('tokens.css', cssInput)
+    );
+
+    const tsxInput = [
+      'export function Sample() {',
+      '  return (',
+      '    <div>',
+      '      <button type="button" tabIndex={3}>Go</button>',
+      '      <a href="/docs">Read more →</a>',
+      '      <a href="/docs" aria-label="Read more about docs">Read more</a>',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n');
+    expect(webCollectUxHeuristics('Sample.tsx', tsxInput)).toEqual(
+      cliCollectUxHeuristics('Sample.tsx', tsxInput)
+    );
+    expect(webApplySafeUiFixes(tsxInput, 'Sample.tsx')).toEqual(
+      cliApplySafeUiFixes(tsxInput, 'Sample.tsx')
+    );
   });
 });
