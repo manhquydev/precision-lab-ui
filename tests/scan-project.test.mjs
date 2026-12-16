@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
   scanProjectUi,
   scanProjectPayloads,
   formatAntiReinventionRules,
+  generatePilotEvidenceReport,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 
 const CLI_PATH = path.resolve('skills/precision-lab-ui/scripts/scan-project.mjs');
@@ -400,4 +402,165 @@ test('scanProjectPayloads detects all primitiveBases, iconLibraries, tailwindVer
   assert.equal(scanProjectPayloads({ packageJson: { dependencies: {} } }).primitiveBase, 'none');
   assert.equal(scanProjectPayloads({ packageJson: { dependencies: {} } }).iconLibrary, 'none');
   assert.equal(scanProjectPayloads({ packageJson: { dependencies: {} } }).tailwindVersion, 'none');
+});
+
+test('generatePilotEvidenceReport inspects git status, SKILL.md SHA-256 + version, stack, and never leaks .env secrets', () => {
+  const dir = makeTempProject('pilot-git');
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'pilot-app',
+        dependencies: {
+          next: '15.0.0',
+          '@radix-ui/react-dialog': '^1.1.0',
+          'lucide-react': '^0.460.0',
+        },
+        devDependencies: {
+          tailwindcss: '^4.0.0',
+        },
+      }),
+      'utf8'
+    );
+
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'pilot@example.com'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Pilot User'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['add', 'package.json'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
+
+    // Modify tracked file and add untracked files including .env with a secret
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'pilot-app',
+        version: '0.1.0',
+        dependencies: {
+          next: '15.0.0',
+          '@radix-ui/react-dialog': '^1.1.0',
+          'lucide-react': '^0.460.0',
+        },
+        devDependencies: {
+          tailwindcss: '^4.0.0',
+        },
+      }),
+      'utf8'
+    );
+    fs.writeFileSync(path.join(dir, '.env'), 'SECRET_API_KEY=do_not_leak_123\n', 'utf8');
+
+    const uiDir = path.join(dir, 'src', 'components', 'ui');
+    fs.mkdirSync(uiDir, { recursive: true });
+    fs.writeFileSync(path.join(uiDir, 'button.tsx'), 'export function Button() { return null; }\n', 'utf8');
+
+    const skillDir = path.join(dir, '.agents', 'skills', 'precision-lab-ui');
+    fs.mkdirSync(skillDir, { recursive: true });
+    const skillContent = `---\nname: precision-lab-ui\nmetadata:\n  author: manhquydev\n  version: "6.3.0-pilot"\n---\n# Skill\n`;
+    fs.writeFileSync(path.join(skillDir, 'SKILL.md'), skillContent, 'utf8');
+    const expectedSha = createHash('sha256').update(skillContent, 'utf8').digest('hex');
+
+    const report = generatePilotEvidenceReport(dir);
+    assert.equal(report.nodeVersion, process.version);
+    assert.equal(report.platform, `${process.platform}-${process.arch}`);
+    assert.equal(report.workingTree.isGitRepo, true);
+    assert.equal(report.workingTree.clean, false);
+    assert.equal(report.workingTree.modifiedCount, 1);
+    assert.equal(report.workingTree.untrackedCount, 3);
+    assert.match(report.workingTree.headSha, /^[0-9a-f]{4,}$/i);
+
+    assert.equal(report.installedSkill.found, true);
+    assert.equal(report.installedSkill.path, '.agents/skills/precision-lab-ui/SKILL.md');
+    assert.equal(report.installedSkill.sha256, expectedSha);
+    assert.equal(report.installedSkill.version, '6.3.0-pilot');
+
+    assert.deepEqual(report.projectStack, {
+      framework: 'nextjs',
+      tailwindVersion: 'v4',
+      primitiveBase: 'radix',
+      iconLibrary: 'lucide-react',
+      uiComponentCount: 1,
+    });
+
+    assert.equal(JSON.stringify(report).includes('do_not_leak_123'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('generatePilotEvidenceReport handles non-git directory and missing skill cleanly', () => {
+  const dir = makeTempProject('pilot-nongit');
+  const fakeHome = makeTempProject('pilot-home');
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'plain-dir', dependencies: { react: '19.0.0' } }),
+      'utf8'
+    );
+    fs.writeFileSync(path.join(dir, '.env'), 'SECRET_API_KEY=do_not_leak_123\n', 'utf8');
+
+    const report = generatePilotEvidenceReport(dir, { homeDir: fakeHome });
+    assert.deepEqual(report.workingTree, {
+      isGitRepo: false,
+      clean: null,
+      modifiedCount: 0,
+      untrackedCount: 0,
+      headSha: null,
+    });
+    assert.deepEqual(report.installedSkill, {
+      found: false,
+      path: null,
+      sha256: null,
+      version: null,
+    });
+    assert.equal(report.projectStack.framework, 'react');
+    assert.equal(JSON.stringify(report).includes('do_not_leak_123'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test('CLI: --pilot-report supports default markdown/text, --format json, --help, and never leaks .env', () => {
+  const dir = makeTempProject('pilot-cli');
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'cli-pilot', dependencies: { vue: '^3.5.0' } }),
+      'utf8'
+    );
+    fs.writeFileSync(path.join(dir, '.env'), 'SECRET_API_KEY=do_not_leak_123\n', 'utf8');
+    const skillDir = path.join(dir, '.claude', 'skills', 'precision-lab-ui');
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillDir, 'SKILL.md'),
+      `---\nname: precision-lab-ui\nmetadata:\n  version: "6.3.0"\n---\n`,
+      'utf8'
+    );
+
+    const helpRes = spawnSync(process.execPath, [CLI_PATH, '--help'], { encoding: 'utf8' });
+    assert.equal(helpRes.status, 0, helpRes.stderr);
+    assert.match(helpRes.stdout, /--pilot-report/);
+
+    const jsonRes = spawnSync(
+      process.execPath,
+      [CLI_PATH, dir, '--pilot-report', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(jsonRes.status, 0, jsonRes.stderr);
+    assert.equal(jsonRes.stdout.includes('do_not_leak_123'), false);
+    const parsed = JSON.parse(jsonRes.stdout);
+    assert.equal(parsed.installedSkill.path, '.claude/skills/precision-lab-ui/SKILL.md');
+    assert.equal(parsed.installedSkill.version, '6.3.0');
+    assert.equal(parsed.projectStack.framework, 'vue');
+
+    const mdRes = spawnSync(process.execPath, [CLI_PATH, dir, '--pilot-report'], {
+      encoding: 'utf8',
+    });
+    assert.equal(mdRes.status, 0, mdRes.stderr);
+    assert.equal(mdRes.stdout.includes('do_not_leak_123'), false);
+    assert.match(mdRes.stdout, /Precision Lab UI — Post-Session Pilot Evidence/);
+    assert.match(mdRes.stdout, /sha256:/);
+    assert.match(mdRes.stdout, /framework=`vue`/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
