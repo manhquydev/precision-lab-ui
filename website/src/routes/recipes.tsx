@@ -28,6 +28,8 @@ import { AuthAndSettingsFlowDemo } from '@/components/recipes/AuthAndSettingsFlo
 import { PricingAndBookingTrustDemo } from '@/components/recipes/PricingAndBookingTrustDemo';
 import { OnboardingAndAsyncStatesDemo } from '@/components/recipes/OnboardingAndAsyncStatesDemo';
 import { UploadAndMediaDropzoneDemo } from '@/components/recipes/UploadAndMediaDropzoneDemo';
+import { ResponsiveAppShellDemo } from '@/components/recipes/ResponsiveAppShellDemo';
+import { KpiAndSparklineTelemetryDemo } from '@/components/recipes/KpiAndSparklineTelemetryDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -196,6 +198,18 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Controls',
     fallbackTags: ['upload', 'dropzone', 'file-input', 'validation', 'progress'],
     renderDemo: () => <UploadAndMediaDropzoneDemo />,
+  },
+  {
+    slug: 'responsive-app-shell',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['app-shell', 'sidebar', 'sticky', 'drawer', 'workspace'],
+    renderDemo: () => <ResponsiveAppShellDemo />,
+  },
+  {
+    slug: 'kpi-and-sparkline-telemetry',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['kpi', 'sparkline', 'svg', 'telemetry', 'a11y'],
+    renderDemo: () => <KpiAndSparklineTelemetryDemo />,
   },
 ];
 

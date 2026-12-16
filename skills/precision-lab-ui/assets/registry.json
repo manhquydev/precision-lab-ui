@@ -2,7 +2,7 @@
   "version": "6.0.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 24,
+    "recipes": 26,
     "references": 14,
     "mcpTools": 12,
     "mcpResources": 19,
@@ -26,11 +26,10 @@
       "aesthetics": [
         "spatial-bento",
         "swiss-editorial",
-        "neo-brutalist",
         "high-craft-monochrome"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Asymmetric responsive Bento Feature Matrix (2x2, 2x1, 1x1) driven purely by semantic CSS variables with zero horizontal overflow at 375px.",
+      "description": "Asymmetric Bento matrix (2x2, 2x1, 1x1) using semantic CSS variables with zero 375px overflow.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build an asymmetric Bento feature matrix supporting 2x2, 2x1, and 1x1 spans on md+ viewports.\nCollapse to a single-column grid on 375px mobile with min-w-0 on every cell to prevent horizontal overflow.\nDrive all surfaces, borders, and text exclusively via semantic CSS variables (--surface-elevated, --border-hairline, --text-primary, --text-muted).\nFor accent highlight tiles, apply a 135deg gradient from --brand-primary to --brand-secondary and bind text to --on-brand-gradient.\nFormat numeric KPIs with monospace tabular-nums and keep interactive tile links >= 44px tall with touch-manipulation.\nGuard hover lift (-2px translateY) under motion-reduce:transition-none and motion-reduce:hover:translate-y-0."
     },
@@ -46,7 +45,7 @@
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Object-first Admin Ops primitives including StickySaveBar, ObjectDetailLens, ActionConfirmDialog, and responsive metric/table panels.",
+      "description": "Object-first Admin Ops primitives: StickySaveBar, ObjectDetailLens, ActionConfirmDialog, and metric panels.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Implement an object-first admin workspace using a 4-rung density ladder and crisp 1px hairline borders.\nUse a native <dialog> with closedby='any', backdrop pointerdown dismissal, and overscroll-behavior: contain for destructive confirmations.\nRender a StickySaveBar anchored cleanly with safe-area padding when dirty state is active, disabling submit while saving.\nEnsure every row action, filter pill, and icon button meets >= 44px coarse-pointer touch targets with touch-manipulation.\nUse text-base md:text-sm on all search/filter inputs to prevent iOS Safari auto-zoom, and guard Enter submit against IME composition.\nBind primary CTA text to --brand-foreground so monochrome dark (#FAFAFA) and vivid presets both pass WCAG AA."
     },
@@ -59,11 +58,10 @@
       "aesthetics": [
         "high-craft-monochrome",
         "swiss-editorial",
-        "spatial-bento",
-        "kinetic-typographic"
+        "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Compositor-only AI streaming message card, reduced-motion-safe thinking indicator, expandable tool-call trace pills, and inline citation chips.",
+      "description": "Compositor-only AI streaming card, thinking indicator, expandable tool-call trace pills, and citation chips.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Create an AI streaming message card with a monospace model header, live status indicator, tool-call trace pills, and inline citation chips.\nUse a role='status' aria-live='polite' thinking indicator whose ping animation is disabled under motion-reduce:animate-none.\nMake each tool-call trace pill expandable via a >= 44px button with aria-expanded, showing durationMs in tabular-nums.\nRender inline citation chips as >= 44px touch-manipulation links or buttons with a numbered badge using --brand-primary and --brand-foreground.\nAvoid mobile backdrop-blur and UI emojis; use 1.75-2px stroke icons and semantic surface tokens.\nKeep flex/grid children min-w-0 with truncate so long tool names never cause horizontal overflow at 375px."
     },
@@ -159,7 +157,7 @@
         "kinetic-typographic"
       ],
       "motionLevel": "parallax-depth-2_5d",
-      "description": "Multi-layer 2.5D scroll-depth stage using passive scroll listeners or CSS scroll-driven transforms with static reduced-motion fallback.",
+      "description": "Multi-layer 2.5D scroll-depth stage with passive/scroll-driven transforms and static fallback.",
       "dependencies": [],
       "agentPrompt": "Create a 2.5D multi-plane depth stage that translates foreground, midground, and background layers strictly via transform: translate3d.\nDisable scroll-linked spatial translation when prefers-reduced-motion: reduce is active, rendering a clean static stack.\nAvoid overflow-x leaks on 375px mobile by clipping the stage container with overflow-x-clip.\nKeep text layers high-contrast against --surface-canvas and reserve GPU-heavy blur filters off mobile viewports."
     },
@@ -188,11 +186,10 @@
       "aesthetics": [
         "spatial-bento",
         "high-craft-monochrome",
-        "swiss-editorial",
-        "neo-brutalist"
+        "swiss-editorial"
       ],
       "motionLevel": "css-3d-micro-tilt",
-      "description": "Micro-interaction control kit featuring a compositor-sliding SegmentedControl, tabular-nums BudgetMeter, accessible TactileSwitch, and FeedbackActionPill.",
+      "description": "Micro-interaction kit: SegmentedControl, tabular-nums BudgetMeter, TactileSwitch, and FeedbackActionPill.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Implement a micro-interaction control kit with SegmentedControl, BudgetMeter, TactileSwitch, and FeedbackActionPill.\nAnimate the SegmentedControl active thumb exclusively via transform: translateX(...) and BudgetMeter via transform: scaleX(...) with tabular-nums readouts.\nBuild TactileSwitch as a native <button role='switch' aria-checked={checked}> with >= 44px height and touch-manipulation.\nBind selected thumb text and active switch knob contrast to --brand-foreground over --brand-primary.\nDisable all transition animations cleanly with motion-reduce:transition-none."
     },
@@ -205,11 +202,10 @@
       "aesthetics": [
         "swiss-editorial",
         "high-craft-monochrome",
-        "warm-organic",
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Dual-polarity theme toggle using document.startViewTransition when supported, syncing <meta name='color-scheme'> and documentElement.style.colorScheme.",
+      "description": "Dual-polarity theme toggle using document.startViewTransition and syncing color-scheme meta/style.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Create a theme polarity toggle switching between Obsidian Dark and Crisp Light.\nWrap DOM theme updates in document.startViewTransition when available and prefers-reduced-motion is no-preference, falling back to an instant switch.\nSynchronize document.documentElement.style.colorScheme and <meta name='color-scheme'> on every theme change.\nEnforce a >= 44x44px touch-manipulation hit target with clear aria-label and aria-pressed state."
     },
@@ -225,7 +221,7 @@
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "5-archetype FooterSystem (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust) paired with single-mount StatusPill telemetry popover.",
+      "description": "5-archetype FooterSystem paired with single-mount StatusPill telemetry popover.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Render FooterSystem choosing the archetype that matches the site surface (saas-multi-column, dev-platform-docs, editorial-monolith, minimal-app-utility, commerce-trust).\nPair with StatusPill fetching /api/health once on mount with cache: 'no-store' (never setInterval), opening a click-triggered telemetry popover with tabular-nums latency and a 44x44px manual refresh button.\nEnforce >= 44px touch targets with touch-manipulation on all links, buttons, and inputs.\nUse text-base md:text-sm and IME-safe Enter guards on route filter and newsletter inputs."
     },
@@ -269,11 +265,10 @@
       "tags": ["combobox", "select", "autocomplete", "ime", "a11y"],
       "aesthetics": [
         "high-craft-monochrome",
-        "swiss-editorial",
-        "spatial-bento"
+        "swiss-editorial"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "WAI-ARIA 1.2 Combobox with ArrowUp/ArrowDown keyboard navigation, IME-safe Enter/Escape search, order-preserving clear, and 44px option rows.",
+      "description": "WAI-ARIA 1.2 Combobox with keyboard navigation, IME-safe search, and 44px rows.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Implement a token-pure Combobox with role='combobox', aria-autocomplete='list', aria-activedescendant, and aria-controls.\nUse text-base md:text-sm on the input to prevent iOS Safari zoom and guard Enter/Escape with !e.nativeEvent.isComposing && e.keyCode !== 229.\nSupport ArrowUp/ArrowDown navigation skipping disabled items and an order-preserving clear button (>= 44x44px, touch-manipulation) that resets selection without mutating options.\nBind all surfaces and borders to --surface-canvas, --surface-elevated, --border-hairline, --text-primary, and --text-muted with data-slot and data-state hooks."
     },
@@ -289,7 +284,7 @@
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Token-pure AdminDataTable with 1px hairlines, sortable columns (aria-sort), IME-safe filter input, indeterminate row selection, and md:hidden mobile card-stack.",
+      "description": "Token-pure AdminDataTable with 1px hairlines, sortable columns, IME-safe filter, and mobile card-stack.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build AdminDataTable using 1px --border-hairline separators and zero surface gradients on table, thead, tbody, tr, td, th, or inputs.\nProvide sortable column headers with aria-sort and >= 44px touch-manipulation triggers, tabular-nums numeric cells, and an IME-safe text-base md:text-sm filter input.\nSupport optional row selection with an indeterminate select-all checkbox inside a 44x44px hit wrapper.\nPair the hidden md:block overflow-x-auto desktop table with a md:hidden stacked mobile card view and data-slot/data-state attributes."
     },
@@ -301,8 +296,7 @@
       "tags": ["tabs", "accordion", "roving-tabindex", "disclosure", "a11y"],
       "aesthetics": [
         "swiss-editorial",
-        "high-craft-monochrome",
-        "spatial-bento"
+        "high-craft-monochrome"
       ],
       "motionLevel": "calm-zero-motion",
       "description": "WAI-ARIA Tabs with role='tablist' and arrow-key roving tabindex, paired with reduced-motion-guarded Accordion disclosure panels.",
@@ -318,11 +312,10 @@
       "aesthetics": [
         "swiss-editorial",
         "warm-organic",
-        "high-craft-monochrome",
-        "spatial-bento"
+        "high-craft-monochrome"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Mobile-first BottomSheet on native <dialog closedby='any'> with overscroll-contain, dvh bounds, safe-area insets, and visualViewport keyboard-aware padding.",
+      "description": "Mobile-first BottomSheet on native <dialog closedby='any'> with dvh bounds and keyboard-aware padding.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build BottomSheet on native <dialog closedby='any'> with backdrop onPointerDown light-dismiss and overscroll-contain.\nConstrain height with max-h-[85dvh] (never vh), use solid --surface-elevated without mobile backdrop-blur, and apply env(safe-area-inset-bottom) on the footer.\nListen to window.visualViewport resize/scroll while open to apply keyboard-aware bottom padding above mobile software keyboards.\nEnforce >= 44x44px touch-manipulation close button and data-slot/data-state hooks."
     },
@@ -334,11 +327,10 @@
       "tags": ["form", "validation", "checkbox", "radio-group", "alert-dialog", "banner"],
       "aesthetics": [
         "high-craft-monochrome",
-        "swiss-editorial",
-        "spatial-bento"
+        "swiss-editorial"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Accessible FormField, Checkbox, RadioGroup, AlertBanner, and ConfirmAlertDialog with aria-describedby inline errors, >= 44px hit rows, and AA contrast.",
+      "description": "Accessible FormField, Checkbox, RadioGroup, AlertBanner, and ConfirmAlertDialog with 44px hit rows.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build FormField (explicit label, aria-invalid, aria-describedby, role='alert' inline errors, text-base md:text-sm, IME-safe Enter), Checkbox (44px touch row, indeterminate support), and RadioGroup (fieldset/legend, 44px rows).\nInclude AlertBanner (persistent info/success/warning/error strip with role='alert' or 'status') and ConfirmAlertDialog (native <dialog role='alertdialog'>, closedby='none' while loading, AA destructive action contrast).\nUse semantic CSS variables, zero UI emojis, and data-slot/data-state attributes."
     },
@@ -354,7 +346,7 @@
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Token-pure AuthSignInCard (password reveal, Passkey/Magic-Link, role='alert'), 6-digit OtpVerificationCard, and AccountApiKeySettings.",
+      "description": "Token-pure AuthSignInCard, 6-digit OtpVerificationCard, and AccountApiKeySettings.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build AuthSignInCard with autoComplete='username'/'current-password', a >= 44x44px password reveal toggle (aria-label, aria-pressed), Passkey and Magic-Link triggers, and an inline role='alert' error banner wired via aria-describedby.\nBuild OtpVerificationCard with inputMode='numeric', autoComplete='one-time-code', and a tabular-nums resend countdown.\nBuild AccountApiKeySettings with a masked key readout, >= 44px copy/rotate buttons, and IME-safe profile saving using text-base md:text-sm inputs and focus-visible:ring-2."
     },
@@ -370,7 +362,7 @@
         "high-craft-monochrome"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Asymmetric 3-tier PricingTierMatrix with radiogroup billing toggle and BookingCheckoutTrustCard with >= 44px slot selectors and VietQR trust footer.",
+      "description": "Asymmetric 3-tier PricingTierMatrix and BookingCheckoutTrustCard with 44px slot selectors and VietQR trust.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build PricingTierMatrix with a role='radiogroup' monthly/annual toggle with tabular-nums savings, an asymmetric 3-tier grid collapsing cleanly at 375px (min-w-0), and a highlighted recommended tier using --brand-primary and --brand-foreground.\nBuild BookingCheckoutTrustCard with >= 44px (min-h-11) date and time-slot selectors, an itemized tabular-nums summary, and a VietQR / instant reservation trust footer.\nEnforce focus-visible:ring-2, touch-manipulation, semantic CSS variables, and zero UI emojis."
     },
@@ -386,7 +378,7 @@
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "OnboardingChecklistCard with role='progressbar' and tabular-nums counter plus AsyncSurfaceState for empty, error, offline, and restricted states.",
+      "description": "OnboardingChecklistCard with progressbar and AsyncSurfaceState for empty, error, offline, and restricted states.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build OnboardingChecklistCard with role='progressbar' (aria-valuenow, aria-valuemin, aria-valuemax), a tabular-nums completion counter, and >= 44px (min-h-11) step action buttons with touch-manipulation and focus-visible:ring-2.\nBuild AsyncSurfaceState supporting 'empty' | 'error' | 'offline' | 'restricted' with role='status' for empty/offline and role='alert' for error/restricted, optional tabular-nums error code, >= 44px primary retry CTA (--brand-primary / --brand-foreground), and secondary fallback button.\nUse semantic CSS variables, Lucide stroke icons, and zero UI emojis."
     },
@@ -402,9 +394,39 @@
         "spatial-bento"
       ],
       "motionLevel": "calm-zero-motion",
-      "description": "Accessible FileUploadDropzone built on a real sr-only file input, >= 44px browse button, role='alert' MIME/size validation, and upload progress bars.",
+      "description": "Accessible FileUploadDropzone with sr-only input, 44px browse button, MIME/size alerts, and progress bars.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build FileUploadDropzone around a real <input type='file' className='sr-only'> paired with <label htmlFor> and a >= 44px browse <button type='button'> (zero <div onClick>).\nTrack drag-over state via data-state='dragging' and announce client-side MIME/max-size validation errors via role='alert'.\nRender queued files with tabular-nums byte sizes, role='progressbar' upload progress, and >= 44x44px (min-h-11 min-w-11) remove/retry buttons with explicit aria-label."
+    },
+    {
+      "slug": "responsive-app-shell",
+      "name": "Responsive App Shell",
+      "filename": "responsive-app-shell.tsx",
+      "category": "editorial-ops",
+      "tags": ["app-shell", "sidebar", "sticky", "drawer", "workspace"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Sticky SaaS workspace shell with overflow-x-clip, collapsible rails, native <dialog> drawer, and 4-state canvas.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build ResponsiveAppShell using overflow-x-clip (never overflow-hidden) so md:sticky md:top-0 md:h-dvh rails work without double scrollbars.\nInclude a collapsible desktop left rail (aria-expanded, >= 44px buttons), a native <dialog closedby='any' className='overscroll-contain'> mobile drawer, sticky breadcrumb/search header (text-base md:text-sm, IME-safe Enter), min-w-0 main canvas with 4-state switcher (loading/empty/error/populated), and collapsible right inspector.\nUse explicit type='button', zero UI emojis, and semantic CSS variables."
+    },
+    {
+      "slug": "kpi-and-sparkline-telemetry",
+      "name": "KPI & Sparkline Telemetry",
+      "filename": "kpi-and-sparkline-telemetry.tsx",
+      "category": "editorial-ops",
+      "tags": ["kpi", "sparkline", "svg", "telemetry", "a11y"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Zero-dependency SVG sparkline, KPI grid, comparison meters, and sr-only table fallback with timeframe filters.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build KpiTelemetryGrid, SvgSparkline (pure SVG polyline + area fill using var(--brand-primary) and vectorEffect='non-scaling-stroke'), ComparisonMeterList, and TrendDeltaPill (tabular-nums, Lucide icons, +/- prefix).\nWrap sparklines in <figure> with <figcaption> and an .sr-only <table> fallback for screen readers.\nInclude >= 44px (min-h-11) timeframe filter buttons with type='button', aria-pressed, and motion-reduce:transition-none."
     }
   ]
 }

@@ -24,7 +24,9 @@ export type RecipeSlug =
   | 'auth-and-settings-flow'
   | 'pricing-and-booking-trust'
   | 'onboarding-and-async-states'
-  | 'upload-and-media-dropzone';
+  | 'upload-and-media-dropzone'
+  | 'responsive-app-shell'
+  | 'kpi-and-sparkline-telemetry';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -434,6 +436,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Accessible FileUploadDropzone built on a real sr-only file input, 44px browse button, role="alert" MIME/size validation, and upload progress bars.',
       },
+      'responsive-app-shell': {
+        index: '25',
+        tabLabel: 'App Shell',
+        title: 'Responsive App Shell',
+        summary:
+          'Sticky SaaS workspace shell with overflow-x-clip, collapsible left/right rails, native <dialog> mobile drawer, IME-safe search, and 4-state canvas.',
+      },
+      'kpi-and-sparkline-telemetry': {
+        index: '26',
+        tabLabel: 'KPI Telemetry',
+        title: 'KPI & Sparkline Telemetry',
+        summary:
+          'Zero-dependency SVG sparkline, tabular-nums TrendDeltaPill, ComparisonMeterList, and .sr-only data table fallback with 44px timeframe filters.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -801,6 +817,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'FileUploadDropzone chuẩn tiếp cận với input file thật sr-only, nút chọn tệp 44px, thông báo lỗi MIME/dung lượng role="alert" và thanh tiến trình.',
       },
+      'responsive-app-shell': {
+        index: '25',
+        tabLabel: 'Khung Ứng Dụng',
+        title: 'Khung Ứng Dụng Đáp Ứng',
+        summary:
+          'Khung làm việc SaaS dùng overflow-x-clip cho thanh bên cố định, ngăn kéo dialog di động, tìm kiếm an toàn IME và vùng nội dung 4 trạng thái.',
+      },
+      'kpi-and-sparkline-telemetry': {
+        index: '26',
+        tabLabel: 'Chỉ Số KPI',
+        title: 'Chỉ Số KPI & Biểu Đồ Sparkline',
+        summary:
+          'Biểu đồ đường SVG không phụ thuộc thư viện, TrendDeltaPill dùng tabular-nums, thanh so sánh và bảng dữ liệu ẩn .sr-only kèm bộ lọc 44px.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -1144,6 +1174,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '无障碍文件上传与媒体拖放区',
         summary: '基于真实 sr-only 文件输入框与 44px 浏览按钮的 FileUploadDropzone，支持 role="alert" 格式大小校验与进度条。',
       },
+      'responsive-app-shell': {
+        index: '25',
+        tabLabel: '应用外壳',
+        title: '响应式工作区应用外壳',
+        summary: '采用 overflow-x-clip 的粘性 SaaS 外壳，包含可折叠左右栏、原生 dialog 移动抽屉、IME 安全搜索与四态画布。',
+      },
+      'kpi-and-sparkline-telemetry': {
+        index: '26',
+        tabLabel: 'KPI 遥测',
+        title: 'KPI 与 Sparkline 遥测套件',
+        summary: '零依赖 SVG 趋势线、tabular-nums 涨跌徽章、对比进度条与 .sr-only 表格回退，配备 44px 时间范围筛选器。',
+      },
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1473,6 +1515,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'アップロード Dropzone',
         title: 'ファイルアップロード & メディア Dropzone',
         summary: 'sr-only の実 file input と 44px 参照ボタン、role="alert" MIME/サイズ検証、進捗バーを備えた FileUploadDropzone。',
+      },
+      'responsive-app-shell': {
+        index: '25',
+        tabLabel: 'App Shell',
+        title: 'レスポンシブ App Shell',
+        summary: 'overflow-x-clip による粘着レール、開閉式サイドバー、ネイティブ dialog モバイルドロワー、IME 対応検索、4状態キャンバスを備えたワークスペース。',
+      },
+      'kpi-and-sparkline-telemetry': {
+        index: '26',
+        tabLabel: 'KPI テレメトリ',
+        title: 'KPI & スパークラインテレメトリ',
+        summary: '依存なしの SVG スパークライン、tabular-nums 増減バッジ、比較メーター、.sr-only データテーブルを備えた 44px 時間枠フィルター付き集計UI。',
       },
     },
     commandPalette: {
@@ -1804,6 +1858,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '접근성 파일 업로드 및 미디어 드롭존',
         summary: '실제 sr-only 파일 입력과 44px 탐색 버튼, role="alert" MIME/크기 검증 및 진행률 바를 갖춘 FileUploadDropzone.',
       },
+      'responsive-app-shell': {
+        index: '25',
+        tabLabel: '앱 셸',
+        title: '반응형 워크스페이스 앱 셸',
+        summary: 'overflow-x-clip 기반 고정 사이드 레일, 네이티브 dialog 모바일 서랍, IME 안전 검색 및 4상태 캔버스를 갖춘 SaaS 셸.',
+      },
+      'kpi-and-sparkline-telemetry': {
+        index: '26',
+        tabLabel: 'KPI 텔레메트리',
+        title: 'KPI 및 스파크라인 텔레메트리',
+        summary: '무의존성 SVG 스파크라인, tabular-nums 등락 배지, 비교 미터 및 .sr-only 데이터 표 대체와 44px 기간 필터를 제공.',
+      },
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -2133,6 +2199,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Zona de Carga',
         title: 'Carga de Archivos y Dropzone',
         summary: 'FileUploadDropzone accesible con input sr-only real, botón de 44px, validación MIME/tamaño con role="alert" y barras de progreso.',
+      },
+      'responsive-app-shell': {
+        index: '25',
+        tabLabel: 'App Shell',
+        title: 'App Shell Responsivo',
+        summary: 'Shell SaaS con overflow-x-clip para paneles fijos, cajón móvil con dialog nativo, búsqueda segura IME y lienzo de 4 estados.',
+      },
+      'kpi-and-sparkline-telemetry': {
+        index: '26',
+        tabLabel: 'Telemetría KPI',
+        title: 'Telemetría KPI y Sparkline SVG',
+        summary: 'Sparkline SVG sin dependencias, TrendDeltaPill con tabular-nums, barras comparativas y tabla .sr-only con filtros de 44px.',
       },
     },
     commandPalette: {
