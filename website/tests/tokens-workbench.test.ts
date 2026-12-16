@@ -16,6 +16,7 @@ import {
   createApprovedBriefSnapshot,
   detectBrownfieldSourceFormat,
   extractBrownfieldFromCompiledDtcg,
+  extractBrownfieldFromComponentsJson,
   extractBrownfieldFromTailwindConfig,
   isApprovedSnapshotCurrent,
   quotePosixShellArg,
@@ -813,5 +814,85 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
       polarity: twDraft.polarity,
     };
     expect(isApprovedSnapshotCurrent(snapshot, afterExtractDraft)).toBe(false);
+  });
+
+  it('excludes brownfield componentsInventory guardrail when scope is greenfield', () => {
+    const scenario = BRIEF_SCENARIO_MAP['brownfield-polish'];
+    const extracted = extractBrownfieldFromComponentsJson(
+      JSON.stringify({
+        style: 'new-york',
+        aliases: { ui: '@/components/ui' },
+        iconLibrary: 'lucide',
+      })
+    );
+    const inventory = extracted.componentsInventory;
+    expect(inventory?.valid).toBe(true);
+
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Greenfield App',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'light-only',
+      primaryHex: '#2563EB',
+    });
+
+    const greenfieldInput = {
+      scenario,
+      scope: 'greenfield' as const,
+      framework: 'react' as const,
+      assistant: 'claude' as const,
+      polarity: 'light-only' as const,
+      brandName: 'Greenfield App',
+      visitorAction: 'Sign up',
+      primaryHex: '#2563EB',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+      directionResult,
+      componentsInventory: inventory,
+    };
+
+    const greenfieldSnap = createApprovedBriefSnapshot(
+      greenfieldInput,
+      computeBriefFingerprint({
+        scenarioId: scenario.id,
+        scope: 'greenfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'light-only',
+        brandName: 'Greenfield App',
+        visitorAction: 'Sign up',
+        primaryHex: '#2563EB',
+        guards: greenfieldInput.guards,
+        componentsInventory: inventory,
+      })
+    );
+    expect(greenfieldSnap.approvedPrompt).not.toContain('Existing UI Components Inventory');
+    expect(greenfieldSnap.designMd).not.toContain('Existing UI Components Inventory');
+    expect(greenfieldSnap.persistentRule.content).not.toContain('Existing UI Components Inventory');
+
+    const brownfieldSnap = createApprovedBriefSnapshot(
+      { ...greenfieldInput, scope: 'brownfield' },
+      computeBriefFingerprint({
+        scenarioId: scenario.id,
+        scope: 'brownfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'light-only',
+        brandName: 'Greenfield App',
+        visitorAction: 'Sign up',
+        primaryHex: '#2563EB',
+        guards: greenfieldInput.guards,
+        componentsInventory: inventory,
+      })
+    );
+    expect(brownfieldSnap.approvedPrompt).toContain('Existing UI Components Inventory');
+    expect(brownfieldSnap.designMd).toContain('Existing UI Components Inventory');
+    expect(brownfieldSnap.persistentRule.content).toContain('Existing UI Components Inventory');
   });
 });

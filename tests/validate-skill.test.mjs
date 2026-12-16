@@ -300,3 +300,20 @@ test('CLI --help prints usage', () => {
   const out = execFileSync(process.execPath, [SCRIPT_PATH, '--help'], { encoding: 'utf8' });
   assert.ok(out.includes('--root'));
 });
+
+test('validate-skill.mjs passes in standalone .agents/skills/precision-lab-ui directory without mcp/server.mjs', () => {
+  const tmpProject = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-standalone-skill-'));
+  try {
+    const standaloneDir = path.join(tmpProject, '.agents', 'skills', 'precision-lab-ui');
+    fs.cpSync(path.resolve(process.cwd(), 'skills', 'precision-lab-ui'), standaloneDir, {
+      recursive: true,
+    });
+    const out = execFileSync(process.execPath, [path.join(standaloneDir, 'scripts', 'validate-skill.mjs')], {
+      cwd: tmpProject,
+      encoding: 'utf8',
+    });
+    assert.match(out, /Skill validation passed/);
+  } finally {
+    fs.rmSync(tmpProject, { recursive: true, force: true });
+  }
+});

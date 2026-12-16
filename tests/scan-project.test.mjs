@@ -557,10 +557,116 @@ test('CLI: --pilot-report supports default markdown/text, --format json, --help,
     });
     assert.equal(mdRes.status, 0, mdRes.stderr);
     assert.equal(mdRes.stdout.includes('do_not_leak_123'), false);
-    assert.match(mdRes.stdout, /Precision Lab UI — Post-Session Pilot Evidence/);
+    assert.match(mdRes.stdout, /Precision Lab UI — Pilot Evidence/);
     assert.match(mdRes.stdout, /sha256:/);
     assert.match(mdRes.stdout, /framework=`vue`/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('generatePilotEvidenceReport is metadata-only, enforces root containment, and detects global plugin + shadow copies', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-containment-'));
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-outside-'));
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-home-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'ui'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'src', 'app'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'contained-app', dependencies: { react: '^19.0.0', tailwindcss: '^3.4.0' } }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(dir, 'components.json'),
+      JSON.stringify({ aliases: { ui: path.relative(dir, outsideDir) } }),
+      'utf8'
+    );
+    fs.writeFileSync(path.join(dir, '.env'), 'SECRET=never_read\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'src', 'components', 'ui', 'Button.tsx'), 'export function Button() { return null; }\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'src', 'app', 'globals.css'), ':root { --primary: #000; }\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'tailwind.config.ts'), 'export default {};\n', 'utf8');
+    fs.writeFileSync(path.join(outsideDir, 'Leak.tsx'), 'export function Leak() { return null; }\n', 'utf8');
+
+    const pluginSkillDir = path.join(fakeHome, '.gemini', 'config', 'plugins', 'precision-lab-ui', 'skills', 'precision-lab-ui');
+    fs.mkdirSync(pluginSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(pluginSkillDir, 'SKILL.md'), '---\nname: precision-lab-ui\nmetadata:\n  version: "6.3.0"\n---\n# Global\n', 'utf8');
+
+    const localSkillDir = path.join(dir, '.agents', 'skills', 'precision-lab-ui');
+    fs.mkdirSync(localSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(localSkillDir, 'SKILL.md'), '---\nname: precision-lab-ui\nmetadata:\n  version: "6.2.0"\n---\n# Local Shadow\n', 'utf8');
+
+    const readPaths = [];
+    const origRead = fs.readFileSync;
+    fs.readFileSync = function (p, ...args) {
+      readPaths.push(String(p));
+      return origRead.call(this, p, ...args);
+    };
+
+    let report;
+    try {
+      report = generatePilotEvidenceReport(dir, { homeDir: fakeHome });
+    } finally {
+      fs.readFileSync = origRead;
+    }
+
+    assert.equal(readPaths.some((p) => p.endsWith('.tsx') || p.endsWith('.css') || p.includes('tailwind.config') || p.includes('.env')), false);
+    assert.equal(readPaths.some((p) => path.resolve(p).startsWith(outsideDir)), false);
+    assert.equal(report.projectStack.uiComponentCount, 1);
+    assert.equal(report.projectStack.tailwindVersion, 'v3');
+    assert.deepEqual(Object.keys(report.installedSkill).sort(), ['found', 'path', 'sha256', 'version']);
+    assert.equal(report.installedSkillCopies.length, 2);
+    assert.ok(report.skillShadowWarning && report.skillShadowWarning.includes('2 distinct sha256'));
+    assert.equal(report.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(report.preApprovalWrites.count, null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test('generatePilotEvidenceReport tracks pre-approval vs post-session snapshot writes accurately', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-stage-'));
+  const snapFile = path.join(os.tmpdir(), `precision-pre-snap-${Date.now()}.json`);
+  try {
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'stage-app' }), 'utf8');
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'pilot@example.com'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Pilot'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['add', '.'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
+
+    const preRes = spawnSync(
+      process.execPath,
+      [CLI_PATH, dir, '--pilot-report', '--pilot-stage', 'pre-approval', '--format', 'json', '--out', snapFile],
+      { encoding: 'utf8' }
+    );
+    assert.equal(preRes.status, 0, preRes.stderr);
+    const preReport = JSON.parse(fs.readFileSync(snapFile, 'utf8'));
+    assert.equal(preReport.preApprovalWrites.status, 'OBSERVED_ZERO');
+    assert.equal(preReport.preApprovalWrites.count, 0);
+
+    // Post-session without snapshot is UNKNOWN
+    const noSnapReport = generatePilotEvidenceReport(dir, { pilotStage: 'post-session' });
+    assert.equal(noSnapReport.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(noSnapReport.preApprovalWrites.count, null);
+
+    // Post-session with clean snapshot is OBSERVED_ZERO
+    const withSnapReport = generatePilotEvidenceReport(dir, {
+      pilotStage: 'post-session',
+      preApprovalSnapshot: snapFile,
+    });
+    assert.equal(withSnapReport.preApprovalWrites.status, 'OBSERVED_ZERO');
+    assert.equal(withSnapReport.preApprovalWrites.count, 0);
+
+    // Dirty repo at pre-approval is DIRTY_AT_APPROVAL
+    fs.writeFileSync(path.join(dir, 'dirty.txt'), 'dirty\n', 'utf8');
+    const dirtyPre = generatePilotEvidenceReport(dir, { pilotStage: 'pre-approval' });
+    assert.equal(dirtyPre.preApprovalWrites.status, 'DIRTY_AT_APPROVAL');
+    assert.ok(dirtyPre.preApprovalWrites.count >= 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(snapFile, { force: true });
   }
 });

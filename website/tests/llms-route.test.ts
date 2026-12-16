@@ -38,6 +38,8 @@ it('tells agents to start from the user’s choices before presenting CLI templa
   expect(initTokensLine).toBeDefined();
   expect(initTokensLine).not.toContain('--shadcn-compat');
   expect(body).toMatch(/dtcg-compiler\.mjs.*--shadcn-compat/);
+  expect(body).toContain('scan-project.mjs');
+  expect(body).toContain('--emit-hook');
   expect(body).toContain(`${RECIPES.length} recipes`);
   expect(body).toContain('/tokens');
   expect(body).toContain('/sitemap.xml');
@@ -50,6 +52,8 @@ it('tells agents to start from the user’s choices before presenting CLI templa
   expect(body).toContain('/md/pilot.md');
   expect(body).toContain('/md/readme.md');
   expect(body).toContain('document.modelContext');
+  expect(body).toContain('scan-project.mjs');
+  expect(body).toContain('--emit-hook');
   for (const ref of REFERENCES) {
     expect(body).toContain(`/md/${ref.slug}.md`);
   }
@@ -93,6 +97,8 @@ it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 bluepri
   expect(initTokensLine).toBeDefined();
   expect(initTokensLine).not.toContain('--shadcn-compat');
   expect(body).toMatch(/dtcg-compiler\.mjs.*--shadcn-compat/);
+  expect(body).toContain('scan-project.mjs');
+  expect(body).toContain('--emit-hook');
 
   const registryResource = listResources().find((res) => res.uri === 'precision-lab://registry/json');
   expect(registryResource?.description).toContain(`${RECIPES.length} recipes`);

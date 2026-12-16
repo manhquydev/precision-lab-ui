@@ -2,13 +2,28 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TOOL_DEFINITIONS, searchPatternRegistry, lookupUiTerminology } from '../../../mcp/tools.mjs';
-import { listResources } from '../../../mcp/resources.mjs';
 import { RULE_SEVERITY, auditDirectory } from './audit-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const DEFAULT_SKILL_DIR = path.resolve(__dirname, '..');
 const DEFAULT_REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
+
+const mcpToolsPath = path.resolve(__dirname, '../../../mcp/tools.mjs');
+const mcpResourcesPath = path.resolve(__dirname, '../../../mcp/resources.mjs');
+let TOOL_DEFINITIONS = null;
+let searchPatternRegistry = null;
+let lookupUiTerminology = null;
+let listResources = null;
+
+if (fs.existsSync(mcpToolsPath) && fs.existsSync(mcpResourcesPath)) {
+  const toolsMod = await import(pathToFileURL(mcpToolsPath).href);
+  const resMod = await import(pathToFileURL(mcpResourcesPath).href);
+  TOOL_DEFINITIONS = toolsMod.TOOL_DEFINITIONS;
+  searchPatternRegistry = toolsMod.searchPatternRegistry;
+  lookupUiTerminology = toolsMod.lookupUiTerminology;
+  listResources = resMod.listResources;
+}
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 const KEBAB_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -406,7 +421,26 @@ function validateRoutingCases(evalPath, errors) {
 
 export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   const absRoot = path.resolve(repoRoot);
-  const skillDir = path.join(absRoot, 'skills', 'precision-lab-ui');
+  const hasMcpServer = fs.existsSync(path.join(absRoot, 'mcp', 'server.mjs'));
+  const hasRepoMarkers =
+    fs.existsSync(path.join(absRoot, 'package.json')) ||
+    fs.existsSync(path.join(absRoot, '.claude-plugin', 'plugin.json'));
+
+  let skillDir = path.join(absRoot, 'skills', 'precision-lab-ui');
+  let standalone = false;
+  if (fs.existsSync(path.join(absRoot, 'SKILL.md')) && !hasMcpServer && !hasRepoMarkers) {
+    skillDir = absRoot;
+    standalone = true;
+  } else if (
+    !hasMcpServer &&
+    !hasRepoMarkers &&
+    fs.existsSync(path.join(DEFAULT_SKILL_DIR, 'SKILL.md')) &&
+    absRoot === DEFAULT_REPO_ROOT
+  ) {
+    skillDir = DEFAULT_SKILL_DIR;
+    standalone = true;
+  }
+
   const skillMdPath = path.join(skillDir, 'SKILL.md');
   const errors = [];
 
@@ -476,24 +510,37 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     checkNoLegacyKeyframePrefix(assetFile, content, errors);
   }
 
-  // Runtime & MCP entrypoints check
-  const mcpServerPath = path.join(absRoot, 'mcp', 'server.mjs');
-  if (!fs.existsSync(mcpServerPath)) {
-    errors.push('Missing MCP server entrypoint: mcp/server.mjs');
-  }
-  const auditLivePath = path.join(skillDir, 'scripts', 'audit-live.mjs');
-  if (!fs.existsSync(auditLivePath)) {
-    errors.push('Missing live audit script: skills/precision-lab-ui/scripts/audit-live.mjs');
-  }
+  // Runtime & MCP entrypoints check (repo mode only; standalone skill directories omit mcp/server.mjs)
+  let manifestCount = 0;
+  let evalCount = 0;
+  let terminologyCount = 0;
 
-  const manifestCount = validateManifests(absRoot, errors);
-  const evalCount = validateRoutingCases(path.join(skillDir, 'evals', 'routing-cases.json'), errors);
-  const terminologyCount = validateTerminology(assetsDir, errors);
+  if (!standalone) {
+    const mcpServerPath = path.join(absRoot, 'mcp', 'server.mjs');
+    if (!fs.existsSync(mcpServerPath)) {
+      errors.push('Missing MCP server entrypoint: mcp/server.mjs');
+    }
+    const auditLivePath = path.join(skillDir, 'scripts', 'audit-live.mjs');
+    if (!fs.existsSync(auditLivePath)) {
+      errors.push('Missing live audit script: skills/precision-lab-ui/scripts/audit-live.mjs');
+    }
+
+    manifestCount = validateManifests(absRoot, errors);
+    evalCount = validateRoutingCases(path.join(skillDir, 'evals', 'routing-cases.json'), errors);
+    terminologyCount = validateTerminology(assetsDir, errors);
+  } else {
+    if (fs.existsSync(path.join(skillDir, 'evals', 'routing-cases.json'))) {
+      evalCount = validateRoutingCases(path.join(skillDir, 'evals', 'routing-cases.json'), errors);
+    }
+    if (fs.existsSync(path.join(assetsDir, 'terminology.json'))) {
+      terminologyCount = validateTerminology(assetsDir, errors);
+    }
+  }
 
   const recipeFiles = collectFilesRecursive(path.join(assetsDir, 'recipes')).filter((f) => f.endsWith('.tsx'));
-  let extraStats = {};
+  let extraStats = standalone ? { mode: 'standalone' } : {};
 
-  if (absRoot === DEFAULT_REPO_ROOT) {
+  if (!standalone && absRoot === DEFAULT_REPO_ROOT && TOOL_DEFINITIONS && listResources) {
     const expectedVersion = '6.3.0';
     const pkgPath = path.join(absRoot, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));

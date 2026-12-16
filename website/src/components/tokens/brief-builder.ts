@@ -231,7 +231,10 @@ export function computeBriefFingerprint(draft: BriefDraftInput): string {
       mobileTouchAndZoom: Boolean(draft.guards.mobileTouchAndZoom),
       respectReducedMotion: Boolean(draft.guards.respectReducedMotion),
     },
-    componentsGuardrail: draft.componentsInventory?.valid ? draft.componentsInventory.guardrailBlock : '',
+    componentsGuardrail:
+      draft.scope !== 'greenfield' && draft.componentsInventory?.valid
+        ? draft.componentsInventory.guardrailBlock
+        : '',
   });
 }
 
@@ -337,7 +340,9 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
     cssTokens,
     `\`\`\``,
     ``,
-    ...(input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+    ...(input.scope !== 'greenfield' &&
+    input.componentsInventory?.valid &&
+    input.componentsInventory.guardrailBlock
       ? [input.componentsInventory.guardrailBlock, ``]
       : []),
     `## 5. Verification Before Reporting Done`,
@@ -395,7 +400,9 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
     cssTokens,
     `\`\`\``,
     ``,
-    ...(input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+    ...(input.scope !== 'greenfield' &&
+    input.componentsInventory?.valid &&
+    input.componentsInventory.guardrailBlock
       ? [input.componentsInventory.guardrailBlock, ``]
       : []),
     `### Mandatory Verification`,
@@ -484,7 +491,9 @@ export function createApprovedBriefSnapshot(
   const approvedPrompt = buildApprovedAiPrompt(input);
   const baseDesignMd = input.directionResult.designMd;
   const designMd =
-    input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+    input.scope !== 'greenfield' &&
+    input.componentsInventory?.valid &&
+    input.componentsInventory.guardrailBlock
       ? `${baseDesignMd.trimEnd()}\n\n${input.componentsInventory.guardrailBlock}\n`
       : baseDesignMd;
   const persistentRule = Object.freeze(buildPersistentAgentRules(input));

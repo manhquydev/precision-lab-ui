@@ -118,6 +118,10 @@ try {
   assert.match(bin('precision-lab-scan', ['--help']), /Usage:\s*scan-project\.mjs/i);
   const scanOut = JSON.parse(bin('precision-lab-scan', ['.', '--format', 'json']));
   assert.equal(typeof scanOut.framework, 'string');
+  const pilotOut = JSON.parse(bin('precision-lab-scan', ['.', '--pilot-report', '--format', 'json']));
+  assert.equal(pilotOut.installedSkill.found, true);
+  assert.equal(pilotOut.preApprovalWrites.status, 'UNKNOWN');
+  assert.equal(pilotOut.preApprovalWrites.count, null);
 
   const uri = 'precision-lab://references/core-interactive-primitives';
   const requests = [

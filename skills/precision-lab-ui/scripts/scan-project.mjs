@@ -10,6 +10,30 @@ import { isMainModule } from './is-main-module.mjs';
 
 export const VALID_RULE_TARGETS = ['design-md', 'claude', 'cursor', 'agents'];
 export const VALID_OUTPUT_FORMATS = ['text', 'json', 'markdown'];
+export const VALID_PILOT_STAGES = ['pre-approval', 'post-session'];
+
+/**
+ * Resolve candidatePath and ensure its realpath stays contained within rootDir's realpath.
+ * Returns the contained realpath string, or null if missing or outside rootDir.
+ */
+export function resolveContainedPath(rootDir, candidatePath) {
+  if (!rootDir || !candidatePath) return null;
+  try {
+    const realRoot = fs.realpathSync(path.resolve(rootDir));
+    const absCandidate = path.isAbsolute(candidatePath)
+      ? path.resolve(candidatePath)
+      : path.resolve(realRoot, candidatePath);
+    if (!fs.existsSync(absCandidate)) return null;
+    const realCandidate = fs.realpathSync(absCandidate);
+    const rel = path.relative(realRoot, realCandidate);
+    if (rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))) {
+      return realCandidate;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const IGNORED_DIRS = new Set([
   'node_modules',
@@ -266,12 +290,12 @@ function collectUiDirectories(rootDir, componentsJson) {
   const seen = new Set();
   const existing = [];
   for (const candidate of rawCandidates) {
-    const resolved = path.resolve(candidate);
-    if (seen.has(resolved)) continue;
-    seen.add(resolved);
+    const contained = resolveContainedPath(rootDir, candidate);
+    if (!contained || seen.has(contained)) continue;
+    seen.add(contained);
     try {
-      if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
-        existing.push(resolved);
+      if (fs.statSync(contained).isDirectory()) {
+        existing.push(contained);
       }
     } catch {
       // Ignore unreadable candidates
@@ -282,12 +306,17 @@ function collectUiDirectories(rootDir, componentsJson) {
 
 function walkUiDir(dirPath, rootDir, maxDepth = 3) {
   const results = [];
+  const visitedDirs = new Set();
 
   function visit(currentDir, depth) {
     if (depth > maxDepth) return;
+    const containedDir = resolveContainedPath(rootDir, currentDir);
+    if (!containedDir || visitedDirs.has(containedDir)) return;
+    visitedDirs.add(containedDir);
+
     let entries;
     try {
-      entries = fs.readdirSync(currentDir, { withFileTypes: true });
+      entries = fs.readdirSync(containedDir, { withFileTypes: true });
     } catch {
       return;
     }
@@ -295,29 +324,32 @@ function walkUiDir(dirPath, rootDir, maxDepth = 3) {
     entries.sort((a, b) => a.name.localeCompare(b.name));
 
     for (const entry of entries) {
-      if (entry.isDirectory()) {
+      const fullPath = path.join(containedDir, entry.name);
+      if (entry.isDirectory() || (entry.isSymbolicLink() && fs.statSync(fullPath, { throwIfNoEntry: false })?.isDirectory())) {
         if (IGNORED_DIRS.has(entry.name)) continue;
-        visit(path.join(currentDir, entry.name), depth + 1);
-      } else if (entry.isFile()) {
+        visit(fullPath, depth + 1);
+      } else if (entry.isFile() || (entry.isSymbolicLink() && fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile())) {
+        const containedFile = resolveContainedPath(rootDir, fullPath);
+        if (!containedFile) continue;
+
         const ext = path.extname(entry.name).toLowerCase();
         if (!COMPONENT_EXTENSIONS.has(ext)) continue;
         if (entry.name.endsWith('.d.ts')) continue;
         if (/\.(test|spec|stories)\.[^.]+$/i.test(entry.name)) continue;
 
-        const fullPath = path.join(currentDir, entry.name);
         const stem = path.basename(entry.name, ext);
         if (stem === 'index') continue;
 
         let source = '';
         try {
-          source = fs.readFileSync(fullPath, 'utf8');
+          source = fs.readFileSync(containedFile, 'utf8');
         } catch {
           continue;
         }
 
         const exports = extractPascalCaseExports(source, ext, stem);
         results.push({
-          path: path.relative(rootDir, fullPath).replace(/\\/g, '/'),
+          path: path.relative(rootDir, containedFile).replace(/\\/g, '/'),
           name: stem,
           exports,
         });
@@ -400,9 +432,9 @@ function collectCustomWrappersFromDisk(rootDir, maxDepth = 3) {
   const seenFiles = new Set();
 
   for (const relSubdir of CUSTOM_WRAPPER_SUBDIRS) {
-    const absDir = path.join(rootDir, relSubdir);
-    if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) continue;
-    const files = walkUiDir(absDir, rootDir, maxDepth);
+    const containedDir = resolveContainedPath(rootDir, path.join(rootDir, relSubdir));
+    if (!containedDir || !fs.statSync(containedDir).isDirectory()) continue;
+    const files = walkUiDir(containedDir, rootDir, maxDepth);
     for (const fileInfo of files) {
       if (seenFiles.has(fileInfo.path)) continue;
       seenFiles.add(fileInfo.path);
@@ -411,29 +443,33 @@ function collectCustomWrappersFromDisk(rootDir, maxDepth = 3) {
   }
 
   for (const relRoot of CUSTOM_WRAPPER_ROOTS) {
-    const absRoot = path.join(rootDir, relRoot);
-    if (!fs.existsSync(absRoot) || !fs.statSync(absRoot).isDirectory()) continue;
+    const containedRoot = resolveContainedPath(rootDir, path.join(rootDir, relRoot));
+    if (!containedRoot || !fs.statSync(containedRoot).isDirectory()) continue;
     let entries;
     try {
-      entries = fs.readdirSync(absRoot, { withFileTypes: true });
+      entries = fs.readdirSync(containedRoot, { withFileTypes: true });
     } catch {
       continue;
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
-      if (!entry.isFile()) continue;
+      const fullPath = path.join(containedRoot, entry.name);
+      if (!entry.isFile() && !(entry.isSymbolicLink() && fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile())) {
+        continue;
+      }
+      const containedFile = resolveContainedPath(rootDir, fullPath);
+      if (!containedFile) continue;
       if (path.extname(entry.name).toLowerCase() !== '.tsx') continue;
       if (entry.name.endsWith('.d.ts')) continue;
       if (/\.(test|spec|stories)\.[^.]+$/i.test(entry.name)) continue;
       const stem = path.basename(entry.name, '.tsx');
       if (stem === 'index') continue;
 
-      const fullPath = path.join(absRoot, entry.name);
-      const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+      const relPath = path.relative(rootDir, containedFile).replace(/\\/g, '/');
       if (seenFiles.has(relPath)) continue;
       let source = '';
       try {
-        source = fs.readFileSync(fullPath, 'utf8');
+        source = fs.readFileSync(containedFile, 'utf8');
       } catch {
         continue;
       }
@@ -737,12 +773,13 @@ function readFirstTokenAssets(rootDir, componentsJson) {
   let cssContent = null;
   let cssFile = null;
   for (const candidate of cssCandidates) {
-    if (!fs.existsSync(candidate)) continue;
+    const contained = resolveContainedPath(rootDir, candidate);
+    if (!contained) continue;
     try {
-      const content = fs.readFileSync(candidate, 'utf8');
+      const content = fs.readFileSync(contained, 'utf8');
       if (!content.trim()) continue;
       cssContent = content;
-      cssFile = path.relative(rootDir, candidate).replace(/\\/g, '/');
+      cssFile = path.relative(rootDir, contained).replace(/\\/g, '/');
       break;
     } catch {
       // Try next candidate
@@ -753,12 +790,13 @@ function readFirstTokenAssets(rootDir, componentsJson) {
   let tailwindConfigFile = null;
   let hasTailwindConfigFile = false;
   for (const candidate of twCandidates) {
-    if (!fs.existsSync(candidate)) continue;
+    const contained = resolveContainedPath(rootDir, candidate);
+    if (!contained) continue;
     hasTailwindConfigFile = true;
     try {
-      const content = fs.readFileSync(candidate, 'utf8');
+      const content = fs.readFileSync(contained, 'utf8');
       tailwindConfig = content;
-      tailwindConfigFile = path.relative(rootDir, candidate).replace(/\\/g, '/');
+      tailwindConfigFile = path.relative(rootDir, contained).replace(/\\/g, '/');
       break;
     } catch {
       // Try next candidate
@@ -974,15 +1012,31 @@ function extractSkillMetadataVersion(skillMarkdown) {
 function inspectInstalledSkill(rootDir, homeDir) {
   const candidates = [
     path.join(rootDir, '.agents', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(rootDir, '.cursor', 'skills', 'precision-lab-ui', 'SKILL.md'),
     path.join(rootDir, '.claude', 'skills', 'precision-lab-ui', 'SKILL.md'),
     path.join(rootDir, 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(rootDir, 'node_modules', 'precision-lab-ui', 'skills', 'precision-lab-ui', 'SKILL.md'),
     path.join(homeDir, '.agents', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.cursor', 'skills', 'precision-lab-ui', 'SKILL.md'),
     path.join(homeDir, '.gemini', 'config', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.gemini', 'config', 'plugins', 'precision-lab-ui', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.gemini', 'extensions', 'precision-lab-ui', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.claude', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.claude', 'plugins', 'precision-lab-ui', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.codex', 'skills', 'precision-lab-ui', 'SKILL.md'),
+    path.join(homeDir, '.codex', 'plugins', 'precision-lab-ui', 'skills', 'precision-lab-ui', 'SKILL.md'),
   ];
+
+  const seenRealPaths = new Set();
+  const copies = [];
 
   for (const candidate of candidates) {
     try {
       if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) continue;
+      const realPath = fs.realpathSync(candidate);
+      if (seenRealPaths.has(realPath)) continue;
+      seenRealPaths.add(realPath);
+
       const content = fs.readFileSync(candidate);
       const sha256 = createHash('sha256').update(content).digest('hex');
       const version = extractSkillMetadataVersion(content.toString('utf8'));
@@ -994,28 +1048,236 @@ function inspectInstalledSkill(rootDir, homeDir) {
       } else if (relToHome && !relToHome.startsWith('..') && !path.isAbsolute(relToHome)) {
         displayPath = `~/${relToHome.replace(/\\/g, '/')}`;
       }
-      return {
-        found: true,
+      copies.push({
         path: displayPath,
         sha256,
         version,
-      };
+      });
     } catch {
       // Try next candidate
     }
   }
 
+  const primary = copies[0] || null;
+  const installedSkill = primary
+    ? {
+        found: true,
+        path: primary.path,
+        sha256: primary.sha256,
+        version: primary.version,
+      }
+    : {
+        found: false,
+        path: null,
+        sha256: null,
+        version: null,
+      };
+
+  const distinctShas = new Set(copies.map((c) => c.sha256));
+  const skillShadowWarning =
+    distinctShas.size >= 2
+      ? `Multiple distinct precision-lab-ui SKILL.md copies detected (${distinctShas.size} distinct sha256 hashes across ${copies.length} locations); shadow copy may override expected skill behavior.`
+      : null;
+
   return {
-    found: false,
-    path: null,
-    sha256: null,
-    version: null,
+    installedSkill,
+    installedSkillCopies: copies,
+    skillShadowWarning,
+  };
+}
+
+function countUiComponentsMetadataOnly(dirPath, rootDir, maxDepth = 3, seenFiles = new Set()) {
+  const visitedDirs = new Set();
+
+  function visit(currentDir, depth) {
+    if (depth > maxDepth) return;
+    const containedDir = resolveContainedPath(rootDir, currentDir);
+    if (!containedDir || visitedDirs.has(containedDir)) return;
+    visitedDirs.add(containedDir);
+
+    let entries;
+    try {
+      entries = fs.readdirSync(containedDir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      const fullPath = path.join(containedDir, entry.name);
+      let lstat;
+      try {
+        lstat = fs.lstatSync(fullPath);
+      } catch {
+        continue;
+      }
+      const containedEntry = resolveContainedPath(rootDir, fullPath);
+      if (!containedEntry) continue;
+
+      let targetStat = lstat;
+      if (lstat.isSymbolicLink()) {
+        try {
+          targetStat = fs.statSync(containedEntry);
+        } catch {
+          continue;
+        }
+      }
+
+      if (targetStat.isDirectory()) {
+        if (IGNORED_DIRS.has(entry.name)) continue;
+        visit(containedEntry, depth + 1);
+      } else if (targetStat.isFile()) {
+        const ext = path.extname(entry.name).toLowerCase();
+        if (!COMPONENT_EXTENSIONS.has(ext)) continue;
+        if (entry.name.endsWith('.d.ts')) continue;
+        if (/\.(test|spec|stories)\.[^.]+$/i.test(entry.name)) continue;
+        const stem = path.basename(entry.name, ext);
+        if (stem === 'index') continue;
+        seenFiles.add(containedEntry);
+      }
+    }
+  }
+
+  visit(dirPath, 0);
+  return seenFiles.size;
+}
+
+/**
+ * Metadata-only project stack inspection for pilot evidence.
+ * Reads ONLY contained package.json and components.json; never reads source, CSS, tailwind.config.*, or .env* contents.
+ */
+export function inspectProjectStackMetadata(resolvedRoot, options = {}) {
+  const pkgPath = resolveContainedPath(resolvedRoot, path.join(resolvedRoot, 'package.json'));
+  const pkg = pkgPath ? safeReadJson(pkgPath) : null;
+  const cjPath = resolveContainedPath(resolvedRoot, path.join(resolvedRoot, 'components.json'));
+  const rawComponentsJson = cjPath ? safeReadJson(cjPath) : null;
+
+  const allDeps = {
+    ...(pkg?.dependencies || {}),
+    ...(pkg?.devDependencies || {}),
+    ...(pkg?.peerDependencies || {}),
+  };
+
+  const framework = detectFramework(allDeps);
+  const primitiveBase = detectPrimitiveBase(allDeps, rawComponentsJson);
+  const iconLibrary = detectIconLibrary(allDeps, rawComponentsJson);
+
+  const twCandidates = [];
+  if (typeof rawComponentsJson?.tailwind?.config === 'string' && rawComponentsJson.tailwind.config.trim()) {
+    twCandidates.push(path.join(resolvedRoot, rawComponentsJson.tailwind.config.replace(/^\.\//, '')));
+  }
+  twCandidates.push(
+    path.join(resolvedRoot, 'tailwind.config.ts'),
+    path.join(resolvedRoot, 'tailwind.config.js'),
+    path.join(resolvedRoot, 'tailwind.config.mjs'),
+    path.join(resolvedRoot, 'tailwind.config.cjs')
+  );
+
+  let hasTailwindConfigFile = false;
+  for (const candidate of twCandidates) {
+    const contained = resolveContainedPath(resolvedRoot, candidate);
+    if (!contained) continue;
+    try {
+      if (fs.statSync(contained).isFile()) {
+        hasTailwindConfigFile = true;
+        break;
+      }
+    } catch {
+      // Ignore unreadable candidate
+    }
+  }
+
+  const tailwindVersion = detectTailwindVersion(allDeps, null, null, hasTailwindConfigFile);
+
+  const maxDepth = typeof options.maxDepth === 'number' ? options.maxDepth : 3;
+  const uiDirPaths = collectUiDirectories(resolvedRoot, rawComponentsJson);
+  const seenFiles = new Set();
+  for (const uiDir of uiDirPaths) {
+    countUiComponentsMetadataOnly(uiDir, resolvedRoot, maxDepth, seenFiles);
+  }
+
+  return {
+    framework,
+    tailwindVersion,
+    primitiveBase,
+    iconLibrary,
+    uiComponentCount: seenFiles.size,
+  };
+}
+
+function evaluatePreApprovalWrites(stage, workingTree, preApprovalSnapshotPath = null) {
+  if (stage === 'pre-approval') {
+    if (!workingTree.isGitRepo) {
+      return {
+        status: 'UNKNOWN',
+        count: null,
+        stage,
+        snapshotPath: null,
+        reason: 'Not a git repository; pre-approval writes cannot be observed.',
+      };
+    }
+    if (workingTree.clean) {
+      return {
+        status: 'OBSERVED_ZERO',
+        count: 0,
+        stage,
+        snapshotPath: null,
+        reason: 'Clean git working tree observed at pre-approval.',
+      };
+    }
+    return {
+      status: 'DIRTY_AT_APPROVAL',
+      count: workingTree.modifiedCount + workingTree.untrackedCount,
+      stage,
+      snapshotPath: null,
+      reason: 'Git working tree was already dirty at pre-approval.',
+    };
+  }
+
+  if (preApprovalSnapshotPath) {
+    const resolvedSnap = path.resolve(preApprovalSnapshotPath);
+    const snapshot = safeReadJson(resolvedSnap);
+    const snapStage = snapshot?.pilotStage ?? snapshot?.preApprovalWrites?.stage;
+    if (snapshot && snapStage === 'pre-approval' && snapshot.workingTree?.isGitRepo === true) {
+      if (snapshot.workingTree.clean === true && snapshot.preApprovalWrites?.status === 'OBSERVED_ZERO') {
+        return {
+          status: 'OBSERVED_ZERO',
+          count: 0,
+          stage,
+          snapshotPath: preApprovalSnapshotPath,
+          reason: 'Verified clean pre-approval snapshot.',
+        };
+      }
+      const dirtyCount =
+        (snapshot.workingTree.modifiedCount || 0) + (snapshot.workingTree.untrackedCount || 0);
+      return {
+        status: 'DIRTY_AT_APPROVAL',
+        count: dirtyCount,
+        stage,
+        snapshotPath: preApprovalSnapshotPath,
+        reason: 'Pre-approval snapshot recorded a dirty git working tree.',
+      };
+    }
+    return {
+      status: 'UNKNOWN',
+      count: null,
+      stage,
+      snapshotPath: preApprovalSnapshotPath,
+      reason: 'Pre-approval snapshot was missing, invalid, or from a non-git directory.',
+    };
+  }
+
+  return {
+    status: 'UNKNOWN',
+    count: null,
+    stage,
+    snapshotPath: null,
+    reason: 'No pre-approval snapshot provided; post-session alone cannot prove zero pre-approval writes.',
   };
 }
 
 /**
- * Generate a non-sensitive post-session pilot evidence report for a project directory.
- * Never reads .env* files, credentials, git remotes, or source file contents.
+ * Generate a non-sensitive pilot evidence report for a project directory.
+ * Never reads .env* files, credentials, git remotes, CSS, tailwind.config.*, or source file contents.
  */
 export function generatePilotEvidenceReport(rootDir = '.', options = {}) {
   const resolvedRoot = path.resolve(rootDir || '.');
@@ -1023,24 +1285,35 @@ export function generatePilotEvidenceReport(rootDir = '.', options = {}) {
     throw new Error(`Project directory does not exist: ${resolvedRoot}`);
   }
 
+  const pilotStage = options.pilotStage || 'post-session';
+  if (!VALID_PILOT_STAGES.includes(pilotStage)) {
+    throw new Error(`Invalid pilotStage "${pilotStage}". Expected: ${VALID_PILOT_STAGES.join(', ')}`);
+  }
+
   const homeDir = options.homeDir || os.homedir();
-  const scan = scanProjectUi(resolvedRoot, options);
+  const projectStack = inspectProjectStackMetadata(resolvedRoot, options);
   const workingTree = inspectWorkingTree(resolvedRoot);
-  const installedSkill = inspectInstalledSkill(resolvedRoot, homeDir);
+  const { installedSkill, installedSkillCopies, skillShadowWarning } = inspectInstalledSkill(
+    resolvedRoot,
+    homeDir
+  );
+  const preApprovalWrites = evaluatePreApprovalWrites(
+    pilotStage,
+    workingTree,
+    options.preApprovalSnapshot || null
+  );
 
   return {
     generatedAt: new Date().toISOString(),
+    pilotStage,
     nodeVersion: process.version,
     platform: `${process.platform}-${process.arch}`,
     workingTree,
+    preApprovalWrites,
     installedSkill,
-    projectStack: {
-      framework: scan.framework,
-      tailwindVersion: scan.tailwindVersion,
-      primitiveBase: scan.primitiveBase,
-      iconLibrary: scan.iconLibrary,
-      uiComponentCount: scan.inventory.components.length,
-    },
+    installedSkillCopies,
+    skillShadowWarning,
+    projectStack,
   };
 }
 
@@ -1054,19 +1327,25 @@ export function formatPilotEvidenceReport(report) {
     ? `${skill.path} (version: ${skill.version ?? 'unknown'}, sha256: ${skill.sha256})`
     : 'not found in standard project or home skill paths';
   const stack = report.projectStack;
+  const paw = report.preApprovalWrites;
+  const pawCountLabel = paw?.count === null || paw?.count === undefined ? 'UNKNOWN' : String(paw.count);
 
-  return [
-    '### Precision Lab UI — Post-Session Pilot Evidence',
+  const lines = [
+    '### Precision Lab UI — Pilot Evidence',
     '',
     `- **Generated:** ${report.generatedAt}`,
+    `- **Pilot Stage:** \`${report.pilotStage ?? 'post-session'}\``,
     `- **Node / Platform:** \`${report.nodeVersion}\` / \`${report.platform}\``,
     `- **Working Tree:** ${wtSummary}`,
+    `- **Pre-Approval Writes:** ${paw?.status ?? 'UNKNOWN'} (count: ${pawCountLabel}) — ${paw?.reason ?? 'unobserved'}`,
     `- **Installed Skill:** ${skillSummary}`,
+    ...(report.skillShadowWarning ? [`- **Skill Shadow Warning:** ${report.skillShadowWarning}`] : []),
     `- **Project Stack:** framework=\`${stack.framework}\`, tailwind=\`${stack.tailwindVersion}\`, primitiveBase=\`${stack.primitiveBase}\`, iconLibrary=\`${stack.iconLibrary}\`, uiComponentCount=\`${stack.uiComponentCount}\``,
     '- **Assistant Host / Version:** <ASSISTANT_NAME> <ASSISTANT_VERSION>',
     '- **Mobile (375px) & Desktop (1440px) Preview:** <PASS_OR_FAIL>',
     '',
-  ].join('\n');
+  ];
+  return lines.join('\n');
 }
 
 export function printHelp() {
@@ -1077,7 +1356,9 @@ Scan a brownfield project for UI framework, components.json, UI primitives, and 
 Options:
   --format <text|json|markdown>         Output format (default: text)
   --emit-rules <design-md|claude|cursor|agents>  Emit anti-reinvention rules for target
-  --pilot-report                        Emit non-sensitive post-session pilot evidence report
+  --pilot-report                        Emit non-sensitive pilot evidence report (metadata-only)
+  --pilot-stage <pre-approval|post-session>  Pilot checkpoint stage (default: post-session)
+  --pre-approval-snapshot <path>        Path to pre-approval JSON snapshot for post-session verification
   --out <path>                          Write output to file path instead of stdout
   -h, --help                            Show this help message
 `);
@@ -1089,6 +1370,8 @@ export function parseArgs(argv) {
     format: 'text',
     emitRules: null,
     pilotReport: false,
+    pilotStage: 'post-session',
+    preApprovalSnapshot: null,
     out: null,
     help: false,
   };
@@ -1100,7 +1383,13 @@ export function parseArgs(argv) {
       opts.help = true;
     } else if (arg === '--pilot-report') {
       opts.pilotReport = true;
-    } else if (arg === '--format' || arg === '--emit-rules' || arg === '--out') {
+    } else if (
+      arg === '--format' ||
+      arg === '--emit-rules' ||
+      arg === '--out' ||
+      arg === '--pilot-stage' ||
+      arg === '--pre-approval-snapshot'
+    ) {
       const val = argv[i + 1];
       if (!val || val.startsWith('--')) {
         throw new Error(`Missing value for ${arg}`);
@@ -1117,6 +1406,15 @@ export function parseArgs(argv) {
           );
         }
         opts.emitRules = val;
+      } else if (arg === '--pilot-stage') {
+        if (!VALID_PILOT_STAGES.includes(val)) {
+          throw new Error(
+            `Invalid --pilot-stage "${val}". Expected: ${VALID_PILOT_STAGES.join(', ')}`
+          );
+        }
+        opts.pilotStage = val;
+      } else if (arg === '--pre-approval-snapshot') {
+        opts.preApprovalSnapshot = val;
       } else if (arg === '--out') {
         opts.out = val;
       }
@@ -1168,7 +1466,10 @@ export function runScanProjectCli(argv = process.argv.slice(2)) {
   if (opts.pilotReport) {
     let report;
     try {
-      report = generatePilotEvidenceReport(opts.dir);
+      report = generatePilotEvidenceReport(opts.dir, {
+        pilotStage: opts.pilotStage,
+        preApprovalSnapshot: opts.preApprovalSnapshot,
+      });
     } catch (err) {
       process.stderr.write(`Error: ${err.message}\n`);
       return { exitCode: 1 };

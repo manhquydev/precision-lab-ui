@@ -716,7 +716,9 @@ export function TokensWorkbench({
       if (extracted.primaryHex) setBriefPrimaryHex(extracted.primaryHex);
       if (extracted.secondaryHex) setBriefSecondaryHex(extracted.secondaryHex);
       else if (extracted.primaryHex) setBriefSecondaryHex('');
-      setBriefPolarity(extracted.polarity);
+      if (detected !== 'components-json') {
+        setBriefPolarity(extracted.polarity);
+      }
       setBrownfieldSummary(extracted);
       if (approvedSnapshot) {
         setApprovedSnapshot(null);
