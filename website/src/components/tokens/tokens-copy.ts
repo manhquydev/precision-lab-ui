@@ -69,6 +69,18 @@ export interface TokensCopy {
     copyCliBtn: string;
     emptyOutputHint: string;
     invalidHexError: string;
+    brownfieldTitle: string;
+    brownfieldHint: string;
+    brownfieldTextareaLabel: string;
+    brownfieldTextareaPlaceholder: string;
+    loadSampleTailwindBtn: string;
+    loadSampleCssBtn: string;
+    uploadFileBtn: string;
+    extractDraftBtn: string;
+    extractingDraftBtn: string;
+    extractedSummaryPrefix: string;
+    extractEmptyError: string;
+    extractNoColorsError: string;
   };
   studio: {
     brandLabel: string;
@@ -289,6 +301,18 @@ const EN_COPY: TokensCopy = {
     copyCliBtn: 'Copy CLI Commands',
     emptyOutputHint: 'Configure your brief on the left and generate a contrast-verified prompt + DESIGN.md.',
     invalidHexError: 'Enter a valid #RGB or #RRGGBB hex color (for example #1B4332).',
+    brownfieldTitle: 'Import Existing CSS / tailwind.config',
+    brownfieldHint: 'Paste your globals.css, DTCG JSON, or tailwind.config.{js,ts} to extract brand colors and polarity into the Draft brief (zero code execution).',
+    brownfieldTextareaLabel: 'Existing CSS or tailwind.config source',
+    brownfieldTextareaPlaceholder: 'Paste :root / .dark CSS variables or module.exports = { theme: { colors: ... } }',
+    loadSampleTailwindBtn: 'Load Sample tailwind.config',
+    loadSampleCssBtn: 'Load Sample globals.css',
+    uploadFileBtn: 'Upload .css / .ts / .js',
+    extractDraftBtn: 'Extract into Draft',
+    extractingDraftBtn: 'Extracting...',
+    extractedSummaryPrefix: 'Extracted to Draft',
+    extractEmptyError: 'Paste CSS, DTCG JSON, or tailwind.config source before extracting.',
+    extractNoColorsError: 'No semantic color tokens were found in the pasted source.',
   },
   studio: {
     brandLabel: 'Brand Name',
@@ -510,6 +534,18 @@ const VI_COPY: TokensCopy = {
     copyCliBtn: 'Sao Chép Lệnh CLI',
     emptyOutputHint: 'Cấu hình brief ở bên trái và nhấn tạo để nhận prompt chuẩn xác minh tương phản + DESIGN.md.',
     invalidHexError: 'Nhập mã màu hex hợp lệ dạng #RGB hoặc #RRGGBB (ví dụ #1B4332).',
+    brownfieldTitle: 'Nhập CSS / tailwind.config hiện có',
+    brownfieldHint: 'Dán globals.css, DTCG JSON hoặc tailwind.config.{js,ts} để trích xuất màu thương hiệu và polarity vào bản nháp (không thực thi mã).',
+    brownfieldTextareaLabel: 'Mã nguồn CSS hoặc tailwind.config hiện có',
+    brownfieldTextareaPlaceholder: 'Dán biến CSS :root / .dark hoặc module.exports = { theme: { colors: ... } }',
+    loadSampleTailwindBtn: 'Nạp mẫu tailwind.config',
+    loadSampleCssBtn: 'Nạp mẫu globals.css',
+    uploadFileBtn: 'Tải tệp .css / .ts / .js',
+    extractDraftBtn: 'Trích xuất vào Draft',
+    extractingDraftBtn: 'Đang trích xuất...',
+    extractedSummaryPrefix: 'Đã trích xuất vào Draft',
+    extractEmptyError: 'Hãy dán mã CSS, DTCG JSON hoặc tailwind.config trước khi trích xuất.',
+    extractNoColorsError: 'Không tìm thấy token màu ngữ nghĩa nào trong mã nguồn đã dán.',
   },
   studio: {
     brandLabel: 'Tên Thương Hiệu',
@@ -731,6 +767,18 @@ const ZH_COPY: TokensCopy = {
     copyCliBtn: '复制 CLI 命令',
     emptyOutputHint: '在左侧配置项目简报并生成经对比度验证的提示词与 DESIGN.md。',
     invalidHexError: '请输入有效的 #RGB 或 #RRGGBB 十六进制颜色（例如 #1B4332）。',
+    brownfieldTitle: '导入现有 CSS / tailwind.config',
+    brownfieldHint: '粘贴 globals.css、DTCG JSON 或 tailwind.config.{js,ts}，将品牌色和明暗极性提取到草稿中（零代码执行）。',
+    brownfieldTextareaLabel: '现有 CSS 或 tailwind.config 源码',
+    brownfieldTextareaPlaceholder: '粘贴 :root / .dark CSS 变量或 module.exports = { theme: { colors: ... } }',
+    loadSampleTailwindBtn: '加载 tailwind.config 示例',
+    loadSampleCssBtn: '加载 globals.css 示例',
+    uploadFileBtn: '上传 .css / .ts / .js',
+    extractDraftBtn: '提取到草稿',
+    extractingDraftBtn: '提取中...',
+    extractedSummaryPrefix: '已提取到草稿',
+    extractEmptyError: '请先粘贴 CSS、DTCG JSON 或 tailwind.config 源码再提取。',
+    extractNoColorsError: '在粘贴的源码中未找到语义化颜色令牌。',
   },
   studio: {
     brandLabel: '品牌名称',
@@ -951,6 +999,18 @@ const JA_COPY: TokensCopy = {
     copyCliBtn: 'CLI コマンドをコピー',
     emptyOutputHint: '左側でブリーフを設定し、コントラスト検証済みプロンプトと DESIGN.md を生成します。',
     invalidHexError: '有効な #RGB または #RRGGBB の Hex カラーを入力してください（例: #1B4332）。',
+    brownfieldTitle: '既存 CSS / tailwind.config をインポート',
+    brownfieldHint: 'globals.css、DTCG JSON、または tailwind.config.{js,ts} を貼り付けて、ブランドカラーと極性を下書きに抽出します（コード実行なし）。',
+    brownfieldTextareaLabel: '既存の CSS または tailwind.config ソース',
+    brownfieldTextareaPlaceholder: ':root / .dark の CSS 変数または module.exports = { theme: { colors: ... } } を貼り付け',
+    loadSampleTailwindBtn: 'サンプル tailwind.config を読込',
+    loadSampleCssBtn: 'サンプル globals.css を読込',
+    uploadFileBtn: '.css / .ts / .js を選択',
+    extractDraftBtn: 'Draft に抽出',
+    extractingDraftBtn: '抽出中...',
+    extractedSummaryPrefix: 'Draft に抽出済み',
+    extractEmptyError: '抽出する前に CSS、DTCG JSON、または tailwind.config を貼り付けてください。',
+    extractNoColorsError: '貼り付けたソースにセマンティックカラートークンが見つかりませんでした。',
   },
   studio: {
     brandLabel: 'ブランド名',
@@ -1172,6 +1232,18 @@ const KO_COPY: TokensCopy = {
     copyCliBtn: 'CLI 명령 복사',
     emptyOutputHint: '왼쪽에서 브리프를 구성하고 대비 검증된 프롬프트와 DESIGN.md를 생성하세요.',
     invalidHexError: '유효한 #RGB 또는 #RRGGBB 16진수 색상을 입력하세요 (예: #1B4332).',
+    brownfieldTitle: '기존 CSS / tailwind.config 가져오기',
+    brownfieldHint: 'globals.css, DTCG JSON 또는 tailwind.config.{js,ts}를 붙여넣어 브랜드 색상과 극성을 초안으로 추출합니다 (코드 실행 없음).',
+    brownfieldTextareaLabel: '기존 CSS 또는 tailwind.config 소스',
+    brownfieldTextareaPlaceholder: ':root / .dark CSS 변수 또는 module.exports = { theme: { colors: ... } } 붙여넣기',
+    loadSampleTailwindBtn: '샘플 tailwind.config 불러오기',
+    loadSampleCssBtn: '샘플 globals.css 불러오기',
+    uploadFileBtn: '.css / .ts / .js 업로드',
+    extractDraftBtn: 'Draft로 추출',
+    extractingDraftBtn: '추출 중...',
+    extractedSummaryPrefix: 'Draft로 추출됨',
+    extractEmptyError: '추출하기 전에 CSS, DTCG JSON 또는 tailwind.config 소스를 붙여넣으세요.',
+    extractNoColorsError: '붙여넣은 소스에서 시맨틱 색상 토큰을 찾지 못했습니다.',
   },
   studio: {
     brandLabel: '브랜드 이름',
@@ -1393,6 +1465,18 @@ const ES_COPY: TokensCopy = {
     copyCliBtn: 'Copiar Comandos CLI',
     emptyOutputHint: 'Configura tu brief a la izquierda y genera un prompt verificado por contraste + DESIGN.md.',
     invalidHexError: 'Introduce un color hexadecimal #RGB o #RRGGBB válido (por ejemplo #1B4332).',
+    brownfieldTitle: 'Importar CSS / tailwind.config existente',
+    brownfieldHint: 'Pega globals.css, DTCG JSON o tailwind.config.{js,ts} para extraer colores de marca y polaridad al borrador (sin ejecución de código).',
+    brownfieldTextareaLabel: 'Código CSS o tailwind.config existente',
+    brownfieldTextareaPlaceholder: 'Pega variables CSS :root / .dark o module.exports = { theme: { colors: ... } }',
+    loadSampleTailwindBtn: 'Cargar tailwind.config de ejemplo',
+    loadSampleCssBtn: 'Cargar globals.css de ejemplo',
+    uploadFileBtn: 'Subir .css / .ts / .js',
+    extractDraftBtn: 'Extraer al borrador',
+    extractingDraftBtn: 'Extrayendo...',
+    extractedSummaryPrefix: 'Extraído al borrador',
+    extractEmptyError: 'Pega código CSS, DTCG JSON o tailwind.config antes de extraer.',
+    extractNoColorsError: 'No se encontraron tokens de color semánticos en el código pegado.',
   },
   studio: {
     brandLabel: 'Nombre de Marca',
