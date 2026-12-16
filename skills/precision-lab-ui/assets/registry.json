@@ -2,7 +2,7 @@
   "version": "6.0.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 22,
+    "recipes": 24,
     "references": 14,
     "mcpTools": 12,
     "mcpResources": 19,
@@ -373,6 +373,38 @@
       "description": "Asymmetric 3-tier PricingTierMatrix with radiogroup billing toggle and BookingCheckoutTrustCard with >= 44px slot selectors and VietQR trust footer.",
       "dependencies": ["lucide-react"],
       "agentPrompt": "Build PricingTierMatrix with a role='radiogroup' monthly/annual toggle with tabular-nums savings, an asymmetric 3-tier grid collapsing cleanly at 375px (min-w-0), and a highlighted recommended tier using --brand-primary and --brand-foreground.\nBuild BookingCheckoutTrustCard with >= 44px (min-h-11) date and time-slot selectors, an itemized tabular-nums summary, and a VietQR / instant reservation trust footer.\nEnforce focus-visible:ring-2, touch-manipulation, semantic CSS variables, and zero UI emojis."
+    },
+    {
+      "slug": "onboarding-and-async-states",
+      "name": "Onboarding & Async States",
+      "filename": "onboarding-and-async-states.tsx",
+      "category": "editorial-ops",
+      "tags": ["onboarding", "checklist", "empty-state", "error", "offline", "async"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "OnboardingChecklistCard with role='progressbar' and tabular-nums counter plus AsyncSurfaceState for empty, error, offline, and restricted states.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build OnboardingChecklistCard with role='progressbar' (aria-valuenow, aria-valuemin, aria-valuemax), a tabular-nums completion counter, and >= 44px (min-h-11) step action buttons with touch-manipulation and focus-visible:ring-2.\nBuild AsyncSurfaceState supporting 'empty' | 'error' | 'offline' | 'restricted' with role='status' for empty/offline and role='alert' for error/restricted, optional tabular-nums error code, >= 44px primary retry CTA (--brand-primary / --brand-foreground), and secondary fallback button.\nUse semantic CSS variables, Lucide stroke icons, and zero UI emojis."
+    },
+    {
+      "slug": "upload-and-media-dropzone",
+      "name": "Upload & Media Dropzone",
+      "filename": "upload-and-media-dropzone.tsx",
+      "category": "controls",
+      "tags": ["upload", "dropzone", "file-input", "validation", "progress"],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Accessible FileUploadDropzone built on a real sr-only file input, >= 44px browse button, role='alert' MIME/size validation, and upload progress bars.",
+      "dependencies": ["lucide-react"],
+      "agentPrompt": "Build FileUploadDropzone around a real <input type='file' className='sr-only'> paired with <label htmlFor> and a >= 44px browse <button type='button'> (zero <div onClick>).\nTrack drag-over state via data-state='dragging' and announce client-side MIME/max-size validation errors via role='alert'.\nRender queued files with tabular-nums byte sizes, role='progressbar' upload progress, and >= 44x44px (min-h-11 min-w-11) remove/retry buttons with explicit aria-label."
     }
   ]
 }

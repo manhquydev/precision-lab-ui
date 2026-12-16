@@ -112,10 +112,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       'slug',
     ]);
     const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    expect(recipeTool?.description).toContain('22 Precision Lab UI');
+    expect(recipeTool?.description).toContain('24 Precision Lab UI');
     expect(recipeTool?.description).toContain('14 Markdown design references');
     const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
-    expect(searchTool?.description).toContain('22 Precision Lab UI');
+    expect(searchTool?.description).toContain('24 Precision Lab UI');
 
     const synthRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -368,7 +368,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(22);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(24);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -400,7 +400,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(22);
+    expect(index.items).toHaveLength(24);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();
@@ -646,7 +646,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       }
     }
 
-    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(22);
+    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(24);
     for (const recipe of RECIPES) {
       for (const fw of ['react', 'vue', 'svelte', 'web-components'] as const) {
         const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[fw];

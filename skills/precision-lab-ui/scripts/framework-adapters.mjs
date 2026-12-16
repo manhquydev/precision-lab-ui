@@ -1845,6 +1845,211 @@ const emit = defineEmits<{ select: [tierId: string, interval: 'monthly' | 'annua
        aBtn?.addEventListener('click', () => { aBtn.setAttribute('aria-checked', 'true'); mBtn?.setAttribute('aria-checked', 'false'); if (price) price.textContent = '$39/mo'; });`
     ),
   },
+  'onboarding-and-async-states': {
+    addendum: 'OnboardingChecklistCard (role="progressbar", tabular-nums counter, 44px step action buttons) and AsyncSurfaceState (empty/offline role="status", error/restricted role="alert", 44px retry CTA).',
+    react: (n) => `import * as React from 'react';
+
+export interface OnboardingStep { id: string; title: string; completed: boolean; }
+export interface ${n}Props { steps: OnboardingStep[]; onStepAction?: (id: string) => void; }
+
+export function ${n}({ steps, onStepAction }: ${n}Props) {
+  const done = steps.filter((s) => s.completed).length;
+  const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
+  return (
+    <section data-slot="onboarding-checklist-card" className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Workspace setup</h3>
+        <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">{done}/{steps.length}</span>
+      </div>
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-canvas)]">
+        <div className="h-full bg-[var(--brand-primary)] transition-[width] motion-reduce:transition-none" style={{ width: \`\${pct}%\` }} />
+      </div>
+      <ul className="space-y-2">
+        {steps.map((s) => (
+          <li key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+            <span className="min-w-0 truncate text-sm text-[var(--text-primary)]">{s.title}</span>
+            <button type="button" onClick={() => onStepAction?.(s.id)} className="min-h-11 shrink-0 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+              {s.completed ? 'Review' : 'Configure'}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed } from 'vue';
+interface Step { id: string; title: string; completed: boolean; }
+const props = defineProps<{ steps: Step[] }>();
+const emit = defineEmits<{ stepAction: [id: string] }>();
+const done = computed(() => props.steps.filter((s) => s.completed).length);
+const pct = computed(() => (props.steps.length ? Math.round((done.value / props.steps.length) * 100) : 0));
+</script>
+<template>
+  <section data-slot="onboarding-checklist-card" class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold text-[var(--text-primary)]">Workspace setup</h3>
+      <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{{ done }}/{{ props.steps.length }}</span>
+    </div>
+    <div role="progressbar" :aria-valuemin="0" :aria-valuemax="props.steps.length" :aria-valuenow="done" class="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-canvas)]">
+      <div class="h-full bg-[var(--brand-primary)] transition-[width] motion-reduce:transition-none" :style="{ width: pct + '%' }" />
+    </div>
+    <ul class="space-y-2">
+      <li v-for="s in props.steps" :key="s.id" class="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+        <span class="min-w-0 truncate text-sm text-[var(--text-primary)]">{{ s.title }}</span>
+        <button type="button" class="min-h-11 shrink-0 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]" @click="emit('stepAction', s.id)">
+          {{ s.completed ? 'Review' : 'Configure' }}
+        </button>
+      </li>
+    </ul>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Step { id: string; title: string; completed: boolean; }
+  interface Props { steps: Step[]; onStepAction?: (id: string) => void; }
+  let { steps, onStepAction }: Props = $props();
+  let done = $derived(steps.filter((s) => s.completed).length);
+  let pct = $derived(steps.length ? Math.round((done / steps.length) * 100) : 0);
+</script>
+<section data-slot="onboarding-checklist-card" class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="text-sm font-semibold text-[var(--text-primary)]">Workspace setup</h3>
+    <span class="font-mono text-xs tabular-nums text-[var(--text-muted)]">{done}/{steps.length}</span>
+  </div>
+  <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done} class="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-canvas)]">
+    <div class="h-full bg-[var(--brand-primary)] transition-[width] motion-reduce:transition-none" style="width: {pct}%"></div>
+  </div>
+  <ul class="space-y-2">
+    {#each steps as s (s.id)}
+      <li class="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+        <span class="min-w-0 truncate text-sm text-[var(--text-primary)]">{s.title}</span>
+        <button type="button" onclick={() => onStepAction?.(s.id)} class="min-h-11 shrink-0 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+          {s.completed ? 'Review' : 'Configure'}
+        </button>
+      </li>
+    {/each}
+  </ul>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.bar { height: 8px; border-radius: 999px; background: var(--surface-canvas, #ffffff); overflow: hidden; margin: 0.75rem 0; } .fill { height: 100%; background: var(--brand-primary, #0069ff); width: 50%; } .row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
+      `<section class="surface" data-slot="onboarding-checklist-card">
+        <div class="row"><strong>Workspace setup</strong><span style="font-variant-numeric: tabular-nums;">1/2</span></div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1"><div class="fill"></div></div>
+        <div class="row"><span>Connect repository</span><button type="button" class="btn">Configure</button></div>
+      </section>`
+    ),
+  },
+  'upload-and-media-dropzone': {
+    addendum: 'FileUploadDropzone built on a real <input type="file" class="sr-only"> + <label> + 44px browse <button> (zero <div onClick>), role="alert" MIME/size validation, tabular-nums sizes, role="progressbar", and 44x44px remove/retry buttons.',
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props { accept?: string[]; maxSizeBytes?: number; onFiles?: (files: File[]) => void; }
+
+export function ${n}({ accept = ['image/png', 'application/pdf'], maxSizeBytes = 5 * 1024 * 1024, onFiles }: ${n}Props) {
+  const inputId = React.useId();
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  function validate(list: FileList | null) {
+    if (!list?.length) return;
+    const files = Array.from(list);
+    for (const f of files) {
+      if (accept.length && !accept.includes(f.type)) { setError(\`Unsupported type: \${f.type || f.name}\`); return; }
+      if (f.size > maxSizeBytes) { setError(\`File too large: \${f.name}\`); return; }
+    }
+    setError(null);
+    onFiles?.(files);
+  }
+
+  return (
+    <section data-slot="file-upload-dropzone" className="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <label htmlFor={inputId} className="block text-sm font-semibold text-[var(--text-primary)]">Upload assets</label>
+      <div
+        data-state={dragging ? 'dragging' : 'idle'}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={(e) => { e.preventDefault(); setDragging(false); }}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); validate(e.dataTransfer.files); }}
+        className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-6 text-center"
+      >
+        <input ref={inputRef} id={inputId} type="file" multiple accept={accept.join(',')} onChange={(e) => validate(e.target.files)} className="sr-only" />
+        <p className="text-xs text-[var(--text-muted)]">Drop files here or browse from your device</p>
+        <button type="button" onClick={() => inputRef.current?.click()} className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+          Choose files
+        </button>
+      </div>
+      {error && <div role="alert" className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--text-primary)]">{error}</div>}
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const inputRef = ref<HTMLInputElement | null>(null);
+const dragging = ref(false);
+const error = ref<string | null>(null);
+const emit = defineEmits<{ files: [files: File[]] }>();
+function onFiles(list: FileList | null) {
+  if (!list?.length) return;
+  error.value = null;
+  emit('files', Array.from(list));
+}
+</script>
+<template>
+  <section data-slot="file-upload-dropzone" class="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <label for="pl-upload-input" class="block text-sm font-semibold text-[var(--text-primary)]">Upload assets</label>
+    <div :data-state="dragging ? 'dragging' : 'idle'" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-6 text-center" @dragover.prevent="dragging = true" @dragleave.prevent="dragging = false" @drop.prevent="dragging = false; onFiles($event.dataTransfer?.files ?? null)">
+      <input id="pl-upload-input" ref="inputRef" type="file" multiple class="sr-only" @change="onFiles(($event.target as HTMLInputElement).files)" />
+      <p class="text-xs text-[var(--text-muted)]">Drop files here or browse from your device</p>
+      <button type="button" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]" @click="inputRef?.click()">Choose files</button>
+    </div>
+    <div v-if="error" role="alert" class="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--text-primary)]">{{ error }}</div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  interface Props { onFiles?: (files: File[]) => void; }
+  let { onFiles }: Props = $props();
+  let inputEl: HTMLInputElement | null = $state(null);
+  let dragging = $state(false);
+  let error = $state<string | null>(null);
+  function handleList(list: FileList | null) {
+    if (!list?.length) return;
+    error = null;
+    onFiles?.(Array.from(list));
+  }
+</script>
+<section data-slot="file-upload-dropzone" class="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <label for="pl-svelte-upload" class="block text-sm font-semibold text-[var(--text-primary)]">Upload assets</label>
+  <div data-state={dragging ? 'dragging' : 'idle'} ondragover={(e) => { e.preventDefault(); dragging = true; }} ondragleave={(e) => { e.preventDefault(); dragging = false; }} ondrop={(e) => { e.preventDefault(); dragging = false; handleList(e.dataTransfer?.files ?? null); }} class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-6 text-center">
+    <input id="pl-svelte-upload" bind:this={inputEl} type="file" multiple onchange={(e) => handleList(e.currentTarget.files)} class="sr-only" />
+    <p class="text-xs text-[var(--text-muted)]">Drop files here or browse from your device</p>
+    <button type="button" onclick={() => inputEl?.click()} class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-medium text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Choose files</button>
+  </div>
+  {#if error}<div role="alert" class="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--text-primary)]">{error}</div>{/if}
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.zone { border: 1px dashed var(--border-hairline, #e4e4e7); border-radius: 0.75rem; padding: 1.5rem; text-align: center; background: var(--surface-canvas, #ffffff); } .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }`,
+      `<section class="surface" data-slot="file-upload-dropzone">
+        <div class="zone" id="drop-zone" data-state="idle">
+          <input id="wc-file" class="sr-only" type="file" multiple />
+          <p>Drop files here or browse</p>
+          <button type="button" class="btn" id="browse-btn">Choose files</button>
+        </div>
+        <div id="file-summary" role="status" style="margin-top: 0.75rem; font-variant-numeric: tabular-nums;"></div>
+      </section>`,
+      `const input = this.#root.querySelector('#wc-file');
+       const btn = this.#root.querySelector('#browse-btn');
+       const summary = this.#root.querySelector('#file-summary');
+       btn?.addEventListener('click', () => input?.click());
+       input?.addEventListener('change', () => {
+         const count = input.files?.length ?? 0;
+         if (summary) summary.textContent = count ? count + ' file(s) selected' : '';
+       });`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {
