@@ -72,6 +72,16 @@ function hasPathTraversal(inputPath) {
 }
 
 function resolveWorkspaceBaseDir(context = {}) {
+  if (Array.isArray(context?.workspaceRoots)) {
+    if (context.workspaceRoots.length === 1) {
+      const onlyRoot = context.workspaceRoots[0];
+      if (typeof onlyRoot === 'string' && onlyRoot.trim() && path.isAbsolute(onlyRoot)) {
+        return path.resolve(onlyRoot);
+      }
+    } else if (context.workspaceRoots.length > 1) {
+      return null;
+    }
+  }
   if (typeof context?.workspaceRoot === 'string' && context.workspaceRoot.trim() && path.isAbsolute(context.workspaceRoot)) {
     return path.resolve(context.workspaceRoot);
   }
@@ -87,6 +97,11 @@ function resolveSafePath(inputPath, label, context = {}) {
   }
   if (path.isAbsolute(inputPath)) {
     return path.resolve(inputPath);
+  }
+  if (Array.isArray(context?.workspaceRoots) && context.workspaceRoots.length > 1) {
+    throw new Error(
+      `Ambiguous relative ${label} "${inputPath}": MCP client reported ${context.workspaceRoots.length} workspace roots (${context.workspaceRoots.join(', ')}). Pass an absolute path to select the intended workspace.`
+    );
   }
   const baseDir = resolveWorkspaceBaseDir(context);
   if (!baseDir) {

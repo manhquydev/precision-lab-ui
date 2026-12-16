@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { listResources } from '../../mcp/resources.mjs';
 import {
   INTERACTION_BLUEPRINTS_DATA,
   RECIPES,
@@ -33,6 +34,11 @@ it('tells agents to start from the user’s choices before presenting CLI templa
   expect(body.slice(start, cli)).toMatch(/complete approved brief.*do not ask again/i);
   expect(body.slice(start, cli)).toMatch(/audit.only.*read.only/i);
   expect(body).toMatch(/init-tokens\.mjs.*only if the user explicitly chose that preset/i);
+  const initTokensLine = body.split('\n').find((line) => line.includes('init-tokens.mjs'));
+  expect(initTokensLine).toBeDefined();
+  expect(initTokensLine).not.toContain('--shadcn-compat');
+  expect(body).toMatch(/dtcg-compiler\.mjs.*--shadcn-compat/);
+  expect(body).toContain(`${RECIPES.length} recipes`);
   expect(body).toContain('/tokens');
   expect(body).toContain('/sitemap.xml');
   expect(body).toContain('/robots.txt');
@@ -82,4 +88,13 @@ it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 bluepri
     expect(body).toContain(`/r/${recipe.slug}.json`);
     expect(body).toContain(recipe.agentPrompt.trim());
   }
+
+  const initTokensLine = body.split('\n').find((line) => line.includes('init-tokens.mjs'));
+  expect(initTokensLine).toBeDefined();
+  expect(initTokensLine).not.toContain('--shadcn-compat');
+  expect(body).toMatch(/dtcg-compiler\.mjs.*--shadcn-compat/);
+
+  const registryResource = listResources().find((res) => res.uri === 'precision-lab://registry/json');
+  expect(registryResource?.description).toContain(`${RECIPES.length} recipes`);
+  expect(registryResource?.description).not.toContain('22 recipes');
 });

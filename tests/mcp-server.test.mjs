@@ -780,6 +780,17 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.ok(uris.includes('precision-lab://references/core-interactive-primitives'));
     assert.equal(uris.length, 19);
 
+    const registryMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://registry/json');
+    assert.ok(registryMeta);
+    assert.match(registryMeta.description, /all 24 recipes/);
+    assert.doesNotMatch(registryMeta.description, /22 recipes/);
+
+    const terminologyMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://terminology');
+    assert.ok(terminologyMeta);
+    assert.match(terminologyMeta.description, /53 canonical terms/);
+    assert.match(terminologyMeta.description, /13 discipline profiles/);
+    assert.match(terminologyMeta.description, /15 disambiguation matrices/);
+
     const registryRead = await client.request('resources/read', { uri: 'precision-lab://registry/json' });
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
@@ -1017,6 +1028,76 @@ test('MCP stdio server --plugin-cwd fails closed on relative paths without roots
   } finally {
     const exitInfo = await client.close();
     fs.rmSync(tmp, { recursive: true, force: true });
+    assert.equal(exitInfo.code, 0);
+    assert.equal(exitInfo.stderr, '');
+  }
+});
+
+test('MCP stdio server --plugin-cwd rejects ambiguous relative paths across multiple workspace roots while allowing explicit absolute paths', async () => {
+  const tmpA = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-multia-'));
+  const tmpB = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-multib-'));
+  fs.writeFileSync(path.join(tmpA, 'fixture.html'), '<img src="/a.png">', 'utf8');
+  const absFixtureB = path.join(tmpB, 'fixture.html');
+  fs.writeFileSync(absFixtureB, '<img src="/b.png">', 'utf8');
+
+  const client = new McpStdioClient({
+    args: ['--plugin-cwd'],
+    onServerRequest: (req) => {
+      if (req.method === 'roots/list') {
+        return {
+          roots: [
+            { uri: pathToFileURL(tmpA).href, name: 'workspace-a' },
+            { uri: pathToFileURL(tmpB).href, name: 'workspace-b' },
+          ],
+        };
+      }
+      return {};
+    },
+  });
+
+  try {
+    await client.request('initialize', {
+      protocolVersion: '2025-11-25',
+      capabilities: { roots: { listChanged: true } },
+      clientInfo: { name: 'multi-roots-client', version: '1.0.0' },
+    });
+    client.notify('notifications/initialized');
+
+    const auditRel = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: './fixture.html' },
+    });
+    assert.equal(auditRel.result.isError, true);
+    assert.match(auditRel.result.content[0].text, /Ambiguous relative targetPath/);
+    assert.match(auditRel.result.content[0].text, /2 workspace roots/);
+
+    const scaffoldRel = await client.request('tools/call', {
+      name: 'scaffold_design_system',
+      arguments: { brand: 'Acme', preset: 'a4-duo', outDir: '.', dryRun: false },
+    });
+    assert.equal(scaffoldRel.result.isError, true);
+    assert.match(scaffoldRel.result.content[0].text, /Ambiguous relative outDir/);
+    assert.equal(fs.existsSync(path.join(tmpA, 'DESIGN.md')), false);
+    assert.equal(fs.existsSync(path.join(tmpB, 'DESIGN.md')), false);
+
+    const auditAbsB = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: absFixtureB },
+    });
+    assert.equal(auditAbsB.result.isError, undefined);
+    assert.equal(auditAbsB.result.structuredContent.errors, 1);
+
+    const scaffoldAbsB = await client.request('tools/call', {
+      name: 'scaffold_design_system',
+      arguments: { brand: 'Acme', preset: 'a4-duo', outDir: tmpB, dryRun: false },
+    });
+    assert.equal(scaffoldAbsB.result.isError, undefined);
+    assert.equal(fs.existsSync(path.join(tmpB, 'DESIGN.md')), true);
+    assert.equal(fs.existsSync(path.join(tmpA, 'DESIGN.md')), false);
+  } finally {
+    const exitInfo = await client.close();
+    fs.rmSync(tmpA, { recursive: true, force: true });
+    fs.rmSync(tmpB, { recursive: true, force: true });
     assert.equal(exitInfo.code, 0);
     assert.equal(exitInfo.stderr, '');
   }

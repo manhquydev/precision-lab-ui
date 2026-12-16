@@ -30,11 +30,13 @@ import {
   ASSISTANT_LABELS,
   BRIEF_SCENARIOS,
   BRIEF_SCENARIO_MAP,
-  buildApprovedAiPrompt,
-  buildCliBootstrapSnippet,
-  buildPersistentAgentRules,
+  computeBriefFingerprint,
+  createApprovedBriefSnapshot,
+  isApprovedSnapshotCurrent,
   isValidHexColor,
+  type ApprovedBriefSnapshot,
   type BriefAssistant,
+  type BriefDraftInput,
   type BriefFramework,
   type BriefGuards,
   type BriefPolarity,
@@ -235,6 +237,8 @@ export function TokensWorkbench() {
 
   // Tab 0: Project Brief & AI Prompt Builder state
   const [briefScenario, setBriefScenario] = useState<BriefScenarioId>('saas-pricing');
+  const [customAesthetic, setCustomAesthetic] = useState<string>('swiss-editorial');
+  const [customLayoutGrammar, setCustomLayoutGrammar] = useState<string>('asymmetric-split');
   const [briefScope, setBriefScope] = useState<BriefScope>('brownfield');
   const [briefFramework, setBriefFramework] = useState<BriefFramework>('react');
   const [briefAssistant, setBriefAssistant] = useState<BriefAssistant>('claude');
@@ -249,10 +253,15 @@ export function TokensWorkbench() {
     mobileTouchAndZoom: true,
     respectReducedMotion: true,
   });
-  const [briefLoading, setBriefLoading] = useState(false);
+  const [briefPreviewLoading, setBriefPreviewLoading] = useState(false);
+  const [briefApproveLoading, setBriefApproveLoading] = useState(false);
   const [briefError, setBriefError] = useState<string | null>(null);
-  const [briefResult, setBriefResult] = useState<SynthesizedDesignDirection | null>(null);
-  const [briefPrompt, setBriefPrompt] = useState<string>('');
+  const [draftPreview, setDraftPreview] = useState<{
+    fingerprint: string;
+    directionResult: SynthesizedDesignDirection;
+  } | null>(null);
+  const [approvedSnapshot, setApprovedSnapshot] = useState<ApprovedBriefSnapshot | null>(null);
+  const [briefInvalidated, setBriefInvalidated] = useState(false);
 
   // Tab 1: Direction & Polarity Studio state
   const [brand, setBrand] = useState('Precision Lab');
@@ -316,6 +325,8 @@ export function TokensWorkbench() {
     let initMotion = 'calm-zero-motion';
 
     let initBriefScenario: BriefScenarioId = 'saas-pricing';
+    let initCustomAesthetic = 'swiss-editorial';
+    let initCustomLayoutGrammar = 'asymmetric-split';
     let initBriefScope: BriefScope = 'brownfield';
     let initBriefFramework: BriefFramework = 'react';
     let initBriefAssistant: BriefAssistant = 'claude';
@@ -367,6 +378,16 @@ export function TokensWorkbench() {
       if (qScenario && Object.prototype.hasOwnProperty.call(BRIEF_SCENARIO_MAP, qScenario)) {
         initBriefScenario = qScenario as BriefScenarioId;
         setBriefScenario(initBriefScenario);
+      }
+      const qCustomAes = params.get('cAes');
+      if (qCustomAes && AESTHETIC_OPTIONS.some((o) => o.id === qCustomAes)) {
+        initCustomAesthetic = qCustomAes;
+        setCustomAesthetic(qCustomAes);
+      }
+      const qCustomLay = params.get('cLay');
+      if (qCustomLay && LAYOUT_OPTIONS.some((o) => o.id === qCustomLay)) {
+        initCustomLayoutGrammar = qCustomLay;
+        setCustomLayoutGrammar(qCustomLay);
       }
       const qScope = params.get('scope');
       if (qScope === 'brownfield' || qScope === 'greenfield') {
@@ -448,8 +469,12 @@ export function TokensWorkbench() {
                 data: {
                   brand: initBriefBrandName || 'Acme Studio',
                   domain: scenarioSpec.domain,
-                  aesthetic: scenarioSpec.aesthetic,
-                  layoutGrammar: scenarioSpec.layoutGrammar,
+                  aesthetic:
+                    initBriefScenario === 'custom' ? initCustomAesthetic : scenarioSpec.aesthetic,
+                  layoutGrammar:
+                    initBriefScenario === 'custom'
+                      ? initCustomLayoutGrammar
+                      : scenarioSpec.layoutGrammar,
                   motionArchetype: scenarioSpec.motionArchetype,
                   polarity: initBriefPolarity,
                   primaryHex: initBriefPrimaryHex || undefined,
@@ -463,27 +488,30 @@ export function TokensWorkbench() {
           setCompilerResult(compiled);
           setDiffResult(diffed);
           if (briefSynth) {
-            setBriefResult(briefSynth);
-            setBriefPrompt(
-              buildApprovedAiPrompt({
-                scenario: scenarioSpec,
-                scope: initBriefScope,
-                framework: initBriefFramework,
-                assistant: initBriefAssistant,
-                polarity: initBriefPolarity,
-                brandName: initBriefBrandName,
-                visitorAction: initBriefVisitorAction,
-                primaryHex: initBriefPrimaryHex || undefined,
-                secondaryHex: initBriefSecondaryHex || undefined,
-                guards: {
-                  noEmoji: true,
-                  strictContrast: true,
-                  mobileTouchAndZoom: true,
-                  respectReducedMotion: true,
-                },
-                directionResult: briefSynth,
-              })
-            );
+            const initFingerprint = computeBriefFingerprint({
+              scenarioId: initBriefScenario,
+              customAesthetic: initBriefScenario === 'custom' ? initCustomAesthetic : undefined,
+              customLayoutGrammar:
+                initBriefScenario === 'custom' ? initCustomLayoutGrammar : undefined,
+              scope: initBriefScope,
+              framework: initBriefFramework,
+              assistant: initBriefAssistant,
+              polarity: initBriefPolarity,
+              brandName: initBriefBrandName,
+              visitorAction: initBriefVisitorAction,
+              primaryHex: initBriefPrimaryHex || undefined,
+              secondaryHex: initBriefSecondaryHex || undefined,
+              guards: {
+                noEmoji: true,
+                strictContrast: true,
+                mobileTouchAndZoom: true,
+                respectReducedMotion: true,
+              },
+            });
+            setDraftPreview({
+              fingerprint: initFingerprint,
+              directionResult: briefSynth,
+            });
           }
         }
       } catch {
@@ -502,6 +530,10 @@ export function TokensWorkbench() {
     params.set('tab', activeTab);
     if (activeTab === 'brief') {
       params.set('scenario', briefScenario);
+      if (briefScenario === 'custom') {
+        params.set('cAes', customAesthetic);
+        params.set('cLay', customLayoutGrammar);
+      }
       params.set('scope', briefScope);
       params.set('fw', briefFramework);
       params.set('agent', briefAssistant);
@@ -529,6 +561,8 @@ export function TokensWorkbench() {
     layoutGrammar,
     motionArchetype,
     briefScenario,
+    customAesthetic,
+    customLayoutGrammar,
     briefScope,
     briefFramework,
     briefAssistant,
@@ -538,6 +572,38 @@ export function TokensWorkbench() {
     briefSecondaryHex,
     briefVisitorAction,
   ]);
+
+  const currentDraftInput: BriefDraftInput = {
+    scenarioId: briefScenario,
+    customAesthetic: briefScenario === 'custom' ? customAesthetic : undefined,
+    customLayoutGrammar: briefScenario === 'custom' ? customLayoutGrammar : undefined,
+    scope: briefScope,
+    framework: briefFramework,
+    assistant: briefAssistant,
+    polarity: briefPolarity,
+    brandName: briefBrandName,
+    visitorAction: briefVisitorAction,
+    primaryHex: briefPrimaryHex.trim() || undefined,
+    secondaryHex: briefSecondaryHex.trim() || undefined,
+    guards: briefGuards,
+  };
+  const currentFingerprint = computeBriefFingerprint(currentDraftInput);
+  const activeApprovedSnapshot = isApprovedSnapshotCurrent(approvedSnapshot, currentDraftInput)
+    ? approvedSnapshot
+    : null;
+  const activeDraftPreview =
+    draftPreview && draftPreview.fingerprint === currentFingerprint ? draftPreview : null;
+
+  useEffect(() => {
+    if (approvedSnapshot && approvedSnapshot.fingerprint !== currentFingerprint) {
+      setApprovedSnapshot(null);
+      setBriefInvalidated(true);
+    }
+    if (draftPreview && draftPreview.fingerprint !== currentFingerprint) {
+      setDraftPreview(null);
+      setBriefInvalidated(true);
+    }
+  }, [approvedSnapshot, draftPreview, currentFingerprint]);
 
   async function handleCopy(key: string, text: string) {
     try {
@@ -550,7 +616,27 @@ export function TokensWorkbench() {
     }
   }
 
-  async function handleGenerateBrief() {
+  async function synthesizeForCurrentBrief(pHex: string, sHex: string) {
+    const scenarioSpec = BRIEF_SCENARIO_MAP[briefScenario];
+    const effectiveAesthetic = briefScenario === 'custom' ? customAesthetic : scenarioSpec.aesthetic;
+    const effectiveLayout =
+      briefScenario === 'custom' ? customLayoutGrammar : scenarioSpec.layoutGrammar;
+
+    return runSynthesizeDirection({
+      data: {
+        brand: briefBrandName.trim() || 'Acme Studio',
+        domain: scenarioSpec.domain,
+        aesthetic: effectiveAesthetic,
+        layoutGrammar: effectiveLayout,
+        motionArchetype: scenarioSpec.motionArchetype,
+        polarity: briefPolarity,
+        primaryHex: pHex || undefined,
+        secondaryHex: sHex || undefined,
+      },
+    });
+  }
+
+  async function handlePreviewDraftBrief() {
     const pHex = briefPrimaryHex.trim();
     const sHex = briefSecondaryHex.trim();
     if ((pHex && !isValidHexColor(pHex)) || (sHex && !isValidHexColor(sHex))) {
@@ -558,58 +644,85 @@ export function TokensWorkbench() {
       return;
     }
 
-    setBriefLoading(true);
+    setBriefPreviewLoading(true);
     setBriefError(null);
     try {
-      const scenarioSpec = BRIEF_SCENARIO_MAP[briefScenario];
-      const res = await runSynthesizeDirection({
-        data: {
-          brand: briefBrandName.trim() || 'Acme Studio',
-          domain: scenarioSpec.domain,
-          aesthetic: scenarioSpec.aesthetic,
-          layoutGrammar: scenarioSpec.layoutGrammar,
-          motionArchetype: scenarioSpec.motionArchetype,
-          polarity: briefPolarity,
-          primaryHex: pHex || undefined,
-          secondaryHex: sHex || undefined,
-        },
-      });
-      const prompt = buildApprovedAiPrompt({
-        scenario: scenarioSpec,
-        scope: briefScope,
-        framework: briefFramework,
-        assistant: briefAssistant,
-        polarity: briefPolarity,
-        brandName: briefBrandName,
-        visitorAction: briefVisitorAction,
-        primaryHex: pHex || undefined,
-        secondaryHex: sHex || undefined,
-        guards: briefGuards,
+      const res = await synthesizeForCurrentBrief(pHex, sHex);
+      setDraftPreview({
+        fingerprint: currentFingerprint,
         directionResult: res,
       });
-      setBriefResult(res);
-      setBriefPrompt(prompt);
+      setBriefInvalidated(false);
     } catch (err) {
       setBriefError(err instanceof Error ? err.message : copy.errors.synthesizeFailed);
     } finally {
-      setBriefLoading(false);
+      setBriefPreviewLoading(false);
+    }
+  }
+
+  async function handleApproveBrief() {
+    const pHex = briefPrimaryHex.trim();
+    const sHex = briefSecondaryHex.trim();
+    if ((pHex && !isValidHexColor(pHex)) || (sHex && !isValidHexColor(sHex))) {
+      setBriefError(copy.brief.invalidHexError);
+      return;
+    }
+
+    setBriefApproveLoading(true);
+    setBriefError(null);
+    try {
+      const scenarioSpec = BRIEF_SCENARIO_MAP[briefScenario];
+      const directionResult =
+        activeDraftPreview?.directionResult ?? (await synthesizeForCurrentBrief(pHex, sHex));
+      setDraftPreview({
+        fingerprint: currentFingerprint,
+        directionResult,
+      });
+      const snapshot = createApprovedBriefSnapshot(
+        {
+          scenario: scenarioSpec,
+          customAesthetic: briefScenario === 'custom' ? customAesthetic : undefined,
+          customLayoutGrammar: briefScenario === 'custom' ? customLayoutGrammar : undefined,
+          scope: briefScope,
+          framework: briefFramework,
+          assistant: briefAssistant,
+          polarity: briefPolarity,
+          brandName: briefBrandName,
+          visitorAction: briefVisitorAction,
+          primaryHex: pHex || undefined,
+          secondaryHex: sHex || undefined,
+          guards: briefGuards,
+          directionResult,
+        },
+        currentFingerprint
+      );
+      setApprovedSnapshot(snapshot);
+      setBriefInvalidated(false);
+    } catch (err) {
+      setBriefError(err instanceof Error ? err.message : copy.errors.synthesizeFailed);
+    } finally {
+      setBriefApproveLoading(false);
     }
   }
 
   function handleCustomizeInStudio() {
     const scenarioSpec = BRIEF_SCENARIO_MAP[briefScenario];
+    const effectiveAesthetic = briefScenario === 'custom' ? customAesthetic : scenarioSpec.aesthetic;
+    const effectiveLayout =
+      briefScenario === 'custom' ? customLayoutGrammar : scenarioSpec.layoutGrammar;
+    const currentResult = activeApprovedSnapshot?.directionResult ?? activeDraftPreview?.directionResult;
     setBrand(briefBrandName.trim() || 'Acme Studio');
     setDomain(scenarioSpec.domain);
-    setAesthetic(scenarioSpec.aesthetic);
-    setLayoutGrammar(scenarioSpec.layoutGrammar);
+    setAesthetic(effectiveAesthetic);
+    setLayoutGrammar(effectiveLayout);
     setMotionArchetype(scenarioSpec.motionArchetype);
     setPolarity(briefPolarity);
     setStudioPrimaryHex(briefPrimaryHex.trim());
     setStudioSecondaryHex(briefSecondaryHex.trim());
-    if (briefResult) {
-      setHue(Math.round(briefResult.direction.hue));
-      setSecondaryHue(Math.round(briefResult.direction.secondaryHue));
-      setStudioResult(briefResult);
+    if (currentResult) {
+      setHue(Math.round(currentResult.direction.hue));
+      setSecondaryHue(Math.round(currentResult.direction.secondaryHue));
+      setStudioResult(currentResult);
     }
     setActiveTab('studio');
   }
@@ -925,11 +1038,57 @@ export function TokensWorkbench() {
                   );
                 })}
               </div>
+              {briefScenario === 'custom' ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="brief-custom-aesthetic"
+                      className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                    >
+                      {copy.brief.customAestheticLabel}
+                    </label>
+                    <select
+                      id="brief-custom-aesthetic"
+                      value={customAesthetic}
+                      onChange={(e) => setCustomAesthetic(e.target.value)}
+                      className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                    >
+                      {AESTHETIC_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="brief-custom-layout"
+                      className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                    >
+                      {copy.brief.customLayoutLabel}
+                    </label>
+                    <select
+                      id="brief-custom-layout"
+                      value={customLayoutGrammar}
+                      onChange={(e) => setCustomLayoutGrammar(e.target.value)}
+                      className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                    >
+                      {LAYOUT_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              ) : null}
               <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs">
                 <div className="font-mono uppercase tracking-wider text-[var(--text-muted)]">
                   {copy.brief.matchedDirectionLabel}:{' '}
                   <span className="text-[var(--text-primary)]">
-                    {BRIEF_SCENARIO_MAP[briefScenario].aesthetic} / {BRIEF_SCENARIO_MAP[briefScenario].layoutGrammar}
+                    {briefScenario === 'custom'
+                      ? `${customAesthetic} / ${customLayoutGrammar}`
+                      : `${BRIEF_SCENARIO_MAP[briefScenario].aesthetic} / ${BRIEF_SCENARIO_MAP[briefScenario].layoutGrammar}`}
                   </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -1188,21 +1347,49 @@ export function TokensWorkbench() {
               </div>
             ) : null}
 
-            <button
-              type="button"
-              onClick={() => void handleGenerateBrief()}
-              disabled={briefLoading}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
-            >
-              <Sparkles className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>{briefLoading ? copy.brief.generatingBtn : copy.brief.generateBtn}</span>
-            </button>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                data-testid="preview-draft-brief-btn"
+                onClick={() => void handlePreviewDraftBrief()}
+                disabled={briefPreviewLoading || briefApproveLoading}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+              >
+                <Sliders className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  {briefPreviewLoading ? copy.brief.previewingDraftBtn : copy.brief.previewDraftBtn}
+                </span>
+              </button>
+              <button
+                type="button"
+                data-testid="approve-brief-btn"
+                onClick={() => void handleApproveBrief()}
+                disabled={briefPreviewLoading || briefApproveLoading}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+              >
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{briefApproveLoading ? copy.brief.approvingBtn : copy.brief.approveBtn}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Right Column: Approved AI Prompt + DESIGN.md */}
-          <div className="min-w-0 space-y-6 lg:col-span-6">
-            {briefResult && briefPrompt ? (
+          {/* Right Column: Draft Preview OR Approved Exports */}
+          <div
+            className="min-w-0 space-y-6 lg:col-span-6"
+            data-brief-status={activeApprovedSnapshot ? 'approved' : 'draft'}
+          >
+            {activeApprovedSnapshot ? (
               <>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3">
+                  <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                    <ShieldCheck className="h-4 w-4 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                    <span>{copy.brief.approvedBadge}</span>
+                  </span>
+                  <span className="font-mono text-xs text-[var(--text-muted)]">
+                    {activeApprovedSnapshot.directionResult.direction.brand}
+                  </span>
+                </div>
+
                 <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
@@ -1210,7 +1397,7 @@ export function TokensWorkbench() {
                     </h2>
                     <button
                       type="button"
-                      onClick={() => void handleCopy('brief-prompt', briefPrompt)}
+                      onClick={() => void handleCopy('brief-prompt', activeApprovedSnapshot.approvedPrompt)}
                       className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--brand-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
                     >
                       {copiedKey === 'brief-prompt' ? (
@@ -1226,7 +1413,7 @@ export function TokensWorkbench() {
                     </button>
                   </div>
                   <pre className="max-h-96 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
-                    {briefPrompt}
+                    {activeApprovedSnapshot.approvedPrompt}
                   </pre>
                 </div>
 
@@ -1238,7 +1425,7 @@ export function TokensWorkbench() {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => void handleCopy('brief-design-md', briefResult.designMd)}
+                        onClick={() => void handleCopy('brief-design-md', activeApprovedSnapshot.designMd)}
                         className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
                       >
                         {copiedKey === 'brief-design-md' ? (
@@ -1261,104 +1448,206 @@ export function TokensWorkbench() {
                     </div>
                   </div>
                   <pre className="max-h-80 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
-                    {briefResult.designMd}
+                    {activeApprovedSnapshot.designMd}
                   </pre>
                 </div>
 
-                {(() => {
-                  const ruleInput = {
-                    scenario: BRIEF_SCENARIO_MAP[briefScenario],
-                    scope: briefScope,
-                    framework: briefFramework,
-                    assistant: briefAssistant,
-                    polarity: briefPolarity,
-                    brandName: briefBrandName,
-                    visitorAction: briefVisitorAction,
-                    primaryHex: briefPrimaryHex.trim() || undefined,
-                    secondaryHex: briefSecondaryHex.trim() || undefined,
-                    guards: briefGuards,
-                    directionResult: briefResult,
-                  };
-                  const persistentRule = buildPersistentAgentRules(ruleInput);
-                  const cliSnippet = buildCliBootstrapSnippet(ruleInput);
-
-                  return (
-                    <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
-                            {copy.brief.rulesOutputTitle}
-                          </h2>
-                          <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.brief.rulesOutputHint}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            data-testid="copy-agent-rules-btn"
-                            onClick={() => void handleCopy('brief-agent-rules', persistentRule.content)}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
-                          >
-                            {copiedKey === 'brief-agent-rules' ? (
-                              <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                            )}
-                            <span>
-                              {copiedKey === 'brief-agent-rules'
-                                ? copy.actions.copied
-                                : `${copy.brief.copyRulesPrefix} ${persistentRule.targetPath}`}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            data-testid="download-agent-rules-btn"
-                            onClick={() => downloadTextFile(persistentRule.filename, persistentRule.content)}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
-                          >
-                            <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                            <span>{`${copy.brief.downloadRulesPrefix} ${persistentRule.filename}`}</span>
-                          </button>
-                        </div>
-                      </div>
-                      <pre className="max-h-72 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
-                        {persistentRule.content}
-                      </pre>
-
-                      <div className="border-t border-[var(--border-hairline)] pt-4">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                          <div className="inline-flex items-center gap-2">
-                            <Terminal className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
-                            <h3 className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
-                              {copy.brief.cliOutputTitle}
-                            </h3>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => void handleCopy('brief-cli-bootstrap', cliSnippet)}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
-                          >
-                            {copiedKey === 'brief-cli-bootstrap' ? (
-                              <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                            )}
-                            <span>
-                              {copiedKey === 'brief-cli-bootstrap' ? copy.actions.copied : copy.brief.copyCliBtn}
-                            </span>
-                          </button>
-                        </div>
-                        <pre className="overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
-                          {cliSnippet}
-                        </pre>
-                      </div>
+                <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                        {copy.brief.rulesOutputTitle}
+                      </h2>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.brief.rulesOutputHint}</p>
                     </div>
-                  );
-                })()}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="copy-agent-rules-btn"
+                        onClick={() =>
+                          void handleCopy('brief-agent-rules', activeApprovedSnapshot.persistentRule.content)
+                        }
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        {copiedKey === 'brief-agent-rules' ? (
+                          <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                        <span>
+                          {copiedKey === 'brief-agent-rules'
+                            ? copy.actions.copied
+                            : `${copy.brief.copyRulesPrefix} ${activeApprovedSnapshot.persistentRule.targetPath}`}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="download-agent-rules-btn"
+                        onClick={() =>
+                          downloadTextFile(
+                            activeApprovedSnapshot.persistentRule.filename,
+                            activeApprovedSnapshot.persistentRule.content
+                          )
+                        }
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{`${copy.brief.downloadRulesPrefix} ${activeApprovedSnapshot.persistentRule.filename}`}</span>
+                      </button>
+                    </div>
+                  </div>
+                  <pre className="max-h-72 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                    {activeApprovedSnapshot.persistentRule.content}
+                  </pre>
+
+                  <div className="border-t border-[var(--border-hairline)] pt-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex items-center gap-2">
+                        <Terminal className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                        <h3 className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                          {copy.brief.cliOutputTitle}
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy('brief-cli-bootstrap', activeApprovedSnapshot.cliSnippet)}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        {copiedKey === 'brief-cli-bootstrap' ? (
+                          <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                        <span>
+                          {copiedKey === 'brief-cli-bootstrap' ? copy.actions.copied : copy.brief.copyCliBtn}
+                        </span>
+                      </button>
+                    </div>
+                    <pre className="overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                      {activeApprovedSnapshot.cliSnippet}
+                    </pre>
+                  </div>
+                </div>
               </>
             ) : (
-              <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-8 text-center">
-                <FileText className="mb-3 h-8 w-8 text-[var(--text-muted)]" strokeWidth={1.5} aria-hidden="true" />
-                <p className="max-w-md text-sm text-[var(--text-muted)]">{copy.brief.emptyOutputHint}</p>
+              <div
+                data-testid="brief-draft-card"
+                className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                      {copy.brief.draftBadge}
+                    </span>
+                    <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                      {copy.brief.draftCardTitle}
+                    </h2>
+                  </div>
+                </div>
+
+                <p className="text-sm leading-relaxed text-[var(--text-muted)]">
+                  {copy.brief.draftCardHint}
+                </p>
+
+                {briefInvalidated || (draftPreview !== null && draftPreview.fingerprint !== currentFingerprint) ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--text-primary)]"
+                  >
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                    <span>{copy.brief.draftStaleNotice}</span>
+                  </div>
+                ) : null}
+
+                {activeDraftPreview ? (
+                  <div className="space-y-4 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+                    <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                      <div className="min-w-0">
+                        <div className="font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                          {copy.studio.aestheticLabel}
+                        </div>
+                        <div className="mt-1 font-medium text-[var(--text-primary)]">
+                          {activeDraftPreview.directionResult.direction.aestheticLabel}
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                          {copy.studio.layoutLabel}
+                        </div>
+                        <div className="mt-1 font-medium text-[var(--text-primary)]">
+                          {activeDraftPreview.directionResult.direction.layoutLabel}
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                          {copy.brief.polarityLabel}
+                        </div>
+                        <div className="mt-1 font-mono text-[var(--text-primary)]">
+                          {activeDraftPreview.directionResult.direction.polarity}
+                        </div>
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const previewPalette =
+                        activeDraftPreview.directionResult.palette.light ??
+                        activeDraftPreview.directionResult.palette.dark;
+                      const previewContrast =
+                        activeDraftPreview.directionResult.contrastReport.light ??
+                        activeDraftPreview.directionResult.contrastReport.dark;
+                      if (!previewPalette) return null;
+                      return (
+                        <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-hairline)] pt-3 text-xs">
+                          <div className="inline-flex items-center gap-2">
+                            <span
+                              className="h-5 w-5 rounded border border-[var(--border-hairline)]"
+                              style={{ backgroundColor: previewPalette.primary }}
+                              aria-hidden="true"
+                            />
+                            <span className="font-mono text-[var(--text-primary)]">
+                              {previewPalette.primary}
+                            </span>
+                          </div>
+                          <div className="inline-flex items-center gap-2">
+                            <span
+                              className="h-5 w-5 rounded border border-[var(--border-hairline)]"
+                              style={{ backgroundColor: previewPalette.canvas }}
+                              aria-hidden="true"
+                            />
+                            <span className="font-mono text-[var(--text-primary)]">
+                              {previewPalette.canvas}
+                            </span>
+                          </div>
+                          {previewContrast ? (
+                            <span className="font-mono text-[var(--text-muted)]">
+                              {`${previewContrast.foregroundOnPrimary.wcagRatio}:1 WCAG`}
+                            </span>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void handleApproveBrief()}
+                        disabled={briefPreviewLoading || briefApproveLoading}
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{briefApproveLoading ? copy.brief.approvingBtn : copy.brief.approveBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCustomizeInStudio}
+                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                      >
+                        <span>{copy.brief.customizeInStudioBtn}</span>
+                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             )}
           </div>
