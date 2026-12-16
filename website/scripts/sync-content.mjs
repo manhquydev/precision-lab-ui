@@ -641,6 +641,7 @@ const readmeContent = fs.existsSync(readmePath)
 
 const philosophyDoc = readOptionalDoc('docs/PHILOSOPHY.md', 'philosophy');
 const roadmapDoc = readOptionalDoc('docs/ROADMAP.md', 'roadmap');
+const pilotDoc = readOptionalDoc('docs/PILOT.md', 'pilot');
 
 const systemCounts = {
   recipes: recipes.length,
@@ -825,6 +826,8 @@ export const README_CONTENT: string = ${JSON.stringify(readmeContent)};
 export const PHILOSOPHY_DOC: OptionalDoc | null = ${JSON.stringify(philosophyDoc, null, 2)};
 
 export const ROADMAP_DOC: OptionalDoc | null = ${JSON.stringify(roadmapDoc, null, 2)};
+
+export const PILOT_DOC: OptionalDoc | null = ${JSON.stringify(pilotDoc, null, 2)};
 
 export const PRECISION_TOKENS_CSS: string = ${JSON.stringify(precisionTokensCss)};
 

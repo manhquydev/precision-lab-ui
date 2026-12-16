@@ -61,6 +61,7 @@ function buildLlmsTxt(): string {
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
     '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON (?framework=react|vue|svelte|web-components) with component code, dependencies, and agentPrompt',
     '- [llms.txt](/llms.txt): Machine-readable index of routes, CLI commands, and MCP tools',
+    '- [llms-full.txt](/llms-full.txt): Full-context bundle with v6.0.0 user-led design contract, governance docs, all 14 reference specifications, all 10 interaction blueprints, and all 20 recipe prompts',
     '',
     '## CLI Commands',
     '',

@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Breadcrumbs } from '@/components/chrome/Breadcrumbs';
 import { ScrollSpyToc } from '@/components/chrome/ScrollSpyToc';
 import { extractMarkdownHeadings, MarkdownReader } from '@/components/docs/MarkdownReader';
-import { getDocsCopy, getLocalizedReference } from '@/components/docs/docs-data';
+import { getDocsCopy, getLocalizedReference, getProjectDocs } from '@/components/docs/docs-data';
 import { REFERENCES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 
@@ -17,8 +17,29 @@ function DocSlugPage() {
   const { locale, t } = useI18n();
   const copy = getDocsCopy(locale);
 
-  const index = REFERENCES.findIndex((item) => item.slug === slug);
-  const doc = index >= 0 ? REFERENCES[index] : undefined;
+  const projectDocs = getProjectDocs(locale);
+  const allDocs = useMemo(
+    () => [
+      ...projectDocs.map((doc) => ({
+        slug: doc.slug,
+        filename: doc.filename,
+        lineCount: doc.lineCount,
+        content: doc.content,
+        localized: { title: doc.title, summary: doc.summary },
+      })),
+      ...REFERENCES.map((doc) => ({
+        slug: doc.slug,
+        filename: doc.filename,
+        lineCount: doc.lineCount,
+        content: doc.content,
+        localized: getLocalizedReference(doc.slug, locale, doc.title, doc.summary),
+      })),
+    ],
+    [locale, projectDocs]
+  );
+
+  const index = allDocs.findIndex((item) => item.slug === slug);
+  const doc = index >= 0 ? allDocs[index] : undefined;
   const tocItems = useMemo(
     () => (doc ? extractMarkdownHeadings(doc.content) : []),
     [doc]
@@ -39,9 +60,9 @@ function DocSlugPage() {
     );
   }
 
-  const prevDoc = index > 0 ? REFERENCES[index - 1] : null;
-  const nextDoc = index < REFERENCES.length - 1 ? REFERENCES[index + 1] : null;
-  const localized = getLocalizedReference(doc.slug, locale, doc.title, doc.summary);
+  const prevDoc = index > 0 ? allDocs[index - 1] : null;
+  const nextDoc = index < allDocs.length - 1 ? allDocs[index + 1] : null;
+  const localized = doc.localized;
 
   return (
     <article className="space-y-6">
@@ -103,8 +124,7 @@ function DocSlugPage() {
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>
-              {copy.prevSpec}:{' '}
-              {getLocalizedReference(prevDoc.slug, locale, prevDoc.title, prevDoc.summary).title}
+              {copy.prevSpec}: {prevDoc.localized.title}
             </span>
           </Link>
         ) : (
@@ -118,8 +138,7 @@ function DocSlugPage() {
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
           >
             <span>
-              {copy.nextSpec}:{' '}
-              {getLocalizedReference(nextDoc.slug, locale, nextDoc.title, nextDoc.summary).title}
+              {copy.nextSpec}: {nextDoc.localized.title}
             </span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </Link>

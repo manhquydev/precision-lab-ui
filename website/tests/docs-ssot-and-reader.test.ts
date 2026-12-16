@@ -8,6 +8,7 @@ import { MarkdownReader } from '../src/components/docs/MarkdownReader';
 import {
   getDocsCopy,
   getLocalizedReference,
+  getProjectDocs,
   MCP_PROMPTS,
   MCP_RESOURCES,
   MCP_TOOLS,
@@ -17,6 +18,7 @@ import {
   MCP_PROMPTS_META,
   MCP_RESOURCES_META,
   MCP_TOOLS_META,
+  REFERENCES,
 } from '../src/generated/content';
 
 const VIETNAMESE_DIACRITIC_RE = /[\u00C0-\u1EF9]/;
@@ -119,5 +121,22 @@ describe('docs-data MCP SSOT parity', () => {
     expect(docsOverviewSrc).not.toContain('12 レシピ');
     expect(docsOverviewSrc).not.toContain('12개 레시피');
     expect(docsOverviewSrc).not.toContain('las 12 recetas');
+  });
+
+  it('exposes philosophy, roadmap, and pilot governance docs across all 6 locales while keeping REFERENCES at 14', () => {
+    expect(REFERENCES).toHaveLength(14);
+    for (const locale of SUPPORTED_LOCALES) {
+      const copy = getDocsCopy(locale);
+      expect(copy.navProjectDocs.trim().length).toBeGreaterThan(0);
+
+      const projectDocs = getProjectDocs(locale);
+      expect(projectDocs.map((d) => d.slug)).toEqual(['philosophy', 'roadmap', 'pilot']);
+      for (const doc of projectDocs) {
+        expect(doc.title.trim().length).toBeGreaterThan(0);
+        expect(doc.summary.trim().length).toBeGreaterThan(0);
+        expect(doc.content.trim().length).toBeGreaterThan(0);
+        expect(doc.lineCount).toBeGreaterThan(0);
+      }
+    }
   });
 });
