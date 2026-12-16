@@ -29,7 +29,7 @@ function buildLlmsTxt(): string {
       (hasCorePrimitivesResource ? 0 : 1),
     19
   );
-  const recipeCount = Math.max(SYSTEM_COUNTS.recipes, 20);
+  const recipeCount = Math.max(SYSTEM_COUNTS.recipes, 24);
   const referenceCount = Math.max(SYSTEM_COUNTS.references, 14);
   const staticRulesCount = Math.max(SYSTEM_COUNTS.staticRules, 18);
 
@@ -48,6 +48,7 @@ function buildLlmsTxt(): string {
     '',
     '- [Overview](/): System architecture, design tokens, and preset switcher',
     '- [Token Compiler & Theme Studio](/tokens): Interactive bidirectional W3C DTCG JSON / Tailwind v4 CSS / DESIGN.md compiler with dark-only, light-only, and dual-mode single-theme support',
+    '- [Guided Project Brief & AI Prompt Builder](/tokens?tab=brief): Interactive brief builder that outputs copy-ready, constraint-locked prompts for Claude Code, Cursor, Codex, and Antigravity',
     `- [Component Recipes](/recipes): Interactive workbench of ${recipeCount} Swiss editorial, AI/Agent, tactile control, 3D, parallax, motion, and Admin Ops React + Tailwind v4 recipes`,
     `- [Static UI Audit Sandbox](/audit): Live ${staticRulesCount}-rule static UI auditor running on Cloudflare Workers`,
     `- [UI Terminology Glossary](/glossary): Interactive EN/VI terminology index (${SYSTEM_COUNTS.terminologyTerms} canonical terms, ${SYSTEM_COUNTS.disambiguations} disambiguation tables, ${SYSTEM_COUNTS.disciplines} disciplines) with casual-phrase reverse-lookup`,
@@ -64,7 +65,7 @@ function buildLlmsTxt(): string {
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
     '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON (?framework=react|vue|svelte|web-components) with component code, dependencies, and agentPrompt',
     '- [llms.txt](/llms.txt): Machine-readable index of routes, CLI commands, and MCP tools',
-    '- [llms-full.txt](/llms-full.txt): Full-context bundle with v6.0.0 user-led design contract, governance docs, all 14 reference specifications, all 10 interaction blueprints, and all 20 recipe prompts',
+    `- [llms-full.txt](/llms-full.txt): Full-context bundle with v6.0.0 user-led design contract, governance docs, all ${referenceCount} reference specifications, all 10 interaction blueprints, and all ${recipeCount} recipe prompts`,
     '- [robots.txt](/robots.txt): Crawler directives and agent discovery endpoints',
     '- [sitemap.xml](/sitemap.xml): XML sitemap covering all primary routes, governance docs, and reference specifications',
     '',
@@ -72,8 +73,9 @@ function buildLlmsTxt(): string {
     '',
     '- `npx skills add manhquydev/precision-lab-ui`: Install standalone skill + CLI scripts; from your application use the absolute script path in the installed skill folder (for example, .agents/skills/precision-lab-ui/scripts/audit-ui.mjs)',
     '- The relative script paths below assume the Precision Lab UI checkout. When running from another application, use an absolute script path and leave the working directory at your application.',
-    '- `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "<Name>" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md`: Generate CSS tokens and DESIGN.md only if the user explicitly chose that preset',
+    '- `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "<Name>" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md`: Generate CSS tokens and DESIGN.md only if the user explicitly chose that preset (append `--shadcn-compat` for brownfield shadcn/ui projects)',
     `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (strict: exit 1 on findings or no supported files)`,
+    '- `node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --repair-prompt`: Run UX heuristic checks and emit a structured AI repair prompt for any findings',
     `- \`node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 --theme both --viewports both --strict\`: Run ${SYSTEM_COUNTS.liveChecks}-check opt-in Playwright live browser audit`,
     '',
     `## MCP Tools (${toolCount} — local stdio from the checkout: node mcp/server.mjs)`,

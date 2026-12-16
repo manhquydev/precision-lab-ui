@@ -402,7 +402,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
-    description: 'List or retrieve any of the 22 Precision Lab UI React/Tailwind v4 recipes or 14 Markdown design references.',
+    description: 'List or retrieve any of the 24 Precision Lab UI React/Tailwind v4 recipes or 14 Markdown design references.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -518,7 +518,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search the 22 Precision Lab UI recipes by query, category, or aesthetic, with framework adapters and compact mode.',
+    description: 'Search the 24 Precision Lab UI recipes by query, category, or aesthetic, with framework adapters and compact mode.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,

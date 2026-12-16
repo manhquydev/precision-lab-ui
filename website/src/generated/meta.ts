@@ -84,7 +84,7 @@ export interface TerminologyData {
 export const SKILL_VERSION = "6.0.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 22,
+  "recipes": 24,
   "references": 14,
   "mcpTools": 12,
   "mcpResources": 19,
@@ -397,6 +397,21 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "onboarding-and-async-states",
+    "name": "Onboarding And Async States",
+    "filename": "onboarding-and-async-states.tsx",
+    "description": "Precision Lab Recipe: Onboarding Checklist & Async Surface States",
+    "category": "editorial-ops",
+    "tags": [
+      "onboarding",
+      "checklist",
+      "empty-state",
+      "error",
+      "offline",
+      "async"
+    ]
+  },
+  {
     "slug": "parallax-depth-stage",
     "name": "Parallax Depth Stage",
     "filename": "parallax-depth-stage.tsx",
@@ -479,6 +494,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "color-scheme",
       "dark-mode",
       "light-mode"
+    ]
+  },
+  {
+    "slug": "upload-and-media-dropzone",
+    "name": "Upload And Media Dropzone",
+    "filename": "upload-and-media-dropzone.tsx",
+    "description": "Precision Lab Recipe: Accessible File Upload & Media Dropzone",
+    "category": "controls",
+    "tags": [
+      "upload",
+      "dropzone",
+      "file-input",
+      "validation",
+      "progress"
     ]
   }
 ];

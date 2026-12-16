@@ -57,7 +57,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'dashboard-workbench',
     motionArchetype: 'tactical-canvas-2d',
     defaultPolarity: 'dark-only',
-    recommendedRecipes: ['admin-data-table', 'admin-surface-patterns', 'accessible-combobox', 'command-palette'],
+    recommendedRecipes: ['admin-data-table', 'admin-surface-patterns', 'accessible-combobox', 'command-palette', 'onboarding-and-async-states'],
   },
   {
     id: 'ai-workspace',
@@ -66,7 +66,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'bento-modular',
     motionArchetype: 'tactical-canvas-2d',
     defaultPolarity: 'dark-only',
-    recommendedRecipes: ['ai-agent-surface', 'command-palette', 'loading-system', 'feedback-primitives'],
+    recommendedRecipes: ['ai-agent-surface', 'command-palette', 'loading-system', 'feedback-primitives', 'upload-and-media-dropzone'],
   },
   {
     id: 'auth-settings',
@@ -93,7 +93,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'dashboard-workbench',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
-    recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'loading-system'],
+    recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'loading-system', 'onboarding-and-async-states', 'upload-and-media-dropzone'],
   },
 ] as const;
 

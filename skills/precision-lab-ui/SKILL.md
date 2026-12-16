@@ -34,7 +34,7 @@ metadata:
 
 ---
 
-## Conditional Routing (14 References, 22 Recipes)
+## Conditional Routing (14 References, 24 Recipes)
 
 Load only the reference or asset that matches the current task:
 
@@ -57,8 +57,8 @@ Load only the reference or asset that matches the current task:
 | Generating `DESIGN.md` for the selected Precision Lab dual theme | [assets/DESIGN.template.md](assets/DESIGN.template.md) |
 | Modern CSS primitives (`@starting-style`, 3D tilt, border-beam, touch guards) | [assets/precision-modern-ui.css](assets/precision-modern-ui.css) |
 | UI Terminology, 13 Disciplines & 12 Disambiguations SSOT | [assets/terminology.json](assets/terminology.json) |
-| Pattern Registry JSON (22 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
-| Copy-ready React + Tailwind v4 recipes (22 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx), [footer-architectures.tsx](assets/recipes/footer-architectures.tsx), [navigation-chrome.tsx](assets/recipes/navigation-chrome.tsx), [feedback-primitives.tsx](assets/recipes/feedback-primitives.tsx), [accessible-combobox.tsx](assets/recipes/accessible-combobox.tsx), [admin-data-table.tsx](assets/recipes/admin-data-table.tsx), [tabs-and-accordion.tsx](assets/recipes/tabs-and-accordion.tsx), [bottom-sheet.tsx](assets/recipes/bottom-sheet.tsx), [form-validation-kit.tsx](assets/recipes/form-validation-kit.tsx), [auth-and-settings-flow.tsx](assets/recipes/auth-and-settings-flow.tsx), [pricing-and-booking-trust.tsx](assets/recipes/pricing-and-booking-trust.tsx) |
+| Pattern Registry JSON (24 recipes, categories, agent prompts) | [assets/registry.json](assets/registry.json) |
+| Copy-ready React + Tailwind v4 recipes (24 total) | [ai-agent-surface.tsx](assets/recipes/ai-agent-surface.tsx), [tactile-controls.tsx](assets/recipes/tactile-controls.tsx), [adaptive-bento-grid.tsx](assets/recipes/adaptive-bento-grid.tsx), [command-palette.tsx](assets/recipes/command-palette.tsx), [cinematic-wordmark.tsx](assets/recipes/cinematic-wordmark.tsx), [motion-primitives.tsx](assets/recipes/motion-primitives.tsx), [admin-surface-patterns.tsx](assets/recipes/admin-surface-patterns.tsx), [loading-system.tsx](assets/recipes/loading-system.tsx), [tactical-3d-canvas.tsx](assets/recipes/tactical-3d-canvas.tsx), [parallax-depth-stage.tsx](assets/recipes/parallax-depth-stage.tsx), [theme-view-transition.tsx](assets/recipes/theme-view-transition.tsx), [editorial-overlays.tsx](assets/recipes/editorial-overlays.tsx), [footer-architectures.tsx](assets/recipes/footer-architectures.tsx), [navigation-chrome.tsx](assets/recipes/navigation-chrome.tsx), [feedback-primitives.tsx](assets/recipes/feedback-primitives.tsx), [accessible-combobox.tsx](assets/recipes/accessible-combobox.tsx), [admin-data-table.tsx](assets/recipes/admin-data-table.tsx), [tabs-and-accordion.tsx](assets/recipes/tabs-and-accordion.tsx), [bottom-sheet.tsx](assets/recipes/bottom-sheet.tsx), [form-validation-kit.tsx](assets/recipes/form-validation-kit.tsx), [auth-and-settings-flow.tsx](assets/recipes/auth-and-settings-flow.tsx), [pricing-and-booking-trust.tsx](assets/recipes/pricing-and-booking-trust.tsx), [onboarding-and-async-states.tsx](assets/recipes/onboarding-and-async-states.tsx), [upload-and-media-dropzone.tsx](assets/recipes/upload-and-media-dropzone.tsx) |
 
 ---
 
@@ -102,10 +102,10 @@ When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, use
 | `get_design_tokens` | Return Obsidian Dark / Crisp Light tokens, auto-contrast foregrounds, and `--spot-rgb`/`--beam-c1`/`--beam-c2` |
 | `synthesize_design_direction` | Generate bespoke aesthetic/layout/motion direction, OKLCH palette, WCAG/APCA report, CSS, W3C DTCG JSON, and `designMd` |
 | `compile_dtcg_tokens` | Bidirectionally compile W3C DTCG 2025.10 JSON, Tailwind v4 `@theme` CSS, and `DESIGN.md` with WCAG AA & APCA verification |
-| `search_pattern_registry` | Search all 22 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
+| `search_pattern_registry` | Search all 24 recipes in `registry.json` by query, category, or aesthetic with agent & framework-adapted starter code (`react`, `vue`, `svelte`, `web-components`) |
 | `lookup_ui_terminology` | Reverse-lookup casual English/Vietnamese UI descriptions to canonical terms, 13 disciplines, 12 disambiguations, recipes, and blueprints |
 | `scaffold_design_system` | Generate token CSS and `DESIGN.md` for a brand name and preset or custom hex pair |
-| `get_component_recipe` | Fetch any of the 22 TSX recipes or 14 reference guides |
+| `get_component_recipe` | Fetch any of the 24 TSX recipes or 14 reference guides |
 | `audit_ui_code` | Run 18 static WCAG 2.2 AA, OKLCH/APCA contrast, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
 | `audit_live_ui` | Run 13 multi-device/preset Playwright layout, CLS, visual regression, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
 | `audit_ux_surface` | Run 18 static rules + deep UX/3D/rAF/`<dialog>` heuristics and return a UX score with `suggestedPatches` |

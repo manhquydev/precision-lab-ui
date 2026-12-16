@@ -49,7 +49,7 @@ it('tells agents to start from the user’s choices before presenting CLI templa
   }
 });
 
-it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 blueprints, and 22 recipes', async () => {
+it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 blueprints, and 24 recipes', async () => {
   const response = await fullHandlers.GET();
   const body = await response.text();
   expect(response.status).toBe(200);
@@ -77,7 +77,7 @@ it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 bluepri
     expect(body).toContain(bp.title);
   }
 
-  expect(RECIPES).toHaveLength(22);
+  expect(RECIPES).toHaveLength(24);
   for (const recipe of RECIPES) {
     expect(body).toContain(`/r/${recipe.slug}.json`);
     expect(body).toContain(recipe.agentPrompt.trim());

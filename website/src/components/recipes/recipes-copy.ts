@@ -22,7 +22,9 @@ export type RecipeSlug =
   | 'bottom-sheet'
   | 'form-validation-kit'
   | 'auth-and-settings-flow'
-  | 'pricing-and-booking-trust';
+  | 'pricing-and-booking-trust'
+  | 'onboarding-and-async-states'
+  | 'upload-and-media-dropzone';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -418,6 +420,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Asymmetric 3-tier PricingTierMatrix with radiogroup billing toggle and BookingCheckoutTrustCard with 44px slots and VietQR trust footer.',
       },
+      'onboarding-and-async-states': {
+        index: '23',
+        tabLabel: 'Onboarding & Async',
+        title: 'Onboarding & Async States',
+        summary:
+          'OnboardingChecklistCard with role="progressbar" and tabular-nums counter plus AsyncSurfaceState for empty, error, offline, and restricted states.',
+      },
+      'upload-and-media-dropzone': {
+        index: '24',
+        tabLabel: 'Upload Dropzone',
+        title: 'Upload & Media Dropzone',
+        summary:
+          'Accessible FileUploadDropzone built on a real sr-only file input, 44px browse button, role="alert" MIME/size validation, and upload progress bars.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -771,6 +787,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'PricingTierMatrix 3 cột bất đối xứng với công tắc radiogroup và BookingCheckoutTrustCard kèm khung giờ 44px và chân trang VietQR.',
       },
+      'onboarding-and-async-states': {
+        index: '23',
+        tabLabel: 'Onboarding & Bất Đồng Bộ',
+        title: 'Onboarding & Trạng Thái Bất Đồng Bộ',
+        summary:
+          'OnboardingChecklistCard với role="progressbar" và bộ đếm tabular-nums cùng AsyncSurfaceState cho trạng thái rỗng, lỗi, ngoại tuyến và hạn chế quyền.',
+      },
+      'upload-and-media-dropzone': {
+        index: '24',
+        tabLabel: 'Tải Tệp & Dropzone',
+        title: 'Tải Tệp & Vùng Kéo Thả Media',
+        summary:
+          'FileUploadDropzone chuẩn tiếp cận với input file thật sr-only, nút chọn tệp 44px, thông báo lỗi MIME/dung lượng role="alert" và thanh tiến trình.',
+      },
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -1102,6 +1132,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '定价矩阵与预约信任结算',
         summary: '带 radiogroup 计费切换的非对称三栏 PricingTierMatrix 与含 44px 时段及 VietQR 信任页脚的 BookingCheckoutTrustCard。',
       },
+      'onboarding-and-async-states': {
+        index: '23',
+        tabLabel: '引导与异步状态',
+        title: '引导清单与异步异常状态',
+        summary: '配备 role="progressbar" 与 tabular-nums 计数的 OnboardingChecklistCard，以及支持空、错误、离线与受限状态的 AsyncSurfaceState。',
+      },
+      'upload-and-media-dropzone': {
+        index: '24',
+        tabLabel: '文件上传区',
+        title: '无障碍文件上传与媒体拖放区',
+        summary: '基于真实 sr-only 文件输入框与 44px 浏览按钮的 FileUploadDropzone，支持 role="alert" 格式大小校验与进度条。',
+      },
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1419,6 +1461,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: '料金と予約',
         title: '料金マトリクス & 予約トラスト',
         summary: 'radiogroup 切替付き非対称3列 PricingTierMatrix と 44px スロット選択・VietQR トラストフッター付き BookingCheckoutTrustCard。',
+      },
+      'onboarding-and-async-states': {
+        index: '23',
+        tabLabel: 'オンボーディング & 非同期状態',
+        title: 'オンボーディング & 非同期ステート',
+        summary: 'role="progressbar" と tabular-nums カウンターを備えた OnboardingChecklistCard、および空・エラー・オフライン・権限制限用 AsyncSurfaceState。',
+      },
+      'upload-and-media-dropzone': {
+        index: '24',
+        tabLabel: 'アップロード Dropzone',
+        title: 'ファイルアップロード & メディア Dropzone',
+        summary: 'sr-only の実 file input と 44px 参照ボタン、role="alert" MIME/サイズ検証、進捗バーを備えた FileUploadDropzone。',
       },
     },
     commandPalette: {
@@ -1738,6 +1792,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '요금제 매트릭스 및 예약 신뢰 결제',
         summary: 'radiogroup 결제 토글이 적용된 비대칭 3단 PricingTierMatrix와 44px 슬롯 및 VietQR 신뢰 푸터를 갖춘 BookingCheckoutTrustCard.',
       },
+      'onboarding-and-async-states': {
+        index: '23',
+        tabLabel: '온보딩 및 비동기 상태',
+        title: '온보딩 체크리스트 및 비동기 상태',
+        summary: 'role="progressbar"와 tabular-nums 카운터가 포함된 OnboardingChecklistCard 및 빈 상태·오류·오프라인·권한 제한용 AsyncSurfaceState.',
+      },
+      'upload-and-media-dropzone': {
+        index: '24',
+        tabLabel: '업로드 드롭존',
+        title: '접근성 파일 업로드 및 미디어 드롭존',
+        summary: '실제 sr-only 파일 입력과 44px 탐색 버튼, role="alert" MIME/크기 검증 및 진행률 바를 갖춘 FileUploadDropzone.',
+      },
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -2055,6 +2121,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Precios y Reserva',
         title: 'Matriz de Precios y Reserva Confiable',
         summary: 'PricingTierMatrix asimétrica de 3 niveles con selector radiogroup y BookingCheckoutTrustCard con horarios de 44px y pie VietQR.',
+      },
+      'onboarding-and-async-states': {
+        index: '23',
+        tabLabel: 'Onboarding y Estados Async',
+        title: 'Onboarding y Estados Asíncronos',
+        summary: 'OnboardingChecklistCard con role="progressbar" y contador tabular-nums más AsyncSurfaceState para estados vacío, error, sin conexión y restringido.',
+      },
+      'upload-and-media-dropzone': {
+        index: '24',
+        tabLabel: 'Zona de Carga',
+        title: 'Carga de Archivos y Dropzone',
+        summary: 'FileUploadDropzone accesible con input sr-only real, botón de 44px, validación MIME/tamaño con role="alert" y barras de progreso.',
       },
     },
     commandPalette: {

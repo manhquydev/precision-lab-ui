@@ -26,6 +26,8 @@ import { BottomSheetDemo } from '@/components/recipes/BottomSheetDemo';
 import { FormValidationKitDemo } from '@/components/recipes/FormValidationKitDemo';
 import { AuthAndSettingsFlowDemo } from '@/components/recipes/AuthAndSettingsFlowDemo';
 import { PricingAndBookingTrustDemo } from '@/components/recipes/PricingAndBookingTrustDemo';
+import { OnboardingAndAsyncStatesDemo } from '@/components/recipes/OnboardingAndAsyncStatesDemo';
+import { UploadAndMediaDropzoneDemo } from '@/components/recipes/UploadAndMediaDropzoneDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -182,6 +184,18 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Editorial & Ops',
     fallbackTags: ['pricing', 'booking', 'checkout', 'vietqr', 'trust'],
     renderDemo: () => <PricingAndBookingTrustDemo />,
+  },
+  {
+    slug: 'onboarding-and-async-states',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['onboarding', 'checklist', 'empty-state', 'error', 'offline', 'async'],
+    renderDemo: () => <OnboardingAndAsyncStatesDemo />,
+  },
+  {
+    slug: 'upload-and-media-dropzone',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['upload', 'dropzone', 'file-input', 'validation', 'progress'],
+    renderDemo: () => <UploadAndMediaDropzoneDemo />,
   },
 ];
 
