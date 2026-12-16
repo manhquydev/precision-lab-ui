@@ -156,7 +156,7 @@ export function Tabs({
               hidden={!isActive}
               data-slot="tabs-panel"
               data-state={isActive ? 'active' : 'inactive'}
-              className="min-w-0 rounded-xl outline-none"
+              className="min-w-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40"
             >
               {isActive ? item.content : null}
             </div>
