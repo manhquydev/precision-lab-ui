@@ -4472,7 +4472,7 @@ const TERMINOLOGY_RESOURCE_META = {
   name: 'terminology.json',
   title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (53 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
   mimeType: 'application/json',
 };
 

@@ -87,7 +87,7 @@ export function listResources() {
       uri: 'precision-lab://terminology',
       name: 'terminology.json',
       title: 'Precision Lab UI Terminology & Discipline Atlas',
-      description: 'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary, 13 discipline profiles, and 12 disambiguation matrices.',
+      description: 'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (53 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
       mimeType: 'application/json',
     },
   ];

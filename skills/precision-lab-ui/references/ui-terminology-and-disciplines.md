@@ -18,11 +18,12 @@ When a user describes a UI element informally (for example, "the green dot pill 
 - **Interaction & Psychology:** `ux` (User Experience), `ixd` (Interaction Design), `laws-of-ux`, `motion`
 - **Quality, Language & Systems:** `a11y` (WCAG 2.2 AA), `ax` (Agent Experience), `content-design`, `performance-ux`, `dx` (Developer Experience)
 
-## 3. Twelve Classic Disambiguations
+## 3. Fifteen Classic Disambiguations
 
-Use the `disambiguations` matrix whenever two or three patterns overlap:
+Use the `disambiguations` matrix whenever two or three patterns overlap (53 canonical terms covering all 24 recipes):
 
 - `toast-vs-snackbar-vs-banner` | `tooltip-vs-popover-vs-dialog` | `drawer-vs-sheet-vs-modal`
 - `skip-to-content-vs-back-to-top` | `checkbox-vs-switch-vs-radio` | `tabs-vs-segmented-control`
 - `select-vs-combobox-vs-dropdown` | `kebab-vs-meatball-vs-hamburger` | `badge-vs-tag-vs-pill`
 - `skeleton-vs-spinner-vs-progress` | `breadcrumbs-vs-stepper-vs-pagination` | `inline-error-vs-banner-vs-empty-state`
+- `empty-state-vs-error-retry-vs-skeleton` | `passkey-vs-otp-vs-api-key` | `file-dropzone-vs-form-field`
