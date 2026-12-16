@@ -60,7 +60,7 @@ export function RecipeSectionShell({
     <section
       id={slug}
       aria-labelledby={`${slug}-heading`}
-      className="scroll-mt-24 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 sm:p-6"
+      className="min-w-0 scroll-mt-24 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 sm:p-6"
     >
       <div className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-2">
@@ -148,7 +148,7 @@ export function RecipeSectionShell({
         </div>
       </div>
 
-      <div className="mt-5">{children}</div>
+      <div className="mt-5 min-w-0">{children}</div>
 
       {showSource && recipe?.code && (
         <div className="mt-5 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
