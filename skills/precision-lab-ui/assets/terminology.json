@@ -2359,6 +2359,134 @@
       "aiPrompt": "Use SpotlightGrid and Tilt3DCard from motion-primitives with compositor-only transforms and prefers-reduced-motion static fallback.",
       "recipeSlug": "motion-primitives",
       "blueprintSurface": "parallax-story"
+    },
+    {
+      "slug": "app-shell",
+      "canonicalName": "Responsive App Shell",
+      "category": "layout",
+      "disciplines": [
+        "ia",
+        "ui",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "saas workspace frame with sticky header and sidebars",
+        "dashboard layout without double scrollbars",
+        "app shell with mobile drawer and inspector rail"
+      ],
+      "casualPhrasesVi": [
+        "khung ứng dụng SaaS có thanh điều hướng cố định",
+        "bố cục trang quản trị không bị hai thanh cuộn",
+        "khung giao diện có ngăn kéo di động và thanh chi tiết"
+      ],
+      "summary": "A multi-pane SaaS workspace shell using overflow-x-clip for sticky rails, a native dialog mobile drawer, and 4-state async canvas.",
+      "summaryVi": "Khung làm việc SaaS đa vùng dùng overflow-x-clip cho thanh bên cố định, ngăn kéo dialog di động và vùng nội dung 4 trạng thái.",
+      "confusedWith": [
+        "collapsible-sidebar",
+        "bento-grid"
+      ],
+      "whenToUse": "Multi-view SaaS workspaces, admin consoles, and telemetry dashboards.",
+      "avoidWhen": "Single-column marketing landing pages or short modal flows.",
+      "a11yNotes": "Keep main canvas min-w-0, use native <dialog> with closedby='any' for mobile nav, and enforce >= 44px controls.",
+      "aiPrompt": "Use ResponsiveAppShell from responsive-app-shell with overflow-x-clip, sticky md:h-dvh rails, and IME-safe search header.",
+      "recipeSlug": "responsive-app-shell",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "collapsible-sidebar",
+      "canonicalName": "Collapsible Sidebar Rail",
+      "category": "navigation",
+      "disciplines": [
+        "ia",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "foldable left navigation rail",
+        "icon-only collapsed sidebar toggle",
+        "sticky workspace sidebar with aria-expanded"
+      ],
+      "casualPhrasesVi": [
+        "thanh điều hướng bên trái có thể thu gọn",
+        "nút thu mở thanh bên chỉ còn biểu tượng",
+        "thanh menu dọc cố định khi cuộn trang"
+      ],
+      "summary": "A sticky md:h-dvh left navigation rail that toggles between full labels and compact icon mode with aria-expanded.",
+      "summaryVi": "Thanh điều hướng dọc cố định theo chiều cao dvh, chuyển đổi giữa chế độ đầy đủ và thu gọn biểu tượng với aria-expanded.",
+      "confusedWith": [
+        "app-shell",
+        "mobile-nav-drawer"
+      ],
+      "whenToUse": "Desktop workspaces needing persistent route switching without sacrificing horizontal canvas width.",
+      "avoidWhen": "Mobile 375px viewports; switch to a native <dialog> navigation drawer below md.",
+      "a11yNotes": "Expose aria-expanded on the collapse toggle, aria-current='page' on the active route, and >= 44px hit targets.",
+      "aiPrompt": "Implement the collapsible sticky left rail from responsive-app-shell using md:sticky md:top-0 md:h-dvh and >= 44px buttons.",
+      "recipeSlug": "responsive-app-shell",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "sparkline",
+      "canonicalName": "Accessible SVG Sparkline",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "a11y",
+        "performance-ux"
+      ],
+      "casualPhrases": [
+        "inline trend line chart inside a metric card",
+        "lightweight svg sparkline without chart library",
+        "mini trend graph with screen reader table"
+      ],
+      "casualPhrasesVi": [
+        "biểu đồ đường xu hướng nhỏ trong thẻ chỉ số",
+        "đồ thị SVG gọn nhẹ không cần thư viện ngoài",
+        "biểu đồ mini có bảng dữ liệu cho trình đọc màn hình"
+      ],
+      "summary": "A zero-dependency SVG polyline sparkline with non-scaling stroke, figure/figcaption semantics, and an sr-only data table fallback.",
+      "summaryVi": "Biểu đồ đường SVG không phụ thuộc thư viện ngoài, giữ nét vẽ đồng đều và kèm bảng dữ liệu ẩn cho trình đọc màn hình.",
+      "confusedWith": [
+        "kpi-metric-card"
+      ],
+      "whenToUse": "Compact trend visualization inside KPI cards and telemetry summaries.",
+      "avoidWhen": "Multi-series interactive charts requiring zoom, brush, or crosshair tooltips.",
+      "a11yNotes": "Mark the decorative SVG aria-hidden='true' inside <figure> and provide a .sr-only <table> with period and value columns.",
+      "aiPrompt": "Use SvgSparkline from kpi-and-sparkline-telemetry with vectorEffect='non-scaling-stroke' and .sr-only table fallback.",
+      "recipeSlug": "kpi-and-sparkline-telemetry",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "kpi-metric-card",
+      "canonicalName": "KPI Metric & Delta Card",
+      "category": "data-display",
+      "disciplines": [
+        "ui",
+        "visual-hierarchy",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "stat card with percentage change badge",
+        "telemetry metric tile with timeframe filter",
+        "kpi summary grid with comparison bars"
+      ],
+      "casualPhrasesVi": [
+        "thẻ chỉ số thống kê kèm huy hiệu tăng giảm",
+        "ô số liệu vận hành có bộ lọc mốc thời gian",
+        "lưới chỉ số KPI kèm thanh so sánh"
+      ],
+      "summary": "A tabular-nums KPI card pairing a primary metric with a directional TrendDeltaPill (+/- prefix + icon) and sparkline.",
+      "summaryVi": "Thẻ chỉ số KPI dùng số thẳng hàng tabular-nums, huy hiệu biến động có dấu +/- kèm biểu tượng và đường xu hướng.",
+      "confusedWith": [
+        "sparkline",
+        "bento-grid"
+      ],
+      "whenToUse": "Operational dashboards, SLA summaries, and revenue or latency scorecards.",
+      "avoidWhen": "Unbounded prose blocks or marketing feature descriptions without live metrics.",
+      "a11yNotes": "Never convey positive/negative deltas by color alone; pair Lucide trend icons with explicit + or - prefixes and tabular-nums.",
+      "aiPrompt": "Use KpiTelemetryGrid and TrendDeltaPill from kpi-and-sparkline-telemetry with >= 44px timeframe buttons and tabular-nums.",
+      "recipeSlug": "kpi-and-sparkline-telemetry",
+      "blueprintSurface": "admin-ops"
     }
   ]
 }

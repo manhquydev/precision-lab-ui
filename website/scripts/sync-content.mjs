@@ -213,6 +213,18 @@ const FALLBACK_RECIPE_META = {
     aesthetics: ['high-craft-monochrome', 'swiss-editorial', 'spatial-bento'],
     dependencies: ['react', 'lucide-react'],
   },
+  'responsive-app-shell': {
+    category: 'Editorial & Ops',
+    tags: ['app-shell', 'sidebar', 'sticky', 'drawer', 'workspace'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial'],
+    dependencies: ['react', 'lucide-react'],
+  },
+  'kpi-and-sparkline-telemetry': {
+    category: 'Editorial & Ops',
+    tags: ['kpi', 'sparkline', 'svg', 'telemetry', 'a11y'],
+    aesthetics: ['high-craft-monochrome', 'swiss-editorial'],
+    dependencies: ['react', 'lucide-react'],
+  },
 };
 
 function loadRegistryMap() {
