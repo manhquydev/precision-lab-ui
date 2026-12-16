@@ -274,14 +274,7 @@ export function collectUxHeuristics(filePath, content) {
   const lines = content.split(/\r?\n/);
 
   // 1. rAF lifecycle guard (IntersectionObserver + visibilitychange + reduced-motion)
-  const rafMatches = [...content.matchAll(/\brequestAnimationFrame\s*\(/g)];
-  const isEventThrottledInlineRaf =
-    rafMatches.length > 0 &&
-    rafMatches.every((m) => {
-      const after = content.slice(m.index + m[0].length, m.index + m[0].length + 48);
-      return /^\s*(?:(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>|function\b)/.test(after);
-    });
-  if (rafMatches.length > 0 && !isEventThrottledInlineRaf) {
+  if (/\brequestAnimationFrame\s*\(/.test(content)) {
     const hasIo = /\bIntersectionObserver\b/.test(content);
     const hasVis = /\bvisibilitychange\b/.test(content);
     const hasRm = /prefers-reduced-motion|reducedMotion/i.test(content);
