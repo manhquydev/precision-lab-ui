@@ -29,6 +29,10 @@ export const UX_REMEDIATION = {
   'dead-interactive-link': 'Replace dead `href="#"` or `javascript:` links with a `<button type="button">` for actions or a real route/fragment `#section-id`.',
   'z-index-arms-race': 'Replace arbitrary `z-[999]` / `zIndex: 9999` values with semantic layering tokens or `z-10`–`z-50`.',
   'unsized-img-cls': 'Add explicit `width` and `height` attributes (or `aspect-*`/`w-* h-*`/`size-*`/`fill`) on `<img>` elements to prevent Cumulative Layout Shift (CLS).',
+  'arbitrary-color-drift': 'Replace hardcoded arbitrary hex Tailwind utilities (`bg-[#...]`, `text-[#...]`) with semantic CSS variables (`var(--...)`).',
+  'unwrapped-wide-table': 'Wrap `<table>` in a container with `overflow-x-auto` (or `overflow-auto` / `overflow-x-scroll`) so wide tables scroll horizontally on mobile.',
+  'form-autocomplete-wiring': 'Add explicit `autoComplete` (`email`, `current-password`, `new-password`, `tel`) on email/password/tel `<input>` elements.',
+  'fixed-bottom-safe-area': 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
 };
 
 export const UX_PATCH_EXAMPLES = {
@@ -139,6 +143,22 @@ export const UX_PATCH_EXAMPLES = {
   'unsized-img-cls': {
     replacementHint: 'Provide explicit `width` & `height` attributes or `aspect-*` / `w-* h-*` sizing on `<img>` to prevent CLS.',
     patchExample: '<img src="/hero.webp" alt="Hero" width={800} height={450} className="w-full h-auto" />',
+  },
+  'arbitrary-color-drift': {
+    replacementHint: 'Consolidate arbitrary hex Tailwind color utilities into semantic CSS custom properties (`var(--surface-*)`, `var(--text-*)`).',
+    patchExample: 'className="bg-[var(--surface-elevated)] text-[var(--text-primary)] border-[var(--border-hairline)]"',
+  },
+  'unwrapped-wide-table': {
+    replacementHint: 'Wrap `<table>` in an `overflow-x-auto` container so wide tables do not cause horizontal page overflow.',
+    patchExample: '<div className="overflow-x-auto"><table className="w-full">...</table></div>',
+  },
+  'form-autocomplete-wiring': {
+    replacementHint: 'Wire `autoComplete` on email, password, and tel inputs for password managers and mobile autofill.',
+    patchExample: '<input id="email" type="email" autoComplete="email" className="min-h-11 text-base md:text-sm" />',
+  },
+  'fixed-bottom-safe-area': {
+    replacementHint: 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` to `fixed bottom-0` bars for iOS/Android home-indicator clearance.',
+    patchExample: 'className="fixed bottom-0 inset-x-0 pb-[env(safe-area-inset-bottom)]"',
   },
 };
 
@@ -444,11 +464,27 @@ export function collectUxHeuristics(filePath, content) {
           });
         }
       }
-    } else if (isUiMarkup && (lowerTag === 'button' || lowerTag === 'a' || lowerTag === 'img')) {
+      if (
+        lowerTag === 'input' &&
+        /<form\b/i.test(content) &&
+        !hasSpreadProps &&
+        !/\b(?:readOnly|readonly|disabled)\b/i.test(tag.text) &&
+        /\btype\s*=\s*(?:["'](?:email|password|tel)["']|\{\s*["'](?:email|password|tel)["']\s*\})/i.test(tag.text) &&
+        !/\bauto[cC]omplete\s*=/.test(tag.text)
+      ) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'form-autocomplete-wiring',
+          severity: 'warn',
+          message: '`<input>` with `type="email"`, `type="password"`, or `type="tel"` is missing `autoComplete` for autofill and password managers.',
+        });
+      }
+    } else if (isUiMarkup && (lowerTag === 'button' || lowerTag === 'a' || lowerTag === 'img' || lowerTag === 'table')) {
       const lineText = lines[tag.startLine - 1] || '';
       if (
         /^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText) ||
-        /['"`]<(?:button|a|img)\b/i.test(lineText)
+        /['"`]<(?:button|a|img|table)\b/i.test(lineText)
       ) {
         continue;
       }
@@ -495,6 +531,40 @@ export function collectUxHeuristics(filePath, content) {
             });
           }
         }
+      } else if (lowerTag === 'table') {
+        if (/\bsr-only\b/.test(tag.text)) continue;
+        const hasSelfOverflow = /\boverflow-(?:x-auto|auto|x-scroll)\b/.test(tag.text);
+        const prevStart = Math.max(0, tag.startLine - 1 - 6);
+        const prevWindow = lines.slice(prevStart, tag.startLine - 1).join('\n');
+        const hasWrapperOverflow = /\boverflow-(?:x-auto|auto|x-scroll)\b/.test(prevWindow);
+        if (!hasSelfOverflow && !hasWrapperOverflow) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'unwrapped-wide-table',
+            severity: 'warn',
+            message: '`<table>` lacks an `overflow-x-auto` (`overflow-auto` / `overflow-x-scroll`) wrapper within its preceding 6 lines, risking horizontal overflow on mobile.',
+          });
+        }
+      }
+    }
+    if (
+      isUiMarkup &&
+      /\bclass(?:Name)?\s*=/.test(tag.text) &&
+      /\bfixed\b/.test(tag.text) &&
+      /\bbottom-0\b/.test(tag.text) &&
+      !/\b(?:inset-0|top-0)\b/.test(tag.text) &&
+      !/safe-area-inset-bottom|\bpb-safe\b/.test(tag.text)
+    ) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (!/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'fixed-bottom-safe-area',
+          severity: 'warn',
+          message: 'Fixed bottom element (`fixed bottom-0`) lacks `safe-area-inset-bottom` or `pb-safe` padding for mobile home indicators.',
+        });
       }
     }
   }
@@ -529,6 +599,27 @@ export function collectUxHeuristics(filePath, content) {
           message: 'Arbitrary 3+-digit `z-[...]` or `zIndex >= 100` creates a z-index arms race; use semantic layering tokens or `z-10`–`z-50`.',
         });
       }
+    }
+  }
+
+  // 16. Arbitrary color drift (component files hardcoding >= 4 distinct arbitrary hex Tailwind utilities)
+  const componentExts = new Set(['.tsx', '.jsx', '.vue', '.svelte']);
+  if (
+    componentExts.has(ext) &&
+    !/(?:tokens|theme|palette|preview|Demo|copy)/i.test(filePath)
+  ) {
+    const arbHexRe = /\b(?:bg|text|border|ring|from|to)-\[#[0-9a-fA-F]{3,8}\]/g;
+    const matches = content.match(arbHexRe) || [];
+    const distinctHex = new Set(matches.map((m) => m.toLowerCase()));
+    if (distinctHex.size >= 4) {
+      const firstLine = lines.findIndex((l) => /\b(?:bg|text|border|ring|from|to)-\[#[0-9a-fA-F]{3,8}\]/.test(l)) + 1 || 1;
+      findings.push({
+        file: filePath,
+        line: firstLine,
+        rule: 'arbitrary-color-drift',
+        severity: 'info',
+        message: `Component hardcodes ${distinctHex.size} distinct arbitrary hex Tailwind utilities instead of semantic CSS variables.`,
+      });
     }
   }
 

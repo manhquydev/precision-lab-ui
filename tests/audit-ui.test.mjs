@@ -5,13 +5,17 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  applySafeUiFixes,
   auditContent,
   auditDirectory,
   auditFileContent,
   auditPaths,
+  buildUnifiedDiff,
   collectFiles,
+  generateAgentHookConfig,
   parseArgs,
   RULE_SEVERITY,
+  SAFE_FIX_RULES,
 } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 import { collectUxHeuristics } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 
@@ -826,4 +830,141 @@ test('4 new anti-slop UX heuristics catch violations and avoid false positives',
   assert.deepEqual(collectUxHeuristics('Clean.tsx', clean), []);
   // Non-UI-markup .ts files are skipped for tag/z-index heuristics
   assert.deepEqual(collectUxHeuristics('notes.ts', flawed), []);
+});
+
+test('4 new UX heuristics (16 total) catch violations and avoid false positives', () => {
+  const flawed = [
+    'export function Panel() {',
+    '  return (',
+    '    <div className="bg-[#111111] text-[#222222] border-[#333333] ring-[#444444]">',
+    '      <table><tbody><tr><td>Cell</td></tr></tbody></table>',
+    '      <form>',
+    '        <input id="em" type="email" />',
+    '        <input id="pw" type="password" />',
+    '      </form>',
+    '      <div className="fixed bottom-0 inset-x-0">Bar</div>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+
+  const findings = collectUxHeuristics('Panel.tsx', flawed);
+  const byRule = new Map(findings.map((f) => [f.rule, f]));
+  assert.equal(byRule.get('arbitrary-color-drift')?.severity, 'info');
+  assert.equal(byRule.get('unwrapped-wide-table')?.severity, 'warn');
+  assert.equal(byRule.get('form-autocomplete-wiring')?.severity, 'warn');
+  assert.equal(byRule.get('fixed-bottom-safe-area')?.severity, 'warn');
+  assert.equal(findings.filter((f) => f.rule === 'form-autocomplete-wiring').length, 2);
+
+  // Path-based skip for arbitrary-color-drift
+  const tokenFindings = collectUxHeuristics('src/theme/PaletteDemo.tsx', flawed);
+  assert.ok(!tokenFindings.some((f) => f.rule === 'arbitrary-color-drift'));
+
+  const clean = [
+    'export function CleanPanel(props: Record<string, unknown>) {',
+    '  return (',
+    '    <div className="bg-[#111] text-[#222]">',
+    '      <div className="overflow-x-auto">',
+    '        <table className="w-full"><tbody><tr><td>Cell</td></tr></tbody></table>',
+    '      </div>',
+    '      <table className="sr-only"><tbody><tr><td>SR</td></tr></tbody></table>',
+    '      <form>',
+    '        <input id="em" type="email" autoComplete="email" />',
+    '        <input id="ro" type="email" readOnly />',
+    '        <input type="hidden" value="x" />',
+    '        <input {...props} type="tel" />',
+    '      </form>',
+    '      <div className="fixed bottom-0 inset-x-0 pb-[env(safe-area-inset-bottom)]">Bar</div>',
+    '      <div className="fixed inset-0">Backdrop</div>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+
+  assert.deepEqual(collectUxHeuristics('CleanPanel.tsx', clean), []);
+});
+
+test('applySafeUiFixes is deterministic, idempotent, and CLI --fix / --fix-dry-run / --emit-hook work', () => {
+  assert.deepEqual([...SAFE_FIX_RULES], [
+    'implicit-button-type',
+    'dvh-viewport',
+    'ios-input-zoom',
+    'sticky-ancestor-overflow',
+  ]);
+
+  const dirty = [
+    'export function Dirty() {',
+    '  return (',
+    '    <div className="overflow-x-hidden min-h-[100vh]">',
+    '      <aside className="sticky top-0">',
+    '        <button onClick={() => {}}>Save</button>',
+    '        <input id="q" className="text-sm" />',
+    '      </aside>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+
+  const first = applySafeUiFixes(dirty, 'Dirty.tsx');
+  assert.equal(first.changed, true);
+  assert.equal(first.appliedFixes.length, 4);
+  assert.match(first.content, /<button type="button"/);
+  assert.match(first.content, /min-h-\[100dvh\]/);
+  assert.match(first.content, /text-base md:text-sm/);
+  assert.match(first.content, /overflow-x-clip/);
+
+  // Idempotent on second run
+  const second = applySafeUiFixes(first.content, 'Dirty.tsx');
+  assert.equal(second.changed, false);
+  assert.equal(second.content, first.content);
+  assert.deepEqual(second.appliedFixes, []);
+
+  const diff = buildUnifiedDiff('Dirty.tsx', dirty, first.content);
+  assert.match(diff, /^--- a\/Dirty\.tsx/m);
+  assert.match(diff, /^\+\+\+ b\/Dirty\.tsx/m);
+
+  // Hook generation
+  const claudeHook = JSON.parse(generateAgentHookConfig('claude'));
+  assert.ok(claudeHook.hooks.PostToolUse[0].hooks[0].command.includes('--changed --ux --strict'));
+  const cursorHook = JSON.parse(generateAgentHookConfig('cursor'));
+  assert.ok(cursorHook.hooks.afterFileEdit[0].command.includes('--changed --ux --strict'));
+  const gitHook = generateAgentHookConfig('git-pre-commit');
+  assert.match(gitHook, /^#!\/usr\/bin\/env sh/);
+
+  // CLI --emit-hook, --fix-dry-run, and --fix
+  const hookRes = spawnSync(process.execPath, [SCRIPT_PATH, '--emit-hook', 'claude'], { encoding: 'utf8' });
+  assert.equal(hookRes.status, 0, hookRes.stderr);
+  assert.equal(hookRes.stdout, generateAgentHookConfig('claude'));
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-fix-'));
+  try {
+    const target = path.join(tmp, 'Dirty.tsx');
+    fs.writeFileSync(target, dirty, 'utf8');
+
+    const dryRes = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, target, '--fix-dry-run', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(dryRes.status, 0, dryRes.stderr);
+    const dryJson = JSON.parse(dryRes.stdout);
+    assert.equal(dryJson.dryRun, true);
+    assert.equal(dryJson.fixedFiles, 1);
+    assert.equal(fs.readFileSync(target, 'utf8'), dirty);
+
+    const fixRes = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, target, '--fix', '--ux', '--strict', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(fixRes.status, 0, fixRes.stderr);
+    const fixJson = JSON.parse(fixRes.stdout);
+    assert.equal(fixJson.fixedFiles, 1);
+    assert.equal(fixJson.passed, true);
+    assert.equal(fixJson.errors, 0);
+    assert.equal(fixJson.warnings, 0);
+    assert.equal(fs.readFileSync(target, 'utf8'), first.content);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
