@@ -139,6 +139,7 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
           <Search className="h-4 w-4 shrink-0 text-neutral-400" strokeWidth={1.75} />
           <input
             type="search"
+            aria-label={t.actions.search}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {

@@ -370,6 +370,52 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(firstPatch.file, 'HeroCanvas.tsx');
     assert.equal(typeof firstPatch.line, 'number');
     assert.ok(firstPatch.replacementHint && firstPatch.patchExample);
+    assert.ok(typeof uxBad.result.structuredContent.repairPrompt === 'string');
+    assert.ok(uxBad.result.structuredContent.repairPrompt.includes('HeroCanvas.tsx:'));
+
+    // 4f-2. Anti-AI-slop heuristics + targetAgent repairPrompt + zero-false-positive scan
+    const slopAudit = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: {
+        content: [
+          'export function SlopModal({ onClose, selectPlan }) {',
+          '  return (',
+          '    <div onClick={selectPlan} className="backdrop-blur-xl p-4">',
+          '      <button type="button" onClick={onClose} className="min-h-11 min-w-11"><X strokeWidth={1.75} /></button>',
+          '      <input type="email" placeholder="Work email" className="min-h-11 text-base md:text-sm" />',
+          '    </div>',
+          '  );',
+          '}',
+        ].join('\n'),
+        filename: 'SlopModal.tsx',
+        strict: true,
+        targetAgent: 'cursor',
+      },
+    });
+    assert.equal(slopAudit.result.isError, undefined);
+    const slopRules = new Set(slopAudit.result.structuredContent.findings.map((f) => f.rule));
+    assert.ok(slopRules.has('non-semantic-click-handler'));
+    assert.ok(slopRules.has('unguarded-mobile-backdrop-blur'));
+    assert.ok(slopRules.has('icon-button-aria-label'));
+    assert.ok(slopRules.has('unlabeled-form-control'));
+    assert.ok(slopAudit.result.structuredContent.repairPrompt.includes('[Cursor Agent'));
+    assert.ok(slopAudit.result.structuredContent.repairPrompt.includes('SlopModal.tsx:'));
+
+    const webSrcAudit = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: { targetPath: 'website/src', strict: true },
+    });
+    assert.equal(webSrcAudit.result.isError, undefined);
+    assert.equal(webSrcAudit.result.structuredContent.errors, 0);
+    const webSrcSlop = webSrcAudit.result.structuredContent.findings.filter((f) =>
+      [
+        'icon-button-aria-label',
+        'non-semantic-click-handler',
+        'unlabeled-form-control',
+        'unguarded-mobile-backdrop-blur',
+      ].includes(f.rule)
+    );
+    assert.deepEqual(webSrcSlop, []);
 
     // 4g. scaffold_mobile_qa (dryRun=true and dryRun=false)
     const qaTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-qa-scaffold-'));

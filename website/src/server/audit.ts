@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import {
   auditUxSurfaceContent,
   RULE_SEVERITY,
+  type RepairTargetAgent,
   type UxAuditResult,
 } from '@/lib/audit-engine';
 import { PRESET_OPTIONS, type PresetOption } from '@/lib/theme';
@@ -10,6 +11,7 @@ export interface AuditServerInput {
   code: string;
   filename: string;
   strict: boolean;
+  targetAgent?: RepairTargetAgent;
 }
 
 export interface AuditServerResponse extends UxAuditResult {
@@ -41,13 +43,27 @@ function validateAuditInput(raw: unknown): AuditServerInput {
       ? obj.filename.trim()
       : 'inline.tsx';
   const strict = Boolean(obj.strict);
-  return { code, filename, strict };
+  const rawAgent = obj.targetAgent;
+  const targetAgent: RepairTargetAgent =
+    rawAgent === 'claude' ||
+    rawAgent === 'cursor' ||
+    rawAgent === 'codex' ||
+    rawAgent === 'antigravity' ||
+    rawAgent === 'generic'
+      ? rawAgent
+      : 'generic';
+  return { code, filename, strict, targetAgent };
 }
 
 export const auditCodeServerFn = createServerFn({ method: 'POST' })
   .validator(validateAuditInput)
   .handler(async ({ data }): Promise<AuditServerResponse> => {
-    const result = auditUxSurfaceContent(data.code, data.filename, data.strict);
+    const result = auditUxSurfaceContent(
+      data.code,
+      data.filename,
+      data.strict,
+      data.targetAgent
+    );
     return {
       ...result,
       strict: data.strict,

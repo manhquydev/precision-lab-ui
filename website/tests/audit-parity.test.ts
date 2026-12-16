@@ -12,6 +12,7 @@ import {
 import {
   auditContent as cliAuditContent,
   auditFileContent as cliAuditFileContent,
+  collectFiles as cliCollectFiles,
   extractOpeningTags as cliExtractOpeningTags,
   RULE_SEVERITY as CLI_RULE_SEVERITY,
 } from '../../skills/precision-lab-ui/scripts/audit-ui.mjs';
@@ -314,7 +315,110 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
           mcpData.findings.map((f: { rule: string }) => f.rule)
         );
         expect(webRes.suggestedPatches).toEqual(mcpData.suggestedPatches);
+        expect(webRes.repairPrompt).toBe(mcpData.repairPrompt);
       }
+    }
+  });
+
+  it('matches 1-to-1 across the 4 anti-AI-slop heuristics and buildAiRepairPrompt', async () => {
+    const slopCases = [
+      {
+        filename: 'icon-lucide-bad.tsx',
+        expectedRule: 'icon-button-aria-label',
+        code: `export function CloseModal({ onClose }: { onClose: () => void }) {\n  return <button type="button" onClick={onClose} className="min-h-11 min-w-11"><X strokeWidth={1.75} className="h-4 w-4" /></button>;\n}\n`,
+      },
+      {
+        filename: 'non-semantic-click.tsx',
+        expectedRule: 'non-semantic-click-handler',
+        code: `export function PlanCard({ selectPlan }: { selectPlan: () => void }) {\n  return <div onClick={selectPlan} className="p-4">Pro Plan</div>;\n}\n`,
+      },
+      {
+        filename: 'unlabeled-input.tsx',
+        expectedRule: 'unlabeled-form-control',
+        code: `export function EmailField() {\n  return <input type="email" placeholder="Work email" className="min-h-11 text-base md:text-sm" />;\n}\n`,
+      },
+      {
+        filename: 'mobile-blur.tsx',
+        expectedRule: 'unguarded-mobile-backdrop-blur',
+        code: `export function GlassBar() {\n  return <header className="backdrop-blur-xl p-4">Header</header>;\n}\n`,
+      },
+    ];
+
+    for (const testCase of slopCases) {
+      const webRes = webAuditUxSurfaceContent(testCase.code, testCase.filename, true, 'claude');
+      const mcpRes = await callTool('audit_ux_surface', {
+        content: testCase.code,
+        filename: testCase.filename,
+        strict: true,
+        targetAgent: 'claude',
+      });
+      const mcpData = mcpRes.structuredContent;
+
+      expect(webRes.findings.some((f) => f.rule === testCase.expectedRule)).toBe(true);
+      expect(webRes.uxScore).toBe(mcpData.uxScore);
+      expect(webRes.findings.map((f) => f.rule)).toEqual(
+        mcpData.findings.map((f: { rule: string }) => f.rule)
+      );
+      expect(webRes.repairPrompt).toContain('[Claude Code');
+      expect(webRes.repairPrompt).toContain(`${testCase.filename}:`);
+      expect(webRes.repairPrompt).toContain(testCase.expectedRule);
+      expect(webRes.repairPrompt).toBe(mcpData.repairPrompt);
+    }
+
+    // Exclusion / brace-preservation checks
+    const cleanExclusionCode = [
+      'export function SafeControls({ onClose, label }: { onClose: () => void; label: string }) {',
+      '  return (',
+      '    <div onClick={(e) => e.stopPropagation()} className="fixed inset-0 md:backdrop-blur-md">',
+      '      <button type="button" onClick={onClose} className="min-h-11 min-w-11">',
+      '        <X strokeWidth={1.75} className="h-4 w-4" />',
+      '        <span>{label}</span>',
+      '      </button>',
+      '      <label className="block">',
+      '        <span>Email</span>',
+      '        <input type="email" className="min-h-11 text-base md:text-sm" />',
+      '      </label>',
+      '      <input type="hidden" value="csrf" />',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n');
+    const cleanRes = webAuditUxSurfaceContent(cleanExclusionCode, 'SafeControls.tsx', true);
+    expect(cleanRes.findings).toHaveLength(0);
+    expect(cleanRes.repairPrompt).toBe('');
+  });
+
+  it('reports 0 errors and 0 anti-AI-slop false positives across website/src and recipes', () => {
+    const repoRoot = path.resolve(__dirname, '../..');
+    const webFiles = cliCollectFiles(path.join(repoRoot, 'website/src'));
+    const recipeFiles = cliCollectFiles(
+      path.join(repoRoot, 'skills/precision-lab-ui/assets/recipes')
+    );
+
+    const antiSlopRules = new Set([
+      'icon-button-aria-label',
+      'non-semantic-click-handler',
+      'unguarded-mobile-backdrop-blur',
+    ]);
+
+    for (const file of webFiles) {
+      const rel = path.relative(repoRoot, file);
+      const code = fs.readFileSync(file, 'utf8');
+      const res = webAuditUxSurfaceContent(code, rel, true);
+      expect(res.errors, `Expected 0 errors in ${rel}`).toBe(0);
+      const slopFindings = res.findings.filter(
+        (f) => antiSlopRules.has(f.rule) || f.rule === 'unlabeled-form-control'
+      );
+      expect(slopFindings, `Expected 0 anti-AI-slop findings in ${rel}`).toEqual([]);
+    }
+
+    for (const file of recipeFiles) {
+      const rel = path.relative(repoRoot, file);
+      const code = fs.readFileSync(file, 'utf8');
+      const res = webAuditUxSurfaceContent(code, rel, true);
+      expect(res.errors, `Expected 0 errors in ${rel}`).toBe(0);
+      const slopFindings = res.findings.filter((f) => antiSlopRules.has(f.rule));
+      expect(slopFindings, `Expected 0 anti-AI-slop findings in ${rel}`).toEqual([]);
     }
   });
 });

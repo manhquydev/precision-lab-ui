@@ -33,6 +33,13 @@ export interface AuditCopy {
   suggestedPatchLabel: string;
   copyPatch: string;
   copiedPatch: string;
+  loadAiSlop: string;
+  repairPromptHeading: string;
+  targetAgentLabel: string;
+  copyRepairPrompt: string;
+  copiedRepairPrompt: string;
+  previewPromptShow: string;
+  previewPromptHide: string;
   errorBannerPrefix: string;
   ruleSeverityError: string;
   ruleSeverityWarn: string;
@@ -40,7 +47,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '18 Static Rules + 5 Deep UX Heuristics',
+    eyebrow: '18 Static Rules + 8 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -66,18 +73,25 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 18 static guardrails and 5 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 18 static guardrails and 8 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
     copyPatch: 'Copy Patch',
     copiedPatch: 'Copied',
+    loadAiSlop: 'Load AI-Slop Sample',
+    repairPromptHeading: '1-Click AI Repair Prompt',
+    targetAgentLabel: 'Assistant',
+    copyRepairPrompt: 'Copy AI Repair Prompt',
+    copiedRepairPrompt: 'Prompt Copied',
+    previewPromptShow: 'Preview Prompt',
+    previewPromptHide: 'Hide Preview',
     errorBannerPrefix: 'Audit request failed:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'WARN',
   },
   vi: {
-    eyebrow: '18 quy tắc tĩnh + 5 heuristic UX chuyên sâu',
+    eyebrow: '18 quy tắc tĩnh + 8 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -103,18 +117,25 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 5 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 8 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
     copyPatch: 'Sao chép bản vá',
     copiedPatch: 'Đã sao chép',
+    loadAiSlop: 'Nạp mẫu AI-Slop',
+    repairPromptHeading: 'Prompt sửa lỗi AI 1-chạm',
+    targetAgentLabel: 'Trợ lý AI',
+    copyRepairPrompt: 'Sao chép Prompt sửa AI',
+    copiedRepairPrompt: 'Đã chép Prompt',
+    previewPromptShow: 'Xem trước Prompt',
+    previewPromptHide: 'Ẩn xem trước',
     errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
     ruleSeverityError: 'LỖI',
     ruleSeverityWarn: 'CẢNH BÁO',
   },
   zh: {
-    eyebrow: '18 条静态规则 + 5 项深度 UX 启发式检查',
+    eyebrow: '18 条静态规则 + 8 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -140,18 +161,25 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 5 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 8 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
     copyPatch: '复制补丁',
     copiedPatch: '已复制',
+    loadAiSlop: '加载 AI-Slop 示例',
+    repairPromptHeading: '一键 AI 修复提示词',
+    targetAgentLabel: 'AI 助手',
+    copyRepairPrompt: '复制 AI 修复提示词',
+    copiedRepairPrompt: '已复制提示词',
+    previewPromptShow: '预览提示词',
+    previewPromptHide: '收起预览',
     errorBannerPrefix: '审计请求失败：',
     ruleSeverityError: '错误',
     ruleSeverityWarn: '警告',
   },
   ja: {
-    eyebrow: '18 静的ルール + 5 深度 UX ヒューリスティック',
+    eyebrow: '18 静的ルール + 8 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -177,18 +205,25 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 5 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 8 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
     copyPatch: 'パッチをコピー',
     copiedPatch: 'コピー済み',
+    loadAiSlop: 'AI-Slop サンプル読込',
+    repairPromptHeading: 'ワンクリック AI 修正プロンプト',
+    targetAgentLabel: 'アシスタント',
+    copyRepairPrompt: 'AI 修正プロンプトをコピー',
+    copiedRepairPrompt: 'コピー完了',
+    previewPromptShow: 'プレビュー表示',
+    previewPromptHide: 'プレビュー非表示',
     errorBannerPrefix: '監査リクエスト失敗:',
     ruleSeverityError: 'エラー',
     ruleSeverityWarn: '警告',
   },
   ko: {
-    eyebrow: '18개 정적 규칙 + 5개 심층 UX 휴리스틱',
+    eyebrow: '18개 정적 규칙 + 8개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -214,18 +249,25 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 18개 정적 가드레일과 5개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 18개 정적 가드레일과 8개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
     copyPatch: '패치 복사',
     copiedPatch: '복사됨',
+    loadAiSlop: 'AI-Slop 샘플 불러오기',
+    repairPromptHeading: '원클릭 AI 수정 프롬프트',
+    targetAgentLabel: '어시스턴트',
+    copyRepairPrompt: 'AI 수정 프롬프트 복사',
+    copiedRepairPrompt: '프롬프트 복사됨',
+    previewPromptShow: '프롬프트 미리보기',
+    previewPromptHide: '미리보기 숨기기',
     errorBannerPrefix: '감사 요청 실패:',
     ruleSeverityError: '오류',
     ruleSeverityWarn: '경고',
   },
   es: {
-    eyebrow: '18 reglas estáticas + 5 heurísticas UX profundas',
+    eyebrow: '18 reglas estáticas + 8 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -251,12 +293,19 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 5 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 8 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
     copyPatch: 'Copiar parche',
     copiedPatch: 'Copiado',
+    loadAiSlop: 'Cargar ejemplo AI-Slop',
+    repairPromptHeading: 'Prompt de reparación IA (1 clic)',
+    targetAgentLabel: 'Asistente',
+    copyRepairPrompt: 'Copiar Prompt de reparación',
+    copiedRepairPrompt: 'Prompt copiado',
+    previewPromptShow: 'Ver vista previa',
+    previewPromptHide: 'Ocultar vista previa',
     errorBannerPrefix: 'Error en la solicitud de auditoría:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'ADVERTENCIA',
@@ -311,6 +360,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Add `min-w-0` on flex/grid children containing `<code>`/`<' + 'pre>` or long unbroken text.',
     'sticky-ancestor-overflow':
       'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` stays pinned.',
+    'non-semantic-click-handler':
+      'Replace clickable `<div>`/`<span>` elements with a native `<button type="button">` or add `role="button"`, `tabIndex={0}`, and `onKeyDown`.',
+    'unlabeled-form-control':
+      'Associate every `<input>`, `<select>`, and `<textarea>` with `<label htmlFor>`, an enclosing `<label>`, `aria-label`, `aria-labelledby`, or `title`.',
+    'unguarded-mobile-backdrop-blur':
+      'Gate heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) behind `md:` (e.g. `md:backdrop-blur-md`) or use a crisp opaque/translucent surface.',
   },
   vi: {
     'no-ui-emoji':
@@ -359,6 +414,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thêm `min-w-0` cho phần tử con flex chứa `<code>`/`<' + 'pre>` hoặc chuỗi dài không ngắt dòng.',
     'sticky-ancestor-overflow':
       'Thay `overflow-hidden` / `overflow-x-hidden` trên `html`, `body` và khung bao layout bằng `overflow-x-clip` để `position: sticky` hoạt động.',
+    'non-semantic-click-handler':
+      'Thay thế `<div>`/`<span>` có sự kiện click bằng `<button type="button">` chuẩn hoặc thêm `role="button"`, `tabIndex={0}` và `onKeyDown`.',
+    'unlabeled-form-control':
+      'Gắn `<label htmlFor>`, bọc trong `<label>`, hoặc thêm `aria-label` / `aria-labelledby` / `title` cho `<input>`, `<select>`, `<textarea>`.',
+    'unguarded-mobile-backdrop-blur':
+      'Giới hạn `backdrop-blur-*` nặng (`md`/`lg`/`xl`/`2xl`/`3xl`) sau `md:` (ví dụ `md:backdrop-blur-md`) hoặc dùng nền đặc/bán trong suốt.',
   },
   zh: {
     'no-ui-emoji':
@@ -407,6 +468,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '为包含 `<code>`/`<' + 'pre>` 或长连续文本的 flex 子项添加 `min-w-0`。',
     'sticky-ancestor-overflow':
       '将 `html`、`body` 或布局容器上的 `overflow-hidden` / `overflow-x-hidden` 替换为 `overflow-x-clip`，避免破坏 `position: sticky`。',
+    'non-semantic-click-handler':
+      '将可点击的 `<div>`/`<span>` 替换为原生 `<button type="button">`，或添加 `role="button"`、`tabIndex={0}` 与 `onKeyDown`。',
+    'unlabeled-form-control':
+      '为 `<input>`、`<select>`、`<textarea>` 关联 `<label htmlFor>`、外层 `<label>`、`aria-label`、`aria-labelledby` 或 `title`。',
+    'unguarded-mobile-backdrop-blur':
+      '将重度 `backdrop-blur-*`（`md`/`lg`/`xl`/`2xl`/`3xl`）限制在 `md:` 断点下（如 `md:backdrop-blur-md`），移动端使用纯色或半透明表面。',
   },
   ja: {
     'no-ui-emoji':
@@ -455,6 +522,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<code>`/`<' + 'pre>` や長い連続テキストを含む flex 子要素に `min-w-0` を追加してください。',
     'sticky-ancestor-overflow':
       '`position: sticky` が効かなくなるため、`html`・`body`・レイアウトラッパーの `overflow-hidden` / `overflow-x-hidden` を `overflow-x-clip` に置き換えてください。',
+    'non-semantic-click-handler':
+      'クリック可能な `<div>`/`<span>` をネイティブの `<button type="button">` に置き換えるか、`role="button"`、`tabIndex={0}`、`onKeyDown` を追加してください。',
+    'unlabeled-form-control':
+      '`<input>`、`<select>`、`<textarea>` に `<label htmlFor>`、内包する `<label>`、`aria-label`、`aria-labelledby`、または `title` を関連付けてください。',
+    'unguarded-mobile-backdrop-blur':
+      '重い `backdrop-blur-*`（`md`/`lg`/`xl`/`2xl`/`3xl`）は `md:` 以降に限定（例: `md:backdrop-blur-md`）し、モバイルではソリッド/半透明サーフェスを使用してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -503,6 +576,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<code>`/`<' + 'pre>`나 긴 텍스트가 포함된 flex 자식 요소에 `min-w-0`을 추가하세요.',
     'sticky-ancestor-overflow':
       '`position: sticky`가 깨지지 않도록 `html`, `body`, 레이아웃 래퍼의 `overflow-hidden` / `overflow-x-hidden`을 `overflow-x-clip`으로 교체하세요.',
+    'non-semantic-click-handler':
+      '클릭 가능한 `<div>`/`<span>`을 기본 `<button type="button">`으로 교체하거나 `role="button"`, `tabIndex={0}`, `onKeyDown`을 추가하세요.',
+    'unlabeled-form-control':
+      '`<input>`, `<select>`, `<textarea>`에 `<label htmlFor>`, 감싸는 `<label>`, `aria-label`, `aria-labelledby` 또는 `title`을 연결하세요.',
+    'unguarded-mobile-backdrop-blur':
+      '무거운 `backdrop-blur-*`(`md`/`lg`/`xl`/`2xl`/`3xl`)는 `md:` 브레이크포인트 뒤로 제한하고(예: `md:backdrop-blur-md`) 모바일에서는 단색/반투명 표면을 사용하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -551,6 +630,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Agrega `min-w-0` en hijos flex que contengan `<code>`/`<' + 'pre>` o texto largo sin saltos.',
     'sticky-ancestor-overflow':
       'Reemplaza `overflow-hidden` / `overflow-x-hidden` en `html`, `body` y contenedores de diseño por `overflow-x-clip` para mantener `position: sticky`.',
+    'non-semantic-click-handler':
+      'Reemplaza los elementos `<div>`/`<span>` clicables por un `<button type="button">` nativo o añade `role="button"`, `tabIndex={0}` y `onKeyDown`.',
+    'unlabeled-form-control':
+      'Asocia cada `<input>`, `<select>` y `<textarea>` con `<label htmlFor>`, un `<label>` envolvente, `aria-label`, `aria-labelledby` o `title`.',
+    'unguarded-mobile-backdrop-blur':
+      'Limita `backdrop-blur-*` pesado (`md`/`lg`/`xl`/`2xl`/`3xl`) detrás de `md:` (p. ej. `md:backdrop-blur-md`) o usa una superficie sólida/translúcida.',
   },
 };
 
