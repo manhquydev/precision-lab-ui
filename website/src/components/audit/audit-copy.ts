@@ -1,4 +1,4 @@
-import type { AuditRuleId } from '@/lib/audit-engine';
+import type { UxRuleId } from '@/lib/audit-engine';
 import type { Locale } from '@/lib/i18n';
 
 export interface AuditCopy {
@@ -18,6 +18,7 @@ export interface AuditCopy {
   resetClean: string;
   verdictPass: string;
   verdictFail: string;
+  uxScoreLabel: string;
   errorsLabel: string;
   warningsLabel: string;
   totalFindingsLabel: string;
@@ -29,6 +30,9 @@ export interface AuditCopy {
   noFindingsDesc: string;
   linePrefix: string;
   remediationLabel: string;
+  suggestedPatchLabel: string;
+  copyPatch: string;
+  copiedPatch: string;
   errorBannerPrefix: string;
   ruleSeverityError: string;
   ruleSeverityWarn: string;
@@ -36,10 +40,10 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '15-Rule Static UI Auditor',
+    eyebrow: '18 Static Rules + 5 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
-      'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs.',
+      'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
     fixturesLabel: 'Load Repository Fixture',
     cleanGroup: 'Clean Fixtures',
     flawedGroup: 'Flawed Fixtures',
@@ -53,6 +57,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     resetClean: 'Load Clean TSX',
     verdictPass: 'PASS',
     verdictFail: 'FAIL',
+    uxScoreLabel: 'UX Score',
     errorsLabel: 'Errors',
     warningsLabel: 'Warnings',
     totalFindingsLabel: 'Findings',
@@ -61,18 +66,21 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 15 Precision Lab UI static guardrails passed for this source.',
+    noFindingsDesc: 'All 18 static guardrails and 5 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
+    suggestedPatchLabel: 'Suggested Patch',
+    copyPatch: 'Copy Patch',
+    copiedPatch: 'Copied',
     errorBannerPrefix: 'Audit request failed:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'WARN',
   },
   vi: {
-    eyebrow: 'Trình kiểm định UI tĩnh 15 quy tắc',
+    eyebrow: '18 quy tắc tĩnh + 5 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
-      'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs.',
+      'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
     fixturesLabel: 'Nạp mẫu kiểm thử từ repo',
     cleanGroup: 'Mẫu đạt chuẩn',
     flawedGroup: 'Mẫu vi phạm',
@@ -86,6 +94,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     resetClean: 'Nạp mẫu TSX chuẩn',
     verdictPass: 'ĐẠT',
     verdictFail: 'KHÔNG ĐẠT',
+    uxScoreLabel: 'Điểm UX',
     errorsLabel: 'Lỗi',
     warningsLabel: 'Cảnh báo',
     totalFindingsLabel: 'Phát hiện',
@@ -94,18 +103,21 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 15 quy tắc bảo vệ UI tĩnh của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 5 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
+    suggestedPatchLabel: 'Bản vá gợi ý',
+    copyPatch: 'Sao chép bản vá',
+    copiedPatch: 'Đã sao chép',
     errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
     ruleSeverityError: 'LỖI',
     ruleSeverityWarn: 'CẢNH BÁO',
   },
   zh: {
-    eyebrow: '15 条静态 UI 审计引擎',
+    eyebrow: '18 条静态规则 + 5 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
-      '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 保持 1:1 规则一致。',
+      '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
     fixturesLabel: '加载仓库示例',
     cleanGroup: '合规示例',
     flawedGroup: '缺陷示例',
@@ -119,6 +131,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     resetClean: '加载合规 TSX',
     verdictPass: '通过',
     verdictFail: '未通过',
+    uxScoreLabel: 'UX 评分',
     errorsLabel: '错误',
     warningsLabel: '警告',
     totalFindingsLabel: '发现项',
@@ -127,18 +140,21 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 15 条 Precision Lab UI 静态守卫规则。',
+    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 5 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
+    suggestedPatchLabel: '建议补丁',
+    copyPatch: '复制补丁',
+    copiedPatch: '已复制',
     errorBannerPrefix: '审计请求失败：',
     ruleSeverityError: '错误',
     ruleSeverityWarn: '警告',
   },
   ja: {
-    eyebrow: '15 ルール静的 UI 監査',
+    eyebrow: '18 静的ルール + 5 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
-      'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs と 1:1 の一貫性を保ちます。',
+      'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
     fixturesLabel: 'リポジトリサンプルを読み込む',
     cleanGroup: '準拠サンプル',
     flawedGroup: '違反サンプル',
@@ -152,6 +168,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     resetClean: '準拠 TSX を読み込む',
     verdictPass: '合格',
     verdictFail: '不合格',
+    uxScoreLabel: 'UX スコア',
     errorsLabel: 'エラー',
     warningsLabel: '警告',
     totalFindingsLabel: '検出数',
@@ -160,18 +177,21 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 15 個の静的ガードレールすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 5 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
+    suggestedPatchLabel: '推奨パッチ',
+    copyPatch: 'パッチをコピー',
+    copiedPatch: 'コピー済み',
     errorBannerPrefix: '監査リクエスト失敗:',
     ruleSeverityError: 'エラー',
     ruleSeverityWarn: '警告',
   },
   ko: {
-    eyebrow: '15개 규칙 정적 UI 감사 도구',
+    eyebrow: '18개 정적 규칙 + 5개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
-      'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs와 1:1 일관성을 유지합니다.',
+      'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
     fixturesLabel: '저장소 샘플 불러오기',
     cleanGroup: '준수 샘플',
     flawedGroup: '위반 샘플',
@@ -185,6 +205,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     resetClean: '준수 TSX 불러오기',
     verdictPass: '통과',
     verdictFail: '실패',
+    uxScoreLabel: 'UX 점수',
     errorsLabel: '오류',
     warningsLabel: '경고',
     totalFindingsLabel: '발견 항목',
@@ -193,18 +214,21 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 Precision Lab UI의 모든 정적 가드레일을 통과했습니다.',
+    noFindingsDesc: '이 소스는 18개 정적 가드레일과 5개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
+    suggestedPatchLabel: '권장 패치',
+    copyPatch: '패치 복사',
+    copiedPatch: '복사됨',
     errorBannerPrefix: '감사 요청 실패:',
     ruleSeverityError: '오류',
     ruleSeverityWarn: '경고',
   },
   es: {
-    eyebrow: 'Auditor estático de UI de 15 reglas',
+    eyebrow: '18 reglas estáticas + 5 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
-      'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs.',
+      'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
     fixturesLabel: 'Cargar ejemplo del repositorio',
     cleanGroup: 'Ejemplos válidos',
     flawedGroup: 'Ejemplos con fallos',
@@ -218,6 +242,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     resetClean: 'Cargar TSX válido',
     verdictPass: 'APROBADO',
     verdictFail: 'FALLIDO',
+    uxScoreLabel: 'Puntuación UX',
     errorsLabel: 'Errores',
     warningsLabel: 'Advertencias',
     totalFindingsLabel: 'Hallazgos',
@@ -226,9 +251,12 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó todas las reglas estáticas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 5 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
+    suggestedPatchLabel: 'Parche sugerido',
+    copyPatch: 'Copiar parche',
+    copiedPatch: 'Copiado',
     errorBannerPrefix: 'Error en la solicitud de auditoría:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'ADVERTENCIA',
@@ -273,6 +301,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Add a descriptive `alt` attribute (or `alt=""` for decorative images) to every `<img>` element.',
     'focus-visible-ring':
       'Pair `outline-none` with an explicit `focus-visible:ring-2` (or `:focus-visible` indicator) so keyboard users retain a clear focus ring.',
+    'raf-lifecycle-guard':
+      'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
+    'dialog-dismiss-guard':
+      'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` (`overscroll-contain`) on `<dialog>` overlays.',
+    'icon-button-aria-label':
+      'Provide `aria-label`, `aria-labelledby`, or `.sr-only` text on icon-only `<button>` elements.',
+    'flex-overflow-risk':
+      'Add `min-w-0` on flex/grid children containing `<code>`/`<' + 'pre>` or long unbroken text.',
+    'sticky-ancestor-overflow':
+      'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` stays pinned.',
   },
   vi: {
     'no-ui-emoji':
@@ -311,6 +349,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thêm thuộc tính `alt` mô tả (hoặc `alt=""` cho ảnh trang trí) trên mọi thẻ `<img>`.',
     'focus-visible-ring':
       'Luôn ghép `outline-none` cùng `focus-visible:ring-2` (hoặc `:focus-visible`) để người dùng bàn phím thấy rõ vòng focus.',
+    'raf-lifecycle-guard':
+      'Tạm dừng vòng lặp `requestAnimationFrame` khi ngoài màn hình (`IntersectionObserver`), ẩn tab (`visibilitychange`) hoặc bật `prefers-reduced-motion`.',
+    'dialog-dismiss-guard':
+      'Thêm `closedby="any"` hoặc đóng qua backdrop cùng `overscroll-behavior: contain` (`overscroll-contain`) trên `<dialog>`.',
+    'icon-button-aria-label':
+      'Cung cấp `aria-label`, `aria-labelledby` hoặc văn bản `.sr-only` cho `<button>` chỉ có icon.',
+    'flex-overflow-risk':
+      'Thêm `min-w-0` cho phần tử con flex chứa `<code>`/`<' + 'pre>` hoặc chuỗi dài không ngắt dòng.',
+    'sticky-ancestor-overflow':
+      'Thay `overflow-hidden` / `overflow-x-hidden` trên `html`, `body` và khung bao layout bằng `overflow-x-clip` để `position: sticky` hoạt động.',
   },
   zh: {
     'no-ui-emoji':
@@ -349,6 +397,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '为每个 `<img>` 元素添加描述性的 `alt` 属性（装饰性图片使用 `alt=""`）。',
     'focus-visible-ring':
       '使用 `outline-none` 时请搭配 `focus-visible:ring-2`（或 `:focus-visible`）以保留键盘焦点环。',
+    'raf-lifecycle-guard':
+      '当元素离开视口（`IntersectionObserver`）、页面隐藏（`visibilitychange`）或开启 `prefers-reduced-motion` 时暂停 `requestAnimationFrame` 循环。',
+    'dialog-dismiss-guard':
+      '为 `<dialog>` 弹窗添加 `closedby="any"` 或背景点击关闭，并设置 `overscroll-behavior: contain`（`overscroll-contain`）。',
+    'icon-button-aria-label':
+      '为纯图标 `<button>` 提供 `aria-label`、`aria-labelledby` 或 `.sr-only` 文本。',
+    'flex-overflow-risk':
+      '为包含 `<code>`/`<' + 'pre>` 或长连续文本的 flex 子项添加 `min-w-0`。',
+    'sticky-ancestor-overflow':
+      '将 `html`、`body` 或布局容器上的 `overflow-hidden` / `overflow-x-hidden` 替换为 `overflow-x-clip`，避免破坏 `position: sticky`。',
   },
   ja: {
     'no-ui-emoji':
@@ -387,6 +445,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'すべての `<img>` 要素に `alt` 属性（装飾画像には `alt=""`）を指定してください。',
     'focus-visible-ring':
       '`outline-none` を使用する場合は `focus-visible:ring-2` などの `:focus-visible` フォーカスリングを併記してください。',
+    'raf-lifecycle-guard':
+      '画面外（`IntersectionObserver`）、非表示（`visibilitychange`）、または `prefers-reduced-motion` 有効時に `requestAnimationFrame` ループを一時停止してください。',
+    'dialog-dismiss-guard':
+      '`<dialog>` に `closedby="any"` または背景クリック閉じと `overscroll-behavior: contain`（`overscroll-contain`）を追加してください。',
+    'icon-button-aria-label':
+      'アイコンのみの `<button>` には `aria-label`、`aria-labelledby`、または `.sr-only` テキストを指定してください。',
+    'flex-overflow-risk':
+      '`<code>`/`<' + 'pre>` や長い連続テキストを含む flex 子要素に `min-w-0` を追加してください。',
+    'sticky-ancestor-overflow':
+      '`position: sticky` が効かなくなるため、`html`・`body`・レイアウトラッパーの `overflow-hidden` / `overflow-x-hidden` を `overflow-x-clip` に置き換えてください。',
   },
   ko: {
     'no-ui-emoji':
@@ -425,6 +493,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '모든 `<img>` 요소에 설명적인 `alt` 속성(장식용 이미지는 `alt=""`)을 추가하세요.',
     'focus-visible-ring':
       '`outline-none`을 사용할 때는 키보드 포커스 링을 유지하도록 `focus-visible:ring-2` 등을 함께 지정하세요.',
+    'raf-lifecycle-guard':
+      '화면 밖(`IntersectionObserver`), 비활성 탭(`visibilitychange`), 또는 `prefers-reduced-motion` 활성화 시 `requestAnimationFrame` 루프를 일시 중지하세요.',
+    'dialog-dismiss-guard':
+      '`<dialog>` 오버레이에 `closedby="any"` 또는 배경 닫기와 `overscroll-behavior: contain`(`overscroll-contain`)을 추가하세요.',
+    'icon-button-aria-label':
+      '아이콘 전용 `<button>`에 `aria-label`, `aria-labelledby` 또는 `.sr-only` 텍스트를 제공하세요.',
+    'flex-overflow-risk':
+      '`<code>`/`<' + 'pre>`나 긴 텍스트가 포함된 flex 자식 요소에 `min-w-0`을 추가하세요.',
+    'sticky-ancestor-overflow':
+      '`position: sticky`가 깨지지 않도록 `html`, `body`, 레이아웃 래퍼의 `overflow-hidden` / `overflow-x-hidden`을 `overflow-x-clip`으로 교체하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -463,6 +541,16 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Agrega un atributo `alt` descriptivo (o `alt=""` si es decorativa) en cada elemento `<img>`.',
     'focus-visible-ring':
       'Combina `outline-none` con `focus-visible:ring-2` (o `:focus-visible`) para preservar el anillo de foco en teclado.',
+    'raf-lifecycle-guard':
+      'Pausa los bucles `requestAnimationFrame` cuando estén fuera de pantalla (`IntersectionObserver`), ocultos (`visibilitychange`) o con `prefers-reduced-motion`.',
+    'dialog-dismiss-guard':
+      'Agrega `closedby="any"` o cierre por fondo junto con `overscroll-behavior: contain` (`overscroll-contain`) en `<dialog>`.',
+    'icon-button-aria-label':
+      'Proporciona `aria-label`, `aria-labelledby` o texto `.sr-only` en `<button>` de solo icono.',
+    'flex-overflow-risk':
+      'Agrega `min-w-0` en hijos flex que contengan `<code>`/`<' + 'pre>` o texto largo sin saltos.',
+    'sticky-ancestor-overflow':
+      'Reemplaza `overflow-hidden` / `overflow-x-hidden` en `html`, `body` y contenedores de diseño por `overflow-x-clip` para mantener `position: sticky`.',
   },
 };
 
@@ -470,6 +558,6 @@ export function getAuditCopy(locale: Locale): AuditCopy {
   return AUDIT_COPY[locale];
 }
 
-export function getRemediationHint(locale: Locale, rule: AuditRuleId): string {
+export function getRemediationHint(locale: Locale, rule: UxRuleId): string {
   return REMEDIATION_HINTS[locale]?.[rule] ?? REMEDIATION_HINTS.en[rule] ?? '';
 }
