@@ -58,8 +58,8 @@ describe('MarkdownReader', () => {
 });
 
 describe('docs-data MCP SSOT parity', () => {
-  it('exports exact 12 MCP tools, 19 resources, and 6 prompts from generated content', () => {
-    expect(MCP_TOOLS).toHaveLength(12);
+  it('exports exact 13 MCP tools, 19 resources, and 6 prompts from generated content', () => {
+    expect(MCP_TOOLS).toHaveLength(13);
     expect(MCP_TOOLS.map((t) => t.name)).toEqual(MCP_TOOLS_META.map((t) => t.name));
 
     expect(MCP_RESOURCES).toHaveLength(19);
@@ -84,10 +84,10 @@ describe('docs-data MCP SSOT parity', () => {
 
     const enCopy = getDocsCopy('en');
     const viCopy = getDocsCopy('vi');
-    expect(enCopy.mcpToolsLabel).toBe('Tools (12)');
+    expect(enCopy.mcpToolsLabel).toBe('Tools (13)');
     expect(enCopy.mcpResourcesLabel).toBe('Resources (19)');
     expect(enCopy.mcpPromptsLabel).toBe('Prompts (6)');
-    expect(viCopy.mcpToolsLabel).toBe('Công cụ (12)');
+    expect(viCopy.mcpToolsLabel).toBe('Công cụ (13)');
     expect(viCopy.mcpResourcesLabel).toBe('Tài nguyên (19)');
     expect(viCopy.mcpPromptsLabel).toBe('Prompt (6)');
   });

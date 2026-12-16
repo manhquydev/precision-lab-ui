@@ -8,6 +8,11 @@ import {
   parseComponentsJsonInventory,
   type ComponentsJsonInventory,
 } from '@/lib/components-json-importer';
+import {
+  extractBrandTokensFromWebSource,
+  type BrandFontScale,
+  type ContrastRepair,
+} from '@/lib/brand-extractor';
 
 export type BriefScenarioId =
   | 'saas-pricing'
@@ -561,7 +566,7 @@ export const SAMPLE_COMPONENTS_JSON = `{
 Components: Button, Card, Dialog, Input, Select`;
 
 export interface BrownfieldExtractionResult {
-  detectedFormat: 'tailwind-config' | 'css' | 'dtcg' | 'components-json';
+  detectedFormat: 'tailwind-config' | 'css' | 'dtcg' | 'components-json' | 'web-source';
   primaryHex?: string;
   secondaryHex?: string;
   polarity: BriefPolarity;
@@ -569,6 +574,36 @@ export interface BrownfieldExtractionResult {
   extractedColors: Record<string, string>;
   frameworkHint?: BriefFramework;
   componentsInventory?: ComponentsJsonInventory;
+  fonts?: BrandFontScale;
+  contrastRepairs?: ContrastRepair[];
+}
+
+export function extractBrownfieldFromWebSource(source: string): BrownfieldExtractionResult {
+  const extracted = extractBrandTokensFromWebSource(source);
+  const polarity: BriefPolarity =
+    extracted.polarity === 'dual'
+      ? 'dual-polarity'
+      : extracted.polarity === 'dark-only'
+        ? 'dark-only'
+        : 'light-only';
+  const extractedColors: Record<string, string> = {
+    primary: extracted.primary,
+    secondary: extracted.secondary,
+    surfaceCanvas: extracted.surfaceCanvas,
+    surfaceElevated: extracted.surfaceElevated,
+    textPrimary: extracted.textPrimary,
+    borderHairline: extracted.borderHairline,
+  };
+  return {
+    detectedFormat: 'web-source',
+    primaryHex: extracted.primary,
+    secondaryHex: extracted.secondary,
+    polarity,
+    tokenCount: Object.keys(extractedColors).length,
+    extractedColors,
+    fonts: extracted.fonts,
+    contrastRepairs: extracted.contrastRepairs,
+  };
 }
 
 export function extractBrownfieldFromComponentsJson(source: string): BrownfieldExtractionResult {
@@ -676,7 +711,7 @@ export function extractBrownfieldFromCompiledDtcg(
 export function detectBrownfieldSourceFormat(
   source: string,
   filename = ''
-): 'tailwind-config' | 'components-json' | 'dtcg' | 'css' {
+): 'tailwind-config' | 'components-json' | 'dtcg' | 'css' | 'web-source' {
   if (isTailwindConfigSource(source, filename)) {
     return 'tailwind-config';
   }
@@ -684,8 +719,14 @@ export function detectBrownfieldSourceFormat(
     return 'components-json';
   }
   const trimmed = source.trim();
+  if (/^\s*(?:<!doctype|<html|<style|<head|<body|<div|<main|<section)\b/i.test(trimmed) || /<(?:html|style|head|body)\b/i.test(trimmed)) {
+    return 'web-source';
+  }
   if (trimmed.startsWith('{')) {
-    return 'dtcg';
+    return trimmed.includes('"$value"') ? 'dtcg' : 'web-source';
+  }
+  if (!trimmed.includes('@theme') && !/--[a-z0-9-]+\s*:/i.test(trimmed) && /\b(?:color|background|background-color|font-family)\s*:/i.test(trimmed)) {
+    return 'web-source';
   }
   return 'css';
 }

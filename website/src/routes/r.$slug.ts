@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { RECIPES } from '@/generated/content';
+import { PAGE_BLOCKS, RECIPES } from '@/generated/content';
 import {
   buildShadcnCssVars,
   buildShadcnThemeRegistryItem,
@@ -129,7 +129,7 @@ export async function handleRegistrySlugRequest(slug: string, request: Request):
     return jsonResponse(
       {
         error: `Registry item "${cleanSlug}" not found.`,
-        validSlugs: RECIPES.map((r) => r.slug),
+        validSlugs: [...RECIPES.map((r) => r.slug), ...PAGE_BLOCKS.map((b) => b.slug)],
       },
       404
     );

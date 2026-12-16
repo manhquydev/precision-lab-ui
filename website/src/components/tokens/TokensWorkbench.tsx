@@ -40,6 +40,7 @@ import {
   extractBrownfieldFromCompiledDtcg,
   extractBrownfieldFromComponentsJson,
   extractBrownfieldFromTailwindConfig,
+  extractBrownfieldFromWebSource,
   isApprovedSnapshotCurrent,
   isValidHexColor,
   type ApprovedBriefSnapshot,
@@ -692,6 +693,8 @@ export function TokensWorkbench({
         setComponentsInventory(extracted.componentsInventory);
       } else if (detected === 'tailwind-config') {
         extracted = extractBrownfieldFromTailwindConfig(brownfieldSource);
+      } else if (detected === 'web-source') {
+        extracted = extractBrownfieldFromWebSource(brownfieldSource);
       } else {
         const compiled = await runCompileDtcg({
           data: {
@@ -1332,6 +1335,10 @@ export function TokensWorkbench({
                         {brownfieldSummary.secondaryHex ? ` / ${brownfieldSummary.secondaryHex}` : ''}
                         {brownfieldSummary.componentsInventory?.valid
                           ? ` | ${brownfieldSummary.componentsInventory.uiAlias ?? 'ui'} (${brownfieldSummary.componentsInventory.components.length})`
+                          : ''}
+                        {brownfieldSummary.fonts ? ` | ${brownfieldSummary.fonts.sans}` : ''}
+                        {brownfieldSummary.contrastRepairs && brownfieldSummary.contrastRepairs.length > 0
+                          ? ` | ${brownfieldSummary.contrastRepairs.length} contrast repair(s)`
                           : ''}
                       </div>
                     ) : null}

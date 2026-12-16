@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.1.0` — Brownfield Adoption, 1-Command Registry & Deterministic Auto-Fix (Current)
+## `v6.2.0` — Brownfield Brand Extraction, 20-Rule Audit & Full-Page `registry:block` Blueprints (Current)
+
+- **Wave 9 (`v6.2.0`):** Web-source brand extractor (`brand-extractor.mjs` / `brand-extractor.ts` + `compile_dtcg_tokens` `web-source` + `/tokens?tab=brief`), MCP Tool #13 `scan_project_ui` (`scanProjectPayloads` + local/Edge parity), 20 static rules + 18 UX heuristics (Tailwind v4 color-wrap/mixed-v3-v4 & WCAG 2.2 `positive-tabindex`/`link-purpose-clarity`), 30 recipes / 65 canonical EN/VI terms (`ai-prompt-composer`, `billing-and-quota-plans`), and 4 full-page `registry:block` blueprints (`block-ai-chat-studio`, `block-saas-landing`, `block-admin-ops-console`, `block-settings-and-billing`) served via `/r/registry.json`, `/r/block-*.json`, and `/recipes`.
+
+## `v6.1.0` — Brownfield Adoption, 1-Command Registry & Deterministic Auto-Fix
 
 - **Wave 8 (`v6.1.0`):** Brownfield project UI scanner (`precision-lab-scan` / `scan-project.mjs`) + `/tokens?tab=brief` `components.json` importer, 1-command shadcn registry `cssVars` & `/r/theme.json`, 16 UX heuristics + deterministic `--fix` / `--emit-hook`, and 28 recipes / 61 canonical EN/VI terms (`ai-approval-and-diff-review`, `faceted-filter-and-wizard`).
 

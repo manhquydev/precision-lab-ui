@@ -486,3 +486,52 @@ export function scanProjectPayloads({
     tokens: summarizeTokensLite(cssContent, cssFile, tailwindConfig, tailwindConfigFile),
   };
 }
+
+export const VALID_RULE_TARGETS = ['design-md', 'claude', 'cursor', 'agents'] as const;
+export type RuleTarget = (typeof VALID_RULE_TARGETS)[number];
+
+export function formatAntiReinventionRules(scanResult: ProjectScanResult, target: RuleTarget = 'design-md'): string {
+  if (!VALID_RULE_TARGETS.includes(target)) {
+    throw new Error(`Unsupported target "${target}". Expected one of: ${VALID_RULE_TARGETS.join(', ')}.`);
+  }
+  const uiDirLabel =
+    scanResult.inventory.uiDirectories.length > 0
+      ? scanResult.inventory.uiDirectories.join(', ')
+      : scanResult.componentsJson?.aliases?.ui || 'src/components/ui';
+  const componentList =
+    scanResult.inventory.components.length > 0 ? scanResult.inventory.components.join(', ') : 'None detected yet';
+  const customWrapperList =
+    scanResult.customWrappers.length > 0
+      ? scanResult.customWrappers.map((w) => `\`${w.name}\` (\`${w.path}\`)`).join(', ')
+      : null;
+  const tokenSource = scanResult.tokens.cssFile || scanResult.tokens.tailwindConfigFile || 'semantic CSS variables';
+  const primitiveRule =
+    scanResult.primitiveBase !== 'none'
+      ? `- Primitive base is \`${scanResult.primitiveBase}\` — never install a second primitive library.`
+      : `- Never install multiple competing primitive libraries.`;
+  const tailwindRule =
+    scanResult.tailwindVersion === 'v4'
+      ? `- Tailwind \`v4\` detected — use \`@import "tailwindcss"\` and \`@theme\` CSS variables; never mix v3 \`@tailwind\` directives.`
+      : scanResult.tailwindVersion === 'v3'
+        ? `- Tailwind \`v3\` detected — use \`tailwind.config.*\` and \`@tailwind\` directives; never mix v4 \`@theme\` syntax.`
+        : `- Keep styling syntax consistent with the existing CSS setup; never mix Tailwind v3 and v4 syntax.`;
+
+  const lines = [
+    `## Existing UI Components Inventory (Reuse — Do Not Reinvent)`,
+    ``,
+    `- Reuse existing UI primitives in \`${uiDirLabel}\`: ${componentList}. Do not create duplicate local wrappers.`,
+    ...(customWrapperList ? [`- Reuse existing customWrappers (${customWrapperList}) before creating new shared components.`] : []),
+    primitiveRule,
+    ...(scanResult.iconLibrary !== 'none' ? [`- Icon library is \`${scanResult.iconLibrary}\` — reuse it consistently.`] : []),
+    tailwindRule,
+    `- Reuse existing semantic tokens from \`${tokenSource}\`; do not hardcode arbitrary hex colors.`,
+  ];
+
+  if (target === 'cursor') {
+    return [`---`, `description: Precision Lab UI — Reuse existing UI primitives and tokens`, `alwaysApply: true`, `---`, ``, ...lines].join('\n');
+  }
+  if (target === 'claude' || target === 'agents') {
+    return [`<!-- Precision Lab UI — Anti-Reinvention Rules -->`, ``, ...lines].join('\n');
+  }
+  return lines.join('\n');
+}

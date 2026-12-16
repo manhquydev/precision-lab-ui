@@ -238,10 +238,10 @@ describe('SSOT anti-drift and recipes workbench parity', () => {
     expect(SYSTEM_COUNTS.liveChecks).toBeGreaterThan(0);
   });
 
-  it('has EN/VI parity and proper Vietnamese diacritics across all 28 recipes', () => {
+  it('has EN/VI parity and proper Vietnamese diacritics across all 30 recipes', () => {
     const enSections = Object.keys(RECIPES_COPY.en.sections).sort();
     const viSections = Object.keys(RECIPES_COPY.vi.sections).sort();
-    expect(enSections).toHaveLength(28);
+    expect(enSections).toHaveLength(30);
     expect(enSections).toEqual(viSections);
     expect(Object.keys(RECIPES_COPY.en.page).sort()).toEqual(
       Object.keys(RECIPES_COPY.vi.page).sort()

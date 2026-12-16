@@ -18,6 +18,7 @@ export interface RecipeMeta {
 
 export interface SystemCounts {
   recipes: number;
+  blocks: number;
   references: number;
   mcpTools: number;
   mcpResources: number;
@@ -81,17 +82,18 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "6.1.0";
+export const SKILL_VERSION = "6.2.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 28,
+  "recipes": 30,
+  "blocks": 4,
   "references": 14,
-  "mcpTools": 12,
+  "mcpTools": 13,
   "mcpResources": 19,
   "mcpPrompts": 6,
-  "staticRules": 18,
+  "staticRules": 20,
   "liveChecks": 13,
-  "terminologyTerms": 61,
+  "terminologyTerms": 65,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -255,6 +257,20 @@ export const RECIPE_META: RecipeMeta[] = [
     ]
   },
   {
+    "slug": "ai-prompt-composer",
+    "name": "Ai Prompt Composer",
+    "filename": "ai-prompt-composer.tsx",
+    "description": "Precision Lab Recipe: AI Prompt Composer",
+    "category": "ai-agent",
+    "tags": [
+      "prompt",
+      "composer",
+      "attachments",
+      "context-budget",
+      "ime"
+    ]
+  },
+  {
     "slug": "auth-and-settings-flow",
     "name": "Auth And Settings Flow",
     "filename": "auth-and-settings-flow.tsx",
@@ -267,6 +283,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "passkey",
       "api-key",
       "settings"
+    ]
+  },
+  {
+    "slug": "billing-and-quota-plans",
+    "name": "Billing And Quota Plans",
+    "filename": "billing-and-quota-plans.tsx",
+    "description": "Precision Lab Recipe: Billing & Quota Plans",
+    "category": "controls",
+    "tags": [
+      "billing",
+      "quota",
+      "plans",
+      "invoices",
+      "dialog"
     ]
   },
   {

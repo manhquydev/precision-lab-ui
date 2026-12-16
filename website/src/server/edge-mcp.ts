@@ -4,6 +4,7 @@ import {
   INTERACTION_BLUEPRINTS_DATA,
   MCP_PROMPTS_META,
   MCP_RESOURCES_META,
+  PAGE_BLOCKS,
   PRECISION_MODERN_UI_CSS,
   PRECISION_TOKENS_CSS,
   RECIPES,
@@ -24,6 +25,13 @@ import {
 import { parseComponentsJsonInventory } from '@/lib/components-json-importer';
 import { buildShadcnCssVars, type RegistryPolarity } from '@/lib/shadcn-registry-vars';
 import { extractTailwindConfigColors } from '@/lib/tailwind-config-extractor';
+import { extractBrandTokensFromWebSource } from '@/lib/brand-extractor';
+import {
+  VALID_RULE_TARGETS,
+  scanProjectPayloads,
+  formatAntiReinventionRules,
+  type RuleTarget,
+} from '@/lib/project-scanner';
 
 export const RPC_ERRORS = {
   PARSE_ERROR: -32700,
@@ -52,7 +60,7 @@ export const SERVER_INFO = {
 };
 
 export const SERVER_INSTRUCTIONS =
-  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (12 tools): recommended workflow: ` +
+  `Precision Lab UI v${SKILL_VERSION} Edge MCP server (13 tools): recommended workflow: ` +
   'lookup_ui_terminology -> synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> get_design_tokens / scaffold_design_system(dryRun=true) -> ' +
   'get_interaction_blueprint -> get_component_recipe -> audit_ui_code(content) / audit_ux_surface(content).';
 
@@ -387,7 +395,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code (Static)',
-    description: 'Run 18 static rules (WCAG AA, zoom, touch, IME, motion, contrast, tokens).',
+    description: 'Run 20 static rules (WCAG 2.2 AA, Tailwind v4, zoom, touch, IME, contrast).',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -404,14 +412,15 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Component Recipe or Reference',
-    description: 'List or fetch 28 recipes (.tsx) or 14 references (.md).',
+    description: 'List or fetch 30 recipes, 4 page blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       required: ['kind'],
       properties: {
-        kind: { type: 'string', enum: ['recipe', 'reference'] },
+        kind: { type: 'string', enum: ['recipe', 'reference', 'block'] },
         name: { type: 'string' },
+        framework: { type: 'string', enum: [...SUPPORTED_FRAMEWORKS], default: 'react' },
       },
     },
     outputSchema: { type: 'object', required: ['kind'] },
@@ -443,7 +452,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX & 3D Surface',
-    description: 'Run 18 static + 16 UX heuristics; returns uxScore, patches, fixDryRun, hook.',
+    description: 'Run 20 static + 18 UX heuristics; returns uxScore, patches, fixDryRun, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -522,12 +531,13 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search 28 recipes across 14 refs; compact=true (<5KB) default.',
+    description: 'Search 30 recipes & 4 blocks; compact=true (<5KB) default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
         query: { type: 'string' },
+        kind: { type: 'string', enum: ['recipe', 'block', 'all'], default: 'recipe' },
         category: { type: 'string', enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'] },
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES },
         targetAgent: { type: 'string', enum: [...TARGET_AGENTS], default: 'generic' },
@@ -542,15 +552,15 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'compile_dtcg_tokens',
     title: 'Compile W3C DTCG 2025.10 Tokens',
-    description: 'Compile DTCG JSON, resolver, CSS, tailwind.config, DESIGN.md.',
+    description: 'Compile DTCG, resolver, CSS, tailwind.config, web-source, DESIGN.md.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
       properties: {
-        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'] },
+        inputFormat: { type: 'string', enum: ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config', 'web-source'] },
         content: { type: 'string' },
         outputFormats: { type: 'array', items: { type: 'string', enum: ['dtcg', 'css', 'design-md'] }, default: ['css', 'dtcg', 'design-md'] },
-        sourceFormat: { type: 'string', enum: ['auto', 'dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'], default: 'auto' },
+        sourceFormat: { type: 'string', enum: ['auto', 'dtcg', 'css', 'design-md', 'resolver', 'tailwind-config', 'web-source'], default: 'auto' },
         targetFormat: { type: 'string', enum: ['all', 'dtcg', 'css', 'design-md'], default: 'all' },
         dtcgTokens: { type: 'object' },
         resolverDoc: { type: 'object' },
@@ -569,7 +579,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'lookup_ui_terminology',
     title: 'Lookup UI Terminology & Atlas',
-    description: 'Lookup 61 EN/VI UI/UX/A11y/AX terms; compact=true (<8KB) default.',
+    description: 'Lookup 65 EN/VI UI/UX/A11y/AX terms; compact=true (<8KB) default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -584,6 +594,33 @@ export const EDGE_TOOL_DEFINITIONS = [
       },
     },
     outputSchema: { type: 'object', required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
+  },
+  {
+    name: 'scan_project_ui',
+    title: 'Scan Project UI',
+    description: 'Inventory UI primitives, tokens, Tailwind config, and emit rules from inline payloads.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        targetDir: { type: 'string' },
+        packageJson: { type: 'string' },
+        componentsJson: { type: 'string' },
+        cssContent: { type: 'string' },
+        tailwindConfig: { type: 'string' },
+        componentFiles: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { path: { type: 'string' }, content: { type: 'string' } },
+          },
+        },
+        emitRules: { type: 'string', enum: [...VALID_RULE_TARGETS] },
+      },
+    },
+    outputSchema: { type: 'object', required: ['framework', 'tailwindVersion', 'inventory', 'tokens'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
 ];
@@ -2208,8 +2245,50 @@ function handleAuditUxSurface(rawArgs: unknown) {
 function handleGetComponentRecipe(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const kind = args.kind;
-  if (kind !== 'recipe' && kind !== 'reference') {
-    return toolError('Invalid parameter "kind": expected "recipe" or "reference".');
+  if (kind !== 'recipe' && kind !== 'reference' && kind !== 'block') {
+    return toolError('Invalid parameter "kind": expected "recipe", "reference", or "block".');
+  }
+
+  if (kind === 'block') {
+    const frameworkArg = args.framework ?? 'react';
+    if (typeof frameworkArg !== 'string' || !SUPPORTED_FRAMEWORKS.includes(frameworkArg as TargetFramework)) {
+      return toolError(`Invalid parameter "framework": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`);
+    }
+    const framework = frameworkArg as TargetFramework;
+    if (args.name === undefined) {
+      const items = PAGE_BLOCKS.map((b) => ({
+        name: b.slug,
+        type: b.type,
+        category: b.category,
+        registryDependencies: b.registryDependencies,
+      }));
+      const text =
+        `Available blocks (${items.length}):\n` +
+        items.map((item) => `- ${item.name} (${item.registryDependencies.join(', ')})`).join('\n');
+      return toolSuccess(text, { kind, items });
+    }
+    if (typeof args.name !== 'string' || !args.name.trim()) {
+      return toolError('Invalid parameter "name": expected non-empty string.');
+    }
+    if (hasPathTraversal(args.name) || args.name.includes('/') || args.name.includes('\\')) {
+      return toolError('Invalid parameter "name": path separators and ".." are not allowed.');
+    }
+    const cleanName = args.name.replace(/\.json$/i, '').trim();
+    const block = PAGE_BLOCKS.find((b) => b.slug === cleanName);
+    if (!block) {
+      return toolError(`Unknown block "${args.name}". Available: ${PAGE_BLOCKS.map((b) => b.slug).join(', ')}`);
+    }
+    const variant = block.variants[framework] ?? block.variants.react;
+    return toolSuccess(`Loaded block "${block.slug}" (${framework}).`, {
+      kind: 'block',
+      name: block.slug,
+      type: block.type,
+      framework,
+      dependencies: variant?.dependencies ?? block.dependencies,
+      registryDependencies: block.registryDependencies,
+      agentPrompt: variant?.promptAddendum ?? block.agentPrompt,
+      content: variant?.code ?? '',
+    });
   }
 
   const source = kind === 'recipe' ? RECIPES : REFERENCES;
@@ -3292,9 +3371,32 @@ function parseTailwindConfigIntoModel(content: string, brandFallback: string) {
   };
 }
 
+function inferEdgeContentFormat(raw: string): 'dtcg' | 'css' | 'design-md' | 'resolver' | 'tailwind-config' | 'web-source' {
+  const trimmed = raw.trim();
+  if (/^\s*(?:<!doctype|<html|<style|<head|<body|<div|<main|<section)\b/i.test(trimmed)) {
+    return 'web-source';
+  }
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.version === '2025.10' && Array.isArray(parsed.resolutionOrder)) return 'resolver';
+        if (JSON.stringify(parsed).includes('"$value"')) return 'dtcg';
+        return 'web-source';
+      }
+    } catch {
+      // fall through
+    }
+  }
+  if (/module\.exports|export\s+default\s*\{|theme\s*:\s*\{/i.test(trimmed)) return 'tailwind-config';
+  if (trimmed.includes('@theme') || /--[a-z0-9-]+\s*:/i.test(trimmed)) return 'css';
+  if (/^#\s+/m.test(trimmed)) return 'design-md';
+  return 'web-source';
+}
+
 function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
   const DTCG_OUT_FORMATS = ['css', 'dtcg', 'design-md'] as const;
-  const DTCG_IN_FORMATS = ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config'] as const;
+  const DTCG_IN_FORMATS = ['dtcg', 'css', 'design-md', 'resolver', 'tailwind-config', 'web-source'] as const;
   type InFormat = (typeof DTCG_IN_FORMATS)[number];
   const explicitBrand = typeof args.brand === 'string' && args.brand.trim() ? args.brand.trim() : '';
   const brand = explicitBrand || 'Precision Lab';
@@ -3333,10 +3435,11 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
   let resolvedTokens: Record<string, unknown> | undefined;
 
   if (hasCanonicalInput) {
-    if (typeof args.inputFormat !== 'string' || !DTCG_IN_FORMATS.includes(args.inputFormat as InFormat)) {
-      throw new Error('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver, tailwind-config.');
+    if (args.inputFormat !== undefined && (typeof args.inputFormat !== 'string' || !DTCG_IN_FORMATS.includes(args.inputFormat as InFormat))) {
+      throw new Error('Invalid parameter "inputFormat": expected one of dtcg, css, design-md, resolver, tailwind-config, web-source.');
     }
-    if (args.inputFormat === 'resolver' && isPlainRecord(args.resolverDoc)) {
+    const inferredFormat = (args.inputFormat as InFormat | undefined) ?? inferEdgeContentFormat(String(args.content ?? ''));
+    if (inferredFormat === 'resolver' && isPlainRecord(args.resolverDoc)) {
       resolvedSource = 'resolver';
       const res = parseResolverToModel(args.resolverDoc);
       model = res.model;
@@ -3345,7 +3448,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
       if (typeof args.content !== 'string' || !args.content.trim()) {
         throw new Error('Invalid parameter "content": expected non-empty string.');
       }
-      resolvedSource = args.inputFormat as InFormat;
+      resolvedSource = inferredFormat;
       if (resolvedSource === 'dtcg' || resolvedSource === 'resolver') {
         const parsed = JSON.parse(args.content);
         if (!isPlainRecord(parsed)) {
@@ -3362,6 +3465,9 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
         model = parseCssIntoModel(args.content, brand);
       } else if (resolvedSource === 'tailwind-config') {
         model = parseTailwindConfigIntoModel(args.content, brand);
+      } else if (resolvedSource === 'web-source') {
+        const extracted = extractBrandTokensFromWebSource(args.content, { brand: explicitBrand || undefined });
+        model = parseDtcgIntoModel(extracted.dtcgTokens as Record<string, unknown>, extracted.brand || brand);
       } else {
         model = parseDesignMdIntoModel(args.content, brand);
       }
@@ -3374,7 +3480,7 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
   } else {
     const sourceFormatArg = String(args.sourceFormat ?? 'auto');
     if (!['auto', ...DTCG_IN_FORMATS].includes(sourceFormatArg)) {
-      throw new Error('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, resolver, or tailwind-config.');
+      throw new Error('Invalid parameter "sourceFormat": expected auto, dtcg, css, design-md, resolver, tailwind-config, or web-source.');
     }
     if (sourceFormatArg === 'auto') {
       if (isPlainRecord(args.dtcgTokens)) {
@@ -3406,6 +3512,12 @@ function compileEdgeDtcgTokensCore(args: Record<string, unknown> = {}) {
         throw new Error('Invalid parameter "content": expected non-empty tailwind.config source string.');
       }
       model = parseTailwindConfigIntoModel(args.content, brand);
+    } else if (resolvedSource === 'web-source') {
+      if (typeof args.content !== 'string' || !args.content.trim()) {
+        throw new Error('Invalid parameter "content": expected non-empty web-source string.');
+      }
+      const extracted = extractBrandTokensFromWebSource(args.content, { brand: explicitBrand || undefined });
+      model = parseDtcgIntoModel(extracted.dtcgTokens as Record<string, unknown>, extracted.brand || brand);
     } else {
       if (typeof args.designMd !== 'string' || !args.designMd.trim()) throw new Error('Invalid parameter "designMd": expected non-empty DESIGN.md markdown.');
       model = parseDesignMdIntoModel(args.designMd, brand);
@@ -4000,6 +4112,7 @@ function adaptRecipeCodeForFramework(
 function handleSearchPatternRegistry(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
   const query = args.query ?? '';
+  const kind = args.kind ?? 'recipe';
   const category = args.category;
   const aesthetic = args.aesthetic;
   const targetAgent = args.targetAgent ?? 'generic';
@@ -4011,6 +4124,9 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   const compact = !includeCode && (args.compact === undefined ? true : Boolean(args.compact));
 
   if (typeof query !== 'string') return toolError('Invalid parameter "query": expected string.');
+  if (typeof kind !== 'string' || !['recipe', 'block', 'all'].includes(kind)) {
+    return toolError('Invalid parameter "kind": expected recipe, block, or all.');
+  }
   if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(String(category))) {
     return toolError('Invalid parameter "category": expected ai-agent, controls, motion-3d, or editorial-ops.');
   }
@@ -4029,42 +4145,56 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
   const framework = frameworkArg as TargetFramework;
 
   const needle = query.trim().toLowerCase();
-  const matched = RECIPES.filter((item) => {
+  const matchesFilter = (item: { slug: string; name: string; description: string; category: string; aesthetics: string[]; tags: string[]; registryDependencies?: string[] }) => {
     if (category && item.category !== category) return false;
     if (aesthetic && !item.aesthetics.includes(String(aesthetic))) return false;
     if (!needle) return true;
-    const haystack = [item.slug, item.name, item.description, ...item.tags].join(' ').toLowerCase();
+    const haystack = [item.slug, item.name, item.description, ...item.tags, ...(item.registryDependencies ?? [])]
+      .join(' ')
+      .toLowerCase();
     return haystack.includes(needle);
-  });
+  };
+
+  const matchedRecipes = kind === 'block' ? [] : RECIPES.filter(matchesFilter);
+  const matchedBlocks = kind === 'recipe' ? [] : PAGE_BLOCKS.filter(matchesFilter);
 
   if (compact) {
-    const compactItems = matched.map((item) => ({
+    const compactRecipes = matchedRecipes.map((item) => ({
       slug: item.slug,
       name: item.name,
       category: item.category,
-      description: truncateCompact(item.description, 32),
-      aesthetics: item.aesthetics,
     }));
+    const compactBlocks = matchedBlocks.map((block) => ({
+      slug: block.slug,
+      name: block.name,
+      type: 'registry:block',
+      category: block.category,
+      registryDependencies: block.registryDependencies,
+    }));
+    const compactItems = [...compactRecipes, ...compactBlocks];
     return toolSuccess(
       `${compactItems.length} pattern(s) (compact). Pass compact:false or get_component_recipe for code.`,
       {
         version: SKILL_VERSION,
         targetAgent,
         framework,
+        kind,
         compact: true,
         totalMatches: compactItems.length,
+        totalBlocks: PAGE_BLOCKS.length,
         nextAction: 'search_pattern_registry({query,compact:false}) or get_component_recipe({kind:"recipe",name})',
         items: compactItems,
       }
     );
   }
 
-  const items = matched.map((item) => {
+  const recipeItems = matchedRecipes.map((item) => {
     const adapted = adaptPatternForFramework(item, framework);
     const adaptedMeta = ADAPTED_RECIPES_DATA[item.slug]?.[framework];
     const entry: Record<string, unknown> = {
       slug: item.slug,
       name: item.name,
+      type: 'registry:component',
       filename: adaptedMeta?.filename ?? adaptFilenameForFramework(item.filename, framework),
       category: item.category,
       framework,
@@ -4081,6 +4211,27 @@ function handleSearchPatternRegistry(rawArgs: unknown) {
     }
     return entry;
   });
+
+  const blockItems = matchedBlocks.map((block) => {
+    const variant = block.variants[framework] ?? block.variants.react;
+    return {
+      slug: block.slug,
+      name: block.name,
+      type: 'registry:block',
+      category: block.category,
+      framework,
+      tags: block.tags,
+      aesthetics: block.aesthetics,
+      motionLevel: block.motionLevel,
+      description: block.description,
+      dependencies: variant?.dependencies ?? block.dependencies,
+      registryDependencies: block.registryDependencies,
+      agentPrompt: variant?.promptAddendum ?? block.agentPrompt,
+      starterCode: variant?.code ?? '',
+    };
+  });
+
+  const items = [...recipeItems, ...blockItems];
 
   const summary =
     items.length === 0
@@ -4364,6 +4515,45 @@ function handleLookupUiTerminology(rawArgs: unknown) {
   return toolSuccess(summary, result);
 }
 
+function handleScanProjectUi(rawArgs: unknown) {
+  const args = assertObjectArgs(rawArgs);
+  if (args.emitRules !== undefined && (typeof args.emitRules !== 'string' || !VALID_RULE_TARGETS.includes(args.emitRules as RuleTarget))) {
+    return toolError(`Invalid parameter "emitRules": expected one of ${VALID_RULE_TARGETS.join(', ')}.`);
+  }
+  const hasInlinePayloads =
+    args.packageJson !== undefined ||
+    args.componentsJson !== undefined ||
+    args.cssContent !== undefined ||
+    args.tailwindConfig !== undefined ||
+    args.componentFiles !== undefined;
+
+  if (!hasInlinePayloads) {
+    return toolError(
+      'Edge MCP cannot read local filesystem directories via targetDir. Pass inline payloads ({ packageJson, componentsJson, cssContent, tailwindConfig, componentFiles }) or run local `precision-lab-scan` (`npx precision-lab-scan .`).'
+    );
+  }
+
+  const scanResult = scanProjectPayloads({
+    packageJson: typeof args.packageJson === 'string' ? args.packageJson : undefined,
+    componentsJson: typeof args.componentsJson === 'string' ? args.componentsJson : undefined,
+    cssContent: typeof args.cssContent === 'string' ? args.cssContent : undefined,
+    tailwindConfig: typeof args.tailwindConfig === 'string' ? args.tailwindConfig : undefined,
+    componentFiles: Array.isArray(args.componentFiles)
+      ? (args.componentFiles as Array<{ path: string; content?: string }>)
+      : undefined,
+  });
+
+  const payload: Record<string, unknown> = { ...scanResult };
+  if (args.emitRules) {
+    payload.emitRules = args.emitRules;
+    payload.rulesMarkdown = formatAntiReinventionRules(scanResult, args.emitRules as RuleTarget);
+  }
+  const summary =
+    `Scanned UI (${scanResult.framework}, tailwind=${scanResult.tailwindVersion}, ` +
+    `${scanResult.inventory.components.length} components, ${scanResult.tokens.tokenCount} tokens).`;
+  return toolSuccess(summary, payload);
+}
+
 async function callEdgeTool(name: string, args: unknown) {
   switch (name) {
     case 'get_design_tokens':
@@ -4393,6 +4583,8 @@ async function callEdgeTool(name: string, args: unknown) {
       return handleCompileDtcgTokens(args);
     case 'lookup_ui_terminology':
       return handleLookupUiTerminology(args);
+    case 'scan_project_ui':
+      return handleScanProjectUi(args);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -4405,7 +4597,7 @@ const TERMINOLOGY_RESOURCE_META = {
   name: 'terminology.json',
   title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (61 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (65 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
   mimeType: 'application/json',
 };
 
@@ -4809,24 +5001,41 @@ export async function handleEdgeMcpMessage(
 
 // --- Public shadcn Registry Builders ---
 
+const REGISTRY_ORIGIN = 'https://precision-lab-ui.manhquydev.workers.dev';
+
 export function buildShadcnRegistryIndex() {
+  const componentItems = RECIPES.map((recipe) => ({
+    name: recipe.slug,
+    type: 'registry:component' as const,
+    title: recipe.name,
+    description: recipe.description,
+    dependencies: recipe.dependencies,
+    categories: [recipe.category],
+    meta: {
+      aesthetics: recipe.aesthetics,
+      motionLevel: recipe.motionLevel ?? 'calm-zero-motion',
+      tags: recipe.tags,
+    },
+  }));
+  const blockItems = PAGE_BLOCKS.map((block) => ({
+    name: block.slug,
+    type: 'registry:block' as const,
+    title: block.name,
+    description: block.description,
+    dependencies: block.dependencies,
+    registryDependencies: block.registryDependencies.map((dep) => `${REGISTRY_ORIGIN}/r/${dep}.json`),
+    categories: [block.category],
+    meta: {
+      aesthetics: block.aesthetics,
+      motionLevel: block.motionLevel,
+      tags: block.tags,
+    },
+  }));
   return {
     $schema: 'https://ui.shadcn.com/schema/registry.json',
     name: 'precision-lab-ui',
     homepage: 'https://precision-lab-ui.dev',
-    items: RECIPES.map((recipe) => ({
-      name: recipe.slug,
-      type: 'registry:component',
-      title: recipe.name,
-      description: recipe.description,
-      dependencies: recipe.dependencies,
-      categories: [recipe.category],
-      meta: {
-        aesthetics: recipe.aesthetics,
-        motionLevel: recipe.motionLevel ?? 'calm-zero-motion',
-        tags: recipe.tags,
-      },
-    })),
+    items: [...componentItems, ...blockItems],
   };
 }
 
@@ -4844,20 +5053,54 @@ export function buildShadcnRegistryItem(
   options: ShadcnRegistryItemOptions = {}
 ) {
   const cleanSlug = slug.replace(/\.json$/i, '').trim();
-  const recipe = RECIPES.find((r) => r.slug === cleanSlug);
-  if (!recipe) return null;
-
   const targetFramework: TargetFramework = SUPPORTED_FRAMEWORKS.includes(framework) ? framework : 'react';
-  const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[targetFramework];
-  const filename = adapted?.filename ?? adaptFilenameForFramework(recipe.filename, targetFramework);
-  const content = adaptRecipeCodeForFramework(recipe, targetFramework);
-  const dependencies = adapted?.dependencies ?? adaptDependenciesForFramework(recipe.dependencies, targetFramework);
   const cssVars = buildShadcnCssVars({
     preset: options.preset,
     polarity: options.polarity,
     primary: options.primary,
     secondary: options.secondary,
   });
+
+  const block = PAGE_BLOCKS.find((b) => b.slug === cleanSlug);
+  if (block) {
+    const variant = block.variants[targetFramework] ?? block.variants.react;
+    const filename = variant?.filename ?? adaptFilenameForFramework(`${block.slug}.tsx`, targetFramework);
+    return {
+      $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+      name: block.slug,
+      type: 'registry:block',
+      title: block.name,
+      description: block.description,
+      dependencies: variant?.dependencies ?? block.dependencies,
+      registryDependencies: block.registryDependencies.map((dep) => `${REGISTRY_ORIGIN}/r/${dep}.json`),
+      categories: [block.category],
+      docs: variant?.promptAddendum ?? block.agentPrompt,
+      files: [
+        {
+          path: `components/precision-lab/blocks/${filename}`,
+          content: variant?.code ?? '',
+          type: 'registry:block',
+          ...(options.target === 'ui' ? { target: `@ui/precision-lab/blocks/${filename}` } : {}),
+        },
+      ],
+      cssVars,
+      meta: {
+        framework: targetFramework,
+        aesthetics: block.aesthetics,
+        motionLevel: block.motionLevel,
+        tags: block.tags,
+        agentPrompt: variant?.promptAddendum ?? block.agentPrompt,
+      },
+    };
+  }
+
+  const recipe = RECIPES.find((r) => r.slug === cleanSlug);
+  if (!recipe) return null;
+
+  const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[targetFramework];
+  const filename = adapted?.filename ?? adaptFilenameForFramework(recipe.filename, targetFramework);
+  const content = adaptRecipeCodeForFramework(recipe, targetFramework);
+  const dependencies = adapted?.dependencies ?? adaptDependenciesForFramework(recipe.dependencies, targetFramework);
 
   const files = [
     {
