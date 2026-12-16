@@ -17,6 +17,8 @@ import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as RecipesRouteImport } from './routes/recipes'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TokensRouteImport } from './routes/tokens'
 import { Route as ApiHealthRouteImport } from './routes/api.health'
 import { Route as DocsSlugRouteImport } from './routes/docs.$slug'
@@ -63,6 +65,16 @@ const RecipesRoute = RecipesRouteImport.update({
   path: '/recipes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TokensRoute = TokensRouteImport.update({
   id: '/tokens',
   path: '/tokens',
@@ -98,6 +110,8 @@ export interface FileRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
@@ -113,6 +127,8 @@ export interface FileRoutesByTo {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
@@ -129,6 +145,8 @@ export interface FileRoutesById {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mcp': typeof McpRoute
   '/recipes': typeof RecipesRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/tokens': typeof TokensRoute
   '/api/health': typeof ApiHealthRoute
   '/docs/$slug': typeof DocsSlugRoute
@@ -146,6 +164,8 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/tokens'
     | '/api/health'
     | '/docs/$slug'
@@ -161,6 +181,8 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/tokens'
     | '/api/health'
     | '/docs/$slug'
@@ -176,6 +198,8 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mcp'
     | '/recipes'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/tokens'
     | '/api/health'
     | '/docs/$slug'
@@ -192,6 +216,8 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   McpRoute: typeof McpRoute
   RecipesRoute: typeof RecipesRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TokensRoute: typeof TokensRoute
   ApiHealthRoute: typeof ApiHealthRoute
   RSlugRoute: typeof RSlugRoute
@@ -256,6 +282,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RecipesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tokens': {
       id: '/tokens'
       path: '/tokens'
@@ -313,6 +353,8 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   McpRoute: McpRoute,
   RecipesRoute: RecipesRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TokensRoute: TokensRoute,
   ApiHealthRoute: ApiHealthRoute,
   RSlugRoute: RSlugRoute,

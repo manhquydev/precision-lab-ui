@@ -33,6 +33,11 @@ it('tells agents to start from the user’s choices before presenting CLI templa
   expect(body.slice(start, cli)).toMatch(/complete approved brief.*do not ask again/i);
   expect(body.slice(start, cli)).toMatch(/audit.only.*read.only/i);
   expect(body).toMatch(/init-tokens\.mjs.*only if the user explicitly chose that preset/i);
+  expect(body).toContain('/tokens');
+  expect(body).toContain('/sitemap.xml');
+  expect(body).toContain('/robots.txt');
+  expect(body).toContain('dark-only');
+  expect(body).toContain('light-only');
   expect(body).toContain('/llms-full.txt');
 });
 
@@ -44,6 +49,11 @@ it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 bluepri
   expect(response.headers.get('Cache-Control')).toBe('public, max-age=300');
 
   expect(body).toContain('## Start from the user’s design choices');
+  expect(body).toContain('/tokens');
+  expect(body).toContain('/sitemap.xml');
+  expect(body).toContain('/robots.txt');
+  expect(body).toContain('dark-only');
+  expect(body).toContain('light-only');
   expect(body).toContain('/docs/philosophy');
   expect(body).toContain('/docs/roadmap');
   expect(body).toContain('/docs/pilot');

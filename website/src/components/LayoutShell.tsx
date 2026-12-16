@@ -5,7 +5,8 @@ import { BackToTop } from '@/components/chrome/BackToTop';
 import { SkipToContent } from '@/components/chrome/SkipToContent';
 import { ToastProvider, ToastRegion } from '@/components/chrome/ToastProvider';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
-import { EditorialFooter } from '@/components/EditorialFooter';
+import { getProjectDocs } from '@/components/docs/docs-data';
+import { EditorialFooter, TOKENS_NAV_LABELS } from '@/components/EditorialFooter';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { LOCALE_OPTIONS, isValidLocale, useI18n } from '@/lib/i18n';
 import {
@@ -58,15 +59,29 @@ export function LayoutShell({
     [t]
   );
 
+  const projectDocs = useMemo(() => getProjectDocs(locale), [locale]);
+  const tokensLabel = TOKENS_NAV_LABELS[locale];
+
   const commandItems = useMemo<CommandItem[]>(() => {
-    const navCommands: CommandItem[] = navLinks.map((item) => ({
-      id: `nav-${item.to}`,
-      label: item.label,
-      section: t.commandSections.navigation,
-      onSelect: () => {
-        void navigate({ to: item.to });
+    const navCommands: CommandItem[] = [
+      ...navLinks.map((item) => ({
+        id: `nav-${item.to}`,
+        label: item.label,
+        section: t.commandSections.navigation,
+        onSelect: () => {
+          void navigate({ to: item.to });
+        },
+      })),
+      {
+        id: 'nav-/tokens',
+        label: tokensLabel,
+        section: t.commandSections.navigation,
+        keywords: 'tokens dtcg compiler theme studio css design.md',
+        onSelect: () => {
+          void navigate({ to: '/tokens' });
+        },
       },
-    }));
+    ];
 
     const themeCommand: CommandItem = {
       id: 'toggle-theme',
@@ -89,6 +104,16 @@ export function LayoutShell({
       section: t.commandSections.language,
       keywords: `${opt.id} ${opt.shortLabel} ${opt.nativeLabel} language locale`,
       onSelect: () => setLocale(opt.id),
+    }));
+
+    const projectDocCommands: CommandItem[] = projectDocs.map((doc) => ({
+      id: `project-doc-${doc.slug}`,
+      label: doc.title,
+      section: t.commandSections.docs,
+      keywords: `${doc.slug} ${doc.filename} ${doc.summary}`,
+      onSelect: () => {
+        void navigate({ to: '/docs/$slug', params: { slug: doc.slug } });
+      },
     }));
 
     const docCommands: CommandItem[] = REFERENCE_META.map((doc) => ({
@@ -127,10 +152,21 @@ export function LayoutShell({
       ...presetCommands,
       ...localeCommands,
       glossaryCommand,
+      ...projectDocCommands,
       ...docCommands,
       ...recipeCommands,
     ];
-  }, [navLinks, t, theme, onToggleTheme, onChangePreset, setLocale, navigate]);
+  }, [
+    navLinks,
+    tokensLabel,
+    projectDocs,
+    t,
+    theme,
+    onToggleTheme,
+    onChangePreset,
+    setLocale,
+    navigate,
+  ]);
 
   const themeLabel = themeMounted
     ? theme === 'dark'
@@ -317,6 +353,26 @@ export function LayoutShell({
                   {item.label}
                 </Link>
               ))}
+              <Link
+                to="/tokens"
+                onClick={() => setDrawerOpen(false)}
+                className="flex min-h-11 items-center rounded-lg px-3 text-base font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              >
+                {tokensLabel}
+              </Link>
+              <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
+                {projectDocs.map((doc) => (
+                  <Link
+                    key={doc.slug}
+                    to="/docs/$slug"
+                    params={{ slug: doc.slug }}
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
+                  >
+                    {doc.title}
+                  </Link>
+                ))}
+              </div>
             </nav>
 
             <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
