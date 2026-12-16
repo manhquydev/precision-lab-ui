@@ -57,7 +57,7 @@ export function EditorialFooter() {
   const routeEntries = useMemo(
     () => [
       { path: '/', label: t.nav.overview, to: '/' as const },
-      { path: '/tokens', label: TOKENS_NAV_LABELS[locale], href: '/tokens' },
+      { path: '/tokens', label: TOKENS_NAV_LABELS[locale], to: '/tokens' as const },
       { path: '/recipes', label: t.nav.recipes, to: '/recipes' as const },
       { path: '/audit', label: t.nav.audit, to: '/audit' as const },
       { path: '/glossary', label: t.nav.glossary, to: '/glossary' as const },
@@ -188,22 +188,13 @@ export function EditorialFooter() {
             </p>
             <ul className="space-y-1 text-sm">
               {routeEntries.map((item) => (
-                <li key={item.path}>
-                  {item.to ? (
-                    <Link
-                      to={item.to}
-                      className="inline-flex min-h-[44px] items-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-                    >
-                      {item.label}
-                    </Link>
-                  ) : (
-                    <a
-                      href={item.href}
-                      className="inline-flex min-h-[44px] items-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-                    >
-                      {item.label}
-                    </a>
-                  )}
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="inline-flex min-h-[44px] items-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    {item.label}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -369,25 +360,14 @@ export function EditorialFooter() {
                     <ul className="space-y-1">
                       {filteredRoutes.map((route) => (
                         <li key={route.path}>
-                          {route.to ? (
-                            <Link
-                              to={route.to}
-                              className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
-                            >
-                              <span className="text-[var(--text-muted)]">├──</span>
-                              <span>{route.path}</span>
-                              <span className="text-[var(--text-muted)]">({route.label})</span>
-                            </Link>
-                          ) : (
-                            <a
-                              href={route.href}
-                              className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
-                            >
-                              <span className="text-[var(--text-muted)]">├──</span>
-                              <span>{route.path}</span>
-                              <span className="text-[var(--text-muted)]">({route.label})</span>
-                            </a>
-                          )}
+                          <Link
+                            to={route.to}
+                            className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
+                          >
+                            <span className="text-[var(--text-muted)]">├──</span>
+                            <span>{route.path}</span>
+                            <span className="text-[var(--text-muted)]">({route.label})</span>
+                          </Link>
                         </li>
                       ))}
                     </ul>

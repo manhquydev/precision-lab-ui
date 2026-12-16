@@ -78,7 +78,7 @@ export function LayoutShell({
         section: t.commandSections.navigation,
         keywords: 'tokens dtcg compiler theme studio css design.md',
         onSelect: () => {
-          window.location.assign('/tokens');
+          void navigate({ to: '/tokens' });
         },
       },
     ];
@@ -353,13 +353,13 @@ export function LayoutShell({
                   {item.label}
                 </Link>
               ))}
-              <a
-                href="/tokens"
+              <Link
+                to="/tokens"
                 onClick={() => setDrawerOpen(false)}
                 className="flex min-h-11 items-center rounded-lg px-3 text-base font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
               >
                 {tokensLabel}
-              </a>
+              </Link>
               <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
                 {projectDocs.map((doc) => (
                   <Link
