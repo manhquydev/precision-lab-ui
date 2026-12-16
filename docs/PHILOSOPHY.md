@@ -29,7 +29,7 @@ Adapted from the best ideas in **DesignBookmark Motion** (visual behavior recipe
 - **Mobile & Touch Ergonomics:** >= 44x44px coarse-pointer touch targets, `touch-action: manipulation`, >= 16px inputs (`text-base md:text-sm`) to prevent iOS Safari auto-zoom, and `dvh` viewport discipline.
 - **Vietnamese & IME Safety:** `isComposing || keyCode === 229` Enter-submit guards and diacritic-safe line-height/font stacks (`Be Vietnam Pro` / `Space Grotesk` / `Inter`).
 - **iOS `WKWebView` GPU/VRAM Budgets:** Zero mobile `backdrop-blur` on large/stacked surfaces, compositor-only animations (`transform`, `opacity`), and strict `prefers-reduced-motion` fallbacks.
-- **Automated Enforcement:** **20 static rules** + **18 UX heuristics** (`audit-ui.mjs`, supporting multi-path, `--changed`/`--since`, `--write-baseline`/`--baseline`, `--fix`/`--fix-dry-run`, and `--emit-hook`) + **13 multi-device Playwright checks** (`audit-live.mjs`, including `cls-threshold`, `visual-regression`, and `--mask-selectors`) exposed over CLI and **13 MCP tools** (`19` resources, `6` prompts, `10` interaction blueprints, `14` canonical references), plus brownfield UI scanning (`precision-lab-scan` & `scan_project_ui`).
+- **Automated Enforcement:** **20 static rules** + **19 UX heuristics** (`audit-ui.mjs`, supporting multi-path, `--changed`/`--since`, `--write-baseline`/`--baseline`, `--fix`/`--fix-dry-run`, `--format markdown`, and `--emit-hook`) + **13 multi-device Playwright checks** (`audit-live.mjs`, including `cls-threshold`, `visual-regression`, and `--mask-selectors`) exposed over CLI and **13 MCP tools** (`19` resources, `6` prompts, `10` interaction blueprints, `14` canonical references), plus brownfield UI scanning (`precision-lab-scan` & `scan_project_ui`).
 
 ---
 

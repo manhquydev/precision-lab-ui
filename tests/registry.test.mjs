@@ -16,9 +16,9 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 
-test('registry.json matches package.json/SKILL.md/manifests 6.2.0, all 30 recipes, 4 blocks, 14 refs, 13 tools, 19 resources, 20 static rules, and <12KB diet', () => {
+test('registry.json matches package.json/SKILL.md/manifests 6.3.0, all 30 recipes, 4 blocks, 14 refs, 13 tools, 19 resources, 20 static rules, and <12KB diet', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '6.2.0');
+  assert.equal(pkg.version, '6.3.0');
   const routing = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'skills/precision-lab-ui/evals/routing-cases.json'), 'utf8'));
   assert.equal(routing.version, pkg.version);
   assert.equal(pkg.dependencies, undefined);
@@ -32,24 +32,24 @@ test('registry.json matches package.json/SKILL.md/manifests 6.2.0, all 30 recipe
   ];
   for (const mf of manifestFiles) {
     const parsed = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, mf), 'utf8'));
-    assert.equal(parsed.version, '6.2.0', `Expected ${mf} version to be 6.2.0`);
+    assert.equal(parsed.version, '6.3.0', `Expected ${mf} version to be 6.3.0`);
   }
   const claudeMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.claude-plugin/marketplace.json'), 'utf8'));
-  assert.equal(claudeMkt.metadata.version, '6.2.0');
-  assert.equal(claudeMkt.plugins[0].version, '6.2.0');
+  assert.equal(claudeMkt.metadata.version, '6.3.0');
+  assert.equal(claudeMkt.plugins[0].version, '6.3.0');
   const agentsMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.agents/plugins/marketplace.json'), 'utf8'));
-  assert.equal(agentsMkt.plugins[0].version, '6.2.0');
+  assert.equal(agentsMkt.plugins[0].version, '6.3.0');
 
   const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'SKILL.md'), 'utf8');
   const fm = parseFrontmatter(skillMd);
-  assert.equal(fm.data?.metadata?.version, '6.2.0');
+  assert.equal(fm.data?.metadata?.version, '6.3.0');
 
   const registryPath = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json');
   const registryRaw = fs.readFileSync(registryPath, 'utf8');
   assert.equal(EMOJI_RE.test(registryRaw), false, 'registry.json must contain zero UI emojis');
 
   const registry = JSON.parse(registryRaw);
-  assert.equal(registry.version, '6.2.0');
+  assert.equal(registry.version, '6.3.0');
   assert.equal(registry.schemaVersion, '1.0.0');
   assert.deepEqual(registry.categories, ['ai-agent', 'controls', 'motion-3d', 'editorial-ops']);
 
@@ -124,7 +124,7 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.equal(EMOJI_RE.test(termRaw), false, 'terminology.json must contain zero UI emojis');
 
   const terminology = JSON.parse(termRaw);
-  assert.equal(terminology.version, '6.2.0');
+  assert.equal(terminology.version, '6.3.0');
   assert.equal(terminology.disciplines.length, 13);
   assert.equal(terminology.disambiguations.length, 15);
   assert.ok(terminology.terms.length >= 65);

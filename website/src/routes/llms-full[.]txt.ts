@@ -50,7 +50,7 @@ function buildLlmsFullTxt(): string {
     '- `node skills/precision-lab-ui/scripts/init-tokens.mjs --brand "<Name>" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md`: Generate CSS tokens and DESIGN.md only if the user explicitly chose that preset.',
     '- `node skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ./src/globals.css --out ./src/styles/tokens.css --shadcn-compat`: Compile brownfield CSS, `tailwind.config.js/ts`, W3C DTCG JSON, or DESIGN.md into semantic tokens with optional shadcn/ui & Radix compatibility bridge.',
     `- \`node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --format text --strict\`: Run ${staticRulesCount}-rule static UI audit (supports multi-path targets, \`--changed\`, \`--since <ref>\`, \`--baseline <file>\`, \`--write-baseline <file>\`, \`--format json|text|github\`, and \`--fail-under <score>\`; strict exits 1 on findings or no supported files).`,
-    '- `node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --repair-prompt`: Run 18 UX heuristic checks and emit a structured AI repair prompt for any findings.',
+    '- `node skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --repair-prompt`: Run 19 UX heuristic checks and emit a structured AI repair prompt for any findings.',
     `- \`node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 --theme both --viewports both --strict\`: Run ${SYSTEM_COUNTS.liveChecks}-check opt-in Playwright live browser audit.`,
     '',
     `## MCP Tools (${MCP_TOOLS_META.length} — local stdio: node mcp/server.mjs --plugin-cwd)`,

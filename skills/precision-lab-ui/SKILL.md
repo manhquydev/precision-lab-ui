@@ -5,7 +5,7 @@ when_to_use: Use when scaffolding a Precision Lab design system, building public
 license: MIT
 metadata:
   author: manhquydev
-  version: "6.2.0"
+  version: "6.3.0"
 ---
 
 # Precision Lab UI
@@ -78,7 +78,7 @@ Load only the reference or asset that matches the current task:
 2. **Load Surface Reference + Recipe:**
    Use references and recipes only where they fit the approved design. Adapt any chosen recipe to the project's theme and framework.
 3. **Static & Multi-Device Live UI Audit:**
-   Run the static UI auditor against your target directory (supports `--fix` / `--fix-dry-run` and `--emit-hook claude|cursor|git-pre-commit`):
+   Run the static UI auditor against your target directory (supports `--format markdown`, `--fix` / `--fix-dry-run`, and `--emit-hook claude|cursor|git-pre-commit`):
    ```bash
    node <skill-dir>/scripts/audit-ui.mjs ./src --ux --strict
    ```
@@ -86,9 +86,10 @@ Load only the reference or asset that matches the current task:
    ```bash
    node <skill-dir>/scripts/audit-live.mjs http://localhost:3000 --theme light --devices iphone-se,iphone-15,pixel-7,desktop --routes /,/about
    ```
-4. **Validate Skill Integrity (when modifying this skill):**
+4. **Validate Skill Integrity & Pilot Evidence:**
    ```bash
    node <skill-dir>/scripts/validate-skill.mjs
+   node <skill-dir>/scripts/validate-skill.mjs --pilot-report
    ```
 
 ---
@@ -108,7 +109,7 @@ When the `precision-lab-ui` MCP server (`node mcp/server.mjs`) is connected, use
 | `get_component_recipe` | Fetch any of the 30 TSX recipes, 4 `registry:block` page blocks, or 14 reference guides |
 | `audit_ui_code` | Run 20 static WCAG 2.2 AA, OKLCH/APCA contrast, Tailwind v4, accent-foreground, iOS zoom, IME, reduced-motion, and token checks |
 | `audit_live_ui` | Run 13 multi-device/preset Playwright layout, CLS, visual regression, overflow, `accent-contrast-aa`, `fixedOverlaps`, and tap-target checks |
-| `audit_ux_surface` | Run 20 static + 18 UX heuristics with UX score, `suggestedPatches`, `fixDryRun`, and `emitHook` |
+| `audit_ux_surface` | Run 20 static + 19 UX heuristics with UX score, `suggestedPatches`, `fixDryRun`, and `emitHook` |
 | `scaffold_mobile_qa` | Generate parameterized Playwright mobile UX config and multi-device spec |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer blueprints for key interactive surfaces |
 | `scan_project_ui` | Inventory brownfield project primitives, tokens, Tailwind config, and emit `DESIGN.md`/CLAUDE/Cursor/AGENTS rules |

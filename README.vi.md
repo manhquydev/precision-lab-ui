@@ -168,7 +168,7 @@ Từ thư mục gốc của bản clone Precision Lab UI, khởi chạy MCP cụ
 | `audit_ui_code` | Kiểm tra tĩnh 20 quy tắc trên thư mục (`targetPath`), nhiều đường dẫn (`paths`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
 | `get_component_recipe` | Lấy 1 trong 30 recipe React, 4 khối trang `registry:block` hoặc 14 tài liệu tham khảo (`kind`: `"recipe" \| "block" \| "reference"`, `name`) |
 | `audit_live_ui` | Kiểm tra DOM, CLS và visual regression đa thiết bị/route/preset qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Kiểm tra 20 quy tắc tĩnh + 18 heuristic UX/3D/tương tác chuyên sâu (`targetPath`, `paths`, hoặc `content` + `filename`, `strict`, `fixDryRun`, `emitHook`), trả về điểm UX, `remediation` và `suggestedPatches` |
+| `audit_ux_surface` | Kiểm tra 20 quy tắc tĩnh + 19 heuristic UX/3D/tương tác chuyên sâu (`targetPath`, `paths`, hoặc `content` + `filename`, `strict`, `fixDryRun`, `emitHook`), trả về điểm UX, `remediation` và `suggestedPatches` |
 | `scaffold_mobile_qa` | Sinh `playwright.mobile.config.ts` và `e2e/mobile-ux-audit.spec.ts` tham số hóa (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline/Footer cho 10 bề mặt gồm `sticky-docs-shell`, `navigation-chrome` và `feedback-primitives` (`surface`) |
 | `lookup_ui_terminology` | Tra cứu ngược 65 thuật ngữ UI chuẩn, 15 ma trận phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |

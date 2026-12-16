@@ -5,6 +5,25 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.0] - 2026-12-16
+
+### Added
+
+- **Heuristic #19 `react-hook-in-callback` & Markdown Audit Report (`--format markdown`):**
+  - Added `react-hook-in-callback` (severity `error`) in `skills/precision-lab-ui/scripts/ux-heuristics.mjs` and `website/src/lib/audit-engine.ts` (`18 -> 19` UX heuristics) with 6-locale remediation hints in `website/src/components/audit/audit-copy.ts`.
+  - Added `--format markdown` (`formatMarkdownReport`) in `skills/precision-lab-ui/scripts/audit-ui.mjs` for PR comments and CI summaries.
+- **Interactive `PageBlocksWorkbench` & `--pilot-report`:**
+  - Added `website/src/components/recipes/PageBlocksWorkbench.tsx` with interactive block tabs, Full/Tablet/Mobile viewport stage, 4 live block previews, multi-framework code/prompt inspector, and clickable `registryDependencies`.
+  - Added `validate-skill.mjs --pilot-report` to emit structured pilot readiness evidence in `docs/PILOT.md`.
+
+### Changed
+
+- **MCP Context Diet (`< 10.8KB`):** Compressed `TOOL_DEFINITIONS` (`mcp/tools.mjs`) and `EDGE_TOOL_DEFINITIONS` (`website/src/server/edge-mcp.ts`) to `10,489` bytes while preserving 1-to-1 schema parity.
+
+### Fixed
+
+- **React Rules-of-Hooks Crash in `website/src/routes/recipes.tsx`:** Extracted `<RecipeCard>` so `useState` is never called inside `.map()` callbacks.
+
 ## [6.2.0] - 2026-12-16
 
 ### Added

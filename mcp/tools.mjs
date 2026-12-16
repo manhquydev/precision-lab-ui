@@ -1753,7 +1753,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
     }));
     const items = [...compactRecipes, ...compactBlocks];
     return {
-      version: registryData?.version ?? '6.2.0',
+      version: registryData?.version ?? '6.3.0',
       targetAgent,
       framework,
       kind,
@@ -1810,7 +1810,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
 
   const items = [...recipeItems, ...blockItems];
   return {
-    version: registryData?.version ?? '6.2.0',
+    version: registryData?.version ?? '6.3.0',
     targetAgent,
     framework,
     kind,

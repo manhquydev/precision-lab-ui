@@ -168,7 +168,7 @@ From the Precision Lab UI checkout, start local stdio via `npm run mcp` (`node m
 | `audit_ui_code` | Run all 20 static rules on a directory (`targetPath`), multiple paths (`paths`), or inline code (`content` + `filename`, `strict`) |
 | `get_component_recipe` | Fetch any of the 30 React recipes, 4 `registry:block` page blocks, or 14 design references (`kind`: `"recipe" \| "block" \| "reference"`, `name`) |
 | `audit_live_ui` | Run opt-in multi-device/route/preset Playwright DOM, CLS, and visual regression audit (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Run 20 static rules + 18 deep UX/3D/interaction heuristics (`targetPath`, `paths`, or `content` + `filename`, `strict`, `fixDryRun`, `emitHook`) returning UX score, `remediation`, and `suggestedPatches` |
+| `audit_ux_surface` | Run 20 static rules + 19 deep UX/3D/interaction heuristics (`targetPath`, `paths`, or `content` + `filename`, `strict`, `fixDryRun`, `emitHook`) returning UX score, `remediation`, and `suggestedPatches` |
 | `scaffold_mobile_qa` | Generate parameterized `playwright.mobile.config.ts` and `e2e/mobile-ux-audit.spec.ts` (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Return structured UX/3D/Baseline/Footer architectural blueprint across 10 surfaces including `sticky-docs-shell`, `navigation-chrome`, and `feedback-primitives` (`surface`) |
 | `lookup_ui_terminology` | Reverse-lookup 65 canonical UI terms, 15 disambiguation matrices, and 13 design disciplines from plain English or Vietnamese (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
