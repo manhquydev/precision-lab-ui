@@ -93,7 +93,7 @@ export function NavigationChromeDemo() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 space-y-2">
+        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 space-y-2">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             {copy.tocLabel}
           </p>
@@ -119,11 +119,11 @@ export function NavigationChromeDemo() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 flex flex-col justify-between space-y-3">
+        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 flex flex-col justify-between space-y-3">
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             {copy.paginationLabel}
           </p>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -133,7 +133,7 @@ export function NavigationChromeDemo() {
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
             </button>
-            <div className="flex items-center gap-1 font-mono text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-1 font-mono text-xs tabular-nums">
               {Array.from({ length: totalPages }).map((_, idx) => {
                 const num = idx + 1;
                 const active = num === page;
