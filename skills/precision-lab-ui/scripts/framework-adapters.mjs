@@ -2471,7 +2471,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown));
     <div class="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs">
       <div class="mb-2 text-[var(--text-muted)]">{{ props.filePath }}</div>
       <div class="text-[var(--text-muted)]"><span aria-hidden="true">- </span><span class="sr-only">Removed: </span>const ttlSeconds = 86400 * 30;</div>
-      <div class="font-medium text-[var(--text-primary)]"><span aria-hidden="true">+ </span><span className="sr-only">Added: </span>const ttlSeconds = 86400 * 7;</div>
+      <div class="font-medium text-[var(--text-primary)]"><span aria-hidden="true">+ </span><span class="sr-only">Added: </span>const ttlSeconds = 86400 * 7;</div>
     </div>
     <div v-if="decision !== 'pending'" role="status" class="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">
       <span>Decision: {{ decision }}</span>
