@@ -902,7 +902,65 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect('light' in synthSc.palette).toBe(false);
     expect('light' in synthSc.contrastReport).toBe(false);
     expect('light' in synthSc.dtcgTokens.color).toBe(false);
+    expect(synthSc.cssTokens).toContain('  color-scheme: dark;');
     expect(synthSc.cssTokens).not.toContain("[data-theme='light']");
     expect(synthSc.designMd).not.toContain('Crisp Light');
+
+    const synthLightOnly = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 123,
+      method: 'tools/call',
+      params: {
+        name: 'synthesize_design_direction',
+        arguments: { brand: 'Daylight Mono', aesthetic: 'swiss-editorial', polarity: 'light-only' },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          cssTokens: string;
+        };
+      };
+    };
+    expect(synthLightOnly.result.structuredContent.cssTokens).toContain('  color-scheme: light;');
+    expect(synthLightOnly.result.structuredContent.cssTokens).not.toContain('.dark');
+
+    const diffCompileRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 124,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          inputFormat: 'dtcg',
+          content: JSON.stringify({
+            color: {
+              light: {
+                canvas: { $value: '#ffffff', $type: 'color' },
+                text: { $value: '#9ca3af', $type: 'color' },
+                brandPrimary: { $value: '#0069ff', $type: 'color' },
+              },
+            },
+          }),
+          diffBefore: JSON.stringify({
+            color: {
+              light: {
+                canvas: { $value: '#ffffff', $type: 'color' },
+                text: { $value: '#09090b', $type: 'color' },
+                brandPrimary: { $value: '#0069ff', $type: 'color' },
+              },
+            },
+          }),
+        },
+      },
+    })) as {
+      result: {
+        structuredContent: {
+          contrastDiff: { passed: boolean; verdict: string; regressions: number };
+        };
+      };
+    };
+    expect(diffCompileRes.result.structuredContent.contrastDiff.passed).toBe(false);
+    expect(diffCompileRes.result.structuredContent.contrastDiff.verdict).toBe('REGRESSION DETECTED');
+    expect(diffCompileRes.result.structuredContent.contrastDiff.regressions).toBeGreaterThanOrEqual(1);
   });
 });

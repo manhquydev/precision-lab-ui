@@ -7,6 +7,7 @@ export interface TokensCopy {
   tabs: {
     studio: string;
     compiler: string;
+    diff: string;
   };
   studio: {
     brandLabel: string;
@@ -81,6 +82,32 @@ export interface TokensCopy {
       designMd: string;
     };
   };
+  diff: {
+    beforeLabel: string;
+    afterLabel: string;
+    beforePlaceholder: string;
+    afterPlaceholder: string;
+    loadSampleBtn: string;
+    useStudioAfterBtn: string;
+    compareBtn: string;
+    comparingBtn: string;
+    verdictPass: string;
+    verdictRegression: string;
+    regressionsLabel: string;
+    improvementsLabel: string;
+    polarityLabel: string;
+    pairLabel: string;
+    beforeRatioLabel: string;
+    afterRatioLabel: string;
+    deltaLabel: string;
+    statusLabel: string;
+    statusRegression: string;
+    statusImproved: string;
+    statusUnchanged: string;
+    statusAdded: string;
+    statusRemoved: string;
+    copyReportBtn: string;
+  };
   polarities: {
     'dual-polarity': string;
     'dark-first': string;
@@ -91,11 +118,15 @@ export interface TokensCopy {
   actions: {
     copy: string;
     copied: string;
+    copyShareLink: string;
+    shareLinkCopied: string;
   };
   errors: {
     synthesizeFailed: string;
     compileFailed: string;
+    diffFailed: string;
     emptyInput: string;
+    emptyDiffInput: string;
   };
 }
 
@@ -107,6 +138,7 @@ const EN_COPY: TokensCopy = {
   tabs: {
     studio: 'Direction & Polarity Studio',
     compiler: 'W3C DTCG 2025.10 Compiler',
+    diff: 'Contrast Regression Diff',
   },
   studio: {
     brandLabel: 'Brand Name',
@@ -182,6 +214,32 @@ const EN_COPY: TokensCopy = {
       designMd: 'DESIGN.md',
     },
   },
+  diff: {
+    beforeLabel: 'Before (Baseline Tokens)',
+    afterLabel: 'After (Candidate Tokens)',
+    beforePlaceholder: 'Paste baseline DTCG JSON, CSS, or DESIGN.md...',
+    afterPlaceholder: 'Paste updated DTCG JSON, CSS, or DESIGN.md...',
+    loadSampleBtn: 'Load Regression Sample',
+    useStudioAfterBtn: 'Use Studio Output as After',
+    compareBtn: 'Compare Contrast',
+    comparingBtn: 'Comparing...',
+    verdictPass: 'PASS',
+    verdictRegression: 'REGRESSION DETECTED',
+    regressionsLabel: 'Regressions',
+    improvementsLabel: 'Improvements',
+    polarityLabel: 'Polarity',
+    pairLabel: 'Token Pair',
+    beforeRatioLabel: 'Before',
+    afterRatioLabel: 'After',
+    deltaLabel: 'Delta',
+    statusLabel: 'Status',
+    statusRegression: 'Regression',
+    statusImproved: 'Improved',
+    statusUnchanged: 'Unchanged',
+    statusAdded: 'Added',
+    statusRemoved: 'Removed',
+    copyReportBtn: 'Copy Diff Report',
+  },
   polarities: {
     'dual-polarity': 'Dual Polarity',
     'dark-first': 'Dark First',
@@ -192,11 +250,15 @@ const EN_COPY: TokensCopy = {
   actions: {
     copy: 'Copy',
     copied: 'Copied',
+    copyShareLink: 'Copy Share Link',
+    shareLinkCopied: 'Link Copied',
   },
   errors: {
     synthesizeFailed: 'Unable to synthesize design direction. Check your inputs and try again.',
     compileFailed: 'Unable to compile tokens. Verify the input format and syntax.',
+    diffFailed: 'Unable to compare contrast. Verify both token inputs and try again.',
     emptyInput: 'Enter DTCG JSON, CSS, or DESIGN.md content before compiling.',
+    emptyDiffInput: 'Provide both Before and After token inputs before comparing.',
   },
 };
 
@@ -208,6 +270,7 @@ const VI_COPY: TokensCopy = {
   tabs: {
     studio: 'Studio Định Hướng & Cực Màu',
     compiler: 'Trình Biên Dịch W3C DTCG 2025.10',
+    diff: 'So Sánh Suy Giảm Tương Phản',
   },
   studio: {
     brandLabel: 'Tên Thương Hiệu',
@@ -283,6 +346,32 @@ const VI_COPY: TokensCopy = {
       designMd: 'DESIGN.md',
     },
   },
+  diff: {
+    beforeLabel: 'Trước (Token Chuẩn)',
+    afterLabel: 'Sau (Token Ứng Viên)',
+    beforePlaceholder: 'Dán DTCG JSON, CSS hoặc DESIGN.md chuẩn...',
+    afterPlaceholder: 'Dán DTCG JSON, CSS hoặc DESIGN.md mới...',
+    loadSampleBtn: 'Tải Mẫu Suy Giảm',
+    useStudioAfterBtn: 'Dùng Kết Quả Studio Làm Sau',
+    compareBtn: 'So Sánh Tương Phản',
+    comparingBtn: 'Đang so sánh...',
+    verdictPass: 'ĐẠT',
+    verdictRegression: 'PHÁT HIỆN SUY GIẢM',
+    regressionsLabel: 'Suy giảm',
+    improvementsLabel: 'Cải thiện',
+    polarityLabel: 'Cực màu',
+    pairLabel: 'Cặp Token',
+    beforeRatioLabel: 'Trước',
+    afterRatioLabel: 'Sau',
+    deltaLabel: 'Chênh lệch',
+    statusLabel: 'Trạng thái',
+    statusRegression: 'Suy giảm',
+    statusImproved: 'Cải thiện',
+    statusUnchanged: 'Không đổi',
+    statusAdded: 'Thêm mới',
+    statusRemoved: 'Đã xóa',
+    copyReportBtn: 'Sao Chép Báo Cáo Diff',
+  },
   polarities: {
     'dual-polarity': 'Hai Cực (Sáng & Tối)',
     'dark-first': 'Ưu Tiên Tối',
@@ -293,11 +382,15 @@ const VI_COPY: TokensCopy = {
   actions: {
     copy: 'Sao chép',
     copied: 'Đã sao chép',
+    copyShareLink: 'Sao Chép Liên Kết',
+    shareLinkCopied: 'Đã Sao Chép Liên Kết',
   },
   errors: {
     synthesizeFailed: 'Không thể tổng hợp định hướng thiết kế. Vui lòng kiểm tra thông số.',
     compileFailed: 'Không thể biên dịch token. Vui lòng kiểm tra định dạng và cú pháp.',
+    diffFailed: 'Không thể so sánh tương phản. Vui lòng kiểm tra cả hai đầu vào token.',
     emptyInput: 'Vui lòng nhập nội dung DTCG JSON, CSS hoặc DESIGN.md trước khi biên dịch.',
+    emptyDiffInput: 'Vui lòng nhập cả token Trước và Sau trước khi so sánh.',
   },
 };
 
@@ -309,6 +402,7 @@ const ZH_COPY: TokensCopy = {
   tabs: {
     studio: '方向与极性工作室',
     compiler: 'W3C DTCG 2025.10 编译器',
+    diff: '对比度回归差异',
   },
   studio: {
     brandLabel: '品牌名称',
@@ -383,6 +477,32 @@ const ZH_COPY: TokensCopy = {
       designMd: 'DESIGN.md',
     },
   },
+  diff: {
+    beforeLabel: '变更前（基线令牌）',
+    afterLabel: '变更后（候选令牌）',
+    beforePlaceholder: '粘贴基线 DTCG JSON、CSS 或 DESIGN.md...',
+    afterPlaceholder: '粘贴更新后的 DTCG JSON、CSS 或 DESIGN.md...',
+    loadSampleBtn: '加载回归示例',
+    useStudioAfterBtn: '使用工作室输出作为变更后',
+    compareBtn: '对比对比度',
+    comparingBtn: '对比中...',
+    verdictPass: '通过',
+    verdictRegression: '检测到回归',
+    regressionsLabel: '回归项',
+    improvementsLabel: '改进项',
+    polarityLabel: '极性',
+    pairLabel: '令牌对',
+    beforeRatioLabel: '变更前',
+    afterRatioLabel: '变更后',
+    deltaLabel: '差值',
+    statusLabel: '状态',
+    statusRegression: '回归',
+    statusImproved: '改进',
+    statusUnchanged: '无变化',
+    statusAdded: '新增',
+    statusRemoved: '移除',
+    copyReportBtn: '复制差异报告',
+  },
   polarities: {
     'dual-polarity': '双极性',
     'dark-first': '暗色优先',
@@ -393,11 +513,15 @@ const ZH_COPY: TokensCopy = {
   actions: {
     copy: '复制',
     copied: '已复制',
+    copyShareLink: '复制分享链接',
+    shareLinkCopied: '链接已复制',
   },
   errors: {
     synthesizeFailed: '无法合成设计方向，请检查参数后重试。',
     compileFailed: '无法编译令牌，请检查输入格式与语法。',
+    diffFailed: '无法对比对比度，请检查两份令牌输入后重试。',
     emptyInput: '编译前请输入 DTCG JSON、CSS 或 DESIGN.md 内容。',
+    emptyDiffInput: '对比前请提供变更前和变更后的令牌内容。',
   },
 };
 
@@ -409,6 +533,7 @@ const JA_COPY: TokensCopy = {
   tabs: {
     studio: '方向性＆ポラリティスタジオ',
     compiler: 'W3C DTCG 2025.10 コンパイラ',
+    diff: 'コントラスト回帰差分',
   },
   studio: {
     brandLabel: 'ブランド名',
@@ -484,6 +609,32 @@ const JA_COPY: TokensCopy = {
       designMd: 'DESIGN.md',
     },
   },
+  diff: {
+    beforeLabel: '変更前（ベースライントークン）',
+    afterLabel: '変更後（候補トークン）',
+    beforePlaceholder: 'ベースラインの DTCG JSON、CSS、または DESIGN.md を貼り付け...',
+    afterPlaceholder: '更新後の DTCG JSON、CSS、または DESIGN.md を貼り付け...',
+    loadSampleBtn: '回帰サンプルを読み込む',
+    useStudioAfterBtn: 'スタジオ出力を変更後に使用',
+    compareBtn: 'コントラストを比較',
+    comparingBtn: '比較中...',
+    verdictPass: '合格',
+    verdictRegression: '回帰を検出',
+    regressionsLabel: '回帰',
+    improvementsLabel: '改善',
+    polarityLabel: 'ポラリティ',
+    pairLabel: 'トークンペア',
+    beforeRatioLabel: '変更前',
+    afterRatioLabel: '変更後',
+    deltaLabel: '差分',
+    statusLabel: 'ステータス',
+    statusRegression: '回帰',
+    statusImproved: '改善',
+    statusUnchanged: '変更なし',
+    statusAdded: '追加',
+    statusRemoved: '削除',
+    copyReportBtn: '差分レポートをコピー',
+  },
   polarities: {
     'dual-polarity': 'デュアルポラリティ',
     'dark-first': 'ダーク優先',
@@ -494,11 +645,15 @@ const JA_COPY: TokensCopy = {
   actions: {
     copy: 'コピー',
     copied: 'コピー済',
+    copyShareLink: '共有リンクをコピー',
+    shareLinkCopied: 'リンクをコピー済',
   },
   errors: {
     synthesizeFailed: 'デザイン方向性を生成できませんでした。入力内容を確認してください。',
     compileFailed: 'トークンをコンパイルできませんでした。形式と構文を確認してください。',
+    diffFailed: 'コントラストを比較できませんでした。両方の入力を確認してください。',
     emptyInput: 'コンパイルする前に DTCG JSON、CSS、または DESIGN.md を入力してください。',
+    emptyDiffInput: '比較する前に変更前と変更後の両方のトークンを入力してください。',
   },
 };
 
@@ -510,6 +665,7 @@ const KO_COPY: TokensCopy = {
   tabs: {
     studio: '방향성 & 폴라리티 스튜디오',
     compiler: 'W3C DTCG 2025.10 컴파일러',
+    diff: '대비 회귀 비교',
   },
   studio: {
     brandLabel: '브랜드 이름',
@@ -585,6 +741,32 @@ const KO_COPY: TokensCopy = {
       designMd: 'DESIGN.md',
     },
   },
+  diff: {
+    beforeLabel: '변경 전 (기준 토큰)',
+    afterLabel: '변경 후 (후보 토큰)',
+    beforePlaceholder: '기준 DTCG JSON, CSS 또는 DESIGN.md를 붙여넣으세요...',
+    afterPlaceholder: '업데이트된 DTCG JSON, CSS 또는 DESIGN.md를 붙여넣으세요...',
+    loadSampleBtn: '회귀 샘플 불러오기',
+    useStudioAfterBtn: '스튜디오 출력을 변경 후로 사용',
+    compareBtn: '대비 비교',
+    comparingBtn: '비교 중...',
+    verdictPass: '통과',
+    verdictRegression: '회귀 감지됨',
+    regressionsLabel: '회귀',
+    improvementsLabel: '개선',
+    polarityLabel: '폴라리티',
+    pairLabel: '토큰 쌍',
+    beforeRatioLabel: '변경 전',
+    afterRatioLabel: '변경 후',
+    deltaLabel: '차이',
+    statusLabel: '상태',
+    statusRegression: '회귀',
+    statusImproved: '개선',
+    statusUnchanged: '변화 없음',
+    statusAdded: '추가됨',
+    statusRemoved: '제거됨',
+    copyReportBtn: '비교 리포트 복사',
+  },
   polarities: {
     'dual-polarity': '듀얼 폴라리티',
     'dark-first': '다크 우선',
@@ -595,11 +777,15 @@ const KO_COPY: TokensCopy = {
   actions: {
     copy: '복사',
     copied: '복사됨',
+    copyShareLink: '공유 링크 복사',
+    shareLinkCopied: '링크 복사됨',
   },
   errors: {
     synthesizeFailed: '디자인 방향성을 합성할 수 없습니다. 입력을 확인하세요.',
     compileFailed: '토큰을 컴파일할 수 없습니다. 형식과 구문을 확인하세요.',
+    diffFailed: '대비를 비교할 수 없습니다. 두 토큰 입력을 모두 확인하세요.',
     emptyInput: '컴파일하기 전에 DTCG JSON, CSS 또는 DESIGN.md 내용을 입력하세요.',
+    emptyDiffInput: '비교하기 전에 변경 전과 변경 후 토큰을 모두 입력하세요.',
   },
 };
 
@@ -611,6 +797,7 @@ const ES_COPY: TokensCopy = {
   tabs: {
     studio: 'Estudio de Dirección y Polaridad',
     compiler: 'Compilador W3C DTCG 2025.10',
+    diff: 'Diferencia de Regresión de Contraste',
   },
   studio: {
     brandLabel: 'Nombre de Marca',
@@ -686,6 +873,32 @@ const ES_COPY: TokensCopy = {
       designMd: 'DESIGN.md',
     },
   },
+  diff: {
+    beforeLabel: 'Antes (Tokens Base)',
+    afterLabel: 'Después (Tokens Candidatos)',
+    beforePlaceholder: 'Pega DTCG JSON, CSS o DESIGN.md base...',
+    afterPlaceholder: 'Pega DTCG JSON, CSS o DESIGN.md actualizado...',
+    loadSampleBtn: 'Cargar Muestra de Regresión',
+    useStudioAfterBtn: 'Usar Salida del Estudio como Después',
+    compareBtn: 'Comparar Contraste',
+    comparingBtn: 'Comparando...',
+    verdictPass: 'APROBADO',
+    verdictRegression: 'REGRESIÓN DETECTADA',
+    regressionsLabel: 'Regresiones',
+    improvementsLabel: 'Mejoras',
+    polarityLabel: 'Polaridad',
+    pairLabel: 'Par de Tokens',
+    beforeRatioLabel: 'Antes',
+    afterRatioLabel: 'Después',
+    deltaLabel: 'Delta',
+    statusLabel: 'Estado',
+    statusRegression: 'Regresión',
+    statusImproved: 'Mejorado',
+    statusUnchanged: 'Sin cambios',
+    statusAdded: 'Añadido',
+    statusRemoved: 'Eliminado',
+    copyReportBtn: 'Copiar Informe de Diferencias',
+  },
   polarities: {
     'dual-polarity': 'Doble Polaridad',
     'dark-first': 'Oscuro Primero',
@@ -696,11 +909,15 @@ const ES_COPY: TokensCopy = {
   actions: {
     copy: 'Copiar',
     copied: 'Copiado',
+    copyShareLink: 'Copiar Enlace',
+    shareLinkCopied: 'Enlace Copiado',
   },
   errors: {
     synthesizeFailed: 'No se pudo sintetizar la dirección de diseño. Revisa los parámetros.',
     compileFailed: 'No se pudieron compilar los tokens. Verifica el formato y la sintaxis.',
+    diffFailed: 'No se pudo comparar el contraste. Verifica ambas entradas de tokens.',
     emptyInput: 'Introduce contenido DTCG JSON, CSS o DESIGN.md antes de compilar.',
+    emptyDiffInput: 'Introduce tokens de Antes y Después antes de comparar.',
   },
 };
 

@@ -1,7 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
 import {
   compileEdgeDtcgTokens,
+  diffEdgeDtcgContrast,
   synthesizeEdgeDesignDirection,
+  type ContrastDiffReport,
   type SynthesizedDesignDirection,
 } from '@/server/edge-mcp';
 
@@ -140,4 +142,30 @@ export const runCompileDtcg = createServerFn({ method: 'POST' })
       legacyThemeSyntax: data.legacyThemeSyntax,
       outputFormats: ['css', 'dtcg', 'design-md'],
     }) as unknown as CompileDtcgResponse;
+  });
+
+export interface DiffDtcgInput {
+  beforeContent: string;
+  afterContent: string;
+  brand?: string;
+}
+
+function validateDiffDtcgInput(raw: unknown): DiffDtcgInput {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid contrast diff payload.');
+  }
+  const obj = raw as Record<string, unknown>;
+  const beforeContent = typeof obj.beforeContent === 'string' ? obj.beforeContent : '';
+  const afterContent = typeof obj.afterContent === 'string' ? obj.afterContent : '';
+  if (!beforeContent.trim() || !afterContent.trim()) {
+    throw new Error('Provide both Before and After DTCG JSON, CSS, or DESIGN.md tokens to compare.');
+  }
+  const brand = typeof obj.brand === 'string' ? obj.brand : undefined;
+  return { beforeContent, afterContent, brand };
+}
+
+export const runDiffDtcg = createServerFn({ method: 'POST' })
+  .validator(validateDiffDtcgInput)
+  .handler(async ({ data }): Promise<ContrastDiffReport> => {
+    return diffEdgeDtcgContrast(data.beforeContent, data.afterContent, data.brand);
   });
