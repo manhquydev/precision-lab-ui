@@ -33,6 +33,10 @@ export const UX_REMEDIATION = {
   'unwrapped-wide-table': 'Wrap `<table>` in a container with `overflow-x-auto` (or `overflow-auto` / `overflow-x-scroll`) so wide tables scroll horizontally on mobile.',
   'form-autocomplete-wiring': 'Add explicit `autoComplete` (`email`, `current-password`, `new-password`, `tel`) on email/password/tel `<input>` elements.',
   'fixed-bottom-safe-area': 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
+  'tailwind-v4-color-wrap': 'Reference full-color CSS variables directly as `var(--token)` instead of wrapping them in `hsl(var(--token))` or `rgb(var(--token))`.',
+  'tailwind-mixed-v3-v4': 'Remove legacy Tailwind v3 `@tailwind base/components/utilities` directives when using Tailwind v4 `@import "tailwindcss"` or `@theme`.',
+  'positive-tabindex': 'Replace positive `tabIndex` values (`tabIndex > 0`) with `tabIndex={0}` or native DOM order.',
+  'ambiguous-link-text': 'Replace generic link text ("click here", "read more", "learn more") with descriptive destination text or add `aria-label`.',
 };
 
 export const UX_PATCH_EXAMPLES = {
@@ -160,6 +164,22 @@ export const UX_PATCH_EXAMPLES = {
     replacementHint: 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` to `fixed bottom-0` bars for iOS/Android home-indicator clearance.',
     patchExample: 'className="fixed bottom-0 inset-x-0 pb-[env(safe-area-inset-bottom)]"',
   },
+  'tailwind-v4-color-wrap': {
+    replacementHint: 'Use `var(--token)` directly in `@theme` and CSS declarations when `--token` holds `#...`, `oklch(...)`, `hsl(...)`, or `rgb(...)`.',
+    patchExample: '@theme inline { --color-primary: var(--primary); }',
+  },
+  'tailwind-mixed-v3-v4': {
+    replacementHint: 'Use `@import "tailwindcss";` alone in Tailwind v4 and remove legacy `@tailwind base/components/utilities` directives.',
+    patchExample: '@import "tailwindcss";',
+  },
+  'positive-tabindex': {
+    replacementHint: 'Replace `tabIndex={1}` / `tabindex="1"` with `tabIndex={0}` or rely on natural DOM focus order.',
+    patchExample: '<button type="button" tabIndex={0}>Continue</button>',
+  },
+  'ambiguous-link-text': {
+    replacementHint: 'Use descriptive link text that names the destination or add a specific `aria-label`.',
+    patchExample: '<a href="/docs/tokens">Read the token architecture guide</a>',
+  },
 };
 
 export const REPAIR_AGENT_HEADERS = {
@@ -259,9 +279,10 @@ function stripTagsBraceAware(inner) {
   return out;
 }
 
-function findButtonBlocks(content) {
+function findElementBlocks(content, tagName) {
   const blocks = [];
-  const openRe = /<button\b/gi;
+  const openRe = new RegExp(`<${tagName}(?=[\\s>/])`, 'gi');
+  const closeRe = new RegExp(`</${tagName}\\s*>`, 'i');
   let m;
   while ((m = openRe.exec(content)) !== null) {
     const startIdx = m.index;
@@ -297,7 +318,7 @@ function findButtonBlocks(content) {
     if (openEnd === -1 || selfClosing) continue;
     const attrs = content.slice(startIdx + m[0].length, openEnd);
     const rest = content.slice(openEnd + 1);
-    const closeMatch = /<\/button>/i.exec(rest);
+    const closeMatch = closeRe.exec(rest);
     if (!closeMatch) continue;
     const inner = rest.slice(0, closeMatch.index);
     blocks.push({ index: startIdx, attrs, inner });
@@ -353,7 +374,7 @@ export function collectUxHeuristics(filePath, content) {
   }
 
   // 3. Icon-only <button> missing aria-label / sr-only
-  for (const btn of findButtonBlocks(content)) {
+  for (const btn of findElementBlocks(content, 'button')) {
     const hasAccessibleName =
       /\b(aria-label|aria-labelledby|title)\s*=/.test(btn.attrs) || /\bsr-only\b/.test(btn.inner);
     if (hasAccessibleName) continue;
@@ -367,6 +388,29 @@ export function collectUxHeuristics(filePath, content) {
         rule: 'icon-button-aria-label',
         severity: 'error',
         message: 'Icon-only `<button>` is missing `aria-label`, `aria-labelledby`, or `.sr-only` text.',
+      });
+    }
+  }
+
+  // 18. Ambiguous link text (<a ...>click here / read more / ...</a> without aria-label/title/sr-only)
+  const ambiguousLinkRe = /^(?:click here|here|read more|learn more|more|details|link|this link|bam vao day|bấm vào đây|xem them|xem thêm|tai day|tại đây|chi tiet|chi tiết)$/i;
+  for (const anchor of findElementBlocks(content, 'a')) {
+    const hasAccessibleName =
+      /\b(?:aria-label|aria-labelledby|title)\s*=/.test(anchor.attrs) || /\bsr-only\b/.test(anchor.inner);
+    if (hasAccessibleName) continue;
+    const visibleText = stripTagsBraceAware(anchor.inner)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/(?:\s*(?:→|›|»|>|\.|!|:|…|&rarr;|&gt;))+\s*$/gi, '')
+      .trim();
+    if (ambiguousLinkRe.test(visibleText)) {
+      const line = content.slice(0, anchor.index).split(/\r?\n/).length;
+      findings.push({
+        file: filePath,
+        line,
+        rule: 'ambiguous-link-text',
+        severity: 'warn',
+        message: `Link text "${visibleText}" is ambiguous out of context (WCAG 2.4.4); use descriptive text or add \`aria-label\`.`,
       });
     }
   }
@@ -564,6 +608,21 @@ export function collectUxHeuristics(filePath, content) {
           rule: 'fixed-bottom-safe-area',
           severity: 'warn',
           message: 'Fixed bottom element (`fixed bottom-0`) lacks `safe-area-inset-bottom` or `pb-safe` padding for mobile home indicators.',
+        });
+      }
+    }
+    if (
+      isUiMarkup &&
+      /\btab[Ii]ndex\s*=\s*(?:\{\s*0*[1-9]\d*\s*\}|["']0*[1-9]\d*["']|0*[1-9]\d*(?=[\s/>]))/.test(tag.text)
+    ) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (!/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'positive-tabindex',
+          severity: 'warn',
+          message: 'Positive `tabIndex` (> 0) disrupts natural keyboard focus order; use `tabIndex={0}` or native DOM order.',
         });
       }
     }

@@ -33,7 +33,7 @@ test('auditDirectory reports 0 findings on clean Precision Lab fixtures', () => 
 });
 
 test('auditDirectory reports 0 errors and 0 false positives on canonical CSS assets', () => {
-  assert.equal(Object.keys(RULE_SEVERITY).length, 18);
+  assert.equal(Object.keys(RULE_SEVERITY).length, 20);
   const report = auditDirectory(ASSETS_DIR, { ignore: ['recipes'] });
   assert.equal(report.errors, 0);
   const modernUiFindings = report.findings.filter((f) => f.file.endsWith('precision-modern-ui.css'));
@@ -52,6 +52,8 @@ test('auditDirectory catches every rule across flawed fixtures and v5 rules', ()
     ['theme.css', '@theme {\n  --color-canvas: var(--surface-canvas);\n}'],
     ['img.tsx', 'export const Hero = () => <img src="/hero.png" />;'],
     ['ring.tsx', 'export const Btn = () => <button className="outline-none">Go</button>;'],
+    ['v4-wrap.css', ':root { --primary: oklch(0.6 0.2 250); }\n@theme inline {\n  --color-primary: hsl(var(--primary));\n}'],
+    ['v3-v4.css', '@import "tailwindcss";\n@tailwind utilities;'],
   ];
   for (const [file, code] of extraSnippets) {
     for (const f of auditContent(code, file).findings) {
@@ -447,7 +449,7 @@ test('auditDirectory ignores .agents, .claude, and .codex by default while allow
 });
 
 test('CLI --ux, --repair-prompt, and --agent flags produce uxScore, patches, and agent-tailored prompt', () => {
-  assert.equal(Object.keys(RULE_SEVERITY).length, 18);
+  assert.equal(Object.keys(RULE_SEVERITY).length, 20);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-cli-ux-'));
   try {
     const file = path.join(tmp, 'Panel.tsx');
@@ -890,6 +892,7 @@ test('applySafeUiFixes is deterministic, idempotent, and CLI --fix / --fix-dry-r
     'dvh-viewport',
     'ios-input-zoom',
     'sticky-ancestor-overflow',
+    'positive-tabindex',
   ]);
 
   const dirty = [
@@ -967,4 +970,117 @@ test('applySafeUiFixes is deterministic, idempotent, and CLI --fix / --fix-dry-r
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('2026 Tailwind v4 & WCAG 2.2 audit guards catch violations and avoid false positives', () => {
+  // 1. tailwind-v4-color-wrap: catches wrapped full-color vars & nested color fns, allows bare channels
+  const badCss = [
+    '@import "tailwindcss";',
+    ':root { --primary: oklch(0.55 0.22 255); --surface: #ffffff; }',
+    '.dark { --accent: rgb(15 23 42); }',
+    '@theme inline {',
+    '  --color-primary: hsl(var(--primary));',
+    '  --color-surface: rgb(var(--surface));',
+    '  --color-nested: hsl(oklch(0.6 0.2 140));',
+    '}',
+  ].join('\n');
+  const badCssFindings = auditFileContent('tokens.css', badCss).filter(
+    (f) => f.rule === 'tailwind-v4-color-wrap'
+  );
+  assert.equal(badCssFindings.length, 3);
+  assert.equal(badCssFindings[0].severity, 'error');
+
+  const goodCss = [
+    '@import "tailwindcss";',
+    ':root { --primary: 222.2 47.4% 11.2%; --brand: oklch(0.6 0.2 250); }',
+    '@theme inline {',
+    '  --color-primary: hsl(var(--primary));',
+    '  --color-brand: var(--brand);',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    auditFileContent('tokens.css', goodCss).filter((f) => f.rule === 'tailwind-v4-color-wrap'),
+    []
+  );
+
+  // Also works inside <style> blocks in .vue / .svelte / .html
+  const badVueStyle = [
+    '<template><div /></template>',
+    '<style>',
+    '[data-theme="dark"] { --bg: #09090b; }',
+    '.box { background: hsl(var(--bg)); }',
+    '</style>',
+  ].join('\n');
+  const vueWrap = auditFileContent('Card.vue', badVueStyle).filter(
+    (f) => f.rule === 'tailwind-v4-color-wrap'
+  );
+  assert.equal(vueWrap.length, 1);
+  assert.equal(vueWrap[0].line, 4);
+
+  // 2. tailwind-mixed-v3-v4: catches @tailwind base/components/utilities alongside v4
+  const mixedCss = [
+    '@import "tailwindcss";',
+    '@tailwind base;',
+    '@tailwind utilities;',
+  ].join('\n');
+  const mixedFindings = auditFileContent('app.css', mixedCss).filter(
+    (f) => f.rule === 'tailwind-mixed-v3-v4'
+  );
+  assert.equal(mixedFindings.length, 2);
+  assert.equal(mixedFindings[0].severity, 'warn');
+  assert.equal(mixedFindings[0].line, 2);
+
+  const pureV3Css = ['@tailwind base;', '@tailwind components;', '@tailwind utilities;'].join('\n');
+  assert.deepEqual(
+    auditFileContent('legacy.css', pureV3Css).filter((f) => f.rule === 'tailwind-mixed-v3-v4'),
+    []
+  );
+
+  // 3. positive-tabindex: catches positive tabIndex & safe-fixes to 0
+  const badTab = [
+    'export function TabOrder() {',
+    '  return (',
+    '    <div>',
+    '      <button type="button" tabIndex={2}>First</button>',
+    '      <a href="/next" tabindex="1">Next</a>',
+    '      <button type="button" tabIndex={0}>Zero</button>',
+    '      <div tabIndex={-1}>Programmatic</div>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const tabFindings = collectUxHeuristics('TabOrder.tsx', badTab).filter(
+    (f) => f.rule === 'positive-tabindex'
+  );
+  assert.equal(tabFindings.length, 2);
+  assert.equal(tabFindings[0].line, 4);
+  assert.equal(tabFindings[1].line, 5);
+
+  const tabFixed = applySafeUiFixes(badTab, 'TabOrder.tsx');
+  assert.equal(tabFixed.changed, true);
+  assert.deepEqual(tabFixed.appliedFixes, [{ rule: 'positive-tabindex', count: 2 }]);
+  assert.match(tabFixed.content, /tabIndex=\{0\}>First/);
+  assert.match(tabFixed.content, /tabindex="0">Next/);
+  assert.equal(applySafeUiFixes(tabFixed.content, 'TabOrder.tsx').changed, false);
+
+  // 4. ambiguous-link-text: catches English & Vietnamese generic link text, allows aria-label/sr-only/descriptive
+  const badLinks = [
+    'export function Links() {',
+    '  return (',
+    '    <nav>',
+    '      <a href="/a">Click here →</a>',
+    '      <a href="/b">Xem thêm...</a>',
+    '      <a href="/c" aria-label="Read more about pricing">Read more</a>',
+    '      <a href="/d">Learn more <span className="sr-only">about tokens</span></a>',
+    '      <a href="/e">Read the WCAG 2.2 audit guide</a>',
+    '    </nav>',
+    '  );',
+    '}',
+  ].join('\n');
+  const linkFindings = collectUxHeuristics('Links.tsx', badLinks).filter(
+    (f) => f.rule === 'ambiguous-link-text'
+  );
+  assert.equal(linkFindings.length, 2);
+  assert.equal(linkFindings[0].line, 4);
+  assert.equal(linkFindings[1].line, 5);
 });
