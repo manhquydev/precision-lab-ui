@@ -3417,8 +3417,8 @@ function buildEdgePromptMessages(name: string, args: Record<string, string> = {}
                   `If the user has already approved a complete brief, follow it without asking again. Otherwise, ask one consequential design question about an undecided priority, explain the trade-off briefly, and wait for the answer before proposing or applying changes.\n` +
                   `Do not select a preset for the user. Honor an approved single-theme brief (for example, light only); do not generate an unrequested second theme. Make changes only within the approved scope.`
                 : `Initialize Precision Lab UI for "${brand}" using preset "${preset}" into "${outDir}".\n\n` +
-                  `1. Preview tokens first with \`scaffold_design_system\` (\`dryRun: true\`, \`brand: "${brand}"\`, \`preset: "${preset}"\`, \`outDir: "${outDir}"\`).\n` +
-                  `2. Read \`precision-lab://references/design-tokens-and-polarity\` to confirm polarity rules for the approved themes. Honor an approved single-theme brief (for example, light only); do not generate an unrequested second theme. If the scaffold is incompatible with the brief, do not use it.\n` +
+                  `1. Preview tokens first with \`scaffold_design_system\` (\`dryRun: true\`, \`brand: "${brand}"\`, \`preset: "${preset}"\`, \`outDir: "${outDir}"\`; pass \`polarity: "light-only"\` or \`"dark-only"\` for single-theme briefs).\n` +
+                  `2. Read \`precision-lab://references/design-tokens-and-polarity\` to confirm polarity rules for the approved themes. Honor an approved single-theme brief (for example, light only); do not generate an unrequested second theme.\n` +
                   `3. Only within the approved scope, and only after the user approves writing if not already authorized, write the files with \`scaffold_design_system\` (\`dryRun: false\`) and verify zero UI emojis or hardcoded personal brand names.`,
           },
         },
@@ -3522,7 +3522,7 @@ function buildEdgePromptMessages(name: string, args: Record<string, string> = {}
                   `If the user has already approved a complete brief, follow it without asking again or substituting an archetype. Otherwise, ask one consequential design question about an undecided priority (such as what visitors should do first), explain the trade-off briefly, and wait for the answer.\n` +
                   `Do not select an archetype, invoke a design tool with an inferred preset, or make changes before the relevant user decision. Honor an approved single-theme brief and verify AA contrast in that theme.`
                 : `Synthesize a bespoke creative design direction for "${brand}" (${domain}) using the "${aesthetic}" archetype.\n\n` +
-                  `1. Use this explicit aesthetic to preview the direction; keep any approved single-theme constraint. Call \`synthesize_design_direction\` with \`brand: "${brand}"\`, \`domain: "${domain}"\`, and \`aesthetic: "${aesthetic}"\`.\n` +
+                  `1. Use this explicit aesthetic to preview the direction; keep any approved single-theme constraint (pass \`polarity: "light-only"\` or \`"dark-only"\` when single-theme). Call \`synthesize_design_direction\` with \`brand: "${brand}"\`, \`domain: "${domain}"\`, and \`aesthetic: "${aesthetic}"\`.\n` +
                   `2. Read \`precision-lab://references/creative-aesthetic-grammar\` to align typography, radii, shadows, and anti-cookie-cutter guardrails.\n` +
                   `3. Bind \`--brand-foreground\` and \`--on-brand-gradient\` on all solid/gradient interactive surfaces and verify AA contrast with \`audit_ui_code\`.`,
           },
