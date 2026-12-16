@@ -164,6 +164,23 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.match(tokensValid.result.structuredContent.tokensCss, /#4f46e5/i);
     assert.match(tokensValid.result.structuredContent.designDoc, /Test Studio/);
 
+    const tokensLightOnly = await client.request('tools/call', {
+      name: 'get_design_tokens',
+      arguments: { preset: 'a4-duo', brand: 'Light MCP', polarity: 'light-only' },
+    });
+    assert.equal(tokensLightOnly.result.isError, undefined);
+    assert.equal(tokensLightOnly.result.structuredContent.tokens.polarity, 'light-only');
+    assert.doesNotMatch(tokensLightOnly.result.structuredContent.tokensCss, /\.dark\b|\[data-theme='dark'\]/);
+    assert.doesNotMatch(tokensLightOnly.result.structuredContent.designDoc, /Obsidian Dark/);
+
+    const synthDarkOnly = await client.request('tools/call', {
+      name: 'synthesize_design_direction',
+      arguments: { brand: 'Dark MCP', domain: 'devtools', aesthetic: 'swiss-editorial', polarity: 'dark-only' },
+    });
+    assert.equal(synthDarkOnly.result.isError, undefined);
+    assert.deepEqual(Object.keys(synthDarkOnly.result.structuredContent.palette), ['dark']);
+    assert.doesNotMatch(synthDarkOnly.result.structuredContent.cssTokens, /\.light\b|\[data-theme='light'\]/);
+
     const tokensInvalid = await client.request('tools/call', {
       name: 'get_design_tokens',
       arguments: { preset: 'non-existent-preset' },

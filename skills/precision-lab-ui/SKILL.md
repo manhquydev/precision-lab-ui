@@ -70,9 +70,9 @@ Load only the reference or asset that matches the current task:
 - **New design or redesign:** Reuse existing decisions. A complete, explicitly approved brief needs no repeat interview. Otherwise follow the [Design Interview](references/creative-aesthetic-grammar.md#design-interview). Ask one material question at a time. Before approval, do not select a preset or edit files.
 - **Focused fix or requested preset:** Stay within scope. Ask only if a new visual decision is needed.
 
-1. **Match the approved theme.** For a custom or single theme, use the project's own tokens and design brief. Skip dual-theme generators, even with custom accent flags. Use the following example only if the user selected Precision Lab dual polarity:
+1. **Match the approved theme.** For a custom or single theme, use the project's own tokens and design brief, or pass `--polarity <dual|dark-only|light-only>` when using Precision Lab tokens:
    ```bash
-   node <skill-dir>/scripts/init-tokens.mjs --brand "Acme Lab" --preset a4-duo --out ./src/styles --design-doc ./DESIGN.md
+   node <skill-dir>/scripts/init-tokens.mjs --brand "Acme Lab" --preset a4-duo --polarity dual --out ./src/styles --design-doc ./DESIGN.md
    ```
    The command above is only an example for a user-approved preset. Supported presets: `a4-duo`, `indigo-cyan`, `amber-rose`, `monochrome-ink` (or `--primary` / `--secondary`). Use `--dry-run` to preview.
 2. **Load Surface Reference + Recipe:**

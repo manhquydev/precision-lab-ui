@@ -191,3 +191,49 @@ test('resolveTokens and generateTokensCss include auto-contrast foreground token
   assert.match(css, /--on-brand-gradient:\s*#ffffff;/);
   assert.match(baseCss, /\.brand-gradient-surface\s*\{[^}]*color:\s*var\(--on-brand-gradient\);/);
 });
+
+test('init-tokens supports --polarity dark-only and light-only and rejects invalid polarity', () => {
+  const baseCss = fs.readFileSync(TOKENS_CSS_PATH, 'utf8');
+  const template = fs.readFileSync(
+    path.resolve(path.dirname(TOKENS_CSS_PATH), 'DESIGN.template.md'),
+    'utf8'
+  );
+
+  const darkOnly = resolveTokens({
+    brand: 'Dark Lab',
+    preset: 'a4-duo',
+    polarity: 'dark-only',
+    primary: null,
+    secondary: null,
+  });
+  const darkCss = generateTokensCss(baseCss, darkOnly);
+  const darkDoc = renderDesignDoc(template, darkOnly);
+  assert.match(darkCss, /@theme inline/);
+  assert.match(darkCss, /:root\s*\{\s*color-scheme:\s*dark;/);
+  assert.doesNotMatch(darkCss, /\.light\b|\[data-theme='light'\]/);
+  assert.match(darkCss, /@layer base/);
+  assert.doesNotMatch(darkDoc, /Crisp Light|Light Mode Gradient|\{\{.*?\}\}/);
+
+  const lightOnly = resolveTokens({
+    brand: 'Light Lab',
+    preset: 'indigo-cyan',
+    polarity: 'light-only',
+    primary: null,
+    secondary: null,
+  });
+  const lightCss = generateTokensCss(baseCss, lightOnly);
+  const lightDoc = renderDesignDoc(template, lightOnly);
+  assert.match(lightCss, /:root\s*\{\s*color-scheme:\s*light;/);
+  assert.doesNotMatch(lightCss, /\.dark\b|\[data-theme='dark'\]/);
+  assert.match(lightCss, /@layer base/);
+  assert.doesNotMatch(lightDoc, /Obsidian Dark|Dark Mode Gradient|\{\{.*?\}\}/);
+
+  assert.throws(
+    () => resolveTokens({ brand: 'Bad', preset: 'a4-duo', polarity: 'sepia', primary: null, secondary: null }),
+    /Unknown polarity/
+  );
+  assert.throws(
+    () => execFileSync(process.execPath, [SCRIPT_PATH, '--polarity', 'invalid'], { stdio: 'pipe' }),
+    /Command failed/
+  );
+});

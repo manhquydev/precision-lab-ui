@@ -133,10 +133,10 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
   --strict
 ```
 
-- Tham số `init-tokens.mjs`: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
+- Tham số `init-tokens.mjs`: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--polarity <dual|dark-only|light-only>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
 - Tham số `audit-ui.mjs`: `[targetDir]`, `--format <text|json>`, `--strict`, `--ignore <glob/dir>` (lặp lại được), `--help`. Auditor quét cả module `.mjs` và `.cjs`. Nếu không quét được tệp hỗ trợ nào, lệnh báo thất bại kể cả khi không dùng `--strict`; với bản build, hãy chỉ định trực tiếp thư mục `dist`.
 - Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
-- Tham số `creative-engine.mjs`: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity>`, `--layout <id>`, `--motion <id>`, `--help`.
+- Tham số `creative-engine.mjs`: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--help`.
 
 ### Máy Chủ MCP Tích Hợp & Từ Xa
 

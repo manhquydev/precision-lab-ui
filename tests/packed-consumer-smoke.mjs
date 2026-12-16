@@ -79,7 +79,7 @@ try {
   }
   for (const path of [
     'LICENSE', 'README.md', 'README.vi.md', 'CHANGELOG.md', 'docs/PHILOSOPHY.md', 'docs/ROADMAP.md',
-    'assets/icon.png', 'mcp_config.json',
+    'docs/PILOT.md', 'assets/icon.png', 'mcp_config.json',
   ]) {
     assert.ok(paths.has(path), `Missing packaged file: ${path}`);
   }
@@ -91,6 +91,10 @@ try {
     assert.ok(readFileSync(join(consumer, 'theme', name), 'utf8').trim().length > 50, name);
   }
   assert.match(readFileSync(join(consumer, 'theme', 'DESIGN.md'), 'utf8'), /Packed Consumer/);
+  bin('precision-lab-init', ['--brand', 'Light Consumer', '--polarity', 'light-only', '--out', 'theme-light']);
+  const lightCss = readFileSync(join(consumer, 'theme-light', 'precision-tokens.css'), 'utf8');
+  assert.doesNotMatch(lightCss, /\.dark\b|\[data-theme='dark'\]/);
+  assert.match(lightCss, /color-scheme:\s*light;/);
   writeFileSync(join(consumer, 'bad.mjs'), 'export const ui = \'<button class="brand-gradient-surface text-white">Go</button>\';\n');
   const audit = JSON.parse(bin('precision-lab-audit', ['bad.mjs', '--format', 'json', '--strict'], { status: 1 }));
   assert.equal(audit.scannedFiles, 1);
