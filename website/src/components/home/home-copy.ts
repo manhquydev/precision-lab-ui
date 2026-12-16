@@ -67,6 +67,7 @@ export interface HomeCopy {
     noteTitle: string;
     noteBody: string;
     copyCmd: string;
+    briefBuilderCta: string;
     starterPrompt: {
       title: string;
       prompt: string;
@@ -461,6 +462,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody:
         'npx skills add installs the standalone skill and CLI scripts into .agents/skills/precision-lab-ui/. Full plugin installs (Claude Code, Codex, Gemini CLI, Antigravity) also wire the built-in MCP server automatically.',
       copyCmd: 'Copy Command',
+      briefBuilderCta: 'Build Project Brief & AI Prompt',
       starterPrompt: {
         title: 'Start from your design choices',
         prompt:
@@ -1043,6 +1045,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody:
         'npx skills add cài đặt skill và CLI vào .agents/skills/precision-lab-ui/. Cài đặt dạng plugin đầy đủ (Claude Code, Codex, Gemini CLI, Antigravity) sẽ tự động kết nối luôn máy chủ MCP.',
       copyCmd: 'Sao chép lệnh',
+      briefBuilderCta: 'Tạo Brief Dự Án & AI Prompt',
       starterPrompt: {
         title: 'Bắt đầu từ lựa chọn thiết kế của bạn',
         prompt:
@@ -1511,6 +1514,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Skill 与 Plugin 安装区别',
       noteBody: 'npx skills add 仅将独立技能与 CLI 脚本安装至 .agents/skills/precision-lab-ui/。完整插件安装（Claude Code、Codex、Gemini CLI、Antigravity）还会自动连接内置 MCP 服务器。',
       copyCmd: '复制命令',
+      briefBuilderCta: '生成项目简报与 AI 提示词',
       starterPrompt: {
         title: '从您的设计选择开始',
         prompt:
@@ -1829,6 +1833,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Skill と Plugin の違い',
       noteBody: 'npx skills add は独立スキルと CLI スクリプトを .agents/skills/precision-lab-ui/ に導入します。フルプラグイン導入（Claude Code、Codex、Gemini CLI、Antigravity）は内蔵 MCP サーバーも自動接続します。',
       copyCmd: 'コマンドをコピー',
+      briefBuilderCta: 'ブリーフ & AI プロンプトを作成',
       starterPrompt: {
         title: 'デザインの選択から始める',
         prompt:
@@ -2147,6 +2152,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Skill과 Plugin의 차이',
       noteBody: 'npx skills add는 독립 스킬과 CLI 스크립트를 .agents/skills/precision-lab-ui/에 설치합니다. 전체 플러그인 설치(Claude Code, Codex, Gemini CLI, Antigravity)는 내장 MCP 서버도 자동으로 연결합니다.',
       copyCmd: '명령 복사',
+      briefBuilderCta: '프로젝트 브리프 & AI 프롬프트 생성',
       starterPrompt: {
         title: '디자인 선택에서 시작하기',
         prompt:
@@ -2465,6 +2471,7 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteTitle: 'Diferencia entre Skill y Plugin',
       noteBody: 'npx skills add instala la skill independiente y los scripts CLI en .agents/skills/precision-lab-ui/. Las instalaciones completas de plugin (Claude Code, Codex, Gemini CLI, Antigravity) también conectan el servidor MCP integrado.',
       copyCmd: 'Copiar comando',
+      briefBuilderCta: 'Crear Brief de Proyecto y Prompt IA',
       starterPrompt: {
         title: 'Empieza por tus decisiones de diseño',
         prompt:

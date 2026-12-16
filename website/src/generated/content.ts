@@ -255,6 +255,8 @@ export const MCP_TOOLS_META: McpToolMeta[] = [
       "aesthetic",
       "hue",
       "secondaryHue",
+      "primaryHex",
+      "secondaryHex",
       "polarity",
       "layoutGrammar",
       "motionArchetype"

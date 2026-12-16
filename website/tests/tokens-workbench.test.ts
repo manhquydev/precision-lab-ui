@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_COPY } from '../src/components/home/home-copy';
+import {
+  BRIEF_SCENARIOS,
+  BRIEF_SCENARIO_MAP,
+  buildApprovedAiPrompt,
+} from '../src/components/tokens/brief-builder';
 import { TOKENS_COPY } from '../src/components/tokens/tokens-copy';
 import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
@@ -208,6 +213,76 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
       expect(HOME_COPY[locale].playgroundExt.tokensCta.trim().length).toBeGreaterThan(0);
       expect(HOME_COPY[locale].playgroundExt.darkOnlyLabel.trim().length).toBeGreaterThan(0);
       expect(HOME_COPY[locale].playgroundExt.lightOnlyLabel.trim().length).toBeGreaterThan(0);
+      expect(HOME_COPY[locale].quickStart.briefBuilderCta.trim().length).toBeGreaterThan(0);
+      expect(HOME_COPY[locale].quickStart.briefBuilderCta).not.toMatch(/\{\{.*\}\}/);
+      expect(HOME_COPY[locale].quickStart.briefBuilderCta).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
     }
+  });
+
+  it('synthesizes custom primaryHex #1B4332 with WCAG AA across light-only, dark-only, and dual-polarity', () => {
+    const lightOnly = synthesizeEdgeDesignDirection({
+      brand: 'Forest',
+      polarity: 'light-only',
+      primaryHex: '#1B4332',
+      secondaryHex: '#2D6A4F',
+    });
+    expect(lightOnly.direction.primaryHex).toBe('#1B4332');
+    expect(lightOnly.palette.light?.primary).toBe('#1B4332');
+    expect(lightOnly.contrastReport.light?.foregroundOnPrimary.aaPass).toBe(true);
+
+    const darkOnly = synthesizeEdgeDesignDirection({
+      brand: 'Forest Dark',
+      polarity: 'dark-only',
+      primaryHex: '#1B4332',
+    });
+    expect(darkOnly.direction.primaryHex).toBe('#1B4332');
+    expect(darkOnly.palette.dark?.primary).not.toBe('#1B4332');
+    expect(darkOnly.contrastReport.dark?.foregroundOnPrimary.aaPass).toBe(true);
+
+    const dual = synthesizeEdgeDesignDirection({
+      brand: 'Forest Dual',
+      polarity: 'dual-polarity',
+      primaryHex: '#1B4332',
+    });
+    expect(dual.palette.light?.primary).toBe('#1B4332');
+    expect(dual.contrastReport.light?.foregroundOnPrimary.aaPass).toBe(true);
+    expect(dual.contrastReport.dark?.foregroundOnPrimary.aaPass).toBe(true);
+  });
+
+  it('builds an Approved AI Prompt from a Brief scenario and synthesized direction', () => {
+    expect(BRIEF_SCENARIOS).toHaveLength(7);
+    const scenario = BRIEF_SCENARIO_MAP['saas-pricing'];
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Acme Cloud',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'dual-polarity',
+      primaryHex: '#1B4332',
+    });
+    const prompt = buildApprovedAiPrompt({
+      scenario,
+      scope: 'brownfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'Acme Cloud',
+      visitorAction: 'Start a 14-day trial',
+      primaryHex: '#1B4332',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+      directionResult,
+    });
+    expect(prompt).toContain('Claude Code');
+    expect(prompt).toContain('Acme Cloud');
+    expect(prompt).toContain('Start a 14-day trial');
+    expect(prompt).toContain('#1B4332');
+    expect(prompt).toContain('pricing-matrix');
+    expect(prompt).toContain('Brownfield mode:');
   });
 });

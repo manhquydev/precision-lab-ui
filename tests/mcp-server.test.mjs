@@ -181,6 +181,22 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.deepEqual(Object.keys(synthDarkOnly.result.structuredContent.palette), ['dark']);
     assert.doesNotMatch(synthDarkOnly.result.structuredContent.cssTokens, /\.light\b|\[data-theme='light'\]/);
 
+    const synthBrandHex = await client.request('tools/call', {
+      name: 'synthesize_design_direction',
+      arguments: {
+        brand: 'Forest Brand',
+        domain: 'saas-platform',
+        aesthetic: 'swiss-editorial',
+        polarity: 'light-only',
+        primaryHex: '#1B4332',
+        secondaryHex: '#2D6A4F',
+      },
+    });
+    assert.equal(synthBrandHex.result.isError, undefined);
+    assert.equal(synthBrandHex.result.structuredContent.direction.primaryHex, '#1B4332');
+    assert.equal(synthBrandHex.result.structuredContent.palette.light.primary, '#1B4332');
+    assert.equal(synthBrandHex.result.structuredContent.contrastReport.light.foregroundOnPrimary.aaPass, true);
+
     const tokensInvalid = await client.request('tools/call', {
       name: 'get_design_tokens',
       arguments: { preset: 'non-existent-preset' },

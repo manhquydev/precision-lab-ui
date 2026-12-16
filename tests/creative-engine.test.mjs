@@ -130,3 +130,59 @@ test('synthesizeDesignDirection supports dark-only and light-only single-polarit
   assert.doesNotMatch(lightOnly.cssTokens, /\.dark\b|\[data-theme='dark'\]|\.light\b/);
   assert.doesNotMatch(lightOnly.designMd, /Obsidian Dark/);
 });
+
+test('synthesizeDesignDirection preserves WCAG-passing primaryHex in target mode and tunes opposite/dark mode', () => {
+  const lightOnly = synthesizeDesignDirection({
+    brand: 'Forest',
+    domain: 'hospitality-booking',
+    aesthetic: 'warm-organic',
+    polarity: 'light-only',
+    primaryHex: '#1B4332',
+    secondaryHex: '#2D6A4F',
+  });
+  assert.equal(lightOnly.direction.primaryHex, '#1B4332');
+  assert.equal(lightOnly.direction.secondaryHex, '#2D6A4F');
+  assert.equal(lightOnly.palette.light.primary, '#1B4332');
+  assert.equal(lightOnly.palette.light.secondary, '#2D6A4F');
+  assert.equal(lightOnly.contrastReport.light.foregroundOnPrimary.aaPass, true);
+  assert.equal(lightOnly.contrastReport.light.foregroundOnSecondary.aaPass, true);
+
+  const darkOnly = synthesizeDesignDirection({
+    brand: 'Forest Dark',
+    domain: 'ai-workbench',
+    aesthetic: 'swiss-editorial',
+    polarity: 'dark-only',
+    primaryHex: '#1B4332',
+  });
+  assert.equal(darkOnly.direction.primaryHex, '#1B4332');
+  assert.notEqual(darkOnly.palette.dark.primary, '#1B4332');
+  assert.equal(darkOnly.contrastReport.dark.foregroundOnPrimary.aaPass, true);
+
+  const dual = synthesizeDesignDirection({
+    brand: 'Forest Dual',
+    domain: 'saas-platform',
+    aesthetic: 'swiss-editorial',
+    polarity: 'dual-polarity',
+    primaryHex: '#1B4332',
+  });
+  assert.equal(dual.palette.light.primary, '#1B4332');
+  assert.equal(dual.contrastReport.light.foregroundOnPrimary.aaPass, true);
+  assert.equal(dual.contrastReport.dark.foregroundOnPrimary.aaPass, true);
+
+  const cliOut = execFileSync(
+    process.execPath,
+    [
+      'skills/precision-lab-ui/scripts/creative-engine.mjs',
+      '--brand',
+      'Forest CLI',
+      '--primary-hex',
+      '#1B4332',
+      '--polarity',
+      'light-only',
+    ],
+    { encoding: 'utf8' }
+  );
+  const cliParsed = JSON.parse(cliOut);
+  assert.equal(cliParsed.direction.primaryHex, '#1B4332');
+  assert.equal(cliParsed.palette.light.primary, '#1B4332');
+});

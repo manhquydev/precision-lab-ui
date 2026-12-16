@@ -456,6 +456,45 @@ function buildDtcgColorMode(modeLabel, surface) {
   };
 }
 
+function resolveBrandAccent({
+  customHex,
+  customOklch,
+  polarity,
+  lightCanvas,
+  darkCanvas,
+  lightL,
+  lightC,
+  darkL,
+  darkC,
+  hue,
+}) {
+  const tunedLight = tuneAccentForContrast(lightL, lightC, hue);
+  const tunedDark = tuneAccentForContrast(darkL, darkC, hue);
+  if (!customHex || !customOklch) {
+    return { light: tunedLight, dark: tunedDark };
+  }
+
+  const fg = pickReadableForeground(customHex, '#09090B', '#FFFFFF');
+  const passesFg = contrastRatio(fg, customHex) >= 4.5;
+  if (!passesFg) {
+    return { light: tunedLight, dark: tunedDark };
+  }
+
+  const primaryMode = polarity === 'light-only' || polarity === 'light-first' ? 'light' : 'dark';
+  const primaryCanvas = primaryMode === 'light' ? lightCanvas : darkCanvas;
+  if (contrastRatio(customHex, primaryCanvas) >= 3.0) {
+    return primaryMode === 'light'
+      ? { light: { hex: customHex, fg }, dark: tunedDark }
+      : { light: tunedLight, dark: { hex: customHex, fg } };
+  }
+
+  if (polarity === 'dual-polarity' && contrastRatio(customHex, lightCanvas) >= 3.0) {
+    return { light: { hex: customHex, fg }, dark: tunedDark };
+  }
+
+  return { light: tunedLight, dark: tunedDark };
+}
+
 export function synthesizeDesignDirection(options = {}) {
   const brand = (options.brand || 'Precision Lab').trim() || 'Precision Lab';
   const domain = (options.domain || 'developer-platform').trim() || 'developer-platform';
@@ -488,25 +527,80 @@ export function synthesizeDesignDirection(options = {}) {
     throw new Error(`Unknown polarity "${polarity}". Expected ${VALID_POLARITIES.join(', ')}.`);
   }
 
-  const baseHue = options.hue !== undefined && options.hue !== null ? Number(options.hue) : archetype.defaultHue;
+  const rawPrimaryHex =
+    options.primaryHex !== undefined && options.primaryHex !== null && String(options.primaryHex).trim() !== ''
+      ? String(options.primaryHex).trim()
+      : null;
+  const rawSecondaryHex =
+    options.secondaryHex !== undefined && options.secondaryHex !== null && String(options.secondaryHex).trim() !== ''
+      ? String(options.secondaryHex).trim()
+      : null;
+
+  const normalizedPrimaryHex = rawPrimaryHex ? normalizeHex(rawPrimaryHex) : null;
+  const normalizedSecondaryHex = rawSecondaryHex ? normalizeHex(rawSecondaryHex) : null;
+  const primaryOklch = normalizedPrimaryHex ? hexToOklch(normalizedPrimaryHex) : null;
+  const secondaryOklch = normalizedSecondaryHex ? hexToOklch(normalizedSecondaryHex) : null;
+
+  const baseHue =
+    options.hue !== undefined && options.hue !== null
+      ? Number(options.hue)
+      : primaryOklch
+        ? primaryOklch.H
+        : archetype.defaultHue;
   const secondaryHue =
     options.secondaryHue !== undefined && options.secondaryHue !== null
       ? Number(options.secondaryHue)
-      : (baseHue + (archetype.defaultSecondaryHue - archetype.defaultHue) + 360) % 360;
+      : secondaryOklch
+        ? secondaryOklch.H
+        : (baseHue + (archetype.defaultSecondaryHue - archetype.defaultHue) + 360) % 360;
 
   if (!Number.isFinite(baseHue) || !Number.isFinite(secondaryHue)) {
     throw new Error('hue and secondaryHue must be finite numbers.');
   }
 
-  const chromaBase = 0.17 * archetype.chromaScale;
-  const lightPrimary = tuneAccentForContrast(0.54, chromaBase, baseHue);
-  const lightSecondary = tuneAccentForContrast(0.64, chromaBase * 0.9, secondaryHue);
-  const darkPrimary = tuneAccentForContrast(0.70, chromaBase * 0.95, baseHue);
-  const darkSecondary = tuneAccentForContrast(0.76, chromaBase * 0.85, secondaryHue);
+  const chromaBase = primaryOklch
+    ? Math.max(0.02, Math.min(0.26, primaryOklch.C))
+    : 0.17 * archetype.chromaScale;
+  const secondaryChromaBase = secondaryOklch
+    ? Math.max(0.02, Math.min(0.26, secondaryOklch.C))
+    : chromaBase * 0.9;
 
   const isWarm = aestheticKey === 'warm-organic';
+  const lightCanvas = isWarm ? '#FAF8F5' : '#FFFFFF';
+  const darkCanvas = isWarm ? '#0E0C0A' : '#09090B';
+
+  const primaryPair = resolveBrandAccent({
+    customHex: normalizedPrimaryHex,
+    customOklch: primaryOklch,
+    polarity,
+    lightCanvas,
+    darkCanvas,
+    lightL: 0.54,
+    lightC: chromaBase,
+    darkL: 0.70,
+    darkC: chromaBase * 0.95,
+    hue: baseHue,
+  });
+  const secondaryPair = resolveBrandAccent({
+    customHex: normalizedSecondaryHex,
+    customOklch: secondaryOklch,
+    polarity,
+    lightCanvas,
+    darkCanvas,
+    lightL: 0.64,
+    lightC: secondaryChromaBase,
+    darkL: 0.76,
+    darkC: secondaryChromaBase * 0.94,
+    hue: secondaryHue,
+  });
+
+  const lightPrimary = primaryPair.light;
+  const lightSecondary = secondaryPair.light;
+  const darkPrimary = primaryPair.dark;
+  const darkSecondary = secondaryPair.dark;
+
   const lightSurface = {
-    canvas: isWarm ? '#FAF8F5' : '#FFFFFF',
+    canvas: lightCanvas,
     elevated: isWarm ? '#F3EFE9' : '#FAFAFA',
     muted: isWarm ? '#EAE4DC' : '#F4F4F5',
     text: '#09090B',
@@ -520,7 +614,7 @@ export function synthesizeDesignDirection(options = {}) {
   };
 
   const darkSurface = {
-    canvas: isWarm ? '#0E0C0A' : '#09090B',
+    canvas: darkCanvas,
     elevated: isWarm ? '#161310' : '#111115',
     muted: isWarm ? '#211C17' : '#1C1C22',
     text: '#FAFAFA',
@@ -718,6 +812,8 @@ export function synthesizeDesignDirection(options = {}) {
       polarity,
       hue: baseHue,
       secondaryHue,
+      primaryHex: normalizedPrimaryHex,
+      secondaryHex: normalizedSecondaryHex,
       typography: archetype.typography,
       radii: archetype.radii,
       borders: archetype.borders,
@@ -745,7 +841,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     process.stdout.write(
-      `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only]\n`
+      `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only]\n`
     );
     process.exit(0);
   }
@@ -759,6 +855,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     aesthetic: getFlag('--aesthetic'),
     hue: getFlag('--hue') !== undefined ? Number(getFlag('--hue')) : undefined,
     secondaryHue: getFlag('--secondary-hue') !== undefined ? Number(getFlag('--secondary-hue')) : undefined,
+    primaryHex: getFlag('--primary-hex'),
+    secondaryHex: getFlag('--secondary-hex'),
     polarity: getFlag('--polarity'),
     layoutGrammar: getFlag('--layout'),
     motionArchetype: getFlag('--motion'),
