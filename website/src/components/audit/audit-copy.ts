@@ -43,6 +43,7 @@ export interface AuditCopy {
   errorBannerPrefix: string;
   ruleSeverityError: string;
   ruleSeverityWarn: string;
+  ruleSeverityInfo: string;
   batchHeading: string;
   batchHint: string;
   batchBrowse: string;
@@ -56,11 +57,19 @@ export interface AuditCopy {
   ciGateDesc: string;
   copyCiStep: string;
   copiedCiStep: string;
+  autoFixSafeRules: string;
+  autoFixApplied: string;
+  autoFixNothing: string;
+  hookHeading: string;
+  hookDesc: string;
+  hookTargetLabel: string;
+  copyAgentHook: string;
+  copiedAgentHook: string;
 }
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '18 Static Rules + 12 Deep UX Heuristics',
+    eyebrow: '18 Static Rules + 16 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -86,7 +95,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 18 static guardrails and 12 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 18 static guardrails and 16 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -102,6 +111,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: 'Audit request failed:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'WARN',
+    ruleSeverityInfo: 'INFO',
     batchHeading: 'Multi-File Batch Audit',
     batchHint: 'Drop up to 25 UI files (.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — max 512KB total).',
     batchBrowse: 'Select Files',
@@ -115,9 +125,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ciGateDesc: 'Fail pull requests below your UX score threshold and emit inline PR file annotations.',
     copyCiStep: 'Copy CI Step',
     copiedCiStep: 'CI Step Copied',
+    autoFixSafeRules: 'Auto-Fix Safe Rules',
+    autoFixApplied: 'Safe Fixes Applied',
+    autoFixNothing: 'No Safe Fixes Needed',
+    hookHeading: 'Agent & Git Pre-Commit Hook',
+    hookDesc: 'Enforce Precision Lab UI checks automatically after every agent edit or git commit.',
+    hookTargetLabel: 'Hook Target',
+    copyAgentHook: 'Copy Agent Hook',
+    copiedAgentHook: 'Hook Copied',
   },
   vi: {
-    eyebrow: '18 quy tắc tĩnh + 12 heuristic UX chuyên sâu',
+    eyebrow: '18 quy tắc tĩnh + 16 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -143,7 +161,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 12 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 16 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -159,6 +177,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: 'Yêu cầu kiểm định thất bại:',
     ruleSeverityError: 'LỖI',
     ruleSeverityWarn: 'CẢNH BÁO',
+    ruleSeverityInfo: 'THÔNG TIN',
     batchHeading: 'Kiểm định hàng loạt nhiều tệp',
     batchHint: 'Kéo thả tối đa 25 tệp UI (.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — tổng <= 512KB).',
     batchBrowse: 'Chọn tệp',
@@ -172,9 +191,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ciGateDesc: 'Chặn PR dưới ngưỡng điểm UX và hiển thị chú thích trực tiếp trên từng dòng tệp.',
     copyCiStep: 'Sao chép bước CI',
     copiedCiStep: 'Đã chép bước CI',
+    autoFixSafeRules: 'Tự sửa quy tắc an toàn',
+    autoFixApplied: 'Đã áp dụng bản sửa an toàn',
+    autoFixNothing: 'Không có lỗi cần tự sửa',
+    hookHeading: 'Hook Agent & Git Pre-Commit',
+    hookDesc: 'Tự động kiểm tra Precision Lab UI sau mỗi lần agent sửa tệp hoặc trước khi commit.',
+    hookTargetLabel: 'Loại Hook',
+    copyAgentHook: 'Sao chép Hook Agent',
+    copiedAgentHook: 'Đã chép Hook',
   },
   zh: {
-    eyebrow: '18 条静态规则 + 12 项深度 UX 启发式检查',
+    eyebrow: '18 条静态规则 + 16 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -200,7 +227,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 12 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 16 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -216,6 +243,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: '审计请求失败：',
     ruleSeverityError: '错误',
     ruleSeverityWarn: '警告',
+    ruleSeverityInfo: '提示',
     batchHeading: '多文件批量审计',
     batchHint: '拖放最多 25 个 UI 文件（.tsx、.jsx、.ts、.js、.vue、.svelte、.css、.html，总计 <= 512KB）。',
     batchBrowse: '选择文件',
@@ -229,9 +257,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ciGateDesc: '当 UX 评分低于阈值时拦截 PR，并在变更行内输出标注。',
     copyCiStep: '复制 CI 步骤',
     copiedCiStep: '已复制 CI 步骤',
+    autoFixSafeRules: '自动修复安全规则',
+    autoFixApplied: '已应用安全修复',
+    autoFixNothing: '无需安全修复',
+    hookHeading: 'Agent 与 Git Pre-Commit 钩子',
+    hookDesc: '在每次 Agent 编辑或 Git 提交时自动执行 Precision Lab UI 静态检查。',
+    hookTargetLabel: '钩子目标',
+    copyAgentHook: '复制 Agent 钩子',
+    copiedAgentHook: '已复制钩子',
   },
   ja: {
-    eyebrow: '18 静的ルール + 12 深度 UX ヒューリスティック',
+    eyebrow: '18 静的ルール + 16 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -257,7 +293,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 12 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 16 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -273,6 +309,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: '監査リクエスト失敗:',
     ruleSeverityError: 'エラー',
     ruleSeverityWarn: '警告',
+    ruleSeverityInfo: '情報',
     batchHeading: 'マルチファイル一括監査',
     batchHint: '最大 25 件の UI ファイルをドロップ（.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — 合計 512KB 以下）。',
     batchBrowse: 'ファイルを選択',
@@ -286,9 +323,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ciGateDesc: 'UX スコアが閾値未満の PR を失敗させ、行単位の注釈を出力します。',
     copyCiStep: 'CI ステップをコピー',
     copiedCiStep: 'CI ステップをコピー済み',
+    autoFixSafeRules: '安全ルールを自動修正',
+    autoFixApplied: '安全修正を適用済み',
+    autoFixNothing: '自動修正対象なし',
+    hookHeading: 'Agent & Git Pre-Commit フック',
+    hookDesc: 'エージェントの編集後や Git コミット時に Precision Lab UI 監査を自動実行します。',
+    hookTargetLabel: 'フック対象',
+    copyAgentHook: 'Agent フックをコピー',
+    copiedAgentHook: 'フックをコピー済み',
   },
   ko: {
-    eyebrow: '18개 정적 규칙 + 12개 심층 UX 휴리스틱',
+    eyebrow: '18개 정적 규칙 + 16개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -314,7 +359,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 18개 정적 가드레일과 12개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 18개 정적 가드레일과 16개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -330,6 +375,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: '감사 요청 실패:',
     ruleSeverityError: '오류',
     ruleSeverityWarn: '경고',
+    ruleSeverityInfo: '정보',
     batchHeading: '다중 파일 일괄 감사',
     batchHint: '최대 25개 UI 파일을 드롭하세요(.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — 총 512KB 이하).',
     batchBrowse: '파일 선택',
@@ -343,9 +389,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ciGateDesc: 'UX 점수가 기준 미만이면 PR을 실패 처리하고 파일 줄별 주석을 출력합니다.',
     copyCiStep: 'CI 단계 복사',
     copiedCiStep: 'CI 단계 복사됨',
+    autoFixSafeRules: '안전 규칙 자동 수정',
+    autoFixApplied: '안전 수정 적용됨',
+    autoFixNothing: '자동 수정 항목 없음',
+    hookHeading: 'Agent & Git Pre-Commit 훅',
+    hookDesc: '에이전트 편집 후 또는 Git 커밋 시 Precision Lab UI 감사를 자동으로 실행합니다.',
+    hookTargetLabel: '훅 대상',
+    copyAgentHook: 'Agent 훅 복사',
+    copiedAgentHook: '훅 복사됨',
   },
   es: {
-    eyebrow: '18 reglas estáticas + 12 heurísticas UX profundas',
+    eyebrow: '18 reglas estáticas + 16 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -371,7 +425,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 12 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 16 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -387,6 +441,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     errorBannerPrefix: 'Error en la solicitud de auditoría:',
     ruleSeverityError: 'ERROR',
     ruleSeverityWarn: 'ADVERTENCIA',
+    ruleSeverityInfo: 'INFO',
     batchHeading: 'Auditoría por lotes multiarchivo',
     batchHint: 'Arrastra hasta 25 archivos UI (.tsx, .jsx, .ts, .js, .vue, .svelte, .css, .html — máx. 512KB en total).',
     batchBrowse: 'Seleccionar archivos',
@@ -400,6 +455,14 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ciGateDesc: 'Falla los PR por debajo del umbral UX y emite anotaciones en línea por archivo.',
     copyCiStep: 'Copiar paso CI',
     copiedCiStep: 'Paso CI copiado',
+    autoFixSafeRules: 'Autocorregir reglas seguras',
+    autoFixApplied: 'Correcciones seguras aplicadas',
+    autoFixNothing: 'Sin correcciones seguras pendientes',
+    hookHeading: 'Hook de Agente y Git Pre-Commit',
+    hookDesc: 'Ejecuta las comprobaciones de Precision Lab UI tras cada edición del agente o commit de Git.',
+    hookTargetLabel: 'Destino del Hook',
+    copyAgentHook: 'Copiar Hook de Agente',
+    copiedAgentHook: 'Hook copiado',
   },
 };
 
@@ -465,6 +528,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Replace arbitrary `z-[999]` / `zIndex: 9999` values with semantic layering tokens or `z-10`–`z-50`.',
     'unsized-img-cls':
       'Add explicit `width` and `height` attributes (or `aspect-*`/`w-* h-*`/`size-*`/`fill`) on `<img>` elements to prevent Cumulative Layout Shift (CLS).',
+    'arbitrary-color-drift':
+      'Replace hardcoded arbitrary hex Tailwind utilities (`bg-[#...]`, `text-[#...]`) with semantic CSS variables (`var(--surface-*)`, `var(--text-*)`).',
+    'unwrapped-wide-table':
+      'Wrap `<table>` in an `overflow-x-auto` (or `overflow-auto` / `overflow-x-scroll`) container so wide tables scroll horizontally on mobile.',
+    'form-autocomplete-wiring':
+      'Add explicit `autoComplete` (`email`, `current-password`, `new-password`, `tel`) on email/password/tel `<input>` elements inside `<form>`.',
+    'fixed-bottom-safe-area':
+      'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
   },
   vi: {
     'no-ui-emoji':
@@ -527,6 +598,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thay `z-[999]` / `zIndex: 9999` tùy ý bằng token phân lớp ngữ nghĩa hoặc thang chuẩn `z-10`–`z-50`.',
     'unsized-img-cls':
       'Thêm `width` và `height` rõ ràng (hoặc `aspect-*`/`w-* h-*`/`size-*`/`fill`) cho `<img>` để tránh dịch chuyển bố cục (CLS).',
+    'arbitrary-color-drift':
+      'Thay thế các lớp màu hex tùy ý (`bg-[#...]`, `text-[#...]`) bằng biến CSS ngữ nghĩa (`var(--surface-*)`, `var(--text-*)`).',
+    'unwrapped-wide-table':
+      'Bọc `<table>` trong khung `overflow-x-auto` (hoặc `overflow-auto` / `overflow-x-scroll`) để bảng rộng cuộn ngang an toàn trên mobile.',
+    'form-autocomplete-wiring':
+      'Thêm thuộc tính `autoComplete` (`email`, `current-password`, `new-password`, `tel`) cho các `<input>` email/password/tel trong `<form>`.',
+    'fixed-bottom-safe-area':
+      'Thêm `pb-[env(safe-area-inset-bottom)]` hoặc `pb-safe` cho thanh `fixed bottom-0` để tránh thanh điều hướng dưới cùng trên mobile.',
   },
   zh: {
     'no-ui-emoji':
@@ -589,6 +668,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '将任意三位数的 `z-[999]` / `zIndex: 9999` 替换为语义化层级 Token 或标准 `z-10`–`z-50`。',
     'unsized-img-cls':
       '为 `<img>` 添加显式 `width` 与 `height` 属性（或 `aspect-*`/`w-* h-*`/`size-*`/`fill`），防止累计布局偏移（CLS）。',
+    'arbitrary-color-drift':
+      '将硬编码的任意十六进制 Tailwind 颜色工具类（`bg-[#...]`、`text-[#...]`）替换为语义化 CSS 变量（`var(--surface-*)`、`var(--text-*)`）。',
+    'unwrapped-wide-table':
+      '用 `overflow-x-auto`（或 `overflow-auto` / `overflow-x-scroll`）容器包裹 `<table>`，避免宽表格在移动端横向溢出。',
+    'form-autocomplete-wiring':
+      '为 `<form>` 中的 email/password/tel `<input>` 添加显式 `autoComplete` 属性以支持自动填充与密码管理器。',
+    'fixed-bottom-safe-area':
+      '为 `fixed bottom-0` 底栏添加 `pb-[env(safe-area-inset-bottom)]` 或 `pb-safe`，避开移动端底部手势条。',
   },
   ja: {
     'no-ui-emoji':
@@ -651,6 +738,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '任意の `z-[999]` / `zIndex: 9999` をセマンティックなレイヤートークンまたは `z-10`–`z-50` に置き換えてください。',
     'unsized-img-cls':
       'CLS（Cumulative Layout Shift）を防ぐため、`<img>` に明示的な `width`/`height` または `aspect-*`/`w-* h-*`/`size-*`/`fill` を指定してください。',
+    'arbitrary-color-drift':
+      'ハードコードされた任意の 16 進 Tailwind カラー（`bg-[#...]`、`text-[#...]`）をセマンティックな CSS 変数（`var(--surface-*)`、`var(--text-*)`）に置き換えてください。',
+    'unwrapped-wide-table':
+      'モバイルでの横スクロール崩れを防ぐため、`<table>` を `overflow-x-auto`（または `overflow-auto` / `overflow-x-scroll`）コンテナで囲んでください。',
+    'form-autocomplete-wiring':
+      '`<form>` 内の email/password/tel `<input>` に `autoComplete` 属性を指定し、自動入力やパスワードマネージャーに対応させてください。',
+    'fixed-bottom-safe-area':
+      '`fixed bottom-0` バーに `pb-[env(safe-area-inset-bottom)]` または `pb-safe` を追加し、モバイルのホームインジケーターと重ならないようにしてください。',
   },
   ko: {
     'no-ui-emoji':
@@ -713,6 +808,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '임의의 `z-[999]` / `zIndex: 9999` 값을 시맨틱 레이어링 토큰이나 `z-10`–`z-50`으로 교체하세요.',
     'unsized-img-cls':
       '누적 레이아웃 이동(CLS)을 방지하려면 `<img>`에 명시적인 `width`/`height` 또는 `aspect-*`/`w-* h-*`/`size-*`/`fill`을 지정하세요.',
+    'arbitrary-color-drift':
+      '하드코딩된 임의의 16진수 Tailwind 색상 유틸리티(`bg-[#...]`, `text-[#...]`)를 시맨틱 CSS 변수(`var(--surface-*)`, `var(--text-*)`)로 교체하세요.',
+    'unwrapped-wide-table':
+      '모바일에서 가로 오버플로를 방지하려면 `<table>`을 `overflow-x-auto`(또는 `overflow-auto` / `overflow-x-scroll`) 컨테이너로 감싸세요.',
+    'form-autocomplete-wiring':
+      '`<form>` 내부의 email/password/tel `<input>`에 자동 완성 및 비밀번호 관리자를 위한 `autoComplete` 속성을 추가하세요.',
+    'fixed-bottom-safe-area':
+      '모바일 홈 인디케이터와 겹치지 않도록 `fixed bottom-0` 바에 `pb-[env(safe-area-inset-bottom)]` 또는 `pb-safe`를 추가하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -775,6 +878,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Reemplaza valores arbitrarios `z-[999]` / `zIndex: 9999` por tokens semánticos de capas o `z-10`–`z-50`.',
     'unsized-img-cls':
       'Agrega atributos explícitos `width` y `height` (o `aspect-*`/`w-* h-*`/`size-*`/`fill`) en `<img>` para evitar Cumulative Layout Shift (CLS).',
+    'arbitrary-color-drift':
+      'Reemplaza las utilidades hexadecimales arbitrarias de Tailwind (`bg-[#...]`, `text-[#...]`) por variables CSS semánticas (`var(--surface-*)`, `var(--text-*)`).',
+    'unwrapped-wide-table':
+      'Envuelve `<table>` en un contenedor `overflow-x-auto` (o `overflow-auto` / `overflow-x-scroll`) para permitir desplazamiento horizontal en móviles.',
+    'form-autocomplete-wiring':
+      'Agrega `autoComplete` (`email`, `current-password`, `new-password`, `tel`) en los `<input>` de email/password/tel dentro de `<form>`.',
+    'fixed-bottom-safe-area':
+      'Agrega `pb-[env(safe-area-inset-bottom)]` o `pb-safe` en barras `fixed bottom-0` para respetar la zona segura inferior en móviles.',
   },
 };
 

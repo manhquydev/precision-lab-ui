@@ -889,23 +889,25 @@ export function auditDirectory(targetDir, opts = {}) {
   return scanFileList(files, opts);
 }
 
-export function auditPaths(targets = ['.'], opts = {}) {
+function resolveTargetFiles(targets = ['.'], opts = {}) {
   const targetList = Array.isArray(targets) ? (targets.length > 0 ? targets : ['.']) : [targets || '.'];
-  let files;
   if (opts.changed || opts.since) {
-    files = collectGitChangedFiles(targetList, {
+    return collectGitChangedFiles(targetList, {
       since: opts.since || null,
       ignore: opts.ignore || [],
     });
-  } else {
-    const fileSet = new Set();
-    for (const target of targetList) {
-      for (const file of collectFiles(target, opts.ignore || [])) {
-        fileSet.add(file);
-      }
-    }
-    files = Array.from(fileSet).sort();
   }
+  const fileSet = new Set();
+  for (const target of targetList) {
+    for (const file of collectFiles(target, opts.ignore || [])) {
+      fileSet.add(file);
+    }
+  }
+  return Array.from(fileSet).sort();
+}
+
+export function auditPaths(targets = ['.'], opts = {}) {
+  const files = resolveTargetFiles(targets, opts);
   return scanFileList(files, opts);
 }
 
@@ -978,6 +980,355 @@ function applyBaselineFile(baselinePath, findings) {
   return { netFindings, suppressedByBaseline };
 }
 
+export const SAFE_FIX_RULES = Object.freeze([
+  'implicit-button-type',
+  'dvh-viewport',
+  'ios-input-zoom',
+  'sticky-ancestor-overflow',
+]);
+
+const UI_MARKUP_EXTS = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.html']);
+
+function mapOpeningTags(content, targetTags, transform) {
+  const tagSet = new Set(targetTags);
+  const lines = content.split(/\r?\n/);
+  let out = '';
+  let lastIndex = 0;
+  let i = 0;
+  let line = 1;
+  let inLineComment = false;
+  let inBlockComment = false;
+  let inHtmlComment = false;
+
+  while (i < content.length) {
+    const ch = content[i];
+    const next = content[i + 1];
+
+    if (ch === '\n') {
+      inLineComment = false;
+      line += 1;
+      i += 1;
+      continue;
+    }
+    if (inLineComment) {
+      i += 1;
+      continue;
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false;
+        i += 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (inHtmlComment) {
+      if (ch === '-' && next === '-' && content[i + 2] === '>') {
+        inHtmlComment = false;
+        i += 3;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      inLineComment = true;
+      i += 2;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      inBlockComment = true;
+      i += 2;
+      continue;
+    }
+    if (ch === '<' && next === '!' && content.slice(i, i + 4) === '<!--') {
+      inHtmlComment = true;
+      i += 4;
+      continue;
+    }
+
+    if (ch === '<' && /[a-z]/i.test(next || '')) {
+      const m = content.slice(i).match(/^<([a-z][a-z0-9-]*)(?=[\s/>])/i);
+      if (m) {
+        const tagName = m[1].toLowerCase();
+        const startLine = line;
+        let j = i + m[0].length;
+        let braceDepth = 0;
+        let quote = null;
+        let endLine = line;
+
+        while (j < content.length) {
+          const c = content[j];
+          if (c === '\n') endLine += 1;
+          if (quote) {
+            if (c === '\\') {
+              if (content[j + 1] === '\n') endLine += 1;
+              j += 2;
+              continue;
+            }
+            if (c === quote) quote = null;
+            j += 1;
+            continue;
+          }
+          if (c === '"' || c === "'" || c === '`') {
+            quote = c;
+          } else if (c === '{') {
+            braceDepth += 1;
+          } else if (c === '}') {
+            if (braceDepth > 0) braceDepth -= 1;
+          } else if (c === '>' && braceDepth === 0) {
+            const rawTag = content.slice(i, j + 1);
+            if (tagSet.has(tagName)) {
+              const lineText = lines[startLine - 1] || '';
+              const replaced = transform(tagName, rawTag, startLine, lineText);
+              if (typeof replaced === 'string' && replaced !== rawTag) {
+                out += content.slice(lastIndex, i) + replaced;
+                lastIndex = j + 1;
+              }
+            }
+            i = j + 1;
+            line = endLine;
+            break;
+          }
+          j += 1;
+        }
+        if (j < content.length) continue;
+      }
+    }
+    i += 1;
+  }
+
+  out += content.slice(lastIndex);
+  return out;
+}
+
+export function applySafeUiFixes(content, filename = 'component.tsx') {
+  const ext = path.extname(filename).toLowerCase();
+  if (!SCAN_EXTENSIONS.has(ext)) {
+    return { content, changed: false, appliedFixes: [] };
+  }
+
+  const counts = {
+    'implicit-button-type': 0,
+    'dvh-viewport': 0,
+    'ios-input-zoom': 0,
+    'sticky-ancestor-overflow': 0,
+  };
+
+  let next = content;
+  const isUiMarkup = UI_MARKUP_EXTS.has(ext);
+
+  // 1 & 3. implicit-button-type & ios-input-zoom (opening-tag level)
+  if (isUiMarkup) {
+    next = mapOpeningTags(next, ['button', 'input', 'textarea', 'select'], (tagName, rawTag, _startLine, lineText) => {
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText) || new RegExp('[\'"`]<' + tagName + '\\b', 'i').test(lineText)) {
+        return rawTag;
+      }
+      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(rawTag);
+      if (tagName === 'button') {
+        if (!hasSpreadProps && !/\btype\s*=\s*(?:["'](?:button|submit|reset)["']|\{)/.test(rawTag)) {
+          counts['implicit-button-type'] += 1;
+          return rawTag.replace(/^<button\b/i, '<button type="button"');
+        }
+        return rawTag;
+      }
+      // input / textarea / select -> ios-input-zoom
+      const hasSmallText = /(?<![:\w-])text-(xs|sm)\b/.test(rawTag);
+      const hasBaseOverride = /\btext-(base|lg|xl|\[16px\]|\[1rem\])\b/.test(rawTag);
+      if (hasSmallText && !hasBaseOverride) {
+        counts['ios-input-zoom'] += 1;
+        return rawTag.replace(/(?<![:\w-])text-(xs|sm)\b/, 'text-base md:text-$1');
+      }
+      return rawTag;
+    });
+  }
+
+  // 2. dvh-viewport (line-by-line, skipping pt-[Nvh])
+  const dvhLines = next.split(/\r?\n/);
+  let dvhChanged = false;
+  for (let i = 0; i < dvhLines.length; i += 1) {
+    const line = dvhLines[i];
+    if (/\bpt-\[\d+vh\]/.test(line)) continue;
+    let updated = line.replace(/\b(min-h-|max-h-|h-)\[(\d+(?:\.\d+)?)vh\]/g, '$1[$2dvh]');
+    updated = updated.replace(/\b(100|90|80)vh\b/g, '$1dvh');
+    if (updated !== line) {
+      dvhLines[i] = updated;
+      dvhChanged = true;
+      counts['dvh-viewport'] += 1;
+    }
+  }
+  if (dvhChanged) {
+    next = dvhLines.join('\n');
+  }
+
+  // 4. sticky-ancestor-overflow
+  const hasSticky = /\bsticky\b|position\s*:\s*sticky/.test(next);
+  const hasOverflowClip = /\boverflow-(?:x-)?clip\b/.test(next);
+  if (hasSticky && !hasOverflowClip) {
+    const layoutHintRe = /\b(?:html|body|main|app|shell|layout|wrapper|container|min-h-|max-w-|flex|grid)\b/i;
+    const stickyLines = next.split(/\r?\n/);
+    let stickyChanged = false;
+    for (let i = 0; i < stickyLines.length; i += 1) {
+      const l = stickyLines[i];
+      if (/\boverflow-x-hidden\b/.test(l)) {
+        stickyLines[i] = l.replace(/\boverflow-x-hidden\b/g, 'overflow-x-clip');
+        stickyChanged = true;
+        counts['sticky-ancestor-overflow'] += 1;
+      } else if (/\boverflow-hidden\b/.test(l) && layoutHintRe.test(l) && !/\brounded-/.test(l)) {
+        stickyLines[i] = l.replace(/\boverflow-hidden\b/, 'overflow-x-clip');
+        stickyChanged = true;
+        counts['sticky-ancestor-overflow'] += 1;
+      }
+    }
+    if (stickyChanged) {
+      next = stickyLines.join('\n');
+    }
+  }
+
+  const appliedFixes = SAFE_FIX_RULES
+    .filter((rule) => counts[rule] > 0)
+    .map((rule) => ({ rule, count: counts[rule] }));
+
+  return {
+    content: next,
+    changed: next !== content,
+    appliedFixes,
+  };
+}
+
+export function buildUnifiedDiff(filename, before, after) {
+  if (before === after) return '';
+  const a = before.split(/\r?\n/);
+  const b = after.split(/\r?\n/);
+  const n = a.length;
+  const m = b.length;
+
+  // Compute LCS table for clean minimal hunks
+  const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      if (a[i] === b[j]) {
+        dp[i][j] = dp[i + 1][j + 1] + 1;
+      } else {
+        dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+  }
+
+  const ops = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) {
+      ops.push({ type: ' ', text: a[i], aLine: i + 1, bLine: j + 1 });
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      ops.push({ type: '-', text: a[i], aLine: i + 1, bLine: j + 1 });
+      i += 1;
+    } else {
+      ops.push({ type: '+', text: b[j], aLine: i + 1, bLine: j + 1 });
+      j += 1;
+    }
+  }
+  while (i < n) {
+    ops.push({ type: '-', text: a[i], aLine: i + 1, bLine: j + 1 });
+    i += 1;
+  }
+  while (j < m) {
+    ops.push({ type: '+', text: b[j], aLine: i + 1, bLine: j + 1 });
+    j += 1;
+  }
+
+  const CONTEXT = 3;
+  const changeIndices = [];
+  for (let idx = 0; idx < ops.length; idx += 1) {
+    if (ops[idx].type !== ' ') changeIndices.push(idx);
+  }
+  if (changeIndices.length === 0) return '';
+
+  const hunks = [];
+  let hunkStart = Math.max(0, changeIndices[0] - CONTEXT);
+  let hunkEnd = Math.min(ops.length - 1, changeIndices[0] + CONTEXT);
+  for (let k = 1; k < changeIndices.length; k += 1) {
+    const nextStart = Math.max(0, changeIndices[k] - CONTEXT);
+    const nextEnd = Math.min(ops.length - 1, changeIndices[k] + CONTEXT);
+    if (nextStart <= hunkEnd + 1) {
+      hunkEnd = nextEnd;
+    } else {
+      hunks.push([hunkStart, hunkEnd]);
+      hunkStart = nextStart;
+      hunkEnd = nextEnd;
+    }
+  }
+  hunks.push([hunkStart, hunkEnd]);
+
+  const out = [`--- a/${filename}`, `+++ b/${filename}`];
+  for (const [start, end] of hunks) {
+    const slice = ops.slice(start, end + 1);
+    const aStart = slice[0].aLine;
+    const bStart = slice[0].bLine;
+    const aCount = slice.filter((o) => o.type !== '+').length;
+    const bCount = slice.filter((o) => o.type !== '-').length;
+    out.push(`@@ -${aStart},${aCount} +${bStart},${bCount} @@`);
+    for (const o of slice) {
+      out.push(`${o.type}${o.text}`);
+    }
+  }
+  return out.join('\n') + '\n';
+}
+
+export function generateAgentHookConfig(target) {
+  if (target === 'claude') {
+    return JSON.stringify(
+      {
+        hooks: {
+          PostToolUse: [
+            {
+              matcher: 'Edit|MultiEdit|Write',
+              hooks: [
+                {
+                  type: 'command',
+                  command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+                },
+              ],
+            },
+          ],
+        },
+      },
+      null,
+      2
+    ) + '\n';
+  }
+  if (target === 'cursor') {
+    return JSON.stringify(
+      {
+        version: 1,
+        hooks: {
+          afterFileEdit: [
+            {
+              command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+            },
+          ],
+        },
+      },
+      null,
+      2
+    ) + '\n';
+  }
+  if (target === 'git-pre-commit') {
+    return [
+      '#!/usr/bin/env sh',
+      'set -eu',
+      '',
+      'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+      '',
+    ].join('\n');
+  }
+  throw new Error(`Invalid hook target "${target}". Expected one of: claude, cursor, git-pre-commit.`);
+}
+
 export function printHelp() {
   process.stdout.write(`Usage: audit-ui.mjs [targetPath...] [options]
 
@@ -992,10 +1343,13 @@ Options:
   --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
   --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
   --baseline <file>            Suppress findings matching baseline JSON counts
-  --ux                         Include 12 UX/A11y heuristic rules, uxScore, and patches
+  --ux                         Include 16 UX/A11y heuristic rules, uxScore, and patches
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold
   --repair-prompt              Generate surgical AI repair prompt when findings > 0
   --agent <name>               Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
+  --fix                        Apply 4 deterministic safe UI fixes in place and re-audit
+  --fix-dry-run                Preview unified diffs for 4 deterministic safe UI fixes without writing files
+  --emit-hook <target>         Print agent/git hook config (claude, cursor, git-pre-commit) and exit 0
   -h, --help                   Show this help message
 `);
 }
@@ -1028,6 +1382,9 @@ export function parseArgs(argv) {
     failUnder: null,
     repairPrompt: false,
     agent: 'generic',
+    fix: false,
+    fixDryRun: false,
+    emitHook: null,
     help: false,
   };
 
@@ -1039,6 +1396,17 @@ export function parseArgs(argv) {
       opts.strict = true;
     } else if (arg === '--changed') {
       opts.changed = true;
+    } else if (arg === '--fix') {
+      opts.fix = true;
+    } else if (arg === '--fix-dry-run') {
+      opts.fixDryRun = true;
+    } else if (arg === '--emit-hook') {
+      const val = argv[i + 1];
+      if (!val || !['claude', 'cursor', 'git-pre-commit'].includes(val)) {
+        throw new Error(`Invalid --emit-hook "${val}". Expected one of: claude, cursor, git-pre-commit.`);
+      }
+      opts.emitHook = val;
+      i += 1;
     } else if (arg === '--since') {
       const val = argv[i + 1];
       if (!val || val.startsWith('--')) {
@@ -1115,8 +1483,70 @@ export function runAudit(argv = process.argv.slice(2)) {
     return { exitCode: 0, help: true };
   }
 
+  if (opts.emitHook) {
+    const hookConfig = generateAgentHookConfig(opts.emitHook);
+    process.stdout.write(hookConfig);
+    return { exitCode: 0, hookTarget: opts.emitHook, hookConfig };
+  }
+
   const isIncremental = Boolean(opts.changed || opts.since);
   const effectiveTargets = opts.targets.length > 0 ? opts.targets : ['.'];
+
+  let fixResults = [];
+  if (opts.fix || opts.fixDryRun) {
+    const targetFiles = resolveTargetFiles(effectiveTargets, {
+      ignore: opts.ignore,
+      changed: opts.changed,
+      since: opts.since,
+    });
+    if (!isIncremental && targetFiles.length === 0) {
+      process.stderr.write(`${NO_AUDIT_INPUT}\n`);
+      if (opts.format === 'json') {
+        process.stdout.write(
+          JSON.stringify({ scannedFiles: 0, errors: 0, warnings: 0, findings: [], passed: false }, null, 2) + '\n'
+        );
+      }
+      return { exitCode: 1 };
+    }
+    for (const file of targetFiles) {
+      const before = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(process.cwd(), file) || file;
+      const fixed = applySafeUiFixes(before, rel);
+      if (fixed.changed) {
+        const diff = buildUnifiedDiff(rel, before, fixed.content);
+        if (opts.fix && !opts.fixDryRun) {
+          fs.writeFileSync(file, fixed.content, 'utf8');
+        }
+        fixResults.push({ file: rel, appliedFixes: fixed.appliedFixes, diff });
+      }
+    }
+    if (opts.fixDryRun) {
+      if (opts.format === 'json') {
+        process.stdout.write(
+          JSON.stringify(
+            {
+              dryRun: true,
+              scannedFiles: targetFiles.length,
+              fixedFiles: fixResults.length,
+              diffs: fixResults,
+              passed: true,
+            },
+            null,
+            2
+          ) + '\n'
+        );
+      } else if (fixResults.length === 0) {
+        process.stdout.write(`Dry run: 0 safe fixes needed across ${targetFiles.length} file(s).\n`);
+      } else {
+        for (const item of fixResults) {
+          process.stdout.write(item.diff);
+        }
+        process.stdout.write(`Dry run: ${fixResults.length} file(s) would be updated.\n`);
+      }
+      return { exitCode: 0, dryRun: true, fixResults };
+    }
+  }
+
   const report = auditPaths(effectiveTargets, {
     ignore: opts.ignore,
     ux: opts.ux,
@@ -1196,8 +1626,9 @@ export function runAudit(argv = process.argv.slice(2)) {
       : `Scanned ${report.scannedFiles} file(s)`;
 
   if (opts.format === 'json') {
+    const fixExtras = opts.fix ? { fixedFiles: fixResults.length, fixes: fixResults } : {};
     process.stdout.write(
-      JSON.stringify({ ...report, ...uxExtras, strict: opts.strict, passed: !failed }, null, 2) + '\n'
+      JSON.stringify({ ...report, ...uxExtras, ...fixExtras, strict: opts.strict, passed: !failed }, null, 2) + '\n'
     );
   } else if (opts.format === 'github') {
     for (const f of report.findings) {
@@ -1223,6 +1654,9 @@ export function runAudit(argv = process.argv.slice(2)) {
   } else {
     for (const f of report.findings) {
       process.stdout.write(`[${f.severity}] ${f.file}:${f.line} (${f.rule}) ${f.message}\n`);
+    }
+    if (opts.fix && fixResults.length > 0) {
+      process.stdout.write(`Applied safe fixes to ${fixResults.length} file(s).\n`);
     }
     process.stdout.write(
       `${summaryPrefix}: ${report.errors} error(s), ${report.warnings} warning(s).\n`

@@ -21,12 +21,16 @@ import {
   Sparkles,
   Terminal,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import { FIXTURES, type AuditFixture } from '@/generated/content';
 import {
+  applySafeUiFixes,
   auditUxBatchFiles,
   auditUxSurfaceContent,
   buildAiRepairPrompt,
+  generateAgentHookConfig,
+  type AgentHookTarget,
   type BatchFileInput,
   type BatchUxAuditResult,
   type RepairTargetAgent,
@@ -70,6 +74,12 @@ const TARGET_AGENT_OPTIONS: Array<{ value: RepairTargetAgent; label: string }> =
   { value: 'codex', label: 'Codex' },
   { value: 'antigravity', label: 'Antigravity' },
   { value: 'generic', label: 'Generic' },
+];
+
+const HOOK_TARGET_OPTIONS: Array<{ value: AgentHookTarget; label: string }> = [
+  { value: 'claude', label: 'Claude Code' },
+  { value: 'cursor', label: 'Cursor' },
+  { value: 'git-pre-commit', label: 'git pre-commit' },
 ];
 
 const AI_SLOP_SAMPLE = [
@@ -170,6 +180,8 @@ export function AuditSandbox() {
   const [ext, setExt] = useState<string>(defaultFixture?.ext ?? '.tsx');
   const [strict, setStrict] = useState<boolean>(true);
   const [targetAgent, setTargetAgent] = useState<RepairTargetAgent>('claude');
+  const [hookTarget, setHookTarget] = useState<AgentHookTarget>('claude');
+  const [autoFixNotice, setAutoFixNotice] = useState<'applied' | 'nothing' | null>(null);
   const [showPromptPreview, setShowPromptPreview] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -498,7 +510,7 @@ export function AuditSandbox() {
 
         <div className="grid gap-3 md:grid-cols-2">
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
-            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[#10B981]">
+            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
               {copy.cleanGroup}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -524,7 +536,7 @@ export function AuditSandbox() {
           </div>
 
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
-            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-[#EF4444]">
+            <p className="mb-2.5 font-mono text-[11px] uppercase tracking-wider text-red-600 dark:text-red-400">
               {copy.flawedGroup}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -623,7 +635,7 @@ export function AuditSandbox() {
         {batchError && (
           <div
             role="alert"
-            className="mt-3 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 font-mono text-xs text-[#EF4444]"
+            className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs text-red-600 dark:text-red-400"
           >
             {batchError}
           </div>
@@ -715,6 +727,34 @@ export function AuditSandbox() {
 
               <button
                 type="button"
+                data-testid="auto-fix-safe-btn"
+                onClick={() => {
+                  clearBatchState();
+                  const fixed = applySafeUiFixes(code, filenameForExt(ext));
+                  if (fixed.changed) {
+                    setSelectedFixtureId('');
+                    setCode(fixed.content);
+                    const liveUpdated = auditUxSurfaceContent(fixed.content, filenameForExt(ext), strict, targetAgent);
+                    setResult({ ...liveUpdated, strict });
+                    setAutoFixNotice('applied');
+                  } else {
+                    setAutoFixNotice('nothing');
+                  }
+                }}
+                className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              >
+                <Wrench className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>
+                  {autoFixNotice === 'applied'
+                    ? copy.autoFixApplied
+                    : autoFixNotice === 'nothing'
+                      ? copy.autoFixNothing
+                      : copy.autoFixSafeRules}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 data-testid="run-audit-btn"
                 disabled={running}
                 onClick={() => {
@@ -756,7 +796,7 @@ export function AuditSandbox() {
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 font-mono text-xs text-[#EF4444]"
+              className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 font-mono text-xs text-red-600 dark:text-red-400"
             >
               {errorMsg}
             </div>
@@ -913,6 +953,7 @@ export function AuditSandbox() {
               <ul className="max-h-[34rem] space-y-3 overflow-y-auto overscroll-contain pr-1">
                 {activeResult.findings.map((finding, idx) => {
                   const isError = finding.severity === 'error';
+                  const isInfo = (finding.severity as string) === 'info';
                   const patchKey = `${finding.file}-${finding.rule}-${finding.line}-${idx}`;
                   const matchedPatch =
                     activeResult.suggestedPatches[idx] ??
@@ -930,10 +971,12 @@ export function AuditSandbox() {
                           <span
                             className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
                             style={{
-                              color: isError ? '#EF4444' : '#F59E0B',
+                              color: isError ? '#EF4444' : isInfo ? '#3B82F6' : '#F59E0B',
                               backgroundColor: isError
                                 ? 'rgba(239, 68, 68, 0.12)'
-                                : 'rgba(245, 158, 11, 0.12)',
+                                : isInfo
+                                  ? 'rgba(59, 130, 246, 0.12)'
+                                  : 'rgba(245, 158, 11, 0.12)',
                             }}
                           >
                             {isError ? (
@@ -941,7 +984,13 @@ export function AuditSandbox() {
                             ) : (
                               <AlertTriangle className="h-3 w-3" strokeWidth={1.75} />
                             )}
-                            <span>{isError ? copy.ruleSeverityError : copy.ruleSeverityWarn}</span>
+                            <span>
+                              {isError
+                                ? copy.ruleSeverityError
+                                : isInfo
+                                  ? copy.ruleSeverityInfo
+                                  : copy.ruleSeverityWarn}
+                            </span>
                           </span>
                           <code className="font-mono text-xs font-medium text-[var(--text-primary)]">
                             {finding.rule}
@@ -1027,6 +1076,57 @@ export function AuditSandbox() {
             <p className="mt-1.5 text-xs text-[var(--text-muted)]">{copy.ciGateDesc}</p>
             <pre className="mt-3 max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
               <code>{GITHUB_CI_SNIPPET}</code>
+            </pre>
+          </div>
+
+          <div
+            data-testid="agent-hook-card"
+            className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Terminal className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" strokeWidth={1.75} />
+                <h2 className="font-mono text-xs uppercase tracking-wider text-[var(--text-primary)]">
+                  {copy.hookHeading}
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor="audit-hook-target-select" className="sr-only">
+                  {copy.hookTargetLabel}
+                </label>
+                <select
+                  id="audit-hook-target-select"
+                  aria-label={copy.hookTargetLabel}
+                  value={hookTarget}
+                  onChange={(e) => setHookTarget(e.target.value as AgentHookTarget)}
+                  className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1.5 font-mono text-base md:text-xs text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+                >
+                  {HOOK_TARGET_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  data-testid="copy-agent-hook-btn"
+                  onClick={() => void handleCopyPatch('agent-hook', generateAgentHookConfig(hookTarget))}
+                  className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+                >
+                  {copiedPatchKey === 'agent-hook' ? (
+                    <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={1.75} />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  )}
+                  <span>
+                    {copiedPatchKey === 'agent-hook' ? copy.copiedAgentHook : copy.copyAgentHook}
+                  </span>
+                </button>
+              </div>
+            </div>
+            <p className="mt-1.5 text-xs text-[var(--text-muted)]">{copy.hookDesc}</p>
+            <pre className="mt-3 max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+              <code>{generateAgentHookConfig(hookTarget)}</code>
             </pre>
           </div>
         </div>

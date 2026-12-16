@@ -3,22 +3,30 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  applySafeUiFixes as webApplySafeUiFixes,
   auditContent as webAuditContent,
   auditFileContent as webAuditFileContent,
   auditUxBatchFiles as webAuditUxBatchFiles,
   auditUxSurfaceContent as webAuditUxSurfaceContent,
+  collectUxHeuristics as webCollectUxHeuristics,
   extractOpeningTags as webExtractOpeningTags,
+  generateAgentHookConfig as webGenerateAgentHookConfig,
   RULE_SEVERITY as WEB_RULE_SEVERITY,
+  SAFE_FIX_RULES as WEB_SAFE_FIX_RULES,
 } from '../src/lib/audit-engine';
 import { getAuditCopy, getRemediationHint } from '../src/components/audit/audit-copy';
 import { SUPPORTED_LOCALES } from '../src/lib/i18n';
 import {
+  applySafeUiFixes as cliApplySafeUiFixes,
   auditContent as cliAuditContent,
   auditFileContent as cliAuditFileContent,
   collectFiles as cliCollectFiles,
   extractOpeningTags as cliExtractOpeningTags,
+  generateAgentHookConfig as cliGenerateAgentHookConfig,
   RULE_SEVERITY as CLI_RULE_SEVERITY,
+  SAFE_FIX_RULES as CLI_SAFE_FIX_RULES,
 } from '../../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import { collectUxHeuristics as cliCollectUxHeuristics } from '../../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 import { callTool } from '../../mcp/tools.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -533,5 +541,90 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
     ].join('\n');
     const cleanRes = webAuditUxSurfaceContent(cleanAnchorAndImg, 'SafeCard.tsx', true);
     expect(cleanRes.findings).toHaveLength(0);
+  });
+
+  it('matches 1-to-1 across the 4 new UX heuristics (16 total), safe auto-fixes, and agent hook configs', () => {
+    const newHeuristicCases = [
+      {
+        filename: 'ColorDrift.tsx',
+        expectedRule: 'arbitrary-color-drift',
+        code: `export function ColorDrift() {\n  return <div className="bg-[#111] text-[#222] border-[#333] ring-[#444]">Drift</div>;\n}\n`,
+      },
+      {
+        filename: 'WideTable.tsx',
+        expectedRule: 'unwrapped-wide-table',
+        code: `export function WideTable() {\n  return <table><tbody><tr><td>Cell</td></tr></tbody></table>;\n}\n`,
+      },
+      {
+        filename: 'AuthForm.tsx',
+        expectedRule: 'form-autocomplete-wiring',
+        code: `export function AuthForm() {\n  return <form><input id="em" type="email" /></form>;\n}\n`,
+      },
+      {
+        filename: 'BottomBar.tsx',
+        expectedRule: 'fixed-bottom-safe-area',
+        code: `export function BottomBar() {\n  return <div className="fixed bottom-0 inset-x-0">Bar</div>;\n}\n`,
+      },
+    ];
+
+    for (const tc of newHeuristicCases) {
+      const webFindings = webCollectUxHeuristics(tc.filename, tc.code);
+      const cliFindings = cliCollectUxHeuristics(tc.filename, tc.code);
+      expect(webFindings).toEqual(cliFindings);
+      expect(webFindings.some((f) => f.rule === tc.expectedRule)).toBe(true);
+    }
+
+    // 0 findings across website/src and canonical recipes for the 4 new heuristics
+    const newRules = new Set([
+      'arbitrary-color-drift',
+      'unwrapped-wide-table',
+      'form-autocomplete-wiring',
+      'fixed-bottom-safe-area',
+    ]);
+    const websiteSrcDir = path.resolve(__dirname, '../src');
+    const recipesDir = path.resolve(__dirname, '../../skills/precision-lab-ui/assets/recipes');
+    for (const file of [...cliCollectFiles(websiteSrcDir), ...cliCollectFiles(recipesDir)]) {
+      const rel = path.relative(path.resolve(__dirname, '../..'), file);
+      const code = fs.readFileSync(file, 'utf8');
+      const webFindings = webCollectUxHeuristics(rel, code).filter((f) => newRules.has(f.rule));
+      expect(webFindings, `Expected 0 new-heuristic findings in ${rel}`).toEqual([]);
+    }
+
+    // 6-locale remediation hints for the 4 new heuristics
+    for (const locale of SUPPORTED_LOCALES) {
+      for (const rule of [
+        'arbitrary-color-drift',
+        'unwrapped-wide-table',
+        'form-autocomplete-wiring',
+        'fixed-bottom-safe-area',
+      ] as const) {
+        expect(getRemediationHint(locale, rule).trim().length).toBeGreaterThan(0);
+      }
+    }
+
+    // applySafeUiFixes parity & idempotency
+    expect([...WEB_SAFE_FIX_RULES]).toEqual([...CLI_SAFE_FIX_RULES]);
+    const fixInput = [
+      'export function NeedsFix() {',
+      '  return (',
+      '    <div className="overflow-x-hidden min-h-[100vh]">',
+      '      <aside className="sticky top-0">',
+      '        <button onClick={() => {}}>Save</button>',
+      '        <input id="q" className="text-sm" />',
+      '      </aside>',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n');
+    const webFixed = webApplySafeUiFixes(fixInput, 'NeedsFix.tsx');
+    const cliFixed = cliApplySafeUiFixes(fixInput, 'NeedsFix.tsx');
+    expect(webFixed).toEqual(cliFixed);
+    expect(webFixed.changed).toBe(true);
+    expect(webApplySafeUiFixes(webFixed.content, 'NeedsFix.tsx').changed).toBe(false);
+
+    // generateAgentHookConfig parity
+    for (const target of ['claude', 'cursor', 'git-pre-commit'] as const) {
+      expect(webGenerateAgentHookConfig(target)).toBe(cliGenerateAgentHookConfig(target));
+    }
   });
 });
