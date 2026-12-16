@@ -20,8 +20,25 @@ export const Route = createRootRoute({
         content:
           'Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, and static UI audit engine.',
       },
+      { property: 'og:title', content: 'Precision Lab UI — Design System & Static UI Auditor' },
+      {
+        property: 'og:description',
+        content:
+          'Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, and static UI audit engine.',
+      },
+      { property: 'og:type', content: 'website' },
+      { property: 'og:site_name', content: 'Precision Lab UI' },
+      { name: 'twitter:card', content: 'summary' },
+      { name: 'twitter:title', content: 'Precision Lab UI — Design System & Static UI Auditor' },
+      {
+        name: 'twitter:description',
+        content:
+          'Obsidian Dark & Crisp Light Swiss editorial design system, object-first Admin Ops UX, and static UI audit engine.',
+      },
     ],
     links: [
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: GOOGLE_FONTS_URL },

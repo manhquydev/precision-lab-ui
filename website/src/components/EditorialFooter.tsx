@@ -15,15 +15,25 @@ import {
 } from 'lucide-react';
 import { StatusPill } from '@/components/chrome/StatusPill';
 import { useToast } from '@/components/chrome/ToastProvider';
+import { getProjectDocs } from '@/components/docs/docs-data';
 import { CinematicWordmark } from '@/components/home/HomePrimitives';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
-import { normalizeVietnamese, useI18n } from '@/lib/i18n';
+import { normalizeVietnamese, useI18n, type Locale } from '@/lib/i18n';
 
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
 const GITHUB_REPO_URL = 'https://github.com/manhquydev/precision-lab-ui';
 
+export const TOKENS_NAV_LABELS: Record<Locale, string> = {
+  en: 'Tokens',
+  vi: 'Token',
+  zh: '设计令牌',
+  ja: 'トークン',
+  ko: '토큰',
+  es: 'Tokens',
+};
+
 export function EditorialFooter() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { toast } = useToast();
   const [copiedCmd, setCopiedCmd] = useState(false);
 
@@ -47,12 +57,13 @@ export function EditorialFooter() {
   const routeEntries = useMemo(
     () => [
       { path: '/', label: t.nav.overview, to: '/' as const },
+      { path: '/tokens', label: TOKENS_NAV_LABELS[locale], href: '/tokens' },
       { path: '/recipes', label: t.nav.recipes, to: '/recipes' as const },
       { path: '/audit', label: t.nav.audit, to: '/audit' as const },
       { path: '/glossary', label: t.nav.glossary, to: '/glossary' as const },
       { path: '/docs', label: t.nav.docs, to: '/docs' as const },
     ],
-    [t]
+    [locale, t]
   );
 
   const filteredRoutes = useMemo(() => {
@@ -62,12 +73,30 @@ export function EditorialFooter() {
     );
   }, [routeEntries, normalizedQuery]);
 
+  const allDocs = useMemo(
+    () => [
+      ...getProjectDocs(locale).map((doc) => ({
+        slug: doc.slug,
+        title: doc.title,
+        summary: doc.summary,
+        displayName: doc.filename,
+      })),
+      ...REFERENCE_META.map((doc) => ({
+        slug: doc.slug,
+        title: doc.title,
+        summary: doc.summary,
+        displayName: `${doc.slug}.md`,
+      })),
+    ],
+    [locale]
+  );
+
   const filteredDocs = useMemo(() => {
-    if (!normalizedQuery) return REFERENCE_META;
-    return REFERENCE_META.filter((doc) =>
+    if (!normalizedQuery) return allDocs;
+    return allDocs.filter((doc) =>
       normalizeVietnamese(`${doc.slug} ${doc.title} ${doc.summary}`).includes(normalizedQuery)
     );
-  }, [normalizedQuery]);
+  }, [allDocs, normalizedQuery]);
 
   const filteredRecipes = useMemo(() => {
     if (!normalizedQuery) return RECIPE_META;
@@ -159,13 +188,22 @@ export function EditorialFooter() {
             </p>
             <ul className="space-y-1 text-sm">
               {routeEntries.map((item) => (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    className="inline-flex min-h-[44px] items-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-                  >
-                    {item.label}
-                  </Link>
+                <li key={item.path}>
+                  {item.to ? (
+                    <Link
+                      to={item.to}
+                      className="inline-flex min-h-[44px] items-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={item.href}
+                      className="inline-flex min-h-[44px] items-center text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                    >
+                      {item.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -183,6 +221,24 @@ export function EditorialFooter() {
                   className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
                 >
                   <span>{t.footer.llmsIndex}</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/llms-full.txt"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span>/llms-full.txt</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/sitemap.xml"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                >
+                  <span>/sitemap.xml</span>
                   <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
                 </a>
               </li>
@@ -313,14 +369,25 @@ export function EditorialFooter() {
                     <ul className="space-y-1">
                       {filteredRoutes.map((route) => (
                         <li key={route.path}>
-                          <Link
-                            to={route.to}
-                            className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
-                          >
-                            <span className="text-[var(--text-muted)]">├──</span>
-                            <span>{route.path}</span>
-                            <span className="text-[var(--text-muted)]">({route.label})</span>
-                          </Link>
+                          {route.to ? (
+                            <Link
+                              to={route.to}
+                              className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
+                            >
+                              <span className="text-[var(--text-muted)]">├──</span>
+                              <span>{route.path}</span>
+                              <span className="text-[var(--text-muted)]">({route.label})</span>
+                            </Link>
+                          ) : (
+                            <a
+                              href={route.href}
+                              className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
+                            >
+                              <span className="text-[var(--text-muted)]">├──</span>
+                              <span>{route.path}</span>
+                              <span className="text-[var(--text-muted)]">({route.label})</span>
+                            </a>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -339,7 +406,7 @@ export function EditorialFooter() {
                             className="inline-flex min-h-[44px] items-center gap-2 text-[var(--text-primary)] hover:text-[var(--brand-primary)]"
                           >
                             <span className="text-[var(--text-muted)]">├──</span>
-                            <span className="truncate">{doc.slug}.md</span>
+                            <span className="truncate">{doc.displayName}</span>
                           </Link>
                         </li>
                       ))}

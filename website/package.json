@@ -8,7 +8,7 @@
     "build": "vite build && pnpm i18n:strip",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "pnpm i18n:compile && vitest run",
     "i18n:strip": "node -e \"const fs=require('fs');for(const f of['src/paraglide/runtime.js','src/paraglide/server.js','src/paraglide/server.d.ts']){if(fs.existsSync(f))fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(/[✅❌]/g,m=>m==='✅'?'[OK]':'[ERR]'));}\"",
     "i18n:compile": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide && pnpm i18n:strip",
     "sync": "pnpm i18n:compile && node scripts/sync-content.mjs",
