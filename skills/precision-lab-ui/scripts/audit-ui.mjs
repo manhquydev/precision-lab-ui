@@ -4,6 +4,14 @@ import path from 'node:path';
 import { isMainModule } from './is-main-module.mjs';
 import { contrastRatio, apcaContrast, normalizeHex } from './init-tokens.mjs';
 import { oklchToHex } from './creative-engine.mjs';
+import {
+  UX_REMEDIATION,
+  REPAIR_AGENT_HEADERS,
+  collectUxHeuristics,
+  buildSuggestedPatches,
+  computeUxScore,
+  buildAiRepairPrompt,
+} from './ux-heuristics.mjs';
 
 const DEFAULT_IGNORES = new Set([
   'node_modules',
@@ -782,10 +790,23 @@ export function auditContent(content, filePath = 'inline.tsx') {
 export function auditDirectory(targetDir, opts = {}) {
   const files = collectFiles(targetDir, opts.ignore || []);
   const findings = [];
+  const seen = opts.ux ? new Set() : null;
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf8');
     const rel = path.relative(process.cwd(), file) || file;
-    findings.push(...auditFileContent(rel, content));
+    const fileFindings = opts.ux
+      ? [...auditFileContent(rel, content), ...collectUxHeuristics(rel, content)]
+      : auditFileContent(rel, content);
+    if (seen) {
+      for (const f of fileFindings) {
+        const key = `${f.file}\0${f.line}\0${f.rule}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        findings.push(f);
+      }
+    } else {
+      findings.push(...fileFindings);
+    }
   }
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.filter((f) => f.severity === 'warn').length;
@@ -807,6 +828,9 @@ Options:
   --format <text|json>  Output format (default: text)
   --strict              Treat warnings as failures (exit code 1)
   --ignore <glob/dir>   Ignore matching directory or glob (repeatable)
+  --ux                  Include 8 UX/A11y heuristic rules, uxScore, and patches
+  --repair-prompt       Generate surgical AI repair prompt when findings > 0
+  --agent <name>        Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
   -h, --help            Show this help message
 `);
 }
@@ -817,6 +841,9 @@ export function parseArgs(argv) {
     format: 'text',
     strict: false,
     ignore: [],
+    ux: false,
+    repairPrompt: false,
+    agent: 'generic',
     help: false,
   };
 
@@ -826,6 +853,18 @@ export function parseArgs(argv) {
       opts.help = true;
     } else if (arg === '--strict') {
       opts.strict = true;
+    } else if (arg === '--ux') {
+      opts.ux = true;
+    } else if (arg === '--repair-prompt') {
+      opts.repairPrompt = true;
+    } else if (arg === '--agent') {
+      const val = argv[i + 1];
+      const validAgents = Object.keys(REPAIR_AGENT_HEADERS);
+      if (!val || !validAgents.includes(val)) {
+        throw new Error(`Invalid --agent "${val}". Expected one of: ${validAgents.join(', ')}.`);
+      }
+      opts.agent = val;
+      i += 1;
     } else if (arg === '--format') {
       const val = argv[i + 1];
       if (!val || !['text', 'json'].includes(val)) {
@@ -857,13 +896,36 @@ export function runAudit(argv = process.argv.slice(2)) {
     return { exitCode: 0, help: true };
   }
 
-  const report = auditDirectory(opts.targetDir, { ignore: opts.ignore });
+  const report = auditDirectory(opts.targetDir, { ignore: opts.ignore, ux: opts.ux });
   const noInput = report.scannedFiles === 0;
   const failed = noInput || report.errors > 0 || (opts.strict && report.warnings > 0);
   if (noInput) process.stderr.write(`${NO_AUDIT_INPUT}\n`);
 
+  const includeUxFields = opts.ux || opts.repairPrompt;
+  let uxExtras = {};
+  if (includeUxFields) {
+    const uxScore = computeUxScore(report.errors, report.warnings);
+    const remediation = Array.from(
+      new Set(report.findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
+    );
+    const suggestedPatches = buildSuggestedPatches(report.findings);
+    uxExtras = { uxScore, remediation, suggestedPatches };
+    if (opts.repairPrompt) {
+      uxExtras.repairPrompt = buildAiRepairPrompt({
+        file: opts.targetDir,
+        uxScore,
+        findings: report.findings,
+        suggestedPatches,
+        targetAgent: opts.agent,
+      });
+      uxExtras.targetAgent = opts.agent;
+    }
+  }
+
   if (opts.format === 'json') {
-    process.stdout.write(JSON.stringify({ ...report, strict: opts.strict, passed: !failed }, null, 2) + '\n');
+    process.stdout.write(
+      JSON.stringify({ ...report, ...uxExtras, strict: opts.strict, passed: !failed }, null, 2) + '\n'
+    );
   } else {
     for (const f of report.findings) {
       process.stdout.write(`[${f.severity}] ${f.file}:${f.line} (${f.rule}) ${f.message}\n`);
@@ -871,9 +933,16 @@ export function runAudit(argv = process.argv.slice(2)) {
     process.stdout.write(
       `Scanned ${report.scannedFiles} file(s): ${report.errors} error(s), ${report.warnings} warning(s).\n`
     );
+    if (opts.ux) {
+      process.stdout.write(`UX Score: ${uxExtras.uxScore}/100.\n`);
+    }
+    if (opts.repairPrompt && report.findings.length > 0 && uxExtras.repairPrompt) {
+      const agentLabel = REPAIR_AGENT_HEADERS[opts.agent].split(' — ')[0];
+      process.stdout.write(`\n--- AI Repair Prompt (${agentLabel}) ---\n${uxExtras.repairPrompt}\n`);
+    }
   }
 
-  return { exitCode: failed ? 1 : 0, report };
+  return { exitCode: failed ? 1 : 0, report: { ...report, ...uxExtras } };
 }
 
 if (isMainModule(import.meta.url)) {

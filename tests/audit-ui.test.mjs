@@ -8,8 +8,10 @@ import {
   auditContent,
   auditDirectory,
   auditFileContent,
+  collectFiles,
   RULE_SEVERITY,
 } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import { collectUxHeuristics } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 
 const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/audit-ui.mjs');
 const CLEAN_DIR = path.resolve('tests/fixtures/clean');
@@ -436,4 +438,98 @@ test('auditDirectory ignores .agents, .claude, and .codex by default while allow
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('CLI --ux, --repair-prompt, and --agent flags produce uxScore, patches, and agent-tailored prompt', () => {
+  assert.equal(Object.keys(RULE_SEVERITY).length, 18);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-cli-ux-'));
+  try {
+    const file = path.join(tmp, 'Panel.tsx');
+    fs.writeFileSync(
+      file,
+      [
+        'export function Panel() {',
+        '  return (',
+        '    <div onClick={() => {}} className="backdrop-blur-md">',
+        '      <button><svg /></button>',
+        '      <input type="text" className="text-base md:text-sm" />',
+        '    </div>',
+        '  );',
+        '}',
+      ].join('\n'),
+      'utf8'
+    );
+
+    const jsonRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, file, '--ux', '--repair-prompt', '--agent', 'cursor', '--format', 'json', '--strict'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(jsonRun.status, 1, jsonRun.stderr);
+    const payload = JSON.parse(jsonRun.stdout);
+    assert.equal(payload.passed, false);
+    assert.equal(payload.targetAgent, 'cursor');
+    assert.ok(payload.uxScore < 100);
+    assert.ok(Array.isArray(payload.remediation) && payload.remediation.length > 0);
+    assert.ok(Array.isArray(payload.suggestedPatches) && payload.suggestedPatches.length === payload.findings.length);
+    assert.match(payload.repairPrompt, /Cursor Agent/);
+    for (const expectedRule of [
+      'non-semantic-click-handler',
+      'icon-button-aria-label',
+      'unlabeled-form-control',
+      'unguarded-mobile-backdrop-blur',
+    ]) {
+      assert.ok(payload.findings.some((f) => f.rule === expectedRule), `missing rule ${expectedRule}`);
+    }
+
+    const textRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, file, '--ux', '--repair-prompt', '--agent', 'cursor', '--format', 'text'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(textRun.status, 1, textRun.stderr);
+    assert.match(textRun.stdout, /--- AI Repair Prompt \(Cursor Agent\) ---/);
+    assert.match(textRun.stdout, /\[Cursor Agent — Surgical UX\/A11y Repair\]/);
+
+    const badAgentRun = spawnSync(
+      process.execPath,
+      [SCRIPT_PATH, file, '--repair-prompt', '--agent', 'unknown-agent'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(badAgentRun.status, 1);
+    assert.match(badAgentRun.stderr, /Invalid --agent "unknown-agent"/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('collectUxHeuristics reports 0 false positives across website/src and canonical recipes', () => {
+  const webFiles = collectFiles(path.resolve('website/src'));
+  assert.ok(webFiles.length > 0, 'expected files in website/src');
+  const webFindings = [];
+  for (const file of webFiles) {
+    webFindings.push(...collectUxHeuristics(file, fs.readFileSync(file, 'utf8')));
+  }
+  assert.equal(webFindings.filter((f) => f.severity === 'error').length, 0);
+  const unexpectedWeb = webFindings.filter(
+    (f) => !(f.file.endsWith('CommandPalette.tsx') && f.rule === 'raf-lifecycle-guard')
+  );
+  assert.deepEqual(unexpectedWeb, [], 'unexpected UX findings in website/src');
+
+  const recipeFiles = collectFiles(path.join(ASSETS_DIR, 'recipes'));
+  assert.ok(recipeFiles.length > 0, 'expected files in recipes');
+  const recipeFindings = [];
+  for (const file of recipeFiles) {
+    recipeFindings.push(...collectUxHeuristics(file, fs.readFileSync(file, 'utf8')));
+  }
+  assert.equal(recipeFindings.filter((f) => f.severity === 'error').length, 0);
+  const unexpectedRecipe = recipeFindings.filter(
+    (f) =>
+      !(f.file.endsWith('command-palette.tsx') && f.rule === 'unlabeled-form-control') &&
+      !(
+        (f.file.endsWith('motion-primitives.tsx') || f.file.endsWith('parallax-depth-stage.tsx')) &&
+        f.rule === 'raf-lifecycle-guard'
+      )
+  );
+  assert.deepEqual(unexpectedRecipe, [], 'unexpected UX findings in canonical recipes');
 });

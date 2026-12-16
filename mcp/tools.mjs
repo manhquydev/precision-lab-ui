@@ -24,6 +24,16 @@ import {
   adaptPatternForFramework,
 } from '../skills/precision-lab-ui/scripts/framework-adapters.mjs';
 import * as auditUiModule from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import {
+  UX_REMEDIATION,
+  REPAIR_AGENT_HEADERS,
+  collectUxHeuristics,
+  buildSuggestedPatches,
+  computeUxScore,
+  buildAiRepairPrompt,
+} from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
+
+export { collectUxHeuristics, buildAiRepairPrompt };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -324,6 +334,7 @@ export const TOOL_DEFINITIONS = [
         resolverDoc: { type: 'object' },
         selection: { type: 'object', additionalProperties: { type: 'string' } },
         legacyThemeSyntax: { type: 'boolean', default: false },
+        shadcnCompat: { type: 'boolean', default: false },
         baseDir: { type: 'string' },
         outputFormats: { type: 'array', items: { type: 'string', enum: DTCG_OUTPUT_FORMATS }, default: DTCG_OUTPUT_FORMATS },
         sourceFormat: { type: 'string', enum: ['auto', ...DTCG_INPUT_FORMATS], default: 'auto' },
@@ -726,442 +737,6 @@ async function handleAuditLiveUi(rawArgs, context = {}) {
   return toolSuccess(text, result);
 }
 
-const UX_REMEDIATION = {
-  'no-ui-emoji': 'Replace UI emojis with crisp 1.6-2px stroke SVG/Lucide icons.',
-  'ios-input-zoom': 'Use `text-base md:text-sm` (>=16px on mobile) on form inputs/textareas/selects.',
-  'touch-target-44': 'Add `min-h-[44px] min-w-[44px]` to interactive buttons/links/tabs.',
-  'dvh-viewport': 'Replace static `vh` units with `dvh` (e.g. `min-h-[100dvh]`, `max-h-[90dvh]`).',
-  'reduced-motion-guard': 'Guard CSS animations and `requestAnimationFrame` loops with `prefers-reduced-motion: reduce`.',
-  'forbidden-surface-gradient': 'Remove gradients from tables, inputs, and sidebars; reserve gradients for hero/action surfaces.',
-  'shadow-stacking': 'Use 1px hairline borders instead of stacked or `shadow-2xl` shadows.',
-  'no-raw-template-leak': 'Replace leftover `{{...}}` template placeholders with real content.',
-  'ime-safe-enter-submit': 'Guard Enter submission with `!e.nativeEvent.isComposing && e.keyCode !== 229`.',
-  'color-scheme-meta-sync': 'Sync `document.documentElement.style.colorScheme` and `meta[name="color-scheme"]` on theme toggle.',
-  'overflow-risk-layout': 'Wrap negative horizontal offsets in `overflow-hidden`/`overflow-x-clip` and add `overflow-x-auto` or `whitespace-pre-wrap` to `<pre>`.',
-  'content-visibility-trap': 'Remove `content-visibility: auto` on dynamic sections to avoid scroll-jump glitches.',
-  'missing-touch-action': 'Add `touch-action: manipulation` on base `button, a` rules to prevent 300ms double-tap zoom delay.',
-  'hardcoded-accent-foreground': 'Use `text-[var(--on-brand-gradient)]` or `text-[var(--brand-foreground)]` instead of hardcoded `text-white`/`text-black` on accent surfaces.',
-  'oklch-apca-palette-contrast': 'Adjust foreground or background lightness so `--brand-foreground`/`--brand-primary` and `--text-primary`/`--surface-canvas` meet >= 4.5:1 WCAG AA.',
-  'raf-lifecycle-guard': 'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
-  'dialog-dismiss-guard': 'Add `closedby="any"` or backdrop dismiss plus `overscroll-behavior: contain` on `<dialog>` overlays.',
-  'icon-button-aria-label': 'Provide `aria-label` (or `sr-only` text) on icon-only `<button>` elements.',
-  'flex-overflow-risk': 'Add `min-w-0` on flex children containing `<code>`/`<pre>` or long unbroken text.',
-  'sticky-ancestor-overflow': 'Replace `overflow-hidden` / `overflow-x-hidden` on `html`, `body`, and layout/shell wrappers with `overflow-x-clip` so `position: sticky` rails stay pinned.',
-  'non-semantic-click-handler': 'Replace clickable `<div>`/`<span>` with native `<button>` or add `role="button"`, `tabIndex={0}`, and `onKeyDown`.',
-  'unlabeled-form-control': 'Associate `<input>`, `<select>`, or `<textarea>` with a `<label htmlFor>`, `aria-label`, `aria-labelledby`, or `title`.',
-  'unguarded-mobile-backdrop-blur': 'Gate heavy `backdrop-blur-md`/`lg`/`xl`/`2xl`/`3xl` behind `md:` or use a solid/translucent surface.',
-};
-
-const UX_PATCH_EXAMPLES = {
-  'no-ui-emoji': {
-    replacementHint: 'Replace emoji character with a crisp stroke SVG or Lucide icon component.',
-    patchExample: '<Sparkles className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />',
-  },
-  'ios-input-zoom': {
-    replacementHint: 'Use `text-base md:text-sm` on form controls so mobile computed font-size is >= 16px.',
-    patchExample: 'className="min-h-11 text-base md:text-sm"',
-  },
-  'touch-target-44': {
-    replacementHint: 'Ensure interactive controls meet >= 44x44px hit area with `touch-manipulation`.',
-    patchExample: 'className="inline-flex min-h-11 min-w-11 items-center justify-center touch-manipulation"',
-  },
-  'dvh-viewport': {
-    replacementHint: 'Replace `100vh`/`90vh` with `100dvh`/`90dvh`.',
-    patchExample: 'className="min-h-[100dvh]"',
-  },
-  'reduced-motion-guard': {
-    replacementHint: 'Wrap animations/rAF loops in a `prefers-reduced-motion: reduce` guard.',
-    patchExample: '@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }',
-  },
-  'forbidden-surface-gradient': {
-    replacementHint: 'Replace surface gradient on tables/inputs/sidebars with solid `bg-[var(--surface-elevated)]`.',
-    patchExample: 'className="bg-[var(--surface-elevated)] border border-[var(--border-hairline)]"',
-  },
-  'shadow-stacking': {
-    replacementHint: 'Replace `shadow-2xl` or stacked shadows with a crisp 1px hairline border.',
-    patchExample: 'className="border border-[var(--border-hairline)] shadow-sm"',
-  },
-  'no-raw-template-leak': {
-    replacementHint: 'Replace unresolved `{{...}}` template tokens with actual values.',
-    patchExample: 'const label = brandName;',
-  },
-  'ime-safe-enter-submit': {
-    replacementHint: 'Guard `Enter` key handlers against IME composition (`isComposing` / `keyCode === 229`).',
-    patchExample: 'if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { onSubmit(); }',
-  },
-  'color-scheme-meta-sync': {
-    replacementHint: 'Sync `document.documentElement.style.colorScheme` and `meta[name="color-scheme"]` on theme change.',
-    patchExample: 'document.documentElement.style.colorScheme = nextTheme;',
-  },
-  'overflow-risk-layout': {
-    replacementHint: 'Add `overflow-x-auto` or `whitespace-pre-wrap` on `<pre>` and `overflow-x-clip` on negative-offset wrappers.',
-    patchExample: '<pre className="overflow-x-auto max-w-full">',
-  },
-  'content-visibility-trap': {
-    replacementHint: 'Remove `content-visibility: auto` from dynamic height sections.',
-    patchExample: '/* Remove content-visibility: auto; */',
-  },
-  'missing-touch-action': {
-    replacementHint: 'Add `touch-action: manipulation;` to base `button, a` CSS rules.',
-    patchExample: 'button, a { touch-action: manipulation; }',
-  },
-  'hardcoded-accent-foreground': {
-    replacementHint: 'Bind accent foreground text to `text-[var(--brand-foreground)]` or `text-[var(--on-brand-gradient)]`.',
-    patchExample: 'className="bg-[var(--brand-primary)] text-[var(--brand-foreground)]"',
-  },
-  'oklch-apca-palette-contrast': {
-    replacementHint: 'Use `pickReadableForeground` or adjust lightness so foreground/background contrast is >= 4.5:1.',
-    patchExample: '--brand-foreground: #09090b;',
-  },
-  'raf-lifecycle-guard': {
-    replacementHint: 'Gate `requestAnimationFrame` with `IntersectionObserver`, `visibilitychange`, and `prefers-reduced-motion`.',
-    patchExample: 'if (document.hidden || reducedMotion) return;',
-  },
-  'dialog-dismiss-guard': {
-    replacementHint: 'Add `closedby="any"` and `overscroll-contain` to `<dialog>`.',
-    patchExample: '<dialog closedby="any" className="overscroll-contain">',
-  },
-  'icon-button-aria-label': {
-    replacementHint: 'Add a descriptive `aria-label` to icon-only `<button>` elements.',
-    patchExample: '<button type="button" aria-label="Close panel" className="min-h-11 min-w-11">',
-  },
-  'flex-overflow-risk': {
-    replacementHint: 'Add `min-w-0` on flex/grid children containing code or long text.',
-    patchExample: '<div className="min-w-0 flex-1">',
-  },
-  'sticky-ancestor-overflow': {
-    replacementHint: 'Replace `overflow-hidden` / `overflow-x-hidden` on sticky ancestors with `overflow-x-clip`.',
-    patchExample: '<div className="overflow-x-clip">',
-  },
-  'non-semantic-click-handler': {
-    replacementHint: 'Use a native `<button type="button">` or add `role="button" tabIndex={0}` and `onKeyDown` handler.',
-    patchExample: '<button type="button" onClick={handleSelect} className="min-h-11 text-left">Select</button>',
-  },
-  'unlabeled-form-control': {
-    replacementHint: 'Add `id` paired with `<label htmlFor>`, or `aria-label` / `aria-labelledby` / `title`.',
-    patchExample: '<input id="work-email" type="email" aria-label="Work email" className="min-h-11 text-base md:text-sm" />',
-  },
-  'unguarded-mobile-backdrop-blur': {
-    replacementHint: 'Prefix heavy `backdrop-blur-*` with `md:` and provide a crisp opaque/translucent mobile surface.',
-    patchExample: 'className="bg-[var(--surface-elevated)]/95 md:backdrop-blur-md"',
-  },
-};
-
-const REPAIR_AGENT_HEADERS = {
-  generic: 'AI Coding Assistant — Surgical UX/A11y Repair',
-  claude: 'Claude Code — Surgical UX/A11y Repair',
-  cursor: 'Cursor Agent — Surgical UX/A11y Repair',
-  codex: 'Codex CLI — Surgical UX/A11y Repair',
-  antigravity: 'Antigravity Agent — Surgical UX/A11y Repair',
-};
-
-export function buildAiRepairPrompt({ file, uxScore, findings, suggestedPatches = [], targetAgent = 'generic' }) {
-  if (!Array.isArray(findings) || findings.length === 0) return '';
-  const agentKey = Object.prototype.hasOwnProperty.call(REPAIR_AGENT_HEADERS, targetAgent)
-    ? targetAgent
-    : 'generic';
-  const header = REPAIR_AGENT_HEADERS[agentKey];
-  const lines = [
-    `[${header}]`,
-    `Target: ${file} (UX Score: ${uxScore}/100, ${findings.length} finding(s))`,
-    '',
-    'Fix ONLY the Precision Lab UI findings listed below. Preserve 100% of existing props, state, event logic, data fetching, and API contracts—do not refactor unrelated code.',
-    '',
-    'Findings:',
-  ];
-  findings.forEach((f, idx) => {
-    const patch =
-      suggestedPatches[idx] ||
-      suggestedPatches.find((p) => p.rule === f.rule && p.line === f.line) ||
-      UX_PATCH_EXAMPLES[f.rule];
-    const hint = patch?.replacementHint || UX_REMEDIATION[f.rule] || f.message;
-    const loc = `${f.file || file}:${f.line}`;
-    lines.push(`${idx + 1}. [${String(f.severity || 'warn').toUpperCase()}] ${loc} — ${f.rule}`);
-    lines.push(`   Issue: ${f.message}`);
-    lines.push(`   Fix: ${hint}`);
-  });
-  lines.push('');
-  lines.push('After applying the minimal diffs, re-run the Precision Lab UI audit and verify 0 errors and 0 warnings.');
-  return lines.join('\n');
-}
-
-function buildSuggestedPatches(findings) {
-  return findings.map((f) => {
-    const patch = UX_PATCH_EXAMPLES[f.rule] || {
-      replacementHint: UX_REMEDIATION[f.rule] || f.message,
-      patchExample: '// Review finding and apply Precision Lab UI token/guard',
-    };
-    return {
-      file: f.file,
-      line: f.line,
-      rule: f.rule,
-      severity: f.severity,
-      replacementHint: patch.replacementHint,
-      patchExample: patch.patchExample,
-    };
-  });
-}
-
-function stripTagsBraceAware(inner) {
-  let out = '';
-  let inTag = false;
-  let braceDepth = 0;
-  let quote = null;
-  for (let i = 0; i < inner.length; i += 1) {
-    const ch = inner[i];
-    if (!inTag) {
-      if (ch === '<' && inner[i + 1] && /[A-Za-z/!]/.test(inner[i + 1])) {
-        inTag = true;
-        braceDepth = 0;
-        quote = null;
-      } else {
-        out += ch;
-      }
-      continue;
-    }
-    if (quote) {
-      if (ch === '\\') {
-        i += 1;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === '`') {
-      quote = ch;
-    } else if (ch === '{') {
-      braceDepth += 1;
-    } else if (ch === '}') {
-      if (braceDepth > 0) braceDepth -= 1;
-    } else if (ch === '>' && braceDepth === 0) {
-      inTag = false;
-    }
-  }
-  return out;
-}
-
-function findButtonBlocks(content) {
-  const blocks = [];
-  const openRe = /<button\b/gi;
-  let m;
-  while ((m = openRe.exec(content)) !== null) {
-    const startIdx = m.index;
-    let j = startIdx + m[0].length;
-    let braceDepth = 0;
-    let quote = null;
-    let openEnd = -1;
-    let selfClosing = false;
-    while (j < content.length) {
-      const ch = content[j];
-      if (quote) {
-        if (ch === '\\') {
-          j += 2;
-          continue;
-        }
-        if (ch === quote) quote = null;
-        j += 1;
-        continue;
-      }
-      if (ch === '"' || ch === "'" || ch === '`') {
-        quote = ch;
-      } else if (ch === '{') {
-        braceDepth += 1;
-      } else if (ch === '}') {
-        if (braceDepth > 0) braceDepth -= 1;
-      } else if (ch === '>' && braceDepth === 0) {
-        openEnd = j;
-        selfClosing = content[j - 1] === '/';
-        break;
-      }
-      j += 1;
-    }
-    if (openEnd === -1 || selfClosing) continue;
-    const attrs = content.slice(startIdx + m[0].length, openEnd);
-    const rest = content.slice(openEnd + 1);
-    const closeMatch = /<\/button>/i.exec(rest);
-    if (!closeMatch) continue;
-    const inner = rest.slice(0, closeMatch.index);
-    blocks.push({ index: startIdx, attrs, inner });
-    openRe.lastIndex = openEnd + 1 + closeMatch.index + closeMatch[0].length;
-  }
-  return blocks;
-}
-
-export function collectUxHeuristics(filePath, content) {
-  const findings = [];
-  const ext = path.extname(filePath).toLowerCase();
-  if (ext === '.css') return findings;
-
-  const lines = content.split(/\r?\n/);
-
-  // 1. rAF lifecycle guard (IntersectionObserver + visibilitychange + reduced-motion)
-  if (/\brequestAnimationFrame\s*\(/.test(content)) {
-    const hasIo = /\bIntersectionObserver\b/.test(content);
-    const hasVis = /\bvisibilitychange\b/.test(content);
-    const hasRm = /prefers-reduced-motion|reducedMotion/i.test(content);
-    if (!hasIo || !hasVis || !hasRm) {
-      const missing = [
-        !hasIo && 'IntersectionObserver',
-        !hasVis && 'visibilitychange',
-        !hasRm && 'prefers-reduced-motion',
-      ].filter(Boolean);
-      const rafLine = lines.findIndex((l) => /\brequestAnimationFrame\s*\(/.test(l)) + 1 || 1;
-      findings.push({
-        file: filePath,
-        line: rafLine,
-        rule: 'raf-lifecycle-guard',
-        severity: 'warn',
-        message: `\`requestAnimationFrame\` loop missing lifecycle guard(s): ${missing.join(', ')}.`,
-      });
-    }
-  }
-
-  // 2. <dialog> closedby / backdrop dismiss + overscroll-behavior
-  const dialogExts = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
-  if (dialogExts.has(ext) && /<dialog\b/i.test(content)) {
-    const hasDismiss = /\bclosedby\b|\bonClick\b|\bonCancel\b|\bonClose\b/i.test(content);
-    const hasOverscroll = /\boverscroll-(?:contain|y-contain|none)\b|overscroll-behavior/i.test(content);
-    if (!hasDismiss || !hasOverscroll) {
-      const dlgLine = lines.findIndex((l) => /<dialog\b/i.test(l)) + 1 || 1;
-      findings.push({
-        file: filePath,
-        line: dlgLine,
-        rule: 'dialog-dismiss-guard',
-        severity: 'warn',
-        message: '`<dialog>` element should include `closedby="any"`/backdrop dismiss and `overscroll-behavior: contain` (`overscroll-contain`).',
-      });
-    }
-  }
-
-  // 3. Icon-only <button> missing aria-label / sr-only
-  for (const btn of findButtonBlocks(content)) {
-    const hasAccessibleName =
-      /\b(aria-label|aria-labelledby|title)\s*=/.test(btn.attrs) || /\bsr-only\b/.test(btn.inner);
-    if (hasAccessibleName) continue;
-    const strippedText = stripTagsBraceAware(btn.inner).trim();
-    const hasIconChild = /<(?:svg|[A-Z][A-Za-z0-9_.]*)\b/.test(btn.inner);
-    if (hasIconChild && strippedText.length === 0) {
-      const line = content.slice(0, btn.index).split(/\r?\n/).length;
-      findings.push({
-        file: filePath,
-        line,
-        rule: 'icon-button-aria-label',
-        severity: 'error',
-        message: 'Icon-only `<button>` is missing `aria-label`, `aria-labelledby`, or `.sr-only` text.',
-      });
-    }
-  }
-
-  // 4. Flex container with code/pre missing min-w-0
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (/\bflex\b/.test(line) && !/\bflex-col\b/.test(line)) {
-      const windowSlice = lines.slice(i, Math.min(lines.length, i + 6)).join('\n');
-      if (/<(?:code|pre)\b/.test(windowSlice) && !/\bmin-w-0\b/.test(windowSlice)) {
-        findings.push({
-          file: filePath,
-          line: i + 1,
-          rule: 'flex-overflow-risk',
-          severity: 'warn',
-          message: 'Flex row containing `<code>`/`<pre>` lacks `min-w-0`, risking horizontal overflow on narrow screens.',
-        });
-      }
-    }
-  }
-
-  // 5. Sticky ancestor overflow trap (sticky + overflow-hidden / overflow-x-hidden on layout/shell containers without overflow-x-clip / overflow-clip)
-  const hasSticky = /\bsticky\b|position\s*:\s*sticky/.test(content);
-  const hasOverflowClip = /\boverflow-(?:x-)?clip\b/.test(content);
-  if (hasSticky && !hasOverflowClip) {
-    const layoutHintRe = /\b(?:html|body|main|app|shell|layout|wrapper|container|min-h-|max-w-|flex|grid)\b/i;
-    const stickyOverflowLine = lines.findIndex((l) => {
-      if (/\boverflow-x-hidden\b/.test(l)) return true;
-      if (/\boverflow-hidden\b/.test(l) && layoutHintRe.test(l) && !/\brounded-/.test(l)) {
-        return true;
-      }
-      return false;
-    });
-    if (stickyOverflowLine !== -1) {
-      findings.push({
-        file: filePath,
-        line: stickyOverflowLine + 1,
-        rule: 'sticky-ancestor-overflow',
-        severity: 'warn',
-        message: 'File uses `sticky` alongside `overflow-hidden` or `overflow-x-hidden` on a layout/shell container without `overflow-x-clip` / `overflow-clip`, which breaks `position: sticky`.',
-      });
-    }
-  }
-
-  // 6 & 7. Opening-tag heuristics: non-semantic-click-handler & unlabeled-form-control
-  const tags = auditUiModule.extractOpeningTags(content);
-  for (const tag of tags) {
-    const lowerTag = tag.tagName.toLowerCase();
-    if (lowerTag === 'div' || lowerTag === 'span') {
-      if (/(?:^|[\s\n])(?:onClick|@click|on:click)\s*=/.test(tag.text)) {
-        const isBackdropOrStop = /stopPropagation|inset-0|backdrop(?!-blur)/i.test(tag.text);
-        const isAriaHidden = /\baria-hidden\s*=\s*(?:"true"|'true'|\{\s*true\s*\})/i.test(tag.text);
-        const hasRole = /\brole\s*=/.test(tag.text);
-        const hasTabIndex = /\btabIndex\s*=|\btabindex\s*=/.test(tag.text);
-        const hasKeyHandler = /(?:^|[\s\n])(?:onKeyDown|@keydown|on:keydown)\s*=/i.test(tag.text);
-        if (!isBackdropOrStop && !isAriaHidden && (!hasRole || !hasTabIndex || !hasKeyHandler)) {
-          findings.push({
-            file: filePath,
-            line: tag.startLine,
-            rule: 'non-semantic-click-handler',
-            severity: 'warn',
-            message: `Clickable \`<${lowerTag}>\` should be a native \`<button>\` or include \`role\`, \`tabIndex\`, and keyboard handler (\`onKeyDown\`).`,
-          });
-        }
-      }
-    } else if (lowerTag === 'input' || lowerTag === 'select' || lowerTag === 'textarea') {
-      if (tag.text === `<${tag.tagName}>`) continue;
-      const lineText = lines[tag.startLine - 1] || '';
-      if (/^\s*(?:\*|\/\/|\/\*)/.test(lineText) || new RegExp('`<' + lowerTag + '\\b').test(lineText)) {
-        continue;
-      }
-      if (
-        lowerTag === 'input' &&
-        /\btype\s*=\s*["']?(?:hidden|submit|button|reset|image)\b/i.test(tag.text)
-      ) {
-        continue;
-      }
-      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(tag.text);
-      const hasLabelAttr = /\b(?:id|aria-label|aria-labelledby|title)\s*=/.test(tag.text);
-      if (!hasSpreadProps && !hasLabelAttr) {
-        const windowStart = Math.max(0, tag.startLine - 1 - 8);
-        const precedingLines = lines.slice(windowStart, tag.startLine).join('\n');
-        const lastOpenLabel = precedingLines.lastIndexOf('<label');
-        const lastCloseLabel = precedingLines.lastIndexOf('</label>');
-        const insideLabel = lastOpenLabel !== -1 && lastOpenLabel > lastCloseLabel;
-        if (!insideLabel) {
-          findings.push({
-            file: filePath,
-            line: tag.startLine,
-            rule: 'unlabeled-form-control',
-            severity: 'warn',
-            message: `\`<${lowerTag}>\` is missing \`id\` (for \`<label htmlFor>\`), \`aria-label\`, \`aria-labelledby\`, \`title\`, or an enclosing \`<label>\`.`,
-          });
-        }
-      }
-    }
-  }
-
-  // 8. Unguarded mobile backdrop-blur
-  for (let i = 0; i < lines.length; i += 1) {
-    if (/(?<![:\w-])backdrop-blur-(?:md|lg|xl|2xl|3xl)\b/.test(lines[i])) {
-      findings.push({
-        file: filePath,
-        line: i + 1,
-        rule: 'unguarded-mobile-backdrop-blur',
-        severity: 'warn',
-        message: 'Unprefixed heavy `backdrop-blur-*` (`md`/`lg`/`xl`/`2xl`/`3xl`) hurts mobile GPU frame pacing; gate with `md:backdrop-blur-md` or use a solid/translucent surface.',
-      });
-    }
-  }
-
-  return findings;
-}
-
 function handleAuditUxSurface(rawArgs, context = {}) {
   const args = assertObjectArgs(rawArgs);
   const strict = args.strict ?? false;
@@ -1234,7 +809,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.filter((f) => f.severity === 'warn').length;
   const passed = strict ? errors === 0 && warnings === 0 : errors === 0;
-  const uxScore = Math.max(0, 100 - errors * 15 - warnings * 5);
+  const uxScore = computeUxScore(errors, warnings);
   const remediation = Array.from(
     new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
   );
@@ -2006,6 +1581,9 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
   if (args.legacyThemeSyntax !== undefined && typeof args.legacyThemeSyntax !== 'boolean') {
     return toolError('Invalid parameter "legacyThemeSyntax": expected boolean.');
   }
+  if (args.shadcnCompat !== undefined && typeof args.shadcnCompat !== 'boolean') {
+    return toolError('Invalid parameter "shadcnCompat": expected boolean.');
+  }
   if (args.diffBefore !== undefined && typeof args.diffBefore !== 'string') {
     return toolError('Invalid parameter "diffBefore": expected string.');
   }
@@ -2115,6 +1693,7 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
       resolverDoc,
       selection,
       legacyThemeSyntax,
+      shadcnCompat: Boolean(args.shadcnCompat),
       baseDir,
       brand,
       outputFormats: DTCG_OUTPUT_FORMATS,
