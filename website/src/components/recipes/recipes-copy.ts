@@ -57,6 +57,17 @@ export interface RecipesCopy {
     clearFilters: string;
     showingLabel: string;
     archetypeLabel: string;
+    frameworkLabel: string;
+    viewportLabel: string;
+    viewportFull: string;
+    viewportTablet: string;
+    viewportMobile: string;
+    copyCode: string;
+    copyRegistry: string;
+    copiedRegistry: string;
+    openRegistryJson: string;
+    dependenciesLabel: string;
+    zeroDepsLabel: string;
   };
   archetypes: Record<AestheticArchetypeId, string>;
   categories: Record<Exclude<RecipeCategory, 'All'>, string>;
@@ -224,6 +235,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       clearFilters: 'Reset filters',
       showingLabel: 'Showing',
       archetypeLabel: 'Live Aesthetic Archetype',
+      frameworkLabel: 'Target Framework',
+      viewportLabel: 'Stage Width',
+      viewportFull: 'Full',
+      viewportTablet: '768px',
+      viewportMobile: '375px',
+      copyCode: 'Copy Code',
+      copyRegistry: 'Copy Registry CLI',
+      copiedRegistry: 'Registry Copied',
+      openRegistryJson: 'Open Registry JSON',
+      dependenciesLabel: 'Dependencies',
+      zeroDepsLabel: 'Zero external deps',
     },
     archetypes: {
       'swiss-editorial': 'Swiss Editorial',
@@ -552,6 +574,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       clearFilters: 'Đặt lại bộ lọc',
       showingLabel: 'Đang hiển thị',
       archetypeLabel: 'Nguyên mẫu Thẩm mỹ Trực tiếp',
+      frameworkLabel: 'Framework Mục tiêu',
+      viewportLabel: 'Chiều rộng Sân khấu',
+      viewportFull: 'Đầy đủ',
+      viewportTablet: '768px',
+      viewportMobile: '375px',
+      copyCode: 'Sao chép Mã',
+      copyRegistry: 'Sao chép Registry CLI',
+      copiedRegistry: 'Đã chép Registry',
+      openRegistryJson: 'Mở Registry JSON',
+      dependenciesLabel: 'Phụ thuộc',
+      zeroDepsLabel: 'Không có phụ thuộc ngoài',
     },
     archetypes: {
       'swiss-editorial': 'Swiss Editorial',
@@ -880,6 +913,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       clearFilters: '重置筛选',
       showingLabel: '当前显示',
       archetypeLabel: '实时美学原型切换',
+      frameworkLabel: '目标框架',
+      viewportLabel: '舞台宽度',
+      viewportFull: '全宽',
+      viewportTablet: '768px',
+      viewportMobile: '375px',
+      copyCode: '复制代码',
+      copyRegistry: '复制 Registry CLI',
+      copiedRegistry: '已复制 Registry',
+      openRegistryJson: '打开 Registry JSON',
+      dependenciesLabel: '依赖项',
+      zeroDepsLabel: '零外部依赖',
     },
     archetypes: {
       'swiss-editorial': '瑞士编辑风',
@@ -1175,6 +1219,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       clearFilters: 'フィルターをリセット',
       showingLabel: '表示中',
       archetypeLabel: 'ライブ美学アーキタイプ',
+      frameworkLabel: '対象フレームワーク',
+      viewportLabel: 'ステージ幅',
+      viewportFull: 'フル幅',
+      viewportTablet: '768px',
+      viewportMobile: '375px',
+      copyCode: 'コードをコピー',
+      copyRegistry: 'Registry CLI をコピー',
+      copiedRegistry: 'Registry コピー済み',
+      openRegistryJson: 'Registry JSON を開く',
+      dependenciesLabel: '依存関係',
+      zeroDepsLabel: '外部依存なし',
     },
     archetypes: {
       'swiss-editorial': 'Swiss Editorial',
@@ -1470,6 +1525,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       clearFilters: '필터 초기화',
       showingLabel: '표시 중',
       archetypeLabel: '실시간 미학 아키타입',
+      frameworkLabel: '대상 프레임워크',
+      viewportLabel: '스테이지 너비',
+      viewportFull: '전체',
+      viewportTablet: '768px',
+      viewportMobile: '375px',
+      copyCode: '코드 복사',
+      copyRegistry: 'Registry CLI 복사',
+      copiedRegistry: 'Registry 복사됨',
+      openRegistryJson: 'Registry JSON 열기',
+      dependenciesLabel: '의존성',
+      zeroDepsLabel: '외부 의존성 없음',
     },
     archetypes: {
       'swiss-editorial': 'Swiss Editorial',
@@ -1765,6 +1831,17 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
       clearFilters: 'Restablecer filtros',
       showingLabel: 'Mostrando',
       archetypeLabel: 'Arquetipo Estético en Vivo',
+      frameworkLabel: 'Framework Destino',
+      viewportLabel: 'Ancho del Escenario',
+      viewportFull: 'Completo',
+      viewportTablet: '768px',
+      viewportMobile: '375px',
+      copyCode: 'Copiar Código',
+      copyRegistry: 'Copiar Registry CLI',
+      copiedRegistry: 'Registry Copiado',
+      openRegistryJson: 'Abrir Registry JSON',
+      dependenciesLabel: 'Dependencias',
+      zeroDepsLabel: 'Sin dependencias externas',
     },
     archetypes: {
       'swiss-editorial': 'Swiss Editorial',

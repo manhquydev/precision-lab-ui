@@ -174,6 +174,15 @@ const ARCHETYPES: AestheticArchetypeId[] = [
   'kinetic-typographic',
 ];
 
+export type PreviewFramework = 'react' | 'vue' | 'svelte' | 'web-components';
+
+const FRAMEWORKS: Array<{ id: PreviewFramework; label: string }> = [
+  { id: 'react', label: 'React 19' },
+  { id: 'vue', label: 'Vue 3' },
+  { id: 'svelte', label: 'Svelte 5' },
+  { id: 'web-components', label: 'Web Components' },
+];
+
 const CATEGORIES: RecipeCategory[] = [
   'All',
   'AI & Agent',
@@ -187,6 +196,7 @@ function RecipesWorkbenchPage() {
   const copy = RECIPES_COPY[locale];
   const [activeSlug, setActiveSlug] = useState<RecipeSlug>('command-palette');
   const [archetype, setArchetype] = useState<AestheticArchetypeId>('swiss-editorial');
+  const [framework, setFramework] = useState<PreviewFramework>('react');
   const [selectedCategory, setSelectedCategory] = useState<RecipeCategory>('All');
   const [searchInput, setSearchInput] = useState('');
   const [committedQuery, setCommittedQuery] = useState('');
@@ -348,6 +358,33 @@ function RecipesWorkbenchPage() {
           </div>
         </div>
 
+        {/* Target Framework Switcher */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            {copy.page.frameworkLabel}:
+          </span>
+          <div role="group" aria-label={copy.page.frameworkLabel} className="flex flex-wrap gap-1.5">
+            {FRAMEWORKS.map((fw) => {
+              const isSelected = framework === fw.id;
+              return (
+                <button
+                  key={fw.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setFramework(fw.id)}
+                  className={`inline-flex min-h-11 min-w-11 touch-manipulation items-center rounded-full border px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40 ${
+                    isSelected
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-muted)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {fw.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Section Jump Tabs */}
         {filteredCatalog.length > 0 && (
           <nav aria-label={copy.page.jumpLabel} className="pt-1">
@@ -409,6 +446,7 @@ function RecipesWorkbenchPage() {
               key={entry.slug}
               slug={entry.slug}
               recipe={recipeBySlug.get(entry.slug)}
+              framework={framework}
               fallbackCategory={entry.fallbackCategory}
               fallbackTags={entry.fallbackTags}
             >
