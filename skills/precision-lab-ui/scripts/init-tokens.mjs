@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMainModule } from './is-main-module.mjs';
+import { extractBrandTokensFromWebSource, fetchPublicWebSource } from './brand-extractor.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -413,6 +414,9 @@ Options:
   --polarity <mode>     Theme polarity: dual | dark-only | light-only (default: dual)
   --primary <#hex>      Override light-mode primary hex color (e.g. #0069FF)
   --secondary <#hex>    Override light-mode secondary hex color (e.g. #10B981)
+  --from-file <path>    Extract brand tokens from local HTML, CSS, or computed-styles JSON file
+  --from-url <url>      Fetch and extract brand tokens from a public http(s) URL
+  --allow-local         Allow localhost/private IPs when using --from-url
   --out <dir>           Output directory for CSS files (default: .)
   --design-doc <path>   Output path for DESIGN.md (default: <out>/DESIGN.md)
   --dry-run             Print planned outputs without writing files
@@ -428,10 +432,15 @@ export function parseArgs(argv) {
     polarity: 'dual',
     primary: null,
     secondary: null,
+    fromFile: null,
+    fromUrl: null,
+    allowLocal: false,
     out: '.',
     designDoc: null,
     dryRun: false,
     help: false,
+    _brandSet: false,
+    _polaritySet: false,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -440,16 +449,36 @@ export function parseArgs(argv) {
       opts.help = true;
     } else if (arg === '--dry-run') {
       opts.dryRun = true;
-    } else if (arg === '--brand' || arg === '--preset' || arg === '--polarity' || arg === '--primary' || arg === '--secondary' || arg === '--out' || arg === '--design-doc') {
+    } else if (arg === '--allow-local') {
+      opts.allowLocal = true;
+    } else if (
+      arg === '--brand' ||
+      arg === '--preset' ||
+      arg === '--polarity' ||
+      arg === '--primary' ||
+      arg === '--secondary' ||
+      arg === '--from-file' ||
+      arg === '--from-url' ||
+      arg === '--out' ||
+      arg === '--design-doc'
+    ) {
       const val = argv[i + 1];
       if (!val || val.startsWith('--')) {
         throw new Error(`Missing value for ${arg}`);
       }
-      if (arg === '--brand') opts.brand = val;
+      if (arg === '--brand') {
+        opts.brand = val;
+        opts._brandSet = true;
+      }
       if (arg === '--preset') opts.preset = val;
-      if (arg === '--polarity') opts.polarity = val;
+      if (arg === '--polarity') {
+        opts.polarity = val;
+        opts._polaritySet = true;
+      }
       if (arg === '--primary') opts.primary = val;
       if (arg === '--secondary') opts.secondary = val;
+      if (arg === '--from-file') opts.fromFile = val;
+      if (arg === '--from-url') opts.fromUrl = val;
       if (arg === '--out') opts.out = val;
       if (arg === '--design-doc') opts.designDoc = val;
       i += 1;
@@ -497,14 +526,29 @@ export function resolveTokens(opts) {
   };
 }
 
-export function runInitTokens(argv = process.argv.slice(2)) {
-  const opts = parseArgs(argv);
-  if (opts.help) {
-    printHelp();
-    return { exitCode: 0, help: true };
+function buildTokensFromWebExtraction(extracted, opts) {
+  const effectiveOpts = {
+    ...opts,
+    brand: opts._brandSet ? opts.brand : extracted.brand || opts.brand,
+    polarity: opts._polaritySet ? opts.polarity : extracted.polarity || opts.polarity,
+    primary: opts.primary ?? extracted.primary,
+    secondary: opts.secondary ?? extracted.secondary,
+  };
+  const tokens = resolveTokens(effectiveOpts);
+  if (!opts.primary && extracted.primaryDark) {
+    tokens.primaryDark = extracted.primaryDark;
+    tokens.primaryDarkForeground = pickReadableForeground(tokens.primaryDark);
   }
+  if (!opts.secondary && extracted.secondaryDark) {
+    tokens.secondaryDark = extracted.secondaryDark;
+    tokens.secondaryDarkForeground = pickReadableForeground(tokens.secondaryDark);
+  }
+  tokens.onBrandGradientDark = pickGradientForeground(tokens.primaryDark, tokens.secondaryDark);
+  tokens.extracted = extracted;
+  return tokens;
+}
 
-  const tokens = resolveTokens(opts);
+function emitInitTokenOutputs(opts, tokens) {
   const outDir = path.resolve(process.cwd(), opts.out);
   const designDocPath = opts.designDoc
     ? path.resolve(process.cwd(), opts.designDoc)
@@ -557,12 +601,63 @@ export function runInitTokens(argv = process.argv.slice(2)) {
   return { exitCode: 0, dryRun: false, tokens, outputs };
 }
 
-if (isMainModule(import.meta.url)) {
-  try {
-    const res = runInitTokens();
-    process.exit(res.exitCode);
-  } catch (err) {
-    process.stderr.write(`Error: ${err.message}\n`);
-    process.exit(1);
+export function runInitTokens(argv = process.argv.slice(2)) {
+  const opts = parseArgs(argv);
+  if (opts.help) {
+    printHelp();
+    return { exitCode: 0, help: true };
   }
+  if (opts.fromUrl) {
+    throw new Error('Use runInitTokensAsync() when --from-url is provided.');
+  }
+
+  let tokens;
+  if (opts.fromFile) {
+    const filePath = path.resolve(process.cwd(), opts.fromFile);
+    if (!fs.existsSync(filePath)) {
+      throw new Error(`Input file not found: ${filePath}`);
+    }
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const extracted = extractBrandTokensFromWebSource(raw, {
+      brand: opts._brandSet ? opts.brand : undefined,
+    });
+    tokens = buildTokensFromWebExtraction(extracted, opts);
+  } else {
+    tokens = resolveTokens(opts);
+  }
+
+  return emitInitTokenOutputs(opts, tokens);
+}
+
+export async function runInitTokensAsync(argv = process.argv.slice(2), options = {}) {
+  const opts = parseArgs(argv);
+  if (opts.help) {
+    printHelp();
+    return { exitCode: 0, help: true };
+  }
+
+  if (!opts.fromUrl) {
+    return runInitTokens(argv);
+  }
+
+  const fetched = await fetchPublicWebSource(opts.fromUrl, {
+    allowLocal: opts.allowLocal,
+    ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+  });
+  const extracted = extractBrandTokensFromWebSource(fetched, {
+    brand: opts._brandSet ? opts.brand : undefined,
+  });
+  const tokens = buildTokensFromWebExtraction(extracted, opts);
+  return emitInitTokenOutputs(opts, tokens);
+}
+
+if (isMainModule(import.meta.url)) {
+  runInitTokensAsync()
+    .then((res) => {
+      process.exit(res.exitCode);
+    })
+    .catch((err) => {
+      process.stderr.write(`Error: ${err.message}\n`);
+      process.exit(1);
+    });
 }

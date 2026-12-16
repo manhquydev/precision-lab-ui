@@ -6,6 +6,10 @@ import {
   SUPPORTED_FRAMEWORKS,
   adaptPatternForFramework,
 } from '../../skills/precision-lab-ui/scripts/framework-adapters.mjs';
+import {
+  PAGE_BLOCKS as RAW_PAGE_BLOCKS,
+  adaptPageBlockForFramework,
+} from '../../skills/precision-lab-ui/scripts/page-blocks.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const websiteRoot = path.resolve(__dirname, '..');
@@ -655,8 +659,26 @@ const philosophyDoc = readOptionalDoc('docs/PHILOSOPHY.md', 'philosophy');
 const roadmapDoc = readOptionalDoc('docs/ROADMAP.md', 'roadmap');
 const pilotDoc = readOptionalDoc('docs/PILOT.md', 'pilot');
 
+const pageBlocks = RAW_PAGE_BLOCKS.map((block) => {
+  const variants = {};
+  for (const fw of SUPPORTED_FRAMEWORKS) {
+    const adapted = adaptPageBlockForFramework(block.slug, fw);
+    variants[fw] = {
+      code: stripEmojis(adapted.starterCode),
+      filename: adaptFilenameForFramework(`${block.slug}.tsx`, fw),
+      dependencies: adaptDependenciesForFramework(block.dependencies, fw),
+      promptAddendum: stripEmojis(adapted.promptAddendum),
+    };
+  }
+  return {
+    ...block,
+    variants,
+  };
+});
+
 const systemCounts = {
   recipes: recipes.length,
+  blocks: pageBlocks.length,
   references: references.length,
   mcpTools: mcpToolsMeta.length,
   mcpResources: mcpResourcesMeta.length,
@@ -701,6 +723,21 @@ export interface AdaptedRecipeVariant {
   promptAddendum: string;
 }
 
+export interface PageBlock {
+  slug: string;
+  name: string;
+  type: 'registry:block';
+  category: string;
+  tags: string[];
+  aesthetics: string[];
+  motionLevel: string;
+  description: string;
+  dependencies: string[];
+  registryDependencies: string[];
+  agentPrompt: string;
+  variants: Record<string, AdaptedRecipeVariant>;
+}
+
 export interface InteractionBlueprint {
   title: string;
   summary: string;
@@ -721,6 +758,7 @@ export interface AuditFixture {
 
 export interface SystemCounts {
   recipes: number;
+  blocks: number;
   references: number;
   mcpTools: number;
   mcpResources: number;
@@ -829,6 +867,8 @@ export const REFERENCES: ReferenceDoc[] = ${JSON.stringify(references, null, 2)}
 
 export const RECIPES: ComponentRecipe[] = ${JSON.stringify(recipes, null, 2)};
 
+export const PAGE_BLOCKS: PageBlock[] = ${JSON.stringify(pageBlocks, null, 2)};
+
 export const ADAPTED_RECIPES_DATA: Record<string, Record<string, AdaptedRecipeVariant>> = ${JSON.stringify(adaptedRecipesData, null, 2)};
 
 export const FIXTURES: AuditFixture[] = ${JSON.stringify(fixtures, null, 2)};
@@ -889,6 +929,7 @@ export interface RecipeMeta {
 
 export interface SystemCounts {
   recipes: number;
+  blocks: number;
   references: number;
   mcpTools: number;
   mcpResources: number;

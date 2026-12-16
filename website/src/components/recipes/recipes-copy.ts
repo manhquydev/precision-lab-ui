@@ -28,7 +28,9 @@ export type RecipeSlug =
   | 'responsive-app-shell'
   | 'kpi-and-sparkline-telemetry'
   | 'ai-approval-and-diff-review'
-  | 'faceted-filter-and-wizard';
+  | 'faceted-filter-and-wizard'
+  | 'ai-prompt-composer'
+  | 'billing-and-quota-plans';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -79,6 +81,15 @@ export interface RecipesCopy {
   };
   archetypes: Record<AestheticArchetypeId, string>;
   categories: Record<Exclude<RecipeCategory, 'All'>, string>;
+  blocksSection: {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    depsLabel: string;
+    copyCliLabel: string;
+    copiedCliLabel: string;
+    openJsonLabel: string;
+  };
   sections: Record<
     RecipeSlug,
     {
@@ -466,6 +477,29 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'IME-safe FacetedFilterToolbar with aria-pressed pills and tabular-nums count, paired with a validated MultiStepWizard and safe-area footer.',
       },
+      'ai-prompt-composer': {
+        index: '29',
+        tabLabel: 'AI Composer',
+        title: 'AI Prompt Composer',
+        summary:
+          'Multimodal AI prompt bar with IME-safe Enter, attachment chips, model/reasoning selector, slash quick-prompt pills, and tabular-nums context budget meter.',
+      },
+      'billing-and-quota-plans': {
+        index: '30',
+        tabLabel: 'Billing & Quota',
+        title: 'Billing & Quota Plans',
+        summary:
+          'Monthly/annual billing cycle switcher, role="meter" usage quota bars, 3 plan tier cards, native <dialog> confirmation, and overflow-x-auto invoice table.',
+      },
+    },
+    blocksSection: {
+      eyebrow: 'Full-Page Blueprints (4 registry:block)',
+      title: 'Full-Page Registry Blocks',
+      subtitle: 'Install multi-recipe page architectures in one shadcn CLI command with resolved registryDependencies and framework variants.',
+      depsLabel: 'Composed recipes',
+      copyCliLabel: 'Copy npx shadcn add',
+      copiedCliLabel: 'Copied',
+      openJsonLabel: 'Open block JSON',
     },
     commandPalette: {
       triggerLabel: 'Open Recipe Palette',
@@ -861,6 +895,29 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Thanh lọc an toàn IME với thẻ aria-pressed và bộ đếm tabular-nums, kết hợp trình hướng dẫn có kiểm tra hợp lệ và chân trang safe-area.',
       },
+      'ai-prompt-composer': {
+        index: '29',
+        tabLabel: 'Soạn Prompt AI',
+        title: 'Khung Soạn Prompt AI Đa Phương Thức',
+        summary:
+          'Thanh nhập prompt an toàn IME với thẻ đính kèm, bộ chọn mô hình/suy luận, lệnh gạch chéo nhanh và thanh đo ngân sách token tabular-nums.',
+      },
+      'billing-and-quota-plans': {
+        index: '30',
+        tabLabel: 'Gói & Hạn Mức',
+        title: 'Quản Lý Gói Cước & Hạn Mức Sử Dụng',
+        summary:
+          'Bộ chuyển chu kỳ tháng/năm, thanh đo hạn mức role="meter", 3 thẻ gói cước, hộp thoại <dialog> xác nhận đổi gói và bảng hóa đơn overflow-x-auto.',
+      },
+    },
+    blocksSection: {
+      eyebrow: 'Bản Thiết Kế Toàn Trang (4 registry:block)',
+      title: 'Khối Giao Diện Toàn Trang (Registry Blocks)',
+      subtitle: 'Cài đặt kiến trúc toàn trang kết hợp nhiều mẫu chỉ với một lệnh shadcn CLI kèm registryDependencies đã phân giải.',
+      depsLabel: 'Thành phần kết hợp',
+      copyCliLabel: 'Sao chép npx shadcn add',
+      copiedCliLabel: 'Đã sao chép',
+      openJsonLabel: 'Mở JSON khối',
     },
     commandPalette: {
       triggerLabel: 'Mở bảng lệnh mẫu',
@@ -1228,6 +1285,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '分面筛选与多步向导',
         summary: 'IME 安全的分面筛选栏（aria-pressed 与 tabular-nums 计数），搭配带校验网关与安全区底栏的多步向导。',
       },
+      'ai-prompt-composer': {
+        index: '29',
+        tabLabel: 'AI 提示词输入',
+        title: 'AI 多模态提示词编辑器',
+        summary: '支持 IME 安全回车的提示词输入栏，内置附件标签、模型与推理档位选择、斜杠快捷指令与 tabular-nums 上下文预算条。',
+      },
+      'billing-and-quota-plans': {
+        index: '30',
+        tabLabel: '计费与配额',
+        title: '计费方案与用量配额',
+        summary: '月付/年付切换、role="meter" 用量配额条、三档方案卡片、原生 <dialog> 变更确认弹窗与可横向滚动账单表。',
+      },
+    },
+    blocksSection: {
+      eyebrow: '整页蓝图 (4 registry:block)',
+      title: '整页注册表区块 (Registry Blocks)',
+      subtitle: '通过一条 shadcn CLI 命令安装组合多个配方的整页架构，自动解析 registryDependencies 与多框架变体。',
+      depsLabel: '组合配方',
+      copyCliLabel: '复制 npx shadcn add',
+      copiedCliLabel: '已复制',
+      openJsonLabel: '打开区块 JSON',
     },
     commandPalette: {
       triggerLabel: '打开配方命令面板',
@@ -1582,6 +1660,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'ファセット絞り込み & マルチステップウィザード',
         summary: 'IME 対応検索と aria-pressed ピル、tabular-nums 件数表示に加え、検証ゲートとセーフエリア対応フッター付きのウィザードを提供。',
       },
+      'ai-prompt-composer': {
+        index: '29',
+        tabLabel: 'AI コンポーザー',
+        title: 'AI プロンプトコンポーザー',
+        summary: 'IME 安全な Enter 送信、添付チップ、モデル/推論ティア選択、スラッシュピル、tabular-nums コンテキスト予算メーターを統合。',
+      },
+      'billing-and-quota-plans': {
+        index: '30',
+        tabLabel: '課金とクォータ',
+        title: '課金プランと使用量クォータ',
+        summary: '月額/年額切替、role="meter" 使用量バー、3プランカード、ネイティブ <dialog> 変更確認モーダル、請求履歴テーブルを搭載。',
+      },
+    },
+    blocksSection: {
+      eyebrow: 'フルページ設計図 (4 registry:block)',
+      title: 'フルページ Registry Blocks',
+      subtitle: '複数レシピを組み合わせたページ構成を1つの shadcn CLI コマンドで導入。registryDependencies と各フレームワーク版を自動解決。',
+      depsLabel: '構成レシピ',
+      copyCliLabel: 'npx shadcn add をコピー',
+      copiedCliLabel: 'コピー済み',
+      openJsonLabel: 'ブロック JSON を開く',
     },
     commandPalette: {
       triggerLabel: 'レシピパレットを開く',
@@ -1936,6 +2035,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '패싯 필터 및 다단계 마법사',
         summary: 'IME 안전 검색과 aria-pressed 필터 칩, tabular-nums 카운트, 검증 게이트 및 세이프 에어리어 하단 바를 갖춘 마법사.',
       },
+      'ai-prompt-composer': {
+        index: '29',
+        tabLabel: 'AI 컴포저',
+        title: 'AI 프롬프트 컴포저',
+        summary: 'IME 안전 Enter 전송, 첨부 칩, 모델/추론 단계 선택, 슬래시 빠른 프롬프트 칩, tabular-nums 컨텍스트 예산 미터를 제공.',
+      },
+      'billing-and-quota-plans': {
+        index: '30',
+        tabLabel: '결제 및 할당량',
+        title: '결제 플랜 및 사용량 할당량',
+        summary: '월간/연간 주기 전환, role="meter" 사용량 바, 3개 플랜 카드, 네이티브 <dialog> 변경 확인 및 청구 내역 테이블을 포함.',
+      },
+    },
+    blocksSection: {
+      eyebrow: '전체 페이지 청사진 (4 registry:block)',
+      title: '전체 페이지 Registry Blocks',
+      subtitle: '여러 레시피를 조합한 전체 페이지 아키텍처를 단일 shadcn CLI 명령으로 설치하고 registryDependencies를 자동 해석합니다.',
+      depsLabel: '구성 레시피',
+      copyCliLabel: 'npx shadcn add 복사',
+      copiedCliLabel: '복사됨',
+      openJsonLabel: '블록 JSON 열기',
     },
     commandPalette: {
       triggerLabel: '레시피 팔레트 열기',
@@ -2290,6 +2410,27 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Filtro por Facetas y Asistente Multipaso',
         summary: 'Barra de filtros segura para IME con píldoras aria-pressed y conteo tabular-nums, más asistente validado con pie safe-area.',
       },
+      'ai-prompt-composer': {
+        index: '29',
+        tabLabel: 'Compositor IA',
+        title: 'Compositor de Prompts IA',
+        summary: 'Barra de prompt segura para IME con adjuntos, selector de modelo/razonamiento, comandos rápidos y medidor de contexto tabular-nums.',
+      },
+      'billing-and-quota-plans': {
+        index: '30',
+        tabLabel: 'Facturación y Cuota',
+        title: 'Planes de Facturación y Cuota de Uso',
+        summary: 'Selector mensual/anual, barras de cuota role="meter", 3 planes, confirmación en <dialog> nativo y tabla de facturas con scroll horizontal.',
+      },
+    },
+    blocksSection: {
+      eyebrow: 'Planos de Página Completa (4 registry:block)',
+      title: 'Bloques de Página Completa (Registry Blocks)',
+      subtitle: 'Instala arquitecturas de página completa con un solo comando shadcn CLI y dependencias registryDependencies resueltas.',
+      depsLabel: 'Recetas compuestas',
+      copyCliLabel: 'Copiar npx shadcn add',
+      copiedCliLabel: 'Copiado',
+      openJsonLabel: 'Abrir JSON del bloque',
     },
     commandPalette: {
       triggerLabel: 'Abrir paleta de recetas',

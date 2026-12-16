@@ -69,7 +69,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '18 Static Rules + 16 Deep UX Heuristics',
+    eyebrow: '20 Static Rules + 18 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -95,7 +95,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 18 static guardrails and 16 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 20 static guardrails and 18 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -135,7 +135,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: 'Hook Copied',
   },
   vi: {
-    eyebrow: '18 quy tắc tĩnh + 16 heuristic UX chuyên sâu',
+    eyebrow: '20 quy tắc tĩnh + 18 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -161,7 +161,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 18 quy tắc tĩnh và 16 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 18 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -201,7 +201,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: 'Đã chép Hook',
   },
   zh: {
-    eyebrow: '18 条静态规则 + 16 项深度 UX 启发式检查',
+    eyebrow: '20 条静态规则 + 18 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -227,7 +227,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 18 条静态守卫规则与 16 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 18 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -267,7 +267,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: '已复制钩子',
   },
   ja: {
-    eyebrow: '18 静的ルール + 16 深度 UX ヒューリスティック',
+    eyebrow: '20 静的ルール + 18 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -293,7 +293,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 18 個の静的ガードレールと 16 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 18 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -333,7 +333,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: 'フックをコピー済み',
   },
   ko: {
-    eyebrow: '18개 정적 규칙 + 16개 심층 UX 휴리스틱',
+    eyebrow: '20개 정적 규칙 + 18개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -359,7 +359,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 18개 정적 가드레일과 16개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 20개 정적 가드레일과 18개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -399,7 +399,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     copiedAgentHook: '훅 복사됨',
   },
   es: {
-    eyebrow: '18 reglas estáticas + 16 heurísticas UX profundas',
+    eyebrow: '20 reglas estáticas + 18 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -425,7 +425,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 18 reglas estáticas y las 16 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 18 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -504,6 +504,10 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Add a descriptive `alt` attribute (or `alt=""` for decorative images) to every `<img>` element.',
     'focus-visible-ring':
       'Pair `outline-none` with an explicit `focus-visible:ring-2` (or `:focus-visible` indicator) so keyboard users retain a clear focus ring.',
+    'tailwind-v4-color-wrap':
+      'Never wrap OKLCH/RGB/var(--...) tokens inside `hsl(var(--...))` in Tailwind v4; use `var(--...)` directly or `@theme inline`.',
+    'tailwind-mixed-v3-v4':
+      'Do not mix Tailwind v3 `@tailwind base/components/utilities` or `tailwind.config.*` with Tailwind v4 `@import "tailwindcss"` / `@theme` in the same project.',
     'raf-lifecycle-guard':
       'Pause `requestAnimationFrame` loops when off-screen (`IntersectionObserver`), hidden (`visibilitychange`), or `prefers-reduced-motion` is enabled.',
     'dialog-dismiss-guard':
@@ -574,6 +578,10 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thêm thuộc tính `alt` mô tả (hoặc `alt=""` cho ảnh trang trí) trên mọi thẻ `<img>`.',
     'focus-visible-ring':
       'Luôn ghép `outline-none` cùng `focus-visible:ring-2` (hoặc `:focus-visible`) để người dùng bàn phím thấy rõ vòng focus.',
+    'tailwind-v4-color-wrap':
+      'Không bọc biến OKLCH/RGB/var(--...) trong `hsl(var(--...))` ở Tailwind v4; hãy dùng trực tiếp `var(--...)` hoặc `@theme inline`.',
+    'tailwind-mixed-v3-v4':
+      'Không trộn lẫn cú pháp Tailwind v3 (`@tailwind`, `tailwind.config.*`) với Tailwind v4 (`@import "tailwindcss"`, `@theme`) trong cùng dự án.',
     'raf-lifecycle-guard':
       'Tạm dừng vòng lặp `requestAnimationFrame` khi ngoài màn hình (`IntersectionObserver`), ẩn tab (`visibilitychange`) hoặc bật `prefers-reduced-motion`.',
     'dialog-dismiss-guard':
@@ -644,6 +652,10 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '为每个 `<img>` 元素添加描述性的 `alt` 属性（装饰性图片使用 `alt=""`）。',
     'focus-visible-ring':
       '使用 `outline-none` 时请搭配 `focus-visible:ring-2`（或 `:focus-visible`）以保留键盘焦点环。',
+    'tailwind-v4-color-wrap':
+      'Tailwind v4 中切勿用 `hsl(var(--...))` 包裹 OKLCH/RGB 变量；请直接使用 `var(--...)` 或 `@theme inline`。',
+    'tailwind-mixed-v3-v4':
+      '请勿在同一项目中混用 Tailwind v3（`@tailwind`、`tailwind.config.*`）与 Tailwind v4（`@import "tailwindcss"`、`@theme`）语法。',
     'raf-lifecycle-guard':
       '当元素离开视口（`IntersectionObserver`）、页面隐藏（`visibilitychange`）或开启 `prefers-reduced-motion` 时暂停 `requestAnimationFrame` 循环。',
     'dialog-dismiss-guard':
@@ -714,6 +726,10 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'すべての `<img>` 要素に `alt` 属性（装飾画像には `alt=""`）を指定してください。',
     'focus-visible-ring':
       '`outline-none` を使用する場合は `focus-visible:ring-2` などの `:focus-visible` フォーカスリングを併記してください。',
+    'tailwind-v4-color-wrap':
+      'Tailwind v4 で OKLCH/RGB 変数を `hsl(var(--...))` でラップしないでください。`var(--...)` または `@theme inline` を直接使用してください。',
+    'tailwind-mixed-v3-v4':
+      '同一プロジェクト内で Tailwind v3（`@tailwind`、`tailwind.config.*`）と Tailwind v4（`@import "tailwindcss"`、`@theme`）を混在させないでください。',
     'raf-lifecycle-guard':
       '画面外（`IntersectionObserver`）、非表示（`visibilitychange`）、または `prefers-reduced-motion` 有効時に `requestAnimationFrame` ループを一時停止してください。',
     'dialog-dismiss-guard':
@@ -784,6 +800,10 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '모든 `<img>` 요소에 설명적인 `alt` 속성(장식용 이미지는 `alt=""`)을 추가하세요.',
     'focus-visible-ring':
       '`outline-none`을 사용할 때는 키보드 포커스 링을 유지하도록 `focus-visible:ring-2` 등을 함께 지정하세요.',
+    'tailwind-v4-color-wrap':
+      'Tailwind v4에서 OKLCH/RGB 변수를 `hsl(var(--...))`로 감싸지 마세요. `var(--...)` 또는 `@theme inline`을 직접 사용하세요.',
+    'tailwind-mixed-v3-v4':
+      '동일 프로젝트에서 Tailwind v3(`@tailwind`, `tailwind.config.*`)와 Tailwind v4(`@import "tailwindcss"`, `@theme`) 문법을 혼용하지 마세요.',
     'raf-lifecycle-guard':
       '화면 밖(`IntersectionObserver`), 비활성 탭(`visibilitychange`), 또는 `prefers-reduced-motion` 활성화 시 `requestAnimationFrame` 루프를 일시 중지하세요.',
     'dialog-dismiss-guard':
@@ -854,6 +874,10 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Agrega un atributo `alt` descriptivo (o `alt=""` si es decorativa) en cada elemento `<img>`.',
     'focus-visible-ring':
       'Combina `outline-none` con `focus-visible:ring-2` (o `:focus-visible`) para preservar el anillo de foco en teclado.',
+    'tailwind-v4-color-wrap':
+      'No envuelvas tokens OKLCH/RGB dentro de `hsl(var(--...))` en Tailwind v4; usa `var(--...)` directamente o `@theme inline`.',
+    'tailwind-mixed-v3-v4':
+      'No mezcles sintaxis de Tailwind v3 (`@tailwind`, `tailwind.config.*`) con Tailwind v4 (`@import "tailwindcss"`, `@theme`) en el mismo proyecto.',
     'raf-lifecycle-guard':
       'Pausa los bucles `requestAnimationFrame` cuando estén fuera de pantalla (`IntersectionObserver`), ocultos (`visibilitychange`) o con `prefers-reduced-motion`.',
     'dialog-dismiss-guard':

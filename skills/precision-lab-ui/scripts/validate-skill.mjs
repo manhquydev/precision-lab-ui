@@ -494,7 +494,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   let extraStats = {};
 
   if (absRoot === DEFAULT_REPO_ROOT) {
-    const expectedVersion = '6.1.0';
+    const expectedVersion = '6.2.0';
     const pkgPath = path.join(absRoot, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
     if (pkg.version !== expectedVersion) {
@@ -528,17 +528,40 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     const resourceCount = listResources().length;
     const toolDefsBytes = Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8');
 
-    if (recipeFiles.length !== 28) errors.push(`Expected 28 recipes (got ${recipeFiles.length}).`);
+    if (recipeFiles.length !== 30) errors.push(`Expected 30 recipes (got ${recipeFiles.length}).`);
     if (refFiles.length !== 14) errors.push(`Expected 14 references (got ${refFiles.length}).`);
-    if (staticRuleCount !== 18) errors.push(`Expected 18 static rules (got ${staticRuleCount}).`);
+    if (staticRuleCount !== 20) errors.push(`Expected 20 static rules (got ${staticRuleCount}).`);
     if (resourceCount !== 19) errors.push(`Expected 19 MCP resources (got ${resourceCount}).`);
-    if (TOOL_DEFINITIONS.length !== 12) errors.push(`Expected 12 MCP tools (got ${TOOL_DEFINITIONS.length}).`);
+    if (TOOL_DEFINITIONS.length !== 13) errors.push(`Expected 13 MCP tools (got ${TOOL_DEFINITIONS.length}).`);
     if (toolDefsBytes >= 12000) errors.push(`TOOL_DEFINITIONS exceeds 12000 bytes (${toolDefsBytes}).`);
 
     const regData = JSON.parse(fs.readFileSync(path.join(assetsDir, 'registry.json'), 'utf8'));
     const termData = JSON.parse(fs.readFileSync(path.join(assetsDir, 'terminology.json'), 'utf8'));
     if (regData.version !== expectedVersion) errors.push(`registry.json version must be ${expectedVersion}.`);
     if (termData.version !== expectedVersion) errors.push(`terminology.json version must be ${expectedVersion}.`);
+
+    const recipeSlugs = new Set((regData.items || []).map((i) => i.slug));
+    if (!Array.isArray(regData.blocks) || regData.blocks.length !== 4) {
+      errors.push(`Expected 4 blocks in registry.json (got ${Array.isArray(regData.blocks) ? regData.blocks.length : 'non-array'}).`);
+    } else {
+      if (EMOJI_RE.test(JSON.stringify(regData.blocks))) {
+        errors.push('registry.json blocks must contain zero UI emojis.');
+      }
+      for (const block of regData.blocks) {
+        if (block.type !== 'registry:block') {
+          errors.push(`Block "${block.slug}" must have type "registry:block".`);
+        }
+        if (!Array.isArray(block.registryDependencies) || block.registryDependencies.length === 0) {
+          errors.push(`Block "${block.slug}" must have non-empty registryDependencies.`);
+        } else {
+          for (const dep of block.registryDependencies) {
+            if (!recipeSlugs.has(dep)) {
+              errors.push(`Block "${block.slug}" references unknown recipe "${dep}".`);
+            }
+          }
+        }
+      }
+    }
 
     const compactRegistryBytes = Buffer.byteLength(JSON.stringify(searchPatternRegistry(regData, {})), 'utf8');
     const compactTermBytes = Buffer.byteLength(JSON.stringify(lookupUiTerminology(termData, {})), 'utf8');
@@ -554,6 +577,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
 
     extraStats = {
       recipeCount: recipeFiles.length,
+      blockCount: Array.isArray(regData.blocks) ? regData.blocks.length : 0,
       staticRuleCount,
       resourceCount,
       toolDefsBytes,

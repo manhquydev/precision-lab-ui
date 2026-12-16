@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   scanProjectUi,
+  scanProjectPayloads,
   formatAntiReinventionRules,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 
@@ -253,4 +254,150 @@ test('CLI: --format json, --emit-rules claude, --out, and missing dir exit 1', (
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('scanProjectPayloads & scanProjectUi detect primitiveBase, iconLibrary, tailwindVersion, and customWrappers (capped at 40)', () => {
+  const dir = makeTempProject('wrappers');
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'brownfield-edge-app',
+        dependencies: {
+          react: '19.0.0',
+          '@base-ui/react': '^1.0.0',
+          '@phosphor-icons/react': '^2.1.0',
+        },
+        devDependencies: {
+          '@tailwindcss/vite': '^4.0.0',
+          typescript: '^5.6.0',
+        },
+      }),
+      'utf8'
+    );
+
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'layout'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'layout', 'AppShell.tsx'),
+      `export function AppShell() { return null; }\nexport const TopBar = () => null;\n`,
+      'utf8'
+    );
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'common'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'common', 'EmptyState.tsx'),
+      `export function EmptyState() { return null; }\n`,
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'BrandHeader.tsx'),
+      `export function BrandHeader() { return null; }\n`,
+      'utf8'
+    );
+
+    const css = `@import "tailwindcss";\n@theme inline { --color-brand-primary: #0069ff; }\n:root { --brand-primary: #0069ff; }\n`;
+    fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'src', 'index.css'), css, 'utf8');
+
+    const diskScan = scanProjectUi(dir);
+    assert.equal(diskScan.primitiveBase, 'base-ui');
+    assert.equal(diskScan.iconLibrary, '@phosphor-icons/react');
+    assert.equal(diskScan.tailwindVersion, 'v4');
+    assert.deepEqual(
+      diskScan.customWrappers.map((w) => w.name),
+      ['AppShell', 'BrandHeader', 'EmptyState', 'TopBar']
+    );
+
+    const payloadScan = scanProjectPayloads({
+      packageJson: {
+        name: 'brownfield-edge-app',
+        dependencies: {
+          react: '19.0.0',
+          '@base-ui/react': '^1.0.0',
+          '@phosphor-icons/react': '^2.1.0',
+        },
+        devDependencies: {
+          '@tailwindcss/vite': '^4.0.0',
+          typescript: '^5.6.0',
+        },
+      },
+      cssContent: css,
+      componentFiles: [
+        { path: 'src/components/layout/AppShell.tsx', content: `export function AppShell() {}\nexport const TopBar = () => null;\n` },
+        { path: 'src/components/common/EmptyState.tsx', content: `export function EmptyState() {}\n` },
+        { path: 'src/components/BrandHeader.tsx', content: `export function BrandHeader() {}\n` },
+      ],
+    });
+
+    assert.equal(payloadScan.primitiveBase, diskScan.primitiveBase);
+    assert.equal(payloadScan.iconLibrary, diskScan.iconLibrary);
+    assert.equal(payloadScan.tailwindVersion, diskScan.tailwindVersion);
+    assert.deepEqual(payloadScan.customWrappers, diskScan.customWrappers);
+
+    const rules = formatAntiReinventionRules(payloadScan, 'design-md');
+    assert.match(rules, /customWrappers/);
+    assert.match(rules, /AppShell/);
+    assert.match(rules, /never install a second primitive library/i);
+    assert.match(rules, /Tailwind `v4` detected/i);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('scanProjectPayloads detects all primitiveBases, iconLibraries, tailwindVersions, and caps customWrappers at 40', () => {
+  const manyFiles = Array.from({ length: 45 }, (_, idx) => ({
+    path: `src/components/common/Widget${String(idx + 1).padStart(2, '0')}.tsx`,
+    content: `export function Widget${String(idx + 1).padStart(2, '0')}() { return null; }\n`,
+  }));
+
+  const res = scanProjectPayloads({
+    packageJson: {
+      name: 'svelte-bits',
+      dependencies: {
+        svelte: '^5.0.0',
+        'bits-ui': '^1.0.0',
+        'lucide-svelte': '^0.450.0',
+      },
+      devDependencies: {
+        tailwindcss: '^3.4.0',
+      },
+    },
+    componentsJson: {
+      iconLibrary: 'lucide',
+    },
+    tailwindConfig: `export default { theme: { colors: { primary: '#123456' } } };`,
+    componentFiles: manyFiles,
+  });
+
+  assert.equal(res.framework, 'svelte');
+  assert.equal(res.primitiveBase, 'bits-ui');
+  assert.equal(res.iconLibrary, 'lucide');
+  assert.equal(res.tailwindVersion, 'v3');
+  assert.equal(res.customWrappers.length, 40);
+  assert.equal(res.customWrappers[0].name, 'Widget01');
+  assert.equal(res.customWrappers[39].name, 'Widget40');
+
+  const rules = formatAntiReinventionRules(res, 'agents');
+  assert.match(rules, /Tailwind `v3` detected/i);
+  assert.match(rules, /Primitive base is `bits-ui`/i);
+
+  // Also check remaining primitive bases
+  assert.equal(
+    scanProjectPayloads({ packageJson: { dependencies: { '@headlessui/react': '^2.0.0' } } }).primitiveBase,
+    'headlessui'
+  );
+  assert.equal(
+    scanProjectPayloads({ packageJson: { dependencies: { 'react-aria-components': '^1.0.0' } } }).primitiveBase,
+    'react-aria'
+  );
+  assert.equal(
+    scanProjectPayloads({ packageJson: { dependencies: { '@ark-ui/react': '^4.0.0' } } }).primitiveBase,
+    'ark-ui'
+  );
+  assert.equal(
+    scanProjectPayloads({ packageJson: { dependencies: { 'reka-ui': '^2.0.0' } } }).primitiveBase,
+    'reka-ui'
+  );
+  assert.equal(scanProjectPayloads({ packageJson: { dependencies: {} } }).primitiveBase, 'none');
+  assert.equal(scanProjectPayloads({ packageJson: { dependencies: {} } }).iconLibrary, 'none');
+  assert.equal(scanProjectPayloads({ packageJson: { dependencies: {} } }).tailwindVersion, 'none');
 });

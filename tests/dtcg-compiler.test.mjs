@@ -901,3 +901,41 @@ test('parseTailwindConfigTokens infers dark-only and dual polarity and CLI auto-
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('compileDtcgTokens compiles web-source into css, dtcg, and design-md', () => {
+  assert.ok(DTCG_INPUT_FORMATS.includes('web-source'));
+  const html = `<!doctype html>
+  <html>
+    <head>
+      <title>Signal Forge</title>
+      <meta name="theme-color" content="#2563EB" />
+      <style>
+        :root {
+          --surface-canvas: #FFFFFF;
+          --text-primary: #09090B;
+          --brand-secondary: #047857;
+        }
+        .dark {
+          --surface-canvas: #09090B;
+          --text-primary: #FAFAFA;
+          --brand-primary: #60A5FA;
+          --brand-secondary: #34D399;
+        }
+      </style>
+    </head>
+    <body></body>
+  </html>`;
+
+  const res = compileDtcgTokens({
+    inputFormat: 'web-source',
+    content: html,
+    outputFormats: ['css', 'dtcg', 'design-md'],
+  });
+
+  assert.equal(res.brand, 'Signal Forge');
+  assert.equal(res.inputFormat, 'web-source');
+  assert.equal(res.contrastReport.passed, true);
+  assert.ok(res.outputs.css.includes('light-dark(#2563EB, #60A5FA)'));
+  assert.equal(res.outputs.dtcg.color.light.brandPrimary.$value, '#2563EB');
+  assert.ok(res.outputs.designMd.includes('# Signal Forge — DESIGN.md'));
+});

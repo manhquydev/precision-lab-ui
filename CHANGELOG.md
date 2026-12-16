@@ -5,6 +5,20 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.0] - 2026-12-16
+
+### Added
+
+- **MCP Tool #13 `scan_project_ui` & Web-Source Brand Extractor (`brand-extractor`):**
+  - Added `skills/precision-lab-ui/scripts/brand-extractor.mjs` and `website/src/lib/brand-extractor.ts` (`extractBrandTokensFromWebSource`) to extract brand hexes, fonts, polarity, and WCAG contrast repairs from raw HTML, legacy CSS, and computed-styles JSON, wired into `compile_dtcg_tokens` (`inputFormat: "web-source"` + auto-detect) and `/tokens?tab=brief`.
+  - Added `scanProjectPayloads` (`scan-project.mjs` + `website/src/lib/project-scanner.ts`) and MCP Tool #13 `scan_project_ui` across local stdio (`mcp/tools.mjs`) and Edge MCP (`/mcp`).
+- **20 Static Rules & 18 UX Heuristics:**
+  - Added Tailwind v4 color-wrap / mixed-v3-v4 and WCAG 2.2 `positive-tabindex` / `link-purpose-clarity` guards in `audit-ui.mjs`, `ux-heuristics.mjs`, and `website/src/lib/audit-engine.ts` (`18 -> 20` static rules, `16 -> 18` UX heuristics).
+- **30 Recipes, 4 Full-Page `registry:block` Page Blocks & 65 Canonical EN/VI Terms:**
+  - Added `ai-prompt-composer.tsx` and `billing-and-quota-plans.tsx` (`28 -> 30` recipes) with 4-framework parity and live `/recipes` demos.
+  - Added `skills/precision-lab-ui/scripts/page-blocks.mjs` (`4` `registry:block` blueprints: `block-ai-chat-studio`, `block-saas-landing`, `block-admin-ops-console`, `block-settings-and-billing`) served via `search_pattern_registry`, `get_component_recipe`, `/r/registry.json`, `/r/block-*.json`, and `/recipes`.
+  - Expanded `terminology.json` (`61 -> 65` canonical EN/VI terms: `prompt-composer`, `context-budget-meter`, `usage-quota-meter`, `billing-plan-switcher`).
+
 ## [6.1.0] - 2026-12-16
 
 ### Added

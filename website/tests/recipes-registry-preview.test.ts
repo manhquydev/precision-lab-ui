@@ -35,8 +35,8 @@ describe('recipes interactive registry preview', () => {
     }
   });
 
-  it('provides non-empty code, filename, dependencies, and promptAddendum across all 4 frameworks for all 28 recipes', () => {
-    expect(RECIPES).toHaveLength(28);
+  it('provides non-empty code, filename, dependencies, and promptAddendum across all 4 frameworks for all 30 recipes', () => {
+    expect(RECIPES).toHaveLength(30);
     for (const recipe of RECIPES) {
       const variants = ADAPTED_RECIPES_DATA[recipe.slug];
       expect(variants).toBeDefined();

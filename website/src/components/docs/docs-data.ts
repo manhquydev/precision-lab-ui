@@ -152,6 +152,8 @@ const MCP_TOOL_DESC_VI: Record<string, string> = {
     'Biên dịch hai chiều giữa W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS và DESIGN.md kèm kiểm chứng tương phản WCAG AA & APCA Lc.',
   lookup_ui_terminology:
     `Tra cứu ngược thuật ngữ UI chuẩn, bảng phân biệt và ${SYSTEM_COUNTS.disciplines} bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh.`,
+  scan_project_ui:
+    'Kiểm kê thành phần UI, token, components.json và cấu hình Tailwind, đồng thời xuất quy tắc DESIGN.md / CLAUDE / Cursor / AGENTS.',
 };
 
 const MCP_TOOL_DESC_ZH: Record<string, string> = {
@@ -179,6 +181,8 @@ const MCP_TOOL_DESC_ZH: Record<string, string> = {
     '在 W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS 与 DESIGN.md 之间双向编译，并校验 WCAG AA 与 APCA Lc 对比度。',
   lookup_ui_terminology:
     `按日常描述反向检索规范 UI 术语、易混淆辨析矩阵与 ${SYSTEM_COUNTS.disciplines} 门设计学科。`,
+  scan_project_ui:
+    '盘点存量 UI 组件、令牌、components.json 与 Tailwind 配置，并生成 DESIGN.md / CLAUDE / Cursor / AGENTS 守卫规则。',
 };
 
 const MCP_TOOL_DESC_JA: Record<string, string> = {
@@ -206,6 +210,8 @@ const MCP_TOOL_DESC_JA: Record<string, string> = {
     'W3C DTCG 2025.10 JSON、Tailwind v4 @theme CSS、DESIGN.md を双方向コンパイルし、WCAG AA と APCA Lc コントラストを検証します。',
   lookup_ui_terminology:
     `日常的な説明から正規 UI 用語、類似コンポーネント比較、${SYSTEM_COUNTS.disciplines} の専門領域を逆引き検索します。`,
+  scan_project_ui:
+    '既存の UI プリミティブ、トークン、components.json、Tailwind 設定を棚卸しし、DESIGN.md / CLAUDE / Cursor / AGENTS ルールを出力します。',
 };
 
 const MCP_TOOL_DESC_KO: Record<string, string> = {
@@ -233,6 +239,8 @@ const MCP_TOOL_DESC_KO: Record<string, string> = {
     'W3C DTCG 2025.10 JSON, Tailwind v4 @theme CSS, DESIGN.md 간 양방향 컴파일 및 WCAG AA / APCA Lc 대비 검증을 수행합니다.',
   lookup_ui_terminology:
     `일상적 설명으로 표준 UI 용어, 유사 컴포넌트 비교 및 ${SYSTEM_COUNTS.disciplines}개 전문 영역을 역방향 검색합니다.`,
+  scan_project_ui:
+    '기존 UI 프리미티브, 토큰, components.json 및 Tailwind 설정을 점검하고 DESIGN.md / CLAUDE / Cursor / AGENTS 규칙을 생성합니다.',
 };
 
 const MCP_TOOL_DESC_ES: Record<string, string> = {
@@ -260,6 +268,8 @@ const MCP_TOOL_DESC_ES: Record<string, string> = {
     'Compila bidireccionalmente entre W3C DTCG 2025.10 JSON, @theme CSS de Tailwind v4 y DESIGN.md con verificación WCAG AA y APCA Lc.',
   lookup_ui_terminology:
     `Búsqueda inversa de terminología UI canónica, matrices de desambiguación y ${SYSTEM_COUNTS.disciplines} disciplinas de diseño.`,
+  scan_project_ui:
+    'Inventaría primitivas UI, tokens, components.json y configuración Tailwind, y emite reglas DESIGN.md / CLAUDE / Cursor / AGENTS.',
 };
 
 export const MCP_TOOLS: McpToolDoc[] = MCP_TOOLS_META.map((tool) => ({
@@ -629,12 +639,12 @@ const PROJECT_DOC_LOCALES: Record<
       es: 'Arquitectura y Estrella Polar',
     },
     summaries: {
-      en: 'Design philosophy, user-led design interview contract, SSOT pipeline, and v6.1.0 architecture.',
-      vi: 'Triết lý thiết kế, hợp đồng phỏng vấn do người dùng dẫn dắt, đường ống SSOT và kiến trúc v6.1.0.',
-      zh: '设计理念、用户主导的设计访谈契约、SSOT 流水线与 v6.1.0 架构。',
-      ja: '設計哲学、ユーザー主導のデザインインタビュー契約、SSOT パイプライン、v6.1.0 アーキテクチャ。',
-      ko: '설계 철학, 사용자 주도 디자인 인터뷰 계약, SSOT 파이프라인 및 v6.1.0 아키텍처.',
-      es: 'Filosofía de diseño, contrato de entrevista guiada por el usuario, pipeline SSOT y arquitectura v6.1.0.',
+      en: 'Design philosophy, user-led design interview contract, SSOT pipeline, and v6.2.0 architecture.',
+      vi: 'Triết lý thiết kế, hợp đồng phỏng vấn do người dùng dẫn dắt, đường ống SSOT và kiến trúc v6.2.0.',
+      zh: '设计理念、用户主导的设计访谈契约、SSOT 流水线与 v6.2.0 架构。',
+      ja: '設計哲学、ユーザー主導のデザインインタビュー契約、SSOT パイプライン、v6.2.0 アーキテクチャ。',
+      ko: '설계 철학, 사용자 주도 디자인 인터뷰 계약, SSOT 파이프라인 및 v6.2.0 아키텍처.',
+      es: 'Filosofía de diseño, contrato de entrevista guiada por el usuario, pipeline SSOT y arquitectura v6.2.0.',
     },
   },
   roadmap: {
@@ -648,12 +658,12 @@ const PROJECT_DOC_LOCALES: Record<
       es: 'Hoja de ruta del producto',
     },
     summaries: {
-      en: 'Completed milestones, v6.1.0 hardening priorities, and upcoming platform capabilities.',
-      vi: 'Các cột mốc đã hoàn thành, ưu tiên củng cố v6.1.0 và năng lực nền tảng sắp tới.',
-      zh: '已完成的里程碑、v6.1.0 强化重点与即将推出的平台能力。',
-      ja: '完了したマイルストーン、v6.1.0 強化の優先事項、今後のプラットフォーム機能。',
-      ko: '완료된 마일스톤, v6.1.0 강화 우선순위 및 향후 플랫폼 기능.',
-      es: 'Hitos completados, prioridades de endurecimiento v6.1.0 y próximas capacidades.',
+      en: 'Completed milestones, v6.2.0 hardening priorities, and upcoming platform capabilities.',
+      vi: 'Các cột mốc đã hoàn thành, ưu tiên củng cố v6.2.0 và năng lực nền tảng sắp tới.',
+      zh: '已完成的里程碑、v6.2.0 强化重点与即将推出的平台能力。',
+      ja: '完了したマイルストーン、v6.2.0 強化の優先事項、今後のプラットフォーム機能。',
+      ko: '완료된 마일스톤, v6.2.0 강화 우선순위 및 향후 플랫폼 기능.',
+      es: 'Hitos completados, prioridades de endurecimiento v6.2.0 y próximas capacidades.',
     },
   },
   pilot: {

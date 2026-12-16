@@ -1,5 +1,5 @@
 {
-  "version": "6.1.0",
+  "version": "6.2.0",
   "disciplines": [
     {
       "id": "ui",
@@ -2613,6 +2613,134 @@
       "a11yNotes": "Set aria-current='step' on the active step, announce validation failures via role='alert', and keep buttons >= 44px.",
       "aiPrompt": "Use MultiStepWizard from faceted-filter-and-wizard with aria-current='step' and pb-[env(safe-area-inset-bottom,0px)].",
       "recipeSlug": "faceted-filter-and-wizard",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "prompt-composer",
+      "canonicalName": "AI Prompt Composer",
+      "category": "ai-agent",
+      "disciplines": [
+        "ixd",
+        "a11y",
+        "ui"
+      ],
+      "casualPhrases": [
+        "ai chat input box with attachments and model picker",
+        "multimodal prompt bar with slash commands",
+        "chat composer with enter to send and stop button"
+      ],
+      "casualPhrasesVi": [
+        "ô nhập prompt ai có đính kèm tệp và chọn mô hình",
+        "thanh soạn thảo chat ai có lệnh gạch chéo",
+        "khung nhập liệu gửi enter an toàn tiếng việt"
+      ],
+      "summary": "An IME-safe auto-growing prompt composer with attachment chips, model/reasoning selectors, slash quick-prompt pills, and Send/Stop controls.",
+      "summaryVi": "Khung soạn thảo prompt tự giãn dòng an toàn IME với thẻ đính kèm, bộ chọn mô hình/suy luận, thẻ lệnh nhanh và nút gửi/dừng.",
+      "confusedWith": [
+        "command-palette",
+        "ai-agent-surface"
+      ],
+      "whenToUse": "Conversational AI studios, code assistants, and multimodal task inputs requiring keyboard and mobile ergonomics.",
+      "avoidWhen": "Simple single-line keyword search bars; use a standard search input or CommandPalette.",
+      "a11yNotes": "Use text-base md:text-sm on textarea, guard Enter with isComposing || keyCode === 229, and keep remove/send buttons >= 44px.",
+      "aiPrompt": "Use AiPromptComposer from ai-prompt-composer with IME-safe Enter, attachment chips, model/tier selectors, and >= 44px controls.",
+      "recipeSlug": "ai-prompt-composer",
+      "blueprintSurface": "ai-agent"
+    },
+    {
+      "slug": "context-budget-meter",
+      "canonicalName": "Context Token Budget Meter",
+      "category": "ai-agent",
+      "disciplines": [
+        "ui",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "token window progress bar in chat input",
+        "context limit meter showing used tokens",
+        "ai prompt token counter bar"
+      ],
+      "casualPhrasesVi": [
+        "thanh đo dung lượng token ngữ cảnh",
+        "bộ đếm giới hạn token trong khung chat",
+        "thanh tiến trình ngân sách ngữ cảnh"
+      ],
+      "summary": "A tabular-nums progressbar indicator displaying live prompt token consumption against the model's maximum context window.",
+      "summaryVi": "Chỉ báo thanh tiến trình dùng tabular-nums hiển thị lượng token tiêu thụ so với cửa sổ ngữ cảnh tối đa của mô hình.",
+      "confusedWith": [
+        "usage-quota-meter",
+        "loading-system"
+      ],
+      "whenToUse": "AI prompt composers and long-context sessions where users need immediate visibility into remaining token headroom.",
+      "avoidWhen": "Account-wide monthly billing quotas; use usage-quota-meter instead.",
+      "a11yNotes": "Expose role='progressbar' with aria-valuenow, aria-valuemin, aria-valuemax, and a clear text readout in tabular-nums.",
+      "aiPrompt": "Include the role='progressbar' context budget meter from ai-prompt-composer with tabular-nums readouts and warning thresholds.",
+      "recipeSlug": "ai-prompt-composer",
+      "blueprintSurface": "ai-agent"
+    },
+    {
+      "slug": "usage-quota-meter",
+      "canonicalName": "Usage Quota Meter",
+      "category": "controls",
+      "disciplines": [
+        "ui",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "monthly plan usage bar for tokens and seats",
+        "account quota meter with limits",
+        "billing consumption progress meter"
+      ],
+      "casualPhrasesVi": [
+        "thanh đo hạn mức sử dụng gói cước",
+        "chỉ báo mức tiêu thụ token và ghế thành viên",
+        "thanh tiến trình hạn mức tài khoản"
+      ],
+      "summary": "A semantic role='meter' bar with tabular-nums readouts tracking workspace consumption across tokens, seats, and audit runs.",
+      "summaryVi": "Thanh đo ngữ nghĩa role='meter' với số tabular-nums theo dõi mức tiêu thụ của workspace theo token, số ghế và lượt kiểm tra.",
+      "confusedWith": [
+        "context-budget-meter",
+        "kpi-and-sparkline-telemetry"
+      ],
+      "whenToUse": "Billing dashboards and workspace settings where teams monitor monthly plan allowances.",
+      "avoidWhen": "Per-message prompt context limits; use context-budget-meter instead.",
+      "a11yNotes": "Use role='meter' with aria-valuenow, aria-valuemin, aria-valuemax, and never rely on color alone for high-usage warnings.",
+      "aiPrompt": "Use the role='meter' quota bars from billing-and-quota-plans with tabular-nums readouts and 1px hairline containers.",
+      "recipeSlug": "billing-and-quota-plans",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "billing-plan-switcher",
+      "canonicalName": "Billing Plan Switcher",
+      "category": "controls",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "monthly vs annual pricing plan switcher",
+        "subscription tier selector with confirmation modal",
+        "saas plan upgrade and invoice table"
+      ],
+      "casualPhrasesVi": [
+        "bộ chuyển đổi gói thanh toán tháng và năm",
+        "chọn gói nâng cấp kèm hộp thoại xác nhận",
+        "bảng gói cước và lịch sử hóa đơn"
+      ],
+      "summary": "A monthly/annual billing cycle toggle paired with tier cards, a native <dialog> plan-change confirmation, and an invoice history table.",
+      "summaryVi": "Bộ chuyển chu kỳ tháng/năm kết hợp thẻ gói cước, hộp thoại <dialog> xác nhận đổi gói và bảng lịch sử hóa đơn.",
+      "confusedWith": [
+        "pricing-and-booking-trust",
+        "segmented-control"
+      ],
+      "whenToUse": "Authenticated workspace billing and subscription management pages.",
+      "avoidWhen": "Public marketing pricing comparisons without account context; use pricing-and-booking-trust.",
+      "a11yNotes": "Keep cycle toggles >= 44px, wrap the invoice table in overflow-x-auto, and use native <dialog closedby='any'> for confirmation.",
+      "aiPrompt": "Use BillingAndQuotaPlans from billing-and-quota-plans with >= 44px cycle toggle, native <dialog> confirmation, and overflow-x-auto invoices.",
+      "recipeSlug": "billing-and-quota-plans",
       "blueprintSurface": "admin-ops"
     }
   ]

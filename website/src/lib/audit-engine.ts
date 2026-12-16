@@ -21,7 +21,9 @@ export type AuditRuleId =
   | 'oklch-apca-palette-contrast'
   | 'theme-inline-var'
   | 'img-alt-required'
-  | 'focus-visible-ring';
+  | 'focus-visible-ring'
+  | 'tailwind-v4-color-wrap'
+  | 'tailwind-mixed-v3-v4';
 
 export type UxHeuristicRuleId =
   | 'raf-lifecycle-guard'
@@ -39,7 +41,9 @@ export type UxHeuristicRuleId =
   | 'arbitrary-color-drift'
   | 'unwrapped-wide-table'
   | 'form-autocomplete-wiring'
-  | 'fixed-bottom-safe-area';
+  | 'fixed-bottom-safe-area'
+  | 'positive-tabindex'
+  | 'ambiguous-link-text';
 
 export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
 
@@ -49,7 +53,8 @@ export type SafeFixRuleId =
   | 'implicit-button-type'
   | 'dvh-viewport'
   | 'ios-input-zoom'
-  | 'sticky-ancestor-overflow';
+  | 'sticky-ancestor-overflow'
+  | 'positive-tabindex';
 
 export type AgentHookTarget = 'claude' | 'cursor' | 'git-pre-commit';
 
@@ -178,6 +183,8 @@ export const RULE_SEVERITY: Record<AuditRuleId, AuditSeverity> = {
   'theme-inline-var': 'warn',
   'img-alt-required': 'error',
   'focus-visible-ring': 'warn',
+  'tailwind-v4-color-wrap': 'error',
+  'tailwind-mixed-v3-v4': 'warn',
 };
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
@@ -399,6 +406,113 @@ function checkThemeInlineVar(
         headerLine,
         'theme-inline-var',
         '`@theme` block references CSS custom properties (`var(--...)`) without `@theme inline`; use `@theme inline { ... }` in Tailwind v4.'
+      );
+    }
+  }
+}
+
+function checkTailwindV4ColorWrap(
+  content: string,
+  filePath: string,
+  findings: AuditFinding[],
+  lineOffset = 0
+): void {
+  const stripped = stripCssCommentsPreserveLines(content);
+  const colorVars = new Set<string>();
+  const braceStack: boolean[] = [];
+  let quote: string | null = null;
+  let tokenStart = 0;
+
+  const recordThemeColorVar = (decl: string): void => {
+    const m = decl.trim().match(/^(--[A-Za-z0-9_-]+)\s*:\s*([\s\S]+)$/);
+    if (!m) return;
+    const val = m[2].replace(/!important\s*$/i, '').trim();
+    if (/^(?:#|oklch\(|hsla?\(|rgba?\(|color\()/i.test(val)) {
+      colorVars.add(m[1]);
+    }
+  };
+
+  for (let i = 0; i < stripped.length; i += 1) {
+    const ch = stripped[i];
+    if (quote) {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '{') {
+      const selector = stripped.slice(tokenStart, i).trim();
+      braceStack.push(/(?::root\b|\.dark\b|\[data-theme\b)/i.test(selector));
+      tokenStart = i + 1;
+    } else if (ch === '}') {
+      if (braceStack.length > 0 && braceStack[braceStack.length - 1]) {
+        recordThemeColorVar(stripped.slice(tokenStart, i));
+      }
+      braceStack.pop();
+      tokenStart = i + 1;
+    } else if (ch === ';') {
+      if (braceStack.length > 0 && braceStack[braceStack.length - 1]) {
+        recordThemeColorVar(stripped.slice(tokenStart, i));
+      }
+      tokenStart = i + 1;
+    }
+  }
+
+  const cssLines = stripped.split(/\r?\n/);
+  const wrapVarRe = /\b(?:hsla?|rgba?)\(\s*var\(\s*(--[A-Za-z0-9_-]+)/gi;
+  const nestedColorRe = /\b(?:hsla?|rgba?)\(\s*(?:oklch|hsla?|rgba?|color)\s*\(/i;
+
+  for (let i = 0; i < cssLines.length; i += 1) {
+    const line = cssLines[i];
+    if (nestedColorRe.test(line)) {
+      addFinding(
+        findings,
+        filePath,
+        lineOffset + i + 1,
+        'tailwind-v4-color-wrap',
+        'Nested CSS color function (e.g. `hsl(oklch(...))` / `hsl(hsl(...))`) is invalid; reference the color value directly.'
+      );
+      continue;
+    }
+    wrapVarRe.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = wrapVarRe.exec(line)) !== null) {
+      if (colorVars.has(m[1])) {
+        addFinding(
+          findings,
+          filePath,
+          lineOffset + i + 1,
+          'tailwind-v4-color-wrap',
+          `Custom property \`${m[1]}\` already holds a full CSS color value and must not be wrapped in \`hsl()\` or \`rgb()\`; use \`var(${m[1]})\` directly.`
+        );
+        break;
+      }
+    }
+  }
+}
+
+function checkTailwindMixedV3V4(
+  content: string,
+  filePath: string,
+  findings: AuditFinding[],
+  lineOffset = 0
+): void {
+  const stripped = stripCssCommentsPreserveLines(content);
+  const hasV4 = /@import\s+["']tailwindcss(?:\/[^"']*)?["']|@theme\b/i.test(stripped);
+  if (!hasV4) return;
+  const cssLines = stripped.split(/\r?\n/);
+  for (let i = 0; i < cssLines.length; i += 1) {
+    if (/@tailwind\s+(?:base|components|utilities)\b/i.test(cssLines[i])) {
+      addFinding(
+        findings,
+        filePath,
+        lineOffset + i + 1,
+        'tailwind-mixed-v3-v4',
+        'Legacy Tailwind v3 `@tailwind` directive mixed with Tailwind v4 (`@import "tailwindcss"` / `@theme`); remove `@tailwind base/components/utilities` in v4.'
       );
     }
   }
@@ -650,6 +764,10 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
     checkThemeInlineVar(content, filePath, findings);
     // 18. focus-visible-ring (CSS)
     checkCssFocusVisible(content, filePath, findings);
+    // 19. tailwind-v4-color-wrap
+    checkTailwindV4ColorWrap(content, filePath, findings);
+    // 20. tailwind-mixed-v3-v4
+    checkTailwindMixedV3V4(content, filePath, findings);
   } else if (['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte', '.html'].includes(ext)) {
     const hasRaf = /\brequestAnimationFrame\s*\(/.test(content);
     const hasGuard = /prefers-reduced-motion|reducedMotion/i.test(content);
@@ -956,6 +1074,8 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
         styleBlockRanges.push([styleStartLine + 1, styleEndLine]);
         checkThemeInlineVar(styleMatch[1], filePath, findings, styleStartLine);
         checkCssFocusVisible(styleMatch[1], filePath, findings, styleStartLine);
+        checkTailwindV4ColorWrap(styleMatch[1], filePath, findings, styleStartLine);
+        checkTailwindMixedV3V4(styleMatch[1], filePath, findings, styleStartLine);
       }
     }
 
@@ -1140,6 +1260,22 @@ export const UX_PATCH_EXAMPLES: Record<
     replacementHint: 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` to `fixed bottom-0` bars for iOS/Android home-indicator clearance.',
     patchExample: 'className="fixed bottom-0 inset-x-0 pb-[env(safe-area-inset-bottom)]"',
   },
+  'tailwind-v4-color-wrap': {
+    replacementHint: 'Use `var(--token)` directly in `@theme` and CSS declarations when `--token` holds `#...`, `oklch(...)`, `hsl(...)`, or `rgb(...)`.',
+    patchExample: '@theme inline { --color-primary: var(--primary); }',
+  },
+  'tailwind-mixed-v3-v4': {
+    replacementHint: 'Use `@import "tailwindcss";` alone in Tailwind v4 and remove legacy `@tailwind base/components/utilities` directives.',
+    patchExample: '@import "tailwindcss";',
+  },
+  'positive-tabindex': {
+    replacementHint: 'Replace `tabIndex={1}` / `tabindex="1"` with `tabIndex={0}` or rely on natural DOM focus order.',
+    patchExample: '<button type="button" tabIndex={0}>Continue</button>',
+  },
+  'ambiguous-link-text': {
+    replacementHint: 'Use descriptive link text that names the destination or add a specific `aria-label`.',
+    patchExample: '<a href="/docs/tokens">Read the token architecture guide</a>',
+  },
 };
 
 const REPAIR_AGENT_HEADERS: Record<RepairTargetAgent, string> = {
@@ -1246,9 +1382,13 @@ function stripTagsBraceAware(inner: string): string {
   return out;
 }
 
-function findButtonBlocks(content: string): Array<{ index: number; attrs: string; inner: string }> {
+function findElementBlocks(
+  content: string,
+  tagName: string
+): Array<{ index: number; attrs: string; inner: string }> {
   const blocks: Array<{ index: number; attrs: string; inner: string }> = [];
-  const openRe = /<button\b/gi;
+  const openRe = new RegExp(`<${tagName}(?=[\\s>/])`, 'gi');
+  const closeRe = new RegExp(`</${tagName}\\s*>`, 'i');
   let m: RegExpExecArray | null;
   while ((m = openRe.exec(content)) !== null) {
     const startIdx = m.index;
@@ -1284,7 +1424,7 @@ function findButtonBlocks(content: string): Array<{ index: number; attrs: string
     if (openEnd === -1 || selfClosing) continue;
     const attrs = content.slice(startIdx + m[0].length, openEnd);
     const rest = content.slice(openEnd + 1);
-    const closeMatch = /<\/button>/i.exec(rest);
+    const closeMatch = closeRe.exec(rest);
     if (!closeMatch) continue;
     const inner = rest.slice(0, closeMatch.index);
     blocks.push({ index: startIdx, attrs, inner });
@@ -1340,7 +1480,7 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
   }
 
   // 3. Icon-only <button> missing aria-label / sr-only
-  for (const btn of findButtonBlocks(content)) {
+  for (const btn of findElementBlocks(content, 'button')) {
     const hasAccessibleName =
       /\b(aria-label|aria-labelledby|title)\s*=/.test(btn.attrs) || /\bsr-only\b/.test(btn.inner);
     if (hasAccessibleName) continue;
@@ -1354,6 +1494,29 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
         rule: 'icon-button-aria-label',
         severity: 'error',
         message: 'Icon-only `<button>` is missing `aria-label`, `aria-labelledby`, or `.sr-only` text.',
+      });
+    }
+  }
+
+  // 18. Ambiguous link text (<a ...>click here / read more / ...</a> without aria-label/title/sr-only)
+  const ambiguousLinkRe = /^(?:click here|here|read more|learn more|more|details|link|this link|bam vao day|bấm vào đây|xem them|xem thêm|tai day|tại đây|chi tiet|chi tiết)$/i;
+  for (const anchor of findElementBlocks(content, 'a')) {
+    const hasAccessibleName =
+      /\b(?:aria-label|aria-labelledby|title)\s*=/.test(anchor.attrs) || /\bsr-only\b/.test(anchor.inner);
+    if (hasAccessibleName) continue;
+    const visibleText = stripTagsBraceAware(anchor.inner)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/(?:\s*(?:→|›|»|>|\.|!|:|…|&rarr;|&gt;))+\s*$/gi, '')
+      .trim();
+    if (ambiguousLinkRe.test(visibleText)) {
+      const line = content.slice(0, anchor.index).split(/\r?\n/).length;
+      findings.push({
+        file: filePath,
+        line,
+        rule: 'ambiguous-link-text',
+        severity: 'warn',
+        message: `Link text "${visibleText}" is ambiguous out of context (WCAG 2.4.4); use descriptive text or add \`aria-label\`.`,
       });
     }
   }
@@ -1557,6 +1720,21 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
         });
       }
     }
+    if (
+      isUiMarkup &&
+      /\btab[Ii]ndex\s*=\s*(?:\{\s*0*[1-9]\d*\s*\}|["']0*[1-9]\d*["']|0*[1-9]\d*(?=[\s/>]))/.test(tag.text)
+    ) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (!/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'positive-tabindex',
+          severity: 'warn',
+          message: 'Positive `tabIndex` (> 0) disrupts natural keyboard focus order; use `tabIndex={0}` or native DOM order.',
+        });
+      }
+    }
   }
 
   // 8. Unguarded mobile backdrop-blur
@@ -1718,6 +1896,7 @@ export const SAFE_FIX_RULES: readonly SafeFixRuleId[] = [
   'dvh-viewport',
   'ios-input-zoom',
   'sticky-ancestor-overflow',
+  'positive-tabindex',
 ];
 
 const SAFE_FIX_SCAN_EXTS = new Set(['.css', '.html', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);
@@ -1725,10 +1904,10 @@ const SAFE_FIX_UI_MARKUP_EXTS = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.ht
 
 function mapOpeningTags(
   content: string,
-  targetTags: string[],
+  targetTags: string[] | null,
   transform: (tagName: string, rawTag: string, startLine: number, lineText: string) => string
 ): string {
-  const tagSet = new Set(targetTags);
+  const tagSet = targetTags ? new Set(targetTags) : null;
   const lines = content.split(/\r?\n/);
   let out = '';
   let lastIndex = 0;
@@ -1817,7 +1996,7 @@ function mapOpeningTags(
             if (braceDepth > 0) braceDepth -= 1;
           } else if (c === '>' && braceDepth === 0) {
             const rawTag = content.slice(i, j + 1);
-            if (tagSet.has(tagName)) {
+            if (!tagSet || tagSet.has(tagName)) {
               const lineText = lines[startLine - 1] || '';
               const replaced = transform(tagName, rawTag, startLine, lineText);
               if (replaced !== rawTag) {
@@ -1852,31 +2031,40 @@ export function applySafeUiFixes(content: string, filename = 'component.tsx'): S
     'dvh-viewport': 0,
     'ios-input-zoom': 0,
     'sticky-ancestor-overflow': 0,
+    'positive-tabindex': 0,
   };
 
   let next = content;
   const isUiMarkup = SAFE_FIX_UI_MARKUP_EXTS.has(ext);
 
   if (isUiMarkup) {
-    next = mapOpeningTags(next, ['button', 'input', 'textarea', 'select'], (tagName, rawTag, _startLine, lineText) => {
+    next = mapOpeningTags(next, null, (tagName, rawTag, _startLine, lineText) => {
       if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText) || new RegExp('[\'"`]<' + tagName + '\\b', 'i').test(lineText)) {
         return rawTag;
       }
-      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(rawTag);
+      let updatedTag = rawTag;
+      const hasSpreadProps = /\{\s*\.\.\.[A-Za-z0-9_$.]+\s*\}/.test(updatedTag);
       if (tagName === 'button') {
-        if (!hasSpreadProps && !/\btype\s*=\s*(?:["'](?:button|submit|reset)["']|\{)/.test(rawTag)) {
+        if (!hasSpreadProps && !/\btype\s*=\s*(?:["'](?:button|submit|reset)["']|\{)/.test(updatedTag)) {
           counts['implicit-button-type'] += 1;
-          return rawTag.replace(/^<button\b/i, '<button type="button"');
+          updatedTag = updatedTag.replace(/^<button\b/i, '<button type="button"');
         }
-        return rawTag;
+      } else if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
+        const hasSmallText = /(?<![:\w-])text-(xs|sm)\b/.test(updatedTag);
+        const hasBaseOverride = /\btext-(base|lg|xl|\[16px\]|\[1rem\])\b/.test(updatedTag);
+        if (hasSmallText && !hasBaseOverride) {
+          counts['ios-input-zoom'] += 1;
+          updatedTag = updatedTag.replace(/(?<![:\w-])text-(xs|sm)\b/, 'text-base md:text-$1');
+        }
       }
-      const hasSmallText = /(?<![:\w-])text-(xs|sm)\b/.test(rawTag);
-      const hasBaseOverride = /\btext-(base|lg|xl|\[16px\]|\[1rem\])\b/.test(rawTag);
-      if (hasSmallText && !hasBaseOverride) {
-        counts['ios-input-zoom'] += 1;
-        return rawTag.replace(/(?<![:\w-])text-(xs|sm)\b/, 'text-base md:text-$1');
-      }
-      return rawTag;
+      const posTabIndexRe = /\b(tab[Ii]ndex)\s*=\s*(?:\{\s*0*[1-9]\d*\s*\}|"0*[1-9]\d*"|'0*[1-9]\d*'|0*[1-9]\d*(?=[\s/>]))/g;
+      updatedTag = updatedTag.replace(posTabIndexRe, (full, attr) => {
+        counts['positive-tabindex'] += 1;
+        if (/=\s*\{/.test(full)) return `${attr}={0}`;
+        if (/=\s*'/.test(full)) return `${attr}='0'`;
+        return `${attr}="0"`;
+      });
+      return updatedTag;
     });
   }
 

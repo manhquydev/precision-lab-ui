@@ -33,9 +33,15 @@ import {
   buildAiRepairPrompt,
 } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 import {
+  VALID_RULE_TARGETS,
+  scanProjectPayloads,
   scanProjectUi,
   formatAntiReinventionRules,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
+import {
+  PAGE_BLOCKS,
+  adaptPageBlockForFramework,
+} from '../skills/precision-lab-ui/scripts/page-blocks.mjs';
 
 export { collectUxHeuristics, buildAiRepairPrompt };
 
@@ -144,7 +150,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_design_tokens',
     title: 'Get Design Tokens',
-    description: 'Return Obsidian/Crisp Light CSS tokens and DESIGN.md.',
+    description: 'Return Obsidian/Crisp Light tokens and DESIGN.md.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -157,13 +163,13 @@ export const TOOL_DEFINITIONS = [
         brand: { type: 'string', default: 'Precision Lab' },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['tokens', 'tokensCss', 'designDoc'] },
+    outputSchema: { type: 'object', required: ['tokens', 'tokensCss', 'designDoc'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'scaffold_design_system',
     title: 'Scaffold Design System',
-    description: 'Preview or write token CSS and DESIGN.md, with optional UI scan.',
+    description: 'Preview or write tokens CSS, DESIGN.md, and optional UI scan.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -181,13 +187,13 @@ export const TOOL_DEFINITIONS = [
         dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['dryRun', 'tokens', 'files'] },
+    outputSchema: { type: 'object', required: ['dryRun', 'tokens', 'files'] },
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_ui_code',
     title: 'Audit UI Code',
-    description: 'Run 18 static rules (WCAG AA, zoom, touch, IME, motion, contrast, tokens).',
+    description: 'Run 20 static WCAG 2.2 AA, Tailwind v4, zoom, touch, IME, contrast rules.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -200,24 +206,25 @@ export const TOOL_DEFINITIONS = [
         strict: { type: 'boolean', default: false },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'] },
+    outputSchema: { type: 'object', required: ['mode', 'scannedFiles', 'errors', 'warnings', 'passed', 'strict', 'findings'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'get_component_recipe',
     title: 'Get Recipe or Reference',
-    description: 'List or fetch 28 recipes (.tsx) or 14 references (.md).',
+    description: 'List or fetch 30 recipes, 4 page blocks, or 14 refs.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       required: ['kind'],
       properties: {
-        kind: { type: 'string', enum: ['recipe', 'reference'] },
+        kind: { type: 'string', enum: ['recipe', 'reference', 'block'] },
         name: { type: 'string' },
+        framework: { type: 'string', enum: SUPPORTED_FRAMEWORKS, default: 'react' },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['kind'] },
+    outputSchema: { type: 'object', required: ['kind'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
@@ -241,13 +248,13 @@ export const TOOL_DEFINITIONS = [
         timeout: { type: 'integer', minimum: 1000, maximum: 120000, default: 15000 },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['status'] },
+    outputSchema: { type: 'object', required: ['status'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 18 static + 16 UX heuristics; returns uxScore, patches, fixDryRun, hook.',
+    description: 'Run 20 static + 18 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -263,7 +270,7 @@ export const TOOL_DEFINITIONS = [
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches', 'repairPrompt'] },
+    outputSchema: { type: 'object', required: ['mode', 'scannedFiles', 'uxScore', 'errors', 'warnings', 'passed', 'strict', 'findings', 'remediation', 'suggestedPatches', 'repairPrompt'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
@@ -281,7 +288,7 @@ export const TOOL_DEFINITIONS = [
         dryRun: { type: 'boolean', default: true },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['dryRun', 'baseUrl', 'routes', 'files'] },
+    outputSchema: { type: 'object', required: ['dryRun', 'baseUrl', 'routes', 'files'] },
     annotations: { readOnlyHint: false, idempotentHint: true, destructiveHint: false },
   },
   {
@@ -297,13 +304,13 @@ export const TOOL_DEFINITIONS = [
         surface: { type: 'string', enum: BLUEPRINT_SURFACES },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'] },
+    outputSchema: { type: 'object', required: ['surface', 'title', 'summary', 'architecture', 'cssPrimitives', 'a11yAndMotion', 'antiPatterns', 'verificationChecklist'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'synthesize_design_direction',
     title: 'Synthesize Design Direction',
-    description: 'Synthesize aesthetic/layout/motion, OKLCH, WCAG/APCA, CSS, DTCG, DESIGN.md.',
+    description: 'Synthesize aesthetic, OKLCH, WCAG/APCA, CSS, DTCG, DESIGN.md.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -321,19 +328,20 @@ export const TOOL_DEFINITIONS = [
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['direction', 'palette', 'contrastReport', 'cssTokens', 'dtcgTokens', 'designMd', 'invariantLaws', 'antiCookieCutterNotes'] },
+    outputSchema: { type: 'object', required: ['direction', 'palette', 'contrastReport', 'cssTokens', 'dtcgTokens', 'designMd', 'invariantLaws', 'antiCookieCutterNotes'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'search_pattern_registry',
     title: 'Search Pattern Registry',
-    description: 'Search 28 recipes across 14 refs; compact=true (<5KB) default.',
+    description: 'Search 30 recipes & 4 blocks; compact=true (<5KB) default.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
       additionalProperties: false,
       properties: {
         query: { type: 'string' },
+        kind: { type: 'string', enum: ['recipe', 'block', 'all'], default: 'recipe' },
         category: { type: 'string', enum: ['ai-agent', 'controls', 'motion-3d', 'editorial-ops'] },
         aesthetic: { type: 'string', enum: AESTHETIC_NAMES },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'codex', 'cursor', 'antigravity'], default: 'generic' },
@@ -342,13 +350,13 @@ export const TOOL_DEFINITIONS = [
         includeCode: { type: 'boolean', default: false },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'] },
+    outputSchema: { type: 'object', required: ['version', 'targetAgent', 'framework', 'totalMatches', 'items'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'compile_dtcg_tokens',
     title: 'Compile DTCG Tokens',
-    description: 'Compile DTCG JSON, resolver, CSS, tailwind.config, DESIGN.md.',
+    description: 'Compile DTCG, resolver, CSS, tailwind.config, web-source.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -371,13 +379,13 @@ export const TOOL_DEFINITIONS = [
         brand: { type: 'string', default: 'Precision Lab' },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['brand', 'inputFormat', 'outputFormats', 'outputs', 'contrastReport', 'sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'tokenCount'] },
+    outputSchema: { type: 'object', required: ['brand', 'inputFormat', 'outputFormats', 'outputs', 'contrastReport', 'sourceFormat', 'targetFormat', 'dtcgTokens', 'cssTokens', 'designMd', 'tokenCount'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
   {
     name: 'lookup_ui_terminology',
     title: 'Lookup UI Terminology',
-    description: 'Lookup 61 EN/VI UI/UX/A11y/AX terms; compact=true (<8KB) default.',
+    description: 'Lookup 65 EN/VI UI/UX/A11y terms; compact=true (<8KB) default.',
     inputSchema: {
       $schema: SCHEMA_2020,
       type: 'object',
@@ -392,7 +400,35 @@ export const TOOL_DEFINITIONS = [
         compact: { type: 'boolean', default: true },
       },
     },
-    outputSchema: { $schema: SCHEMA_2020, type: 'object', required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'] },
+    outputSchema: { type: 'object', required: ['query', 'version', 'totalTerms', 'totalMatches', 'matches', 'disambiguations', 'disciplines'] },
+    annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
+  },
+  {
+    name: 'scan_project_ui',
+    title: 'Scan Project UI',
+    description: 'Inventory UI primitives, tokens, Tailwind config, rules.',
+    inputSchema: {
+      $schema: SCHEMA_2020,
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        targetDir: { type: 'string' },
+        packageJson: { type: 'string' },
+        componentsJson: { type: 'string' },
+        cssContent: { type: 'string' },
+        tailwindConfig: { type: 'string' },
+        componentFiles: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            properties: { path: { type: 'string' }, content: { type: 'string' } },
+          },
+        },
+        emitRules: { type: 'string', enum: VALID_RULE_TARGETS },
+      },
+    },
+    outputSchema: { type: 'object', required: ['framework', 'tailwindVersion', 'inventory', 'tokens'] },
     annotations: { readOnlyHint: true, idempotentHint: true, destructiveHint: false },
   },
 ];
@@ -686,8 +722,49 @@ function handleAuditUiCode(rawArgs, context = {}) {
 function handleGetComponentRecipe(rawArgs) {
   const args = assertObjectArgs(rawArgs);
   const kind = args.kind;
-  if (kind !== 'recipe' && kind !== 'reference') {
-    return toolError('Invalid parameter "kind": expected "recipe" or "reference".');
+  if (kind !== 'recipe' && kind !== 'reference' && kind !== 'block') {
+    return toolError('Invalid parameter "kind": expected "recipe", "reference", or "block".');
+  }
+
+  if (kind === 'block') {
+    const framework = args.framework ?? 'react';
+    if (typeof framework !== 'string' || !SUPPORTED_FRAMEWORKS.includes(framework)) {
+      return toolError(`Invalid parameter "framework": expected one of ${SUPPORTED_FRAMEWORKS.join(', ')}.`);
+    }
+    if (args.name === undefined) {
+      const items = PAGE_BLOCKS.map((b) => ({
+        name: b.slug,
+        type: b.type,
+        category: b.category,
+        registryDependencies: b.registryDependencies,
+      }));
+      const text =
+        `Available blocks (${items.length}):\n` +
+        items.map((item) => `- ${item.name} (${item.registryDependencies.join(', ')})`).join('\n');
+      return toolSuccess(text, { kind, items });
+    }
+    if (typeof args.name !== 'string' || !args.name.trim()) {
+      return toolError('Invalid parameter "name": expected non-empty string.');
+    }
+    if (hasPathTraversal(args.name) || args.name.includes('/') || args.name.includes('\\')) {
+      return toolError('Invalid parameter "name": path separators and ".." are not allowed.');
+    }
+    const cleanName = args.name.replace(/\.json$/i, '').trim();
+    const block = PAGE_BLOCKS.find((b) => b.slug === cleanName);
+    if (!block) {
+      return toolError(`Unknown block "${args.name}". Available: ${PAGE_BLOCKS.map((b) => b.slug).join(', ')}`);
+    }
+    const adapted = adaptPageBlockForFramework(block.slug, framework);
+    return toolSuccess(`Loaded block "${block.slug}" (${framework}).`, {
+      kind: 'block',
+      name: block.slug,
+      type: block.type,
+      framework,
+      dependencies: block.dependencies,
+      registryDependencies: block.registryDependencies,
+      agentPrompt: adapted.promptAddendum,
+      content: adapted.starterCode,
+    });
   }
 
   const dir = kind === 'recipe' ? RECIPES_DIR : REFERENCES_DIR;
@@ -1623,6 +1700,7 @@ function truncateCompact(str, maxLen) {
 export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = RECIPES_DIR) {
   const args = assertObjectArgs(rawArgs);
   const query = args.query ?? '';
+  const kind = args.kind ?? 'recipe';
   const category = args.category;
   const aesthetic = args.aesthetic;
   const targetAgent = args.targetAgent ?? 'generic';
@@ -1635,6 +1713,9 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
 
   if (typeof query !== 'string') {
     throw new Error('Invalid parameter "query": expected string.');
+  }
+  if (!['recipe', 'block', 'all'].includes(kind)) {
+    throw new Error('Invalid parameter "kind": expected recipe, block, or all.');
   }
   if (category !== undefined && !['ai-agent', 'controls', 'motion-3d', 'editorial-ops'].includes(category)) {
     throw new Error('Invalid parameter "category": expected ai-agent, controls, motion-3d, or editorial-ops.');
@@ -1650,7 +1731,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
   }
 
   const needle = query.trim().toLowerCase();
-  const matched = (registryData?.items || []).filter((item) => {
+  const matchesFilter = (item) => {
     if (category && item.category !== category) return false;
     if (aesthetic && (!Array.isArray(item.aesthetics) || !item.aesthetics.includes(aesthetic))) {
       return false;
@@ -1661,34 +1742,50 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
       item.name,
       item.description,
       ...(Array.isArray(item.tags) ? item.tags : []),
+      ...(Array.isArray(item.registryDependencies) ? item.registryDependencies : []),
     ]
       .join(' ')
       .toLowerCase();
     return haystack.includes(needle);
-  });
+  };
+
+  const matchedRecipes = kind === 'block' ? [] : (registryData?.items || []).filter(matchesFilter);
+  const blockSource = Array.isArray(registryData?.blocks) && registryData.blocks.length > 0 ? registryData.blocks : PAGE_BLOCKS;
+  const matchedBlocks = kind === 'recipe' ? [] : blockSource.filter(matchesFilter);
 
   if (compact) {
+    const compactRecipes = matchedRecipes.map((item) => ({
+      slug: item.slug,
+      name: item.name,
+      category: item.category,
+    }));
+    const compactBlocks = matchedBlocks.map((block) => ({
+      slug: block.slug,
+      name: block.name,
+      type: 'registry:block',
+      category: block.category,
+      registryDependencies: block.registryDependencies,
+    }));
+    const items = [...compactRecipes, ...compactBlocks];
     return {
-      version: registryData?.version ?? '6.0.0',
+      version: registryData?.version ?? '6.2.0',
       targetAgent,
       framework,
+      kind,
       compact: true,
-      totalMatches: matched.length,
+      totalMatches: items.length,
+      totalBlocks: blockSource.length,
       nextAction: 'search_pattern_registry({query,compact:false}) or get_component_recipe({kind:"recipe",name})',
-      items: matched.map((item) => ({
-        slug: item.slug,
-        name: item.name,
-        category: item.category,
-        aesthetics: item.aesthetics,
-      })),
+      items,
     };
   }
 
-  const items = matched.map((item) => {
+  const recipeItems = matchedRecipes.map((item) => {
     const adapted = adaptPatternForFramework(item, framework);
     const entry = {
       slug: item.slug,
       name: item.name,
+      type: 'registry:component',
       filename: item.filename,
       category: item.category,
       tags: item.tags,
@@ -1708,12 +1805,33 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
     return entry;
   });
 
+  const blockItems = matchedBlocks.map((block) => {
+    const adapted = adaptPageBlockForFramework(block.slug, framework);
+    return {
+      slug: block.slug,
+      name: block.name,
+      type: 'registry:block',
+      category: block.category,
+      tags: block.tags,
+      aesthetics: block.aesthetics,
+      motionLevel: block.motionLevel,
+      description: block.description,
+      dependencies: block.dependencies,
+      registryDependencies: block.registryDependencies,
+      agentPrompt: adapted.promptAddendum,
+      starterCode: adapted.starterCode,
+    };
+  });
+
+  const items = [...recipeItems, ...blockItems];
   return {
-    version: registryData?.version ?? '6.0.0',
+    version: registryData?.version ?? '6.2.0',
     targetAgent,
     framework,
+    kind,
     compact: false,
     totalMatches: items.length,
+    totalBlocks: blockSource.length,
     items,
   };
 }
@@ -1745,6 +1863,35 @@ function countDtcgTokens(obj) {
     count += countDtcgTokens(v);
   }
   return count;
+}
+
+function inferContentInputFormat(raw) {
+  const trimmed = String(raw || '').trim();
+  if (/^\s*(?:<!doctype|<html|<style|<head|<body|<div|<main|<section)\b/i.test(trimmed)) {
+    return 'web-source';
+  }
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object') {
+        if (parsed.version === '2025.10' && Array.isArray(parsed.resolutionOrder)) return 'resolver';
+        if (JSON.stringify(parsed).includes('"$value"')) return 'dtcg';
+        return 'web-source';
+      }
+    } catch {
+      // fall through
+    }
+  }
+  if (/module\.exports|export\s+default\s*\{|theme\s*:\s*\{/i.test(trimmed)) {
+    return 'tailwind-config';
+  }
+  if (trimmed.includes('@theme') || /--[a-z0-9-]+\s*:/i.test(trimmed)) {
+    return 'css';
+  }
+  if (/^#\s+/m.test(trimmed)) {
+    return 'design-md';
+  }
+  return 'web-source';
 }
 
 function handleCompileDtcgTokens(rawArgs, context = {}) {
@@ -1784,16 +1931,17 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
   let resolverDoc;
 
   if (hasCanonicalInput) {
-    if (typeof args.inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(args.inputFormat)) {
+    if (args.inputFormat !== undefined && (typeof args.inputFormat !== 'string' || !DTCG_INPUT_FORMATS.includes(args.inputFormat))) {
       return toolError(`Invalid parameter "inputFormat": expected one of ${DTCG_INPUT_FORMATS.join(', ')}.`);
     }
-    if (args.inputFormat === 'resolver' && args.resolverDoc && typeof args.resolverDoc === 'object' && !Array.isArray(args.resolverDoc)) {
+    const inferredFormat = args.inputFormat ?? inferContentInputFormat(args.content);
+    if (inferredFormat === 'resolver' && args.resolverDoc && typeof args.resolverDoc === 'object' && !Array.isArray(args.resolverDoc)) {
       resolvedSource = 'resolver';
       resolverDoc = args.resolverDoc;
     } else if (typeof args.content !== 'string' || !args.content.trim()) {
       return toolError('Invalid parameter "content": expected non-empty string.');
     } else {
-      resolvedSource = args.inputFormat;
+      resolvedSource = inferredFormat;
       resolvedContent = args.content;
     }
   } else {
@@ -1833,9 +1981,9 @@ function handleCompileDtcgTokens(rawArgs, context = {}) {
         return toolError('Invalid parameter "css": expected non-empty CSS string.');
       }
       resolvedContent = args.css;
-    } else if (resolvedSource === 'tailwind-config') {
+    } else if (resolvedSource === 'tailwind-config' || resolvedSource === 'web-source') {
       if (typeof args.content !== 'string' || !args.content.trim()) {
-        return toolError('Invalid parameter "content": expected non-empty tailwind.config source string.');
+        return toolError(`Invalid parameter "content": expected non-empty ${resolvedSource} string.`);
       }
       resolvedContent = args.content;
     } else {
@@ -2175,6 +2323,47 @@ function handleLookupUiTerminology(rawArgs) {
   }
 }
 
+function handleScanProjectUi(rawArgs, context = {}) {
+  const args = assertObjectArgs(rawArgs);
+  if (args.emitRules !== undefined && (typeof args.emitRules !== 'string' || !VALID_RULE_TARGETS.includes(args.emitRules))) {
+    return toolError(`Invalid parameter "emitRules": expected one of ${VALID_RULE_TARGETS.join(', ')}.`);
+  }
+  const hasInlinePayloads =
+    args.packageJson !== undefined ||
+    args.componentsJson !== undefined ||
+    args.cssContent !== undefined ||
+    args.tailwindConfig !== undefined ||
+    args.componentFiles !== undefined;
+
+  let scanResult;
+  try {
+    if (hasInlinePayloads) {
+      scanResult = scanProjectPayloads({
+        packageJson: typeof args.packageJson === 'string' ? args.packageJson : undefined,
+        componentsJson: typeof args.componentsJson === 'string' ? args.componentsJson : undefined,
+        cssContent: typeof args.cssContent === 'string' ? args.cssContent : undefined,
+        tailwindConfig: typeof args.tailwindConfig === 'string' ? args.tailwindConfig : undefined,
+        componentFiles: Array.isArray(args.componentFiles) ? args.componentFiles : undefined,
+      });
+    } else {
+      const safeDir = resolveSafePath(args.targetDir ?? '.', 'targetDir', context);
+      scanResult = scanProjectUi(safeDir);
+    }
+  } catch (err) {
+    return toolError(err.message);
+  }
+
+  const payload = { ...scanResult };
+  if (args.emitRules) {
+    payload.emitRules = args.emitRules;
+    payload.rulesMarkdown = formatAntiReinventionRules(scanResult, args.emitRules);
+  }
+  const summary =
+    `Scanned UI (${scanResult.framework}, tailwind=${scanResult.tailwindVersion}, ` +
+    `${scanResult.inventory?.components?.length ?? 0} components, ${scanResult.tokens?.tokenCount ?? 0} tokens).`;
+  return toolSuccess(summary, payload);
+}
+
 export async function callTool(name, args, context = {}) {
   switch (name) {
     case 'get_design_tokens':
@@ -2201,6 +2390,8 @@ export async function callTool(name, args, context = {}) {
       return handleCompileDtcgTokens(args, context);
     case 'lookup_ui_terminology':
       return handleLookupUiTerminology(args);
+    case 'scan_project_ui':
+      return handleScanProjectUi(args, context);
     default:
       throw new Error(`Unknown tool: ${name}`);
   }

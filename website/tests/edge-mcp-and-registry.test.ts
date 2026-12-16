@@ -28,7 +28,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(META_VERSION).toBe(release);
     expect(init2026.result.serverInfo.name).toBe('precision-lab-ui');
     expect(init2026.result.serverInfo).toMatchObject({ version: release });
-    expect(init2026.result.instructions).toContain('12 tools');
+    expect(init2026.result.instructions).toContain('13 tools');
 
     const init2025 = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -60,7 +60,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     };
     expect(discover.result.protocolVersion).toBe('2026-07-28');
     expect(discover.result).toMatchObject({ serverInfo: { version: release } });
-    expect(discover.result.tools).toHaveLength(12);
+    expect(discover.result.tools).toHaveLength(13);
     expect(discover.result.resources).toHaveLength(19);
     expect(discover.result.prompts).toHaveLength(6);
   });
@@ -81,10 +81,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(batch).toHaveLength(2);
     expect(batch[0]).toEqual({ jsonrpc: '2.0', id: 10, result: {} });
     expect(batch[1].id).toBe(11);
-    expect(batch[1].result.tools).toHaveLength(12);
+    expect(batch[1].result.tools).toHaveLength(13);
   });
 
-  it('lists all 12 tools including lookup_ui_terminology and executes synthesize_design_direction on the edge', async () => {
+  it('lists all 13 tools including scan_project_ui and executes synthesize_design_direction on the edge', async () => {
     const listRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
       id: 20,
@@ -98,7 +98,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
         }>;
       };
     };
-    expect(listRes.result.tools).toHaveLength(12);
+    expect(listRes.result.tools).toHaveLength(13);
     const lookupTool = listRes.result.tools.find((t) => t.name === 'lookup_ui_terminology');
     expect(lookupTool).toBeDefined();
     expect(lookupTool?.inputSchema.additionalProperties).toBe(false);
@@ -112,10 +112,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       'slug',
     ]);
     const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    expect(recipeTool?.description).toContain('28 recipes');
-    expect(recipeTool?.description).toContain('14 references');
+    expect(recipeTool?.description).toContain('30 recipes');
+    expect(recipeTool?.description).toContain('14 refs');
     const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
-    expect(searchTool?.description).toContain('28 recipes');
+    expect(searchTool?.description).toContain('30 recipes');
     const toolDefsBytes = new TextEncoder().encode(JSON.stringify(listRes.result.tools)).length;
     expect(toolDefsBytes).toBeLessThan(12000);
 
@@ -270,7 +270,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(compactSearchRes.result.structuredContent.nextAction).toBeTruthy();
     const compactCmd = compactSearchRes.result.structuredContent.items.find((i) => i.slug === 'command-palette');
     expect(compactCmd).toBeDefined();
-    expect(compactCmd?.aesthetics.length).toBeGreaterThan(0);
+    expect(compactCmd?.category).toBe('controls');
     expect(compactCmd?.code).toBeUndefined();
     expect(compactCmd?.starterCode).toBeUndefined();
 
@@ -370,7 +370,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(28);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(30);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -398,11 +398,12 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     const meta = getEdgeDiscoveryMetadata();
     expect(meta.endpoint).toBe('/mcp');
     expect(meta.registry.index).toBe('/r/registry.json');
-    expect(meta.tools).toHaveLength(12);
+    expect(meta.tools).toHaveLength(13);
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(28);
+    expect(index.items).toHaveLength(34);
+    expect(index.items.filter((i) => i.type === 'registry:block')).toHaveLength(4);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();
@@ -648,7 +649,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       }
     }
 
-    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(28);
+    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(30);
     for (const recipe of RECIPES) {
       for (const fw of ['react', 'vue', 'svelte', 'web-components'] as const) {
         const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[fw];
@@ -750,7 +751,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(viRes.result.structuredContent.version).toBe(SKILL_VERSION);
     expect(viRes.result.structuredContent.compact).toBe(true);
     expect(viRes.result.structuredContent.nextAction).toBeTruthy();
-    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(61);
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(65);
     expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
     expect(viRes.result.structuredContent.matches.length).toBeLessThanOrEqual(8);
     expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
@@ -1021,5 +1022,66 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(uxRules.has('dead-interactive-link')).toBe(true);
     expect(uxRules.has('z-index-arms-race')).toBe(true);
     expect(uxRules.has('unsized-img-cls')).toBe(true);
+  });
+
+  it('supports scan_project_ui, web-source compile_dtcg_tokens, registry:block, and /r/block-ai-chat-studio.json on the edge', async () => {
+    const targetOnlyRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 90,
+      method: 'tools/call',
+      params: { name: 'scan_project_ui', arguments: { targetDir: '.' } },
+    })) as { result: { isError?: boolean; content: Array<{ text: string }> } };
+    expect(targetOnlyRes.result.isError).toBe(true);
+    expect(targetOnlyRes.result.content[0].text).toContain('precision-lab-scan');
+
+    const scanRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 91,
+      method: 'tools/call',
+      params: {
+        name: 'scan_project_ui',
+        arguments: {
+          packageJson: JSON.stringify({ name: 'edge-app', dependencies: { react: '^19.0.0', tailwindcss: '^4.0.0' } }),
+          cssContent: '@import "tailwindcss";\n@theme { --color-brand: #0069FF; }',
+          emitRules: 'design-md',
+        },
+      },
+    })) as { result: { isError?: boolean; structuredContent: { tailwindVersion: string; rulesMarkdown: string } } };
+    expect(scanRes.result.isError).toBeUndefined();
+    expect(scanRes.result.structuredContent.tailwindVersion).toBe('v4');
+    expect(scanRes.result.structuredContent.rulesMarkdown).toContain('Tailwind `v4` detected');
+
+    const webSourceRes = (await handleEdgeMcpMessage({
+      jsonrpc: '2.0',
+      id: 92,
+      method: 'tools/call',
+      params: {
+        name: 'compile_dtcg_tokens',
+        arguments: {
+          inputFormat: 'web-source',
+          brand: 'Edge Web',
+          content: '<html><head><style>:root { --brand-primary: #0069FF; --surface-canvas: #FFFFFF; }</style></head><body></body></html>',
+        },
+      },
+    })) as { result: { isError?: boolean; structuredContent: { inputFormat: string } } };
+    expect(webSourceRes.result.isError).toBeUndefined();
+    expect(webSourceRes.result.structuredContent.inputFormat).toBe('web-source');
+
+    const blockItem = buildShadcnRegistryItem('block-ai-chat-studio.json', 'react');
+    expect(blockItem).not.toBeNull();
+    expect(blockItem?.type).toBe('registry:block');
+    expect(blockItem?.registryDependencies).toContain('https://precision-lab-ui.manhquydev.workers.dev/r/ai-prompt-composer.json');
+    expect(blockItem?.files[0].type).toBe('registry:block');
+
+    const { handleRegistrySlugRequest } = await import('@/routes/r.$slug');
+    const blockResp = await handleRegistrySlugRequest(
+      'block-ai-chat-studio.json',
+      new Request('https://precision-lab-ui.manhquydev.workers.dev/r/block-ai-chat-studio.json')
+    );
+    expect(blockResp.status).toBe(200);
+    const blockJson = (await blockResp.json()) as { type: string; registryDependencies: string[]; cssVars: unknown };
+    expect(blockJson.type).toBe('registry:block');
+    expect(blockJson.registryDependencies).toContain('https://precision-lab-ui.manhquydev.workers.dev/r/ai-prompt-composer.json');
+    expect(blockJson.cssVars).toBeDefined();
   });
 });
