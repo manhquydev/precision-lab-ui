@@ -67,6 +67,62 @@ export function AuditSandbox() {
   const [copiedPatchKey, setCopiedPatchKey] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef<number>(0);
+  const urlSyncedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const extParam = params.get('ext');
+    const strictParam = params.get('strict');
+
+    let nextExt = ext;
+    let nextStrict = strict;
+    let changed = false;
+
+    if (extParam && EXTENSION_OPTIONS.some((o) => o.ext === extParam)) {
+      nextExt = extParam;
+      setExt(extParam);
+      changed = true;
+    }
+    if (strictParam === 'false' || strictParam === '0') {
+      nextStrict = false;
+      setStrict(false);
+      changed = true;
+    } else if (strictParam === 'true' || strictParam === '1') {
+      nextStrict = true;
+      setStrict(true);
+      changed = true;
+    }
+
+    if (changed) {
+      const updated = auditUxSurfaceContent(code, filenameForExt(nextExt), nextStrict);
+      setResult({ ...updated, strict: nextStrict });
+    }
+    urlSyncedRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!urlSyncedRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const defaultExt = defaultFixture?.ext ?? '.tsx';
+    if (ext !== defaultExt) {
+      params.set('ext', ext);
+    } else {
+      params.delete('ext');
+    }
+    if (!strict) {
+      params.set('strict', 'false');
+    } else {
+      params.delete('strict');
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [ext, strict, defaultFixture?.ext]);
 
   useEffect(() => {
     return () => {

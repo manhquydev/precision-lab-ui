@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -101,6 +101,55 @@ export function GlossaryExplorer() {
   const [selectedDiscipline, setSelectedDiscipline] = useState<string | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const urlSyncedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get('q');
+    const categoryParam = params.get('category');
+    const disciplineParam = params.get('discipline');
+
+    if (qParam !== null) {
+      setQuery(qParam);
+    }
+    if (categoryParam && CATEGORIES.includes(categoryParam as GlossaryCategory)) {
+      setSelectedCategory(categoryParam as GlossaryCategory);
+    }
+    if (
+      disciplineParam &&
+      dataset.disciplines.some((d) => d.id === disciplineParam)
+    ) {
+      setSelectedDiscipline(disciplineParam);
+    }
+    urlSyncedRef.current = true;
+  }, [dataset.disciplines]);
+
+  useEffect(() => {
+    if (!urlSyncedRef.current || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (query) {
+      params.set('q', query);
+    } else {
+      params.delete('q');
+    }
+    if (selectedCategory !== 'all') {
+      params.set('category', selectedCategory);
+    } else {
+      params.delete('category');
+    }
+    if (selectedDiscipline) {
+      params.set('discipline', selectedDiscipline);
+    } else {
+      params.delete('discipline');
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [query, selectedCategory, selectedDiscipline]);
 
   const normalizedQuery = normalizeVietnamese(query);
 

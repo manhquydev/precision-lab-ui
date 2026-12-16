@@ -7,6 +7,12 @@ import { REFERENCES } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 
 export const Route = createFileRoute('/docs')({
+  head: () => ({
+    meta: [
+      { title: 'Documentation — Precision Lab UI' },
+      { property: 'og:title', content: 'Documentation — Precision Lab UI' },
+    ],
+  }),
   component: DocsLayout,
 });
 

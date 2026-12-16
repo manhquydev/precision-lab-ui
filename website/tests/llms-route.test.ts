@@ -39,6 +39,14 @@ it('tells agents to start from the user’s choices before presenting CLI templa
   expect(body).toContain('dark-only');
   expect(body).toContain('light-only');
   expect(body).toContain('/llms-full.txt');
+  expect(body).toContain('/md/philosophy.md');
+  expect(body).toContain('/md/roadmap.md');
+  expect(body).toContain('/md/pilot.md');
+  expect(body).toContain('/md/readme.md');
+  expect(body).toContain('document.modelContext');
+  for (const ref of REFERENCES) {
+    expect(body).toContain(`/md/${ref.slug}.md`);
+  }
 });
 
 it('serves /llms-full.txt with v6 contract, governance docs, 14 refs, 10 blueprints, and 20 recipes', async () => {

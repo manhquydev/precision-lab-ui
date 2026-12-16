@@ -52,13 +52,15 @@ function buildLlmsTxt(): string {
     `- [Static UI Audit Sandbox](/audit): Live ${staticRulesCount}-rule static UI auditor running on Cloudflare Workers`,
     `- [UI Terminology Glossary](/glossary): Interactive EN/VI terminology index (${SYSTEM_COUNTS.terminologyTerms} canonical terms, ${SYSTEM_COUNTS.disambiguations} disambiguation tables, ${SYSTEM_COUNTS.disciplines} disciplines) with casual-phrase reverse-lookup`,
     `- [Documentation](/docs): 6-platform install guide, MCP reference (${toolCount} tools, ${resourceCount} resources, ${SYSTEM_COUNTS.mcpPrompts} prompts), and ${referenceCount} canonical specifications`,
-    ...REFERENCES.map((doc) => `- [${doc.title}](/docs/${doc.slug}): ${doc.summary}`),
+    ...REFERENCES.map((doc) => `- [${doc.title}](/docs/${doc.slug}) ([Raw .md](/md/${doc.slug}.md)): ${doc.summary}`),
     ...(hasCorePrimitivesRef
       ? []
       : [
-          '- [Core Interactive Primitives](/docs/core-interactive-primitives): WAI-ARIA Combobox, AdminDataTable, Tabs & Accordion, BottomSheet, and Form Validation & Alert Kit specifications',
+          '- [Core Interactive Primitives](/docs/core-interactive-primitives) ([Raw .md](/md/core-interactive-primitives.md)): WAI-ARIA Combobox, AdminDataTable, Tabs & Accordion, BottomSheet, and Form Validation & Alert Kit specifications',
         ]),
+    '- [Raw Markdown Endpoints](/md/{slug}.md): Direct `text/markdown; charset=utf-8` endpoints for [readme](/md/readme.md), [philosophy](/md/philosophy.md), [roadmap](/md/roadmap.md), [pilot](/md/pilot.md), and all reference specs',
     '- [Edge MCP Endpoint](/mcp): Streamable HTTP JSON-RPC 2.0 MCP server (GET discovery, POST JSON-RPC)',
+    '- [Browser WebMCP (`document.modelContext`)](/): Progressive-enhancement browser tools (`lookup_ui_terminology`, `search_pattern_registry`, `audit_ui_snippet`, `open_workbench_route`) registered when `document.modelContext` is available',
     '- [shadcn Registry Index](/r/registry.json): Public shadcn-compatible registry index of all component recipes',
     '- [shadcn Registry Item](/r/{slug}.json): Individual shadcn registry item JSON (?framework=react|vue|svelte|web-components) with component code, dependencies, and agentPrompt',
     '- [llms.txt](/llms.txt): Machine-readable index of routes, CLI commands, and MCP tools',

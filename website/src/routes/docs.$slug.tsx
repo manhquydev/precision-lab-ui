@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, ExternalLink } from 'lucide-react';
 import { Breadcrumbs } from '@/components/chrome/Breadcrumbs';
 import { ScrollSpyToc } from '@/components/chrome/ScrollSpyToc';
 import { extractMarkdownHeadings, MarkdownReader } from '@/components/docs/MarkdownReader';
@@ -45,6 +45,45 @@ function DocSlugPage() {
     [doc]
   );
 
+  const [copiedMarkdown, setCopiedMarkdown] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setCopiedMarkdown(false);
+  }, [slug]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (doc) {
+      document.title = `${doc.localized.title} — Precision Lab UI Docs`;
+    } else {
+      document.title = 'Document Not Found — Precision Lab UI Docs';
+    }
+  }, [doc]);
+
+  async function handleCopyMarkdown(content: string) {
+    try {
+      await navigator.clipboard?.writeText(content);
+      setCopiedMarkdown(true);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedMarkdown(false);
+      }, 1500);
+    } catch {
+      // Clipboard API may be unavailable in restricted contexts
+    }
+  }
+
   if (!doc) {
     return (
       <div className="space-y-4">
@@ -82,12 +121,33 @@ function DocSlugPage() {
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>{copy.backToOverview}</span>
         </Link>
-        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-muted)]">
           <span>{doc.filename}</span>
           <span>/</span>
           <span className="tabular-nums">
             {doc.lineCount} {copy.linesLabel}
           </span>
+          <button
+            type="button"
+            onClick={() => void handleCopyMarkdown(doc.content)}
+            className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--surface-muted)]"
+          >
+            {copiedMarkdown ? (
+              <Check className="h-3.5 w-3.5 text-[var(--verdict-pass)]" strokeWidth={1.75} />
+            ) : (
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+            )}
+            <span>{copiedMarkdown ? 'Copied' : 'Copy Markdown'}</span>
+          </button>
+          <a
+            href={`/md/${doc.slug}.md`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--surface-muted)]"
+          >
+            <span>Raw .md</span>
+            <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </a>
         </div>
       </div>
 
