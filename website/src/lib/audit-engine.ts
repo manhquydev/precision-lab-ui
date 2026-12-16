@@ -23,6 +23,15 @@ export type AuditRuleId =
   | 'img-alt-required'
   | 'focus-visible-ring';
 
+export type UxHeuristicRuleId =
+  | 'raf-lifecycle-guard'
+  | 'dialog-dismiss-guard'
+  | 'icon-button-aria-label'
+  | 'flex-overflow-risk'
+  | 'sticky-ancestor-overflow';
+
+export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
+
 export type AuditSeverity = 'error' | 'warn';
 
 export interface AuditFinding {
@@ -33,6 +42,23 @@ export interface AuditFinding {
   message: string;
 }
 
+export interface UxAuditFinding {
+  file: string;
+  line: number;
+  rule: UxRuleId;
+  severity: AuditSeverity;
+  message: string;
+}
+
+export interface SuggestedPatch {
+  file: string;
+  line: number;
+  rule: UxRuleId;
+  severity: AuditSeverity;
+  replacementHint: string;
+  patchExample: string;
+}
+
 export interface AuditResult {
   file: string;
   errors: number;
@@ -40,6 +66,18 @@ export interface AuditResult {
   passed: boolean;
   strictPassed: boolean;
   findings: AuditFinding[];
+}
+
+export interface UxAuditResult {
+  file: string;
+  errors: number;
+  warnings: number;
+  passed: boolean;
+  strictPassed: boolean;
+  effectivePassed: boolean;
+  uxScore: number;
+  findings: UxAuditFinding[];
+  suggestedPatches: SuggestedPatch[];
 }
 
 export interface OpeningTag {
@@ -887,5 +925,266 @@ export function auditContent(content: string, filePath = 'inline.tsx'): AuditRes
     passed: errors === 0,
     strictPassed: errors === 0 && warnings === 0,
     findings,
+  };
+}
+
+export const UX_PATCH_EXAMPLES: Record<
+  UxRuleId,
+  { replacementHint: string; patchExample: string }
+> = {
+  'no-ui-emoji': {
+    replacementHint: 'Replace emoji character with a crisp stroke SVG or Lucide icon component.',
+    patchExample: '<Sparkles className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />',
+  },
+  'ios-input-zoom': {
+    replacementHint: 'Use `text-base md:text-sm` on form controls so mobile computed font-size is >= 16px.',
+    patchExample: 'className="min-h-11 text-base md:text-sm"',
+  },
+  'touch-target-44': {
+    replacementHint: 'Ensure interactive controls meet >= 44x44px hit area with `touch-manipulation`.',
+    patchExample: 'className="inline-flex min-h-11 min-w-11 items-center justify-center touch-manipulation"',
+  },
+  'dvh-viewport': {
+    replacementHint: 'Replace `100' + 'vh`/`90' + 'vh` with `100dvh`/`90dvh`.',
+    patchExample: 'className="min-h-[100dvh]"',
+  },
+  'reduced-motion-guard': {
+    replacementHint: 'Wrap animations/rAF loops in a `prefers-reduced-motion: reduce` guard.',
+    patchExample: '@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }',
+  },
+  'forbidden-surface-gradient': {
+    replacementHint: 'Replace surface gradient on tables/inputs/sidebars with solid `bg-[var(--surface-elevated)]`.',
+    patchExample: 'className="bg-[var(--surface-elevated)] border border-[var(--border-hairline)]"',
+  },
+  'shadow-stacking': {
+    replacementHint: 'Replace `shadow-' + '2xl` or stacked shadows with a crisp 1px hairline border.',
+    patchExample: 'className="border border-[var(--border-hairline)] shadow-sm"',
+  },
+  'no-raw-template-leak': {
+    replacementHint: 'Replace unresolved `' + '{' + '{...}' + '}' + '` template tokens with actual values.',
+    patchExample: 'const label = brandName;',
+  },
+  'ime-safe-enter-submit': {
+    replacementHint: 'Guard `Enter` key handlers against IME composition (`isComposing` / `keyCode === 229`).',
+    patchExample: 'if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { onSubmit(); }',
+  },
+  'color-scheme-meta-sync': {
+    replacementHint: 'Sync `document.documentElement.style.colorScheme` and `meta[name="color-scheme"]` on theme change.',
+    patchExample: 'document.documentElement.style.colorScheme = nextTheme;',
+  },
+  'overflow-risk-layout': {
+    replacementHint: 'Add `overflow-x-auto` or `whitespace-pre-wrap` on `<' + 'pre>` and `overflow-x-clip` on negative-offset wrappers.',
+    patchExample: '<' + 'pre className="overflow-x-auto max-w-full">',
+  },
+  'content-visibility-trap': {
+    replacementHint: 'Remove `content-visibility: auto` from dynamic height sections.',
+    patchExample: '/* Remove content-visibility: auto; */',
+  },
+  'missing-touch-action': {
+    replacementHint: 'Add `touch-action: manipulation;` to base `button, a` CSS rules.',
+    patchExample: 'button, a { touch-action: manipulation; }',
+  },
+  'hardcoded-accent-foreground': {
+    replacementHint: 'Bind accent foreground text to `text-[var(--brand-foreground)]` or `text-[var(--on-brand-gradient)]`.',
+    patchExample: 'className="bg-[var(--brand-primary)] text-[var(--brand-foreground)]"',
+  },
+  'oklch-apca-palette-contrast': {
+    replacementHint: 'Use `pickReadableForeground` or adjust lightness so foreground/background contrast is >= 4.5:1.',
+    patchExample: '--brand-foreground: #09090b;',
+  },
+  'theme-inline-var': {
+    replacementHint: 'Use `@theme inline { ... }` when referencing CSS custom properties inside a Tailwind v4 `@theme` block.',
+    patchExample: '@theme inline { --color-canvas: var(--surface-canvas); }',
+  },
+  'img-alt-required': {
+    replacementHint: 'Add a descriptive `alt` attribute (or `alt=""` for decorative images) to every `<' + 'img>` element.',
+    patchExample: '<' + 'img src="/avatar.png" alt="User avatar" className="h-10 w-10" />',
+  },
+  'focus-visible-ring': {
+    replacementHint: 'Pair `outline-none` with an explicit `focus-visible:ring-2` so keyboard focus remains visible.',
+    patchExample: 'className="outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40"',
+  },
+  'raf-lifecycle-guard': {
+    replacementHint: 'Gate `requestAnimationFrame` with `IntersectionObserver`, `visibilitychange`, and `prefers-reduced-motion`.',
+    patchExample: 'if (document.hidden || reducedMotion) return;',
+  },
+  'dialog-dismiss-guard': {
+    replacementHint: 'Add `closedby="any"` and `overscroll-contain` to `<dialog>`.',
+    patchExample: '<dialog closedby="any" className="overscroll-contain">',
+  },
+  'icon-button-aria-label': {
+    replacementHint: 'Add a descriptive `aria-label` to icon-only `<button>` elements.',
+    patchExample: '<button type="button" aria-label="Close panel" className="min-h-11 min-w-11">',
+  },
+  'flex-overflow-risk': {
+    replacementHint: 'Add `min-w-0` on flex/grid children containing code or long text.',
+    patchExample: '<div className="min-w-0 flex-1">',
+  },
+  'sticky-ancestor-overflow': {
+    replacementHint: 'Replace `overflow-hidden` / `overflow-x-hidden` on sticky ancestors with `overflow-x-clip`.',
+    patchExample: '<div className="overflow-x-clip">',
+  },
+};
+
+export function buildSuggestedPatches(findings: UxAuditFinding[]): SuggestedPatch[] {
+  return findings.map((f) => {
+    const patch = UX_PATCH_EXAMPLES[f.rule] || {
+      replacementHint: f.message,
+      patchExample: '// Review finding and apply Precision Lab UI token/guard',
+    };
+    return {
+      file: f.file,
+      line: f.line,
+      rule: f.rule,
+      severity: f.severity,
+      replacementHint: patch.replacementHint,
+      patchExample: patch.patchExample,
+    };
+  });
+}
+
+export function collectUxHeuristics(filePath: string, content: string): UxAuditFinding[] {
+  const findings: UxAuditFinding[] = [];
+  const ext = getExtension(filePath);
+  if (ext === '.css') return findings;
+
+  const lines = content.split(/\r?\n/);
+
+  // 1. rAF lifecycle guard (IntersectionObserver + visibilitychange + reduced-motion)
+  if (/\brequestAnimationFrame\s*\(/.test(content)) {
+    const hasIo = /\bIntersectionObserver\b/.test(content);
+    const hasVis = /\bvisibilitychange\b/.test(content);
+    const hasRm = /prefers-reduced-motion|reducedMotion/i.test(content);
+    if (!hasIo || !hasVis || !hasRm) {
+      const missing = [
+        !hasIo && 'IntersectionObserver',
+        !hasVis && 'visibilitychange',
+        !hasRm && 'prefers-reduced-motion',
+      ].filter(Boolean);
+      const rafLine = lines.findIndex((l) => /\brequestAnimationFrame\s*\(/.test(l)) + 1 || 1;
+      findings.push({
+        file: filePath,
+        line: rafLine,
+        rule: 'raf-lifecycle-guard',
+        severity: 'warn',
+        message: `\`requestAnimationFrame\` loop missing lifecycle guard(s): ${missing.join(', ')}.`,
+      });
+    }
+  }
+
+  // 2. <dialog> closedby / backdrop dismiss + overscroll-behavior
+  const dialogExts = new Set(['.tsx', '.jsx', '.html', '.vue', '.svelte']);
+  if (dialogExts.has(ext) && /<dialog\b/i.test(content)) {
+    const hasDismiss = /\bclosedby\b|\bonClick\b|\bonCancel\b|\bonClose\b/i.test(content);
+    const hasOverscroll = /\boverscroll-(?:contain|y-contain|none)\b|overscroll-behavior/i.test(content);
+    if (!hasDismiss || !hasOverscroll) {
+      const dlgLine = lines.findIndex((l) => /<dialog\b/i.test(l)) + 1 || 1;
+      findings.push({
+        file: filePath,
+        line: dlgLine,
+        rule: 'dialog-dismiss-guard',
+        severity: 'warn',
+        message: '`<dialog>` element should include `closedby="any"`/backdrop dismiss and `overscroll-behavior: contain` (`overscroll-contain`).',
+      });
+    }
+  }
+
+  // 3. Icon-only <button> missing aria-label / sr-only
+  const buttonBlockRe = /<button\b([\s\S]*?)>([\s\S]*?)<\/button>/gi;
+  let btnMatch: RegExpExecArray | null;
+  while ((btnMatch = buttonBlockRe.exec(content)) !== null) {
+    const attrs = btnMatch[1] || '';
+    const inner = btnMatch[2] || '';
+    const hasAccessibleName =
+      /\b(aria-label|aria-labelledby|title)\s*=/.test(attrs) || /\bsr-only\b/.test(inner);
+    if (hasAccessibleName) continue;
+    const strippedText = inner.replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').trim();
+    const hasIconChild = /<(?:svg|[A-Z][A-Za-z0-9]*Icon)\b/.test(inner);
+    if (hasIconChild && strippedText.length === 0) {
+      const line = content.slice(0, btnMatch.index).split(/\r?\n/).length;
+      findings.push({
+        file: filePath,
+        line,
+        rule: 'icon-button-aria-label',
+        severity: 'error',
+        message: 'Icon-only `<button>` is missing `aria-label`, `aria-labelledby`, or `.sr-only` text.',
+      });
+    }
+  }
+
+  // 4. Flex container with code/pre missing min-w-0
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/\bflex\b/.test(line) && !/\bflex-col\b/.test(line)) {
+      const windowSlice = lines.slice(i, Math.min(lines.length, i + 6)).join('\n');
+      if (/<(?:code|pre)\b/.test(windowSlice) && !/\bmin-w-0\b/.test(windowSlice)) {
+        findings.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'flex-overflow-risk',
+          severity: 'warn',
+          message:
+            'Flex row containing `<code>`/`<' +
+            'pre>` lacks `min-w-0`, risking horizontal overflow on narrow screens.',
+        });
+      }
+    }
+  }
+
+  // 5. Sticky ancestor overflow trap (sticky + overflow-hidden / overflow-x-hidden on layout/shell containers without overflow-x-clip / overflow-clip)
+  const hasSticky = /\bsticky\b|position\s*:\s*sticky/.test(content);
+  const hasOverflowClip = /\boverflow-(?:x-)?clip\b/.test(content);
+  if (hasSticky && !hasOverflowClip) {
+    const layoutHintRe = /\b(?:html|body|main|app|shell|layout|wrapper|container|min-h-|max-w-|flex|grid)\b/i;
+    const stickyOverflowLine = lines.findIndex((l) => {
+      if (/\boverflow-x-hidden\b/.test(l)) return true;
+      if (/\boverflow-hidden\b/.test(l) && layoutHintRe.test(l) && !/\brounded-/.test(l)) {
+        return true;
+      }
+      return false;
+    });
+    if (stickyOverflowLine !== -1) {
+      findings.push({
+        file: filePath,
+        line: stickyOverflowLine + 1,
+        rule: 'sticky-ancestor-overflow',
+        severity: 'warn',
+        message:
+          'File uses `sticky` alongside `overflow-hidden` or `overflow-x-hidden` on a layout/shell container without `overflow-x-clip` / `overflow-clip`, which breaks `position: sticky`.',
+      });
+    }
+  }
+
+  return findings;
+}
+
+export function auditUxSurfaceContent(
+  content: string,
+  filePath = 'component.tsx',
+  strict = true
+): UxAuditResult {
+  const base = auditContent(content, filePath);
+  const heuristicFindings = collectUxHeuristics(filePath, content);
+  const findings: UxAuditFinding[] = [...base.findings, ...heuristicFindings].sort(
+    (a, b) => a.line - b.line
+  );
+  const errors = findings.filter((f) => f.severity === 'error').length;
+  const warnings = findings.filter((f) => f.severity === 'warn').length;
+  const passed = errors === 0;
+  const strictPassed = errors === 0 && warnings === 0;
+  const effectivePassed = strict ? strictPassed : passed;
+  const uxScore = Math.max(0, 100 - errors * 15 - warnings * 5);
+  const suggestedPatches = buildSuggestedPatches(findings);
+
+  return {
+    file: filePath,
+    errors,
+    warnings,
+    passed,
+    strictPassed,
+    effectivePassed,
+    uxScore,
+    findings,
+    suggestedPatches,
   };
 }

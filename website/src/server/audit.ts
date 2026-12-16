@@ -1,5 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
-import { auditContent, RULE_SEVERITY, type AuditResult } from '@/lib/audit-engine';
+import {
+  auditUxSurfaceContent,
+  RULE_SEVERITY,
+  type UxAuditResult,
+} from '@/lib/audit-engine';
 import { PRESET_OPTIONS, type PresetOption } from '@/lib/theme';
 
 export interface AuditServerInput {
@@ -8,9 +12,8 @@ export interface AuditServerInput {
   strict: boolean;
 }
 
-export interface AuditServerResponse extends AuditResult {
+export interface AuditServerResponse extends UxAuditResult {
   strict: boolean;
-  effectivePassed: boolean;
 }
 
 export interface TokensInspectionResponse {
@@ -44,12 +47,10 @@ function validateAuditInput(raw: unknown): AuditServerInput {
 export const auditCodeServerFn = createServerFn({ method: 'POST' })
   .validator(validateAuditInput)
   .handler(async ({ data }): Promise<AuditServerResponse> => {
-    const result = auditContent(data.code, data.filename);
-    const effectivePassed = data.strict ? result.strictPassed : result.passed;
+    const result = auditUxSurfaceContent(data.code, data.filename, data.strict);
     return {
       ...result,
       strict: data.strict,
-      effectivePassed,
     };
   });
 

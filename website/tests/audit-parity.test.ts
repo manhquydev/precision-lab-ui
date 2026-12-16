@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   auditContent as webAuditContent,
   auditFileContent as webAuditFileContent,
+  auditUxSurfaceContent as webAuditUxSurfaceContent,
   extractOpeningTags as webExtractOpeningTags,
   RULE_SEVERITY as WEB_RULE_SEVERITY,
 } from '../src/lib/audit-engine';
@@ -14,6 +15,7 @@ import {
   extractOpeningTags as cliExtractOpeningTags,
   RULE_SEVERITY as CLI_RULE_SEVERITY,
 } from '../../skills/precision-lab-ui/scripts/audit-ui.mjs';
+import { callTool } from '../../mcp/tools.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES_ROOT = path.resolve(__dirname, '../../tests/fixtures');
@@ -224,6 +226,95 @@ export function EdgeCasePanel({ count }: { count: number }) {
         findings: webRes.findings,
       }).toEqual(cliRes);
       expect(webRes.findings.some((f) => f.rule === testCase.expectedRule)).toBe(true);
+    }
+  });
+});
+
+describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surface', () => {
+  it('passes clean Vue 3 SFC, Svelte 5, and Web Component sources with uxScore === 100', async () => {
+    const cleanMultiFrameworkCases = [
+      {
+        filename: 'Component.vue',
+        code: `<script setup lang="ts">\nconst title = 'Precision Lab';\n</script>\n<template>\n  <section class="p-4">\n    <h1>` + '{' + `{ title }` + '}' + `</h1>\n    <button type="button" class="min-h-11 min-w-11 touch-manipulation">Save</button>\n  </section>\n</template>\n`,
+      },
+      {
+        filename: 'Component.svelte',
+        code: `<script lang="ts">\n  let count = $state(0);\n</script>\n<button type="button" class="min-h-11 min-w-11 touch-manipulation" onclick={() => (count += 1)}>\n  Count: {count}\n</button>\n`,
+      },
+      {
+        filename: 'element.ts',
+        code: `export class PrecisionBadge extends HTMLElement {\n  connectedCallback() {\n    this.innerHTML = '<button type="button" class="min-h-11 min-w-11 touch-manipulation">Ready</button>';\n  }\n}\n`,
+      },
+    ];
+
+    for (const testCase of cleanMultiFrameworkCases) {
+      const webRes = webAuditUxSurfaceContent(testCase.code, testCase.filename, true);
+      const mcpRes = await callTool('audit_ux_surface', {
+        content: testCase.code,
+        filename: testCase.filename,
+        strict: true,
+      });
+      const mcpData = mcpRes.structuredContent;
+
+      expect(webRes.findings).toHaveLength(0);
+      expect(webRes.uxScore).toBe(100);
+      expect(webRes.uxScore).toBe(mcpData.uxScore);
+      expect(webRes.errors).toBe(mcpData.errors);
+      expect(webRes.warnings).toBe(mcpData.warnings);
+      expect(webRes.effectivePassed).toBe(mcpData.passed);
+      expect(webRes.suggestedPatches).toEqual(mcpData.suggestedPatches);
+    }
+  });
+
+  it('matches 1-to-1 across all 5 deep UX heuristics (uxScore, errors, warnings, rule IDs, suggestedPatches)', async () => {
+    const deepUxCases = [
+      {
+        filename: 'raf-bad.tsx',
+        expectedRule: 'raf-lifecycle-guard',
+        code: `export function Pulse() {\n  requestAnimationFrame(() => {});\n  return <div className="p-2">Pulse</div>;\n}\n`,
+      },
+      {
+        filename: 'dialog-bad.tsx',
+        expectedRule: 'dialog-dismiss-guard',
+        code: `export function ConfirmDialog() {\n  return <dialog open className="p-4">Confirm</dialog>;\n}\n`,
+      },
+      {
+        filename: 'icon-btn-bad.tsx',
+        expectedRule: 'icon-button-aria-label',
+        code: `export function CloseBtn() {\n  return <button type="button" className="min-h-11 min-w-11"><svg viewBox="0 0 24 24" /></button>;\n}\n`,
+      },
+      {
+        filename: 'flex-overflow-bad.tsx',
+        expectedRule: 'flex-overflow-risk',
+        code: `export function CodeRow() {\n  return <div className="flex items-center gap-2"><pre className="overflow-x-auto">token</pre></div>;\n}\n`,
+      },
+      {
+        filename: 'sticky-bad.tsx',
+        expectedRule: 'sticky-ancestor-overflow',
+        code: `export function Shell() {\n  return <main className="overflow-hidden"><aside className="sticky top-0">Nav</aside></main>;\n}\n`,
+      },
+    ];
+
+    for (const testCase of deepUxCases) {
+      for (const strict of [true, false]) {
+        const webRes = webAuditUxSurfaceContent(testCase.code, testCase.filename, strict);
+        const mcpRes = await callTool('audit_ux_surface', {
+          content: testCase.code,
+          filename: testCase.filename,
+          strict,
+        });
+        const mcpData = mcpRes.structuredContent;
+
+        expect(webRes.findings.some((f) => f.rule === testCase.expectedRule)).toBe(true);
+        expect(webRes.uxScore).toBe(mcpData.uxScore);
+        expect(webRes.errors).toBe(mcpData.errors);
+        expect(webRes.warnings).toBe(mcpData.warnings);
+        expect(webRes.effectivePassed).toBe(mcpData.passed);
+        expect(webRes.findings.map((f) => f.rule)).toEqual(
+          mcpData.findings.map((f: { rule: string }) => f.rule)
+        );
+        expect(webRes.suggestedPatches).toEqual(mcpData.suggestedPatches);
+      }
     }
   });
 });

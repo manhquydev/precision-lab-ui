@@ -1,7 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   FileCode2,
   Play,
   RotateCcw,
@@ -9,7 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { FIXTURES, type AuditFixture } from '@/generated/content';
-import { auditContent } from '@/lib/audit-engine';
+import { auditUxSurfaceContent } from '@/lib/audit-engine';
 import { useI18n } from '@/lib/i18n';
 import { auditCodeServerFn, type AuditServerResponse } from '@/server/audit';
 import { getAuditCopy, getRemediationHint } from './audit-copy';
@@ -17,12 +19,21 @@ import { getAuditCopy, getRemediationHint } from './audit-copy';
 const EXTENSION_OPTIONS = [
   { ext: '.tsx', label: 'component.tsx (.tsx)' },
   { ext: '.jsx', label: 'component.jsx (.jsx)' },
+  { ext: '.vue', label: 'Component.vue (.vue)' },
+  { ext: '.svelte', label: 'Component.svelte (.svelte)' },
+  { ext: '.ts', label: 'element.ts (.ts)' },
   { ext: '.css', label: 'styles.css (.css)' },
   { ext: '.html', label: 'index.html (.html)' },
 ] as const;
 
 function filenameForExt(ext: string): string {
   switch (ext) {
+    case '.vue':
+      return 'Component.vue';
+    case '.svelte':
+      return 'Component.svelte';
+    case '.ts':
+      return 'element.ts';
     case '.css':
       return 'styles.css';
     case '.html':
@@ -32,6 +43,12 @@ function filenameForExt(ext: string): string {
     default:
       return 'component.tsx';
   }
+}
+
+function getUxScoreColor(score: number): string {
+  if (score >= 85) return '#10B981';
+  if (score >= 60) return '#F59E0B';
+  return '#EF4444';
 }
 
 export function AuditSandbox() {
@@ -47,16 +64,44 @@ export function AuditSandbox() {
   const [strict, setStrict] = useState<boolean>(true);
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedPatchKey, setCopiedPatchKey] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestIdRef = useRef<number>(0);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const [result, setResult] = useState<AuditServerResponse>(() => {
-    const initial = auditContent(defaultFixture?.code ?? '', defaultFixture?.filename ?? 'component.tsx');
+    const initial = auditUxSurfaceContent(
+      defaultFixture?.code ?? '',
+      defaultFixture?.filename ?? 'component.tsx',
+      true
+    );
     return {
       ...initial,
       strict: true,
-      effectivePassed: initial.strictPassed,
     };
   });
+
+  async function handleCopyPatch(patchKey: string, patchText: string) {
+    try {
+      await navigator.clipboard?.writeText(patchText);
+      setCopiedPatchKey(patchKey);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedPatchKey((prev) => (prev === patchKey ? null : prev));
+      }, 1500);
+    } catch {
+      // Clipboard write may be unavailable in restricted contexts
+    }
+  }
 
   async function executeWorkerAudit(nextCode: string, nextExt: string, nextStrict: boolean) {
     const requestId = ++requestIdRef.current;
@@ -206,7 +251,7 @@ export function AuditSandbox() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <label
               htmlFor="audit-filename-select"
@@ -284,8 +329,24 @@ export function AuditSandbox() {
           )}
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
+            <div
+              data-testid="audit-ux-score-card"
+              className="col-span-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 sm:col-span-4 lg:col-span-2"
+            >
+              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                {copy.uxScoreLabel}
+              </p>
+              <p
+                data-testid="audit-ux-score-value"
+                className="mt-1 font-mono text-2xl font-semibold tabular-nums"
+                style={{ color: getUxScoreColor(result.uxScore) }}
+              >
+                {result.uxScore}/100
+              </p>
+            </div>
+
             <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
               <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                 {copy.errorsLabel}
@@ -343,9 +404,16 @@ export function AuditSandbox() {
               <ul className="max-h-[34rem] space-y-3 overflow-y-auto overscroll-contain pr-1">
                 {result.findings.map((finding, idx) => {
                   const isError = finding.severity === 'error';
+                  const patchKey = `${finding.rule}-${finding.line}-${idx}`;
+                  const matchedPatch =
+                    result.suggestedPatches[idx] ??
+                    result.suggestedPatches.find(
+                      (p) => p.rule === finding.rule && p.line === finding.line
+                    );
+                  const isCopied = copiedPatchKey === patchKey;
                   return (
                     <li
-                      key={`${finding.rule}-${finding.line}-${idx}`}
+                      key={patchKey}
                       className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -386,6 +454,31 @@ export function AuditSandbox() {
                         </span>
                         {getRemediationHint(locale, finding.rule)}
                       </p>
+
+                      {matchedPatch?.patchExample && (
+                        <div className="mt-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                              {copy.suggestedPatchLabel}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyPatch(patchKey, matchedPatch.patchExample)}
+                              className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 font-mono text-[11px] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]/40"
+                            >
+                              {isCopied ? (
+                                <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={1.75} />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              )}
+                              <span>{isCopied ? copy.copiedPatch : copy.copyPatch}</span>
+                            </button>
+                          </div>
+                          <pre className="mt-2 max-w-full overflow-x-auto font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+                            <code>{matchedPatch.patchExample}</code>
+                          </pre>
+                        </div>
+                      )}
                     </li>
                   );
                 })}
