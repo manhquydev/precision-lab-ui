@@ -4,6 +4,8 @@ import {
   BRIEF_SCENARIOS,
   BRIEF_SCENARIO_MAP,
   buildApprovedAiPrompt,
+  buildCliBootstrapSnippet,
+  buildPersistentAgentRules,
 } from '../src/components/tokens/brief-builder';
 import { TOKENS_COPY } from '../src/components/tokens/tokens-copy';
 import { RECIPES } from '../src/generated/content';
@@ -364,5 +366,84 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     });
     expect(single.polarity).toBe('light-only');
     expect((single.dtcgTokens.color.light as Record<string, { $value: string }>).canvas.$value).toBe('#FAFAFA');
+  });
+
+  it('builds persistent repo AI rule files (.cursor/rules/precision-ui.mdc, CLAUDE.md, AGENTS.md) and CLI bootstrap snippets', () => {
+    const scenario = BRIEF_SCENARIO_MAP['ai-workspace'];
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Orbit AI',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'dark-only',
+      primaryHex: '#38BDF8',
+    });
+
+    const baseInput = {
+      scenario,
+      scope: 'brownfield' as const,
+      framework: 'react' as const,
+      polarity: 'dark-only' as const,
+      brandName: 'Orbit AI',
+      visitorAction: 'Run agent workflow',
+      primaryHex: '#38BDF8',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+      directionResult,
+    };
+
+    const cursorRule = buildPersistentAgentRules({ ...baseInput, assistant: 'cursor' });
+    expect(cursorRule.filename).toBe('precision-ui.mdc');
+    expect(cursorRule.targetPath).toBe('.cursor/rules/precision-ui.mdc');
+    expect(cursorRule.content).toContain('---\ndescription: Precision Lab UI design, accessibility, and token contract for Orbit AI');
+    expect(cursorRule.content).toContain('globs: "**/*.{tsx,jsx,vue,svelte,css,html}"');
+    expect(cursorRule.content).toContain('alwaysApply: false');
+    expect(cursorRule.content).toContain('audit-ui.mjs ./src --ux --strict');
+    expect(cursorRule.content).toContain('ai-agent-surface');
+
+    const claudeRule = buildPersistentAgentRules({ ...baseInput, assistant: 'claude' });
+    expect(claudeRule.filename).toBe('CLAUDE.md');
+    expect(claudeRule.targetPath).toBe('CLAUDE.md');
+    expect(claudeRule.content).toContain('## UI Design & Accessibility Contract (Orbit AI)');
+    expect(claudeRule.content).toContain('audit-ui.mjs ./src --ux --strict');
+
+    const codexRule = buildPersistentAgentRules({ ...baseInput, assistant: 'codex' });
+    expect(codexRule.filename).toBe('AGENTS.md');
+    expect(codexRule.targetPath).toBe('AGENTS.md');
+    expect(codexRule.content).toContain('## UI Design & Accessibility Contract (Orbit AI)');
+
+    const antigravityRule = buildPersistentAgentRules({ ...baseInput, assistant: 'antigravity' });
+    expect(antigravityRule.filename).toBe('AGENTS.md');
+    expect(antigravityRule.targetPath).toBe('AGENTS.md');
+    expect(antigravityRule.content).toContain('## UI Design & Accessibility Contract (Orbit AI)');
+
+    const brownfieldCli = buildCliBootstrapSnippet({ ...baseInput, assistant: 'cursor', scope: 'brownfield' });
+    expect(brownfieldCli).toContain('npx skills add manhquydev/precision-lab-ui');
+    expect(brownfieldCli).toContain('dtcg-compiler.mjs');
+    expect(brownfieldCli).toContain('--shadcn-compat');
+    expect(brownfieldCli).toContain('audit-ui.mjs ./src --ux --repair-prompt --agent cursor --strict');
+
+    const greenfieldCli = buildCliBootstrapSnippet({ ...baseInput, assistant: 'claude', scope: 'greenfield' });
+    expect(greenfieldCli).toContain('npx skills add manhquydev/precision-lab-ui');
+    expect(greenfieldCli).toContain('init-tokens.mjs');
+    expect(greenfieldCli).toContain('--brand "Orbit AI"');
+    expect(greenfieldCli).toContain('audit-ui.mjs ./src --ux --repair-prompt --agent claude --strict');
+  });
+
+  it('includes persistent rules and CLI bootstrap copy keys across all 6 locales', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const briefCopy = TOKENS_COPY[locale].brief;
+      expect(briefCopy.rulesOutputTitle.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.rulesOutputHint.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.copyRulesPrefix.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.downloadRulesPrefix.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.cliOutputTitle.trim().length).toBeGreaterThan(0);
+      expect(briefCopy.copyCliBtn.trim().length).toBeGreaterThan(0);
+    }
   });
 });

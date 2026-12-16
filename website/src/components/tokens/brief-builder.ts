@@ -133,7 +133,31 @@ export interface BuildApprovedPromptInput {
   directionResult: SynthesizedDesignDirection;
 }
 
-export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
+export interface PersistentAgentRuleArtifact {
+  filename: string;
+  targetPath: string;
+  label: string;
+  content: string;
+}
+
+function buildGuardLines(guards: BriefGuards): string[] {
+  const lines: string[] = [];
+  if (guards.noEmoji) {
+    lines.push('- Zero UI emojis: use crisp 1.6-2px stroke Lucide/SVG icons only.');
+  }
+  if (guards.strictContrast) {
+    lines.push('- WCAG 2.2 AA contrast: >= 4.5:1 body text, >= 3.0:1 UI/large text, verified primary/secondary foreground ink.');
+  }
+  if (guards.mobileTouchAndZoom) {
+    lines.push('- Mobile ergonomics: minimum 44x44px (`min-h-11`) touch targets and `text-base md:text-sm` (>= 16px on mobile) on all form inputs/selects.');
+  }
+  if (guards.respectReducedMotion) {
+    lines.push('- Motion safety: wrap transitions/animations in `prefers-reduced-motion: reduce` guards.');
+  }
+  return lines;
+}
+
+function resolveBriefContext(input: BuildApprovedPromptInput) {
   const brand = input.brandName.trim() || input.directionResult.direction.brand;
   const action = input.visitorAction.trim() || 'Complete primary onboarding or core workflow';
   const assistantName = ASSISTANT_LABELS[input.assistant];
@@ -152,19 +176,38 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
       ? 'Brownfield mode: preserve all existing business logic, API contracts, routes, and state management. Upgrade only visual tokens, layout hierarchy, typography, and accessible interactive states.'
       : 'Greenfield mode: scaffold clean, modular UI components with semantic CSS variables, strict TypeScript types, and zero placeholder scaffolding.';
 
-  const guardLines: string[] = [];
-  if (input.guards.noEmoji) {
-    guardLines.push('- Zero UI emojis: use crisp 1.6-2px stroke Lucide/SVG icons only.');
-  }
-  if (input.guards.strictContrast) {
-    guardLines.push('- WCAG 2.2 AA contrast: >= 4.5:1 body text, >= 3.0:1 UI/large text, verified primary/secondary foreground ink.');
-  }
-  if (input.guards.mobileTouchAndZoom) {
-    guardLines.push('- Mobile ergonomics: minimum 44x44px (`min-h-11`) touch targets and `text-base md:text-sm` (>= 16px on mobile) on all form inputs/selects.');
-  }
-  if (input.guards.respectReducedMotion) {
-    guardLines.push('- Motion safety: wrap transitions/animations in `prefers-reduced-motion: reduce` guards.');
-  }
+  const guardLines = buildGuardLines(input.guards);
+
+  return {
+    brand,
+    action,
+    assistantName,
+    frameworkName,
+    direction,
+    activePalette,
+    cssTokens,
+    antiCookieCutterNotes,
+    scopeDirective,
+    guardLines,
+  };
+}
+
+/**
+ * Generates an Approved AI Prompt from the selected Brief configuration and synthesized direction.
+ */
+export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
+  const {
+    brand,
+    action,
+    assistantName,
+    frameworkName,
+    direction,
+    activePalette,
+    cssTokens,
+    antiCookieCutterNotes,
+    scopeDirective,
+    guardLines,
+  } = resolveBriefContext(input);
 
   const lines = [
     `# Approved UI Engineering Brief (${assistantName})`,
@@ -204,4 +247,118 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
   ];
 
   return lines.filter((line) => line !== '').join('\n');
+}
+
+/**
+ * Generates a persistent repository AI rule file (.cursor/rules/precision-ui.mdc, CLAUDE.md, or AGENTS.md)
+ * locking the approved direction, polarity, tokens, guards, recipes, and audit-ui verification step.
+ */
+export function buildPersistentAgentRules(input: BuildApprovedPromptInput): PersistentAgentRuleArtifact {
+  const {
+    brand,
+    action,
+    assistantName,
+    frameworkName,
+    direction,
+    activePalette,
+    cssTokens,
+    antiCookieCutterNotes,
+    scopeDirective,
+    guardLines,
+  } = resolveBriefContext(input);
+
+  const contractSections = [
+    `## UI Design & Accessibility Contract (${brand})`,
+    ``,
+    `- Scenario: \`${input.scenario.id}\` (domain: \`${direction.domain}\`)`,
+    `- Primary Visitor Action: ${action}`,
+    `- Target Framework: ${frameworkName}`,
+    `- Delivery Scope: ${scopeDirective}`,
+    ``,
+    `### Locked Direction & Polarity`,
+    `- Aesthetic Archetype: ${direction.aestheticLabel} (\`${direction.aesthetic}\`)`,
+    `- Layout Grammar: ${direction.layoutLabel} (\`${direction.layoutGrammar}\`)`,
+    `- Motion Archetype: ${direction.motionLabel} (\`${direction.motionArchetype}\`)`,
+    `- Theme Polarity: \`${direction.polarity}\``,
+    input.primaryHex ? `- Custom Primary Brand Hex: \`${direction.primaryHex ?? input.primaryHex}\`` : `- Synthesized Hue: ${direction.hue}deg`,
+    input.secondaryHex ? `- Custom Secondary Brand Hex: \`${direction.secondaryHex ?? input.secondaryHex}\`` : `- Secondary Hue: ${direction.secondaryHue}deg`,
+    activePalette
+      ? `- Verified Primary Surface: \`${activePalette.primary}\` (foreground \`${activePalette.primaryForeground}\`, canvas \`${activePalette.canvas}\`)`
+      : '',
+    `- Recommended Recipes: ${input.scenario.recommendedRecipes.map((r) => `\`${r}\``).join(', ')}`,
+    ``,
+    `### Accessibility & Anti-Slop Guards`,
+    ...(guardLines.length > 0 ? guardLines : ['- Follow Precision Lab Layer 1 invariant laws and WCAG 2.2 AA contrast.']),
+    ...antiCookieCutterNotes.map((note) => `- ${note}`),
+    ``,
+    `### Approved CSS Tokens`,
+    `\`\`\`css`,
+    cssTokens,
+    `\`\`\``,
+    ``,
+    `### Mandatory Verification`,
+    `Run before reporting UI work complete:`,
+    `\`\`\`bash`,
+    `node .agents/skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --strict`,
+    `\`\`\``,
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+
+  if (input.assistant === 'cursor') {
+    const frontmatter = [
+      `---`,
+      `description: Precision Lab UI design, accessibility, and token contract for ${brand}`,
+      `globs: "**/*.{tsx,jsx,vue,svelte,css,html}"`,
+      `alwaysApply: false`,
+      `---`,
+      ``,
+    ].join('\n');
+
+    return {
+      filename: 'precision-ui.mdc',
+      targetPath: '.cursor/rules/precision-ui.mdc',
+      label: `${assistantName} Rule (.cursor/rules/precision-ui.mdc)`,
+      content: `${frontmatter}${contractSections}`,
+    };
+  }
+
+  if (input.assistant === 'claude') {
+    return {
+      filename: 'CLAUDE.md',
+      targetPath: 'CLAUDE.md',
+      label: `${assistantName} Contract (CLAUDE.md)`,
+      content: contractSections,
+    };
+  }
+
+  return {
+    filename: 'AGENTS.md',
+    targetPath: 'AGENTS.md',
+    label: `${assistantName} Contract (AGENTS.md)`,
+    content: contractSections,
+  };
+}
+
+/**
+ * Generates copy-ready terminal commands to install the skill, bootstrap tokens, and run strict UX/UI audit.
+ */
+export function buildCliBootstrapSnippet(input: BuildApprovedPromptInput): string {
+  const brand = input.brandName.trim() || input.directionResult.direction.brand;
+  const escapedBrand = brand.replace(/"/g, '\\"');
+  const tokenBootstrapCmd =
+    input.scope === 'brownfield'
+      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ./src/globals.css --out ./src/styles/tokens.css --shadcn-compat`
+      : `node .agents/skills/precision-lab-ui/scripts/init-tokens.mjs --brand "${escapedBrand}" --polarity ${input.polarity} --out ./src/styles/tokens.css`;
+
+  return [
+    `# 1. Install Precision Lab UI skill`,
+    `npx skills add manhquydev/precision-lab-ui`,
+    ``,
+    `# 2. Bootstrap semantic CSS tokens (${input.scope})`,
+    tokenBootstrapCmd,
+    ``,
+    `# 3. Run strict UX & accessibility audit with repair prompt`,
+    `node .agents/skills/precision-lab-ui/scripts/audit-ui.mjs ./src --ux --repair-prompt --agent ${input.assistant} --strict`,
+  ].join('\n');
 }

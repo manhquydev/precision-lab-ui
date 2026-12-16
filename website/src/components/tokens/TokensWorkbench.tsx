@@ -5,6 +5,7 @@ import {
   Check,
   Code2,
   Copy,
+  Download,
   FileText,
   GitCompareArrows,
   Layers,
@@ -14,6 +15,7 @@ import {
   Sliders,
   Sparkles,
   Sun,
+  Terminal,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import type { ContrastDiffReport, SynthesizedDesignDirection } from '@/server/edge-mcp';
@@ -29,6 +31,8 @@ import {
   BRIEF_SCENARIOS,
   BRIEF_SCENARIO_MAP,
   buildApprovedAiPrompt,
+  buildCliBootstrapSnippet,
+  buildPersistentAgentRules,
   isValidHexColor,
   type BriefAssistant,
   type BriefFramework,
@@ -200,6 +204,27 @@ const SAMPLE_DIFF_AFTER = JSON.stringify(
   2
 );
 
+function normalizeQueryHex(raw: string | null): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const withHash = /^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(trimmed) ? `#${trimmed}` : trimmed;
+  return isValidHexColor(withHash) ? withHash : '';
+}
+
+function downloadTextFile(filename: string, content: string) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 export function TokensWorkbench() {
   const { locale } = useI18n();
   const copy = getTokensCopy(locale);
@@ -290,6 +315,16 @@ export function TokensWorkbench() {
     let initLayout = 'editorial-monograph';
     let initMotion = 'calm-zero-motion';
 
+    let initBriefScenario: BriefScenarioId = 'saas-pricing';
+    let initBriefScope: BriefScope = 'brownfield';
+    let initBriefFramework: BriefFramework = 'react';
+    let initBriefAssistant: BriefAssistant = 'claude';
+    let initBriefPolarity: BriefPolarity = 'dual-polarity';
+    let initBriefBrandName = 'Acme Studio';
+    let initBriefPrimaryHex = '';
+    let initBriefSecondaryHex = '';
+    let initBriefVisitorAction = '';
+
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const qTab = params.get('tab');
@@ -327,13 +362,60 @@ export function TokensWorkbench() {
         initMotion = qMotion;
         setMotionArchetype(qMotion);
       }
+
+      const qScenario = params.get('scenario');
+      if (qScenario && Object.prototype.hasOwnProperty.call(BRIEF_SCENARIO_MAP, qScenario)) {
+        initBriefScenario = qScenario as BriefScenarioId;
+        setBriefScenario(initBriefScenario);
+      }
+      const qScope = params.get('scope');
+      if (qScope === 'brownfield' || qScope === 'greenfield') {
+        initBriefScope = qScope;
+        setBriefScope(qScope);
+      }
+      const qFw = params.get('fw');
+      if (qFw === 'react' || qFw === 'vue' || qFw === 'svelte' || qFw === 'web-components') {
+        initBriefFramework = qFw;
+        setBriefFramework(qFw);
+      }
+      const qAgent = params.get('agent');
+      if (qAgent === 'claude' || qAgent === 'cursor' || qAgent === 'codex' || qAgent === 'antigravity') {
+        initBriefAssistant = qAgent;
+        setBriefAssistant(qAgent);
+      }
+      const qBriefPol = params.get('bPol');
+      if (qBriefPol === 'light-only' || qBriefPol === 'dark-only' || qBriefPol === 'dual-polarity') {
+        initBriefPolarity = qBriefPol;
+        setBriefPolarity(qBriefPol);
+      }
+      const qBrand = params.get('brand')?.trim();
+      if (qBrand) {
+        initBriefBrandName = qBrand;
+        setBriefBrandName(qBrand);
+      }
+      const qPHex = normalizeQueryHex(params.get('pHex'));
+      if (qPHex) {
+        initBriefPrimaryHex = qPHex;
+        setBriefPrimaryHex(qPHex);
+      }
+      const qSHex = normalizeQueryHex(params.get('sHex'));
+      if (qSHex) {
+        initBriefSecondaryHex = qSHex;
+        setBriefSecondaryHex(qSHex);
+      }
+      const qAction = params.get('action')?.trim();
+      if (qAction) {
+        initBriefVisitorAction = qAction;
+        setBriefVisitorAction(qAction);
+      }
     }
     didHydrateUrlRef.current = true;
 
     let cancelled = false;
     void (async () => {
       try {
-        const [synth, compiled, diffed] = await Promise.all([
+        const scenarioSpec = BRIEF_SCENARIO_MAP[initBriefScenario];
+        const [synth, compiled, diffed, briefSynth] = await Promise.all([
           runSynthesizeDirection({
             data: {
               brand: 'Precision Lab',
@@ -361,11 +443,48 @@ export function TokensWorkbench() {
               brand: 'Precision Lab',
             },
           }),
+          initTab === 'brief'
+            ? runSynthesizeDirection({
+                data: {
+                  brand: initBriefBrandName || 'Acme Studio',
+                  domain: scenarioSpec.domain,
+                  aesthetic: scenarioSpec.aesthetic,
+                  layoutGrammar: scenarioSpec.layoutGrammar,
+                  motionArchetype: scenarioSpec.motionArchetype,
+                  polarity: initBriefPolarity,
+                  primaryHex: initBriefPrimaryHex || undefined,
+                  secondaryHex: initBriefSecondaryHex || undefined,
+                },
+              })
+            : Promise.resolve(null),
         ]);
         if (!cancelled) {
           setStudioResult(synth);
           setCompilerResult(compiled);
           setDiffResult(diffed);
+          if (briefSynth) {
+            setBriefResult(briefSynth);
+            setBriefPrompt(
+              buildApprovedAiPrompt({
+                scenario: scenarioSpec,
+                scope: initBriefScope,
+                framework: initBriefFramework,
+                assistant: initBriefAssistant,
+                polarity: initBriefPolarity,
+                brandName: initBriefBrandName,
+                visitorAction: initBriefVisitorAction,
+                primaryHex: initBriefPrimaryHex || undefined,
+                secondaryHex: initBriefSecondaryHex || undefined,
+                guards: {
+                  noEmoji: true,
+                  strictContrast: true,
+                  mobileTouchAndZoom: true,
+                  respectReducedMotion: true,
+                },
+                directionResult: briefSynth,
+              })
+            );
+          }
         }
       } catch {
         // User can retry via explicit button
@@ -381,15 +500,44 @@ export function TokensWorkbench() {
     if (!didHydrateUrlRef.current || typeof window === 'undefined') return;
     const params = new URLSearchParams();
     params.set('tab', activeTab);
-    params.set('aesthetic', aesthetic);
-    params.set('polarity', polarity);
-    params.set('hue', String(hue));
-    params.set('secondaryHue', String(secondaryHue));
-    params.set('layout', layoutGrammar);
-    params.set('motion', motionArchetype);
+    if (activeTab === 'brief') {
+      params.set('scenario', briefScenario);
+      params.set('scope', briefScope);
+      params.set('fw', briefFramework);
+      params.set('agent', briefAssistant);
+      params.set('bPol', briefPolarity);
+      params.set('brand', briefBrandName.trim() || 'Acme Studio');
+      if (briefPrimaryHex.trim()) params.set('pHex', briefPrimaryHex.trim());
+      if (briefSecondaryHex.trim()) params.set('sHex', briefSecondaryHex.trim());
+      if (briefVisitorAction.trim()) params.set('action', briefVisitorAction.trim());
+    } else {
+      params.set('aesthetic', aesthetic);
+      params.set('polarity', polarity);
+      params.set('hue', String(hue));
+      params.set('secondaryHue', String(secondaryHue));
+      params.set('layout', layoutGrammar);
+      params.set('motion', motionArchetype);
+    }
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, '', nextUrl);
-  }, [activeTab, aesthetic, polarity, hue, secondaryHue, layoutGrammar, motionArchetype]);
+  }, [
+    activeTab,
+    aesthetic,
+    polarity,
+    hue,
+    secondaryHue,
+    layoutGrammar,
+    motionArchetype,
+    briefScenario,
+    briefScope,
+    briefFramework,
+    briefAssistant,
+    briefPolarity,
+    briefBrandName,
+    briefPrimaryHex,
+    briefSecondaryHex,
+    briefVisitorAction,
+  ]);
 
   async function handleCopy(key: string, text: string) {
     try {
@@ -1116,6 +1264,96 @@ export function TokensWorkbench() {
                     {briefResult.designMd}
                   </pre>
                 </div>
+
+                {(() => {
+                  const ruleInput = {
+                    scenario: BRIEF_SCENARIO_MAP[briefScenario],
+                    scope: briefScope,
+                    framework: briefFramework,
+                    assistant: briefAssistant,
+                    polarity: briefPolarity,
+                    brandName: briefBrandName,
+                    visitorAction: briefVisitorAction,
+                    primaryHex: briefPrimaryHex.trim() || undefined,
+                    secondaryHex: briefSecondaryHex.trim() || undefined,
+                    guards: briefGuards,
+                    directionResult: briefResult,
+                  };
+                  const persistentRule = buildPersistentAgentRules(ruleInput);
+                  const cliSnippet = buildCliBootstrapSnippet(ruleInput);
+
+                  return (
+                    <div className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h2 className="font-site-display text-base font-semibold text-[var(--text-primary)]">
+                            {copy.brief.rulesOutputTitle}
+                          </h2>
+                          <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.brief.rulesOutputHint}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            data-testid="copy-agent-rules-btn"
+                            onClick={() => void handleCopy('brief-agent-rules', persistentRule.content)}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                          >
+                            {copiedKey === 'brief-agent-rules' ? (
+                              <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            )}
+                            <span>
+                              {copiedKey === 'brief-agent-rules'
+                                ? copy.actions.copied
+                                : `${copy.brief.copyRulesPrefix} ${persistentRule.targetPath}`}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="download-agent-rules-btn"
+                            onClick={() => downloadTextFile(persistentRule.filename, persistentRule.content)}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                          >
+                            <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            <span>{`${copy.brief.downloadRulesPrefix} ${persistentRule.filename}`}</span>
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="max-h-72 overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                        {persistentRule.content}
+                      </pre>
+
+                      <div className="border-t border-[var(--border-hairline)] pt-4">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <div className="inline-flex items-center gap-2">
+                            <Terminal className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} aria-hidden="true" />
+                            <h3 className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                              {copy.brief.cliOutputTitle}
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopy('brief-cli-bootstrap', cliSnippet)}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                          >
+                            {copiedKey === 'brief-cli-bootstrap' ? (
+                              <Check className="h-3.5 w-3.5 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            )}
+                            <span>
+                              {copiedKey === 'brief-cli-bootstrap' ? copy.actions.copied : copy.brief.copyCliBtn}
+                            </span>
+                          </button>
+                        </div>
+                        <pre className="overflow-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+                          {cliSnippet}
+                        </pre>
+                      </div>
+                    </div>
+                  );
+                })()}
               </>
             ) : (
               <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-8 text-center">
