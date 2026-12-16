@@ -203,8 +203,8 @@ function validateManifests(repoRoot, errors) {
 
     if (rel === 'mcp_config.json') {
       const server = parsed?.mcpServers?.['precision-lab-ui'];
-      if (!hasMcpServerWiring(server) || server?.cwd !== './') {
-        errors.push('Root mcp_config.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs with "cwd": "./".');
+      if (!hasMcpServerWiring(server) || server?.cwd !== './' || !Array.isArray(server?.args) || !server.args.includes('--plugin-cwd')) {
+        errors.push('Root mcp_config.json must wire mcpServers["precision-lab-ui"] to mcp/server.mjs with "--plugin-cwd" and "cwd": "./".');
       }
       continue;
     }

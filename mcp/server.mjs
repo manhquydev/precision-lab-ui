@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isMainModule } from '../skills/precision-lab-ui/scripts/is-main-module.mjs';
 import { TOOL_DEFINITIONS, callTool } from './tools.mjs';
 import {
@@ -32,7 +34,29 @@ function writeError(id, code, message, data) {
   });
 }
 
-export async function handleJsonRpcMessage(msg) {
+export function parseServerCliArgs(argv = process.argv.slice(2)) {
+  return {
+    pluginCwd: Array.isArray(argv) && argv.includes('--plugin-cwd'),
+  };
+}
+
+function parseRootsResult(result) {
+  const roots = Array.isArray(result?.roots) ? result.roots : [];
+  for (const entry of roots) {
+    if (typeof entry?.uri !== 'string' || !entry.uri.startsWith('file://')) continue;
+    try {
+      const resolved = fileURLToPath(entry.uri);
+      if (path.isAbsolute(resolved)) {
+        return path.resolve(resolved);
+      }
+    } catch {
+      // Ignore malformed file:// URI
+    }
+  }
+  return null;
+}
+
+export async function handleJsonRpcMessage(msg, session = {}) {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
     throw new McpRpcError(RPC_ERRORS.INVALID_REQUEST, 'Invalid JSON-RPC 2.0 request.');
   }
@@ -60,6 +84,10 @@ export async function handleJsonRpcMessage(msg) {
         requested === '2026-07-28' || requested === '2025-06-18'
           ? requested
           : '2025-11-25';
+      if (params?.capabilities?.roots && typeof params.capabilities.roots === 'object') {
+        session.clientSupportsRoots = true;
+        session.rootsNeeded = true;
+      }
       return {
         protocolVersion,
         capabilities: {
@@ -73,6 +101,18 @@ export async function handleJsonRpcMessage(msg) {
     }
 
     case 'notifications/initialized':
+      if (session.clientSupportsRoots && typeof session.refreshRoots === 'function') {
+        session.refreshRoots();
+      }
+      return undefined;
+
+    case 'notifications/roots/list_changed':
+      if (session.clientSupportsRoots) {
+        session.rootsNeeded = true;
+        if (typeof session.refreshRoots === 'function') {
+          session.refreshRoots({ force: true });
+        }
+      }
       return undefined;
 
     case 'ping':
@@ -91,7 +131,17 @@ export async function handleJsonRpcMessage(msg) {
         throw new McpRpcError(RPC_ERRORS.INVALID_PARAMS, `Unknown tool: ${toolName}`);
       }
       try {
-        return await callTool(toolName, params?.arguments);
+        if (
+          session.clientSupportsRoots &&
+          (session.rootsNeeded || session.rootsPromise) &&
+          typeof session.ensureRootsLoaded === 'function'
+        ) {
+          await session.ensureRootsLoaded();
+        }
+        return await callTool(toolName, params?.arguments, {
+          workspaceRoot: session.workspaceRoot ?? null,
+          pluginCwd: Boolean(session.pluginCwd),
+        });
       } catch (err) {
         return {
           isError: true,
@@ -120,7 +170,84 @@ export async function handleJsonRpcMessage(msg) {
   }
 }
 
-export function startStdioServer() {
+export function startStdioServer(options = {}) {
+  const pluginCwd = options.pluginCwd ?? parseServerCliArgs().pluginCwd;
+  const rootsTimeoutMs = options.rootsTimeoutMs ?? 1500;
+  let nextServerRequestId = 1;
+  const pendingServerRequests = new Map();
+
+  const resolveAllPendingRequests = () => {
+    for (const [id, pending] of pendingServerRequests.entries()) {
+      clearTimeout(pending.timer);
+      pending.resolve(null);
+      pendingServerRequests.delete(id);
+    }
+  };
+
+  const sendServerRequest = (method, params) =>
+    new Promise((resolve) => {
+      const id = `plui-req-${nextServerRequestId++}`;
+      const timer = setTimeout(() => {
+        if (pendingServerRequests.has(id)) {
+          pendingServerRequests.delete(id);
+          resolve(null);
+        }
+      }, rootsTimeoutMs);
+      timer.unref?.();
+      pendingServerRequests.set(id, { resolve, timer });
+      writeResponse({
+        jsonrpc: '2.0',
+        id,
+        method,
+        params,
+      });
+    });
+
+  const session = {
+    pluginCwd,
+    workspaceRoot: null,
+    clientSupportsRoots: false,
+    rootsNeeded: false,
+    rootsPromise: null,
+    refreshRoots({ force = false } = {}) {
+      if (!session.clientSupportsRoots) return Promise.resolve(null);
+      if (session.rootsPromise && !force) return session.rootsPromise;
+      const promise = sendServerRequest('roots/list', {})
+        .then((resp) => {
+          const parsed = resp && !resp.error ? parseRootsResult(resp.result) : null;
+          if (session.rootsPromise === promise) {
+            session.workspaceRoot = parsed;
+            session.rootsNeeded = false;
+          }
+          return parsed;
+        })
+        .catch(() => {
+          if (session.rootsPromise === promise) {
+            session.workspaceRoot = null;
+            session.rootsNeeded = false;
+          }
+          return null;
+        })
+        .finally(() => {
+          if (session.rootsPromise === promise) {
+            session.rootsPromise = null;
+          }
+        });
+      session.rootsPromise = promise;
+      return promise;
+    },
+    async ensureRootsLoaded() {
+      if (!session.clientSupportsRoots) return null;
+      if (session.rootsPromise) {
+        return session.rootsPromise;
+      }
+      if (session.rootsNeeded) {
+        return session.refreshRoots();
+      }
+      return session.workspaceRoot;
+    },
+  };
+
   process.stdin.setEncoding('utf8');
   let buffer = '';
   let inFlight = Promise.resolve();
@@ -140,7 +267,7 @@ export function startStdioServer() {
     const isNotification = msg && typeof msg === 'object' && !Array.isArray(msg) && msg.id === undefined;
 
     try {
-      const result = await handleJsonRpcMessage(msg);
+      const result = await handleJsonRpcMessage(msg, session);
       if (!isNotification && result !== undefined) {
         writeResponse({
           jsonrpc: '2.0',
@@ -170,13 +297,39 @@ export function startStdioServer() {
       });
   };
 
+  const dispatchIncomingLine = (rawLine) => {
+    const trimmed = rawLine.trim();
+    if (trimmed) {
+      try {
+        const msg = JSON.parse(trimmed);
+        if (
+          msg &&
+          typeof msg === 'object' &&
+          !Array.isArray(msg) &&
+          msg.method === undefined &&
+          msg.id !== undefined &&
+          pendingServerRequests.has(msg.id)
+        ) {
+          const pending = pendingServerRequests.get(msg.id);
+          pendingServerRequests.delete(msg.id);
+          clearTimeout(pending.timer);
+          pending.resolve(msg);
+          return;
+        }
+      } catch {
+        // Let processLine emit JSON-RPC parse error for malformed lines.
+      }
+    }
+    enqueueLine(rawLine);
+  };
+
   process.stdin.on('data', (chunk) => {
     buffer += chunk;
     let idx = buffer.indexOf('\n');
     while (idx !== -1) {
       const line = buffer.slice(0, idx);
       buffer = buffer.slice(idx + 1);
-      enqueueLine(line);
+      dispatchIncomingLine(line);
       idx = buffer.indexOf('\n');
     }
   });
@@ -185,13 +338,15 @@ export function startStdioServer() {
     if (buffer.trim()) {
       const remaining = buffer;
       buffer = '';
-      enqueueLine(remaining);
+      dispatchIncomingLine(remaining);
     }
+    resolveAllPendingRequests();
     // Handlers can finish before stdout flushes. Let Node drain pending writes
     // and exit naturally rather than truncating replies on a slow pipe.
   });
 
   process.stdin.on('error', (err) => {
+    resolveAllPendingRequests();
     process.stderr.write(`[mcp-server] stdin error: ${err.message}\n`);
     process.exit(1);
   });

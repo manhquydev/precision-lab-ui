@@ -59,7 +59,7 @@ See [tokens reference](references/tokens.md).
   fs.writeFileSync(
     path.join(tmpDir, 'mcp_config.json'),
     JSON.stringify({
-      mcpServers: { 'precision-lab-ui': { command: 'node', type: 'stdio', args: ['mcp/server.mjs'], cwd: './' } },
+      mcpServers: { 'precision-lab-ui': { command: 'node', type: 'stdio', args: ['mcp/server.mjs', '--plugin-cwd'], cwd: './' } },
     }),
     'utf8'
   );

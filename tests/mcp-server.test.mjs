@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,13 +15,14 @@ const RELEASE_VERSION = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package
 const SERVER_PATH = path.join(REPO_ROOT, 'mcp', 'server.mjs');
 
 class McpStdioClient {
-  constructor() {
-    this.child = spawn(process.execPath, [SERVER_PATH], {
+  constructor({ args = [], onServerRequest = null } = {}) {
+    this.child = spawn(process.execPath, [SERVER_PATH, ...args], {
       cwd: REPO_ROOT,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.nextId = 1;
     this.pending = new Map();
+    this.onServerRequest = onServerRequest;
     this.stderr = '';
     this.buffer = '';
 
@@ -34,10 +35,16 @@ class McpStdioClient {
         this.buffer = this.buffer.slice(idx + 1);
         if (line) {
           const msg = JSON.parse(line);
-          const resolver = this.pending.get(msg.id);
-          if (resolver) {
-            this.pending.delete(msg.id);
-            resolver(msg);
+          if (typeof msg.method === 'string' && msg.id !== undefined && this.onServerRequest) {
+            Promise.resolve(this.onServerRequest(msg)).then((result) => {
+              this.child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })}\n`);
+            });
+          } else {
+            const resolver = this.pending.get(msg.id);
+            if (resolver) {
+              this.pending.delete(msg.id);
+              resolver(msg);
+            }
           }
         }
         idx = this.buffer.indexOf('\n');
@@ -806,5 +813,117 @@ test('MCP stdio drains queued replies on stdin EOF with a slow reader', async ()
     assert.equal(response.jsonrpc, '2.0');
     assert.equal(response.id, id);
     assert.ok(response.result.tools.length > 0);
+  }
+});
+
+test('MCP stdio server --plugin-cwd resolves relative paths via roots/list and updates on notifications/roots/list_changed', async () => {
+  const tmp1 = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-root1-'));
+  const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-root2-'));
+  fs.writeFileSync(path.join(tmp1, 'fixture.html'), '<img src="/a.png">', 'utf8');
+  fs.writeFileSync(path.join(tmp2, 'clean.html'), '<img src="/b.png" alt="ok">', 'utf8');
+
+  let currentRoot = tmp1;
+  let rootsRequests = 0;
+  const client = new McpStdioClient({
+    args: ['--plugin-cwd'],
+    onServerRequest: (req) => {
+      if (req.method === 'roots/list') {
+        rootsRequests += 1;
+        return { roots: [{ uri: pathToFileURL(currentRoot).href, name: 'workspace' }] };
+      }
+      return {};
+    },
+  });
+
+  try {
+    await client.request('initialize', {
+      protocolVersion: '2025-11-25',
+      capabilities: { roots: { listChanged: true } },
+      clientInfo: { name: 'roots-test-client', version: '1.0.0' },
+    });
+    client.notify('notifications/initialized');
+
+    const auditRel = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: './fixture.html' },
+    });
+    assert.equal(auditRel.result.isError, undefined);
+    assert.equal(auditRel.result.structuredContent.errors, 1);
+
+    const scaffoldRes = await client.request('tools/call', {
+      name: 'scaffold_design_system',
+      arguments: { brand: 'Acme', preset: 'a4-duo', dryRun: false },
+    });
+    assert.equal(scaffoldRes.result.isError, undefined);
+    assert.equal(fs.existsSync(path.join(tmp1, 'DESIGN.md')), true);
+    assert.equal(fs.existsSync(path.join(REPO_ROOT, 'DESIGN.md')), false);
+
+    currentRoot = tmp2;
+    client.notify('notifications/roots/list_changed');
+
+    const auditRel2 = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: './clean.html' },
+    });
+    assert.equal(auditRel2.result.isError, undefined);
+    assert.equal(auditRel2.result.structuredContent.errors, 0);
+    assert.equal(auditRel2.result.structuredContent.scannedFiles, 1);
+    assert.ok(rootsRequests >= 2);
+  } finally {
+    const exitInfo = await client.close();
+    fs.rmSync(tmp1, { recursive: true, force: true });
+    fs.rmSync(tmp2, { recursive: true, force: true });
+    assert.equal(exitInfo.code, 0);
+    assert.equal(exitInfo.stderr, '');
+  }
+});
+
+test('MCP stdio server --plugin-cwd fails closed on relative paths without roots while allowing absolute paths and inline content', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-mcp-noroots-'));
+  const absFixture = path.join(tmp, 'fixture.html');
+  fs.writeFileSync(absFixture, '<img src="/a.png">', 'utf8');
+
+  const client = new McpStdioClient({ args: ['--plugin-cwd'] });
+  try {
+    await client.request('initialize', {
+      protocolVersion: '2025-11-25',
+      capabilities: {},
+      clientInfo: { name: 'no-roots-client', version: '1.0.0' },
+    });
+    client.notify('notifications/initialized');
+
+    const scaffoldRel = await client.request('tools/call', {
+      name: 'scaffold_design_system',
+      arguments: { brand: 'Acme', preset: 'a4-duo', dryRun: false },
+    });
+    assert.equal(scaffoldRel.result.isError, true);
+    assert.match(scaffoldRel.result.content[0].text, /workspace root/);
+    assert.equal(fs.existsSync(path.join(REPO_ROOT, 'DESIGN.md')), false);
+
+    const auditRel = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: './package.json' },
+    });
+    assert.equal(auditRel.result.isError, true);
+    assert.match(auditRel.result.content[0].text, /workspace root/);
+
+    const auditAbs = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { targetPath: absFixture },
+    });
+    assert.equal(auditAbs.result.isError, undefined);
+    assert.equal(auditAbs.result.structuredContent.errors, 1);
+
+    const auditInline = await client.request('tools/call', {
+      name: 'audit_ui_code',
+      arguments: { content: '<img src="/a.png">', filename: 'inline.html' },
+    });
+    assert.equal(auditInline.result.isError, undefined);
+    assert.equal(auditInline.result.structuredContent.errors, 1);
+  } finally {
+    const exitInfo = await client.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+    assert.equal(exitInfo.code, 0);
+    assert.equal(exitInfo.stderr, '');
   }
 });
