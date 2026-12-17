@@ -939,3 +939,59 @@ test('compileDtcgTokens compiles web-source into css, dtcg, and design-md', () =
   assert.equal(res.outputs.dtcg.color.light.brandPrimary.$value, '#2563EB');
   assert.ok(res.outputs.designMd.includes('# Signal Forge — DESIGN.md'));
 });
+
+test('runDtcgCompilerCli supports --input-format auto for .html web-source and rejects invalid --format with guidance', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-b6-cli-'));
+  try {
+    const htmlPath = path.join(tmpDir, 'landing.html');
+    const cssPath = path.join(tmpDir, 'tokens.css');
+    fs.writeFileSync(
+      htmlPath,
+      '<!doctype html><html><head><title>Auto Html</title><style>:root{--brand-primary:#2563EB;--surface-canvas:#FFFFFF;--text-primary:#09090B;}</style></head><body></body></html>',
+      'utf8'
+    );
+    fs.writeFileSync(cssPath, ':root { --brand-primary: #2563EB; }', 'utf8');
+
+    const autoRes = runDtcgCompilerCli(['--input', htmlPath, '--input-format', 'auto']);
+    assert.equal(autoRes.exitCode, 0);
+    assert.equal(autoRes.result.inputFormat, 'web-source');
+    assert.equal(autoRes.result.brand, 'Auto Html');
+
+    assert.throws(
+      () => runDtcgCompilerCli(['--input', cssPath, '--format', 'tailwind-config']),
+      /Invalid --format "tailwind-config".*--input-format.*--output-format/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('dtcg-compiler.mjs and creative-engine.mjs execute when invoked via symlinks and creative-engine supports --out and rejects unknown flags', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-symlink-cli-'));
+  try {
+    const dtcgLink = path.join(tmpDir, 'dtcg-bin.mjs');
+    const creativeLink = path.join(tmpDir, 'creative-bin.mjs');
+    fs.symlinkSync(COMPILER_SCRIPT_PATH, dtcgLink);
+    fs.symlinkSync(path.resolve('skills/precision-lab-ui/scripts/creative-engine.mjs'), creativeLink);
+
+    const dtcgHelp = spawnSync('node', [dtcgLink, '--help'], { encoding: 'utf8' });
+    assert.equal(dtcgHelp.status, 0);
+    assert.ok(dtcgHelp.stdout.includes('Usage: dtcg-compiler.mjs'));
+    assert.ok(dtcgHelp.stdout.includes('auto |'));
+    assert.ok(dtcgHelp.stdout.includes('web-source'));
+
+    const creativeOut = path.join(tmpDir, 'direction.json');
+    const creativeRun = spawnSync('node', [creativeLink, '--brand', 'Symlink Brand', '--out', creativeOut], {
+      encoding: 'utf8',
+    });
+    assert.equal(creativeRun.status, 0);
+    const written = JSON.parse(fs.readFileSync(creativeOut, 'utf8'));
+    assert.equal(written.direction.brand, 'Symlink Brand');
+
+    const creativeBadFlag = spawnSync('node', [creativeLink, '--bogus-flag'], { encoding: 'utf8' });
+    assert.equal(creativeBadFlag.status, 1);
+    assert.ok(creativeBadFlag.stderr.includes('Unknown option: --bogus-flag'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMainModule } from './is-main-module.mjs';
 import {
   normalizeHex,
   rgbToHex,
@@ -2265,7 +2265,7 @@ function printHelp() {
       `Options:`,
       `  --diff <before> <after>        Compare two token files (.json, .resolver.json, .css, .md) for contrast regressions`,
       `  --input <file>                 Input token file to compile`,
-      `  --input-format <fmt>           dtcg | css | design-md | resolver | tailwind-config`,
+      `  --input-format <fmt>           auto | dtcg | css | design-md | resolver | tailwind-config | web-source`,
       `  --output-format <fmt>          css | dtcg | design-md | all (default: css)`,
       `  --brand <name>                 Brand name (default: "Precision Lab")`,
       `  --selection <json>             Modifier selection JSON for resolver inputs`,
@@ -2341,6 +2341,24 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
     return { exitCode: 0 };
   }
 
+  const allowedInputFormats = ['auto', ...DTCG_INPUT_FORMATS];
+  if (opts.inputFormat && !allowedInputFormats.includes(opts.inputFormat)) {
+    throw new Error(
+      `Invalid --input-format "${opts.inputFormat}". Expected one of: ${allowedInputFormats.join(', ')}.`
+    );
+  }
+  const allowedOutputFormats = [...DTCG_OUTPUT_FORMATS, 'all'];
+  if (!allowedOutputFormats.includes(opts.outputFormat)) {
+    throw new Error(
+      `Invalid --output-format "${opts.outputFormat}". Expected one of: ${allowedOutputFormats.join(', ')}.`
+    );
+  }
+  if (opts.format !== 'text' && opts.format !== 'json') {
+    throw new Error(
+      `Invalid --format "${opts.format}". Expected "text" or "json" (use --input-format or --output-format to specify token formats).`
+    );
+  }
+
   if (opts.diff) {
     const [beforePath, afterPath] = opts.diff.map((p) => path.resolve(process.cwd(), p));
     const beforeRaw = fs.readFileSync(beforePath, 'utf8');
@@ -2363,7 +2381,7 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
   const inputPath = path.resolve(process.cwd(), opts.input);
   const raw = fs.readFileSync(inputPath, 'utf8');
   let inputFormat = opts.inputFormat;
-  if (!inputFormat) {
+  if (!inputFormat || inputFormat === 'auto') {
     if (inputPath.endsWith('.resolver.json')) inputFormat = 'resolver';
     else if (inputPath.endsWith('.json')) {
       const parsed = JSON.parse(raw);
@@ -2372,7 +2390,13 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
         : 'dtcg';
     } else if (inputPath.endsWith('.css')) inputFormat = 'css';
     else if (inputPath.endsWith('.md')) inputFormat = 'design-md';
-    else if (isTailwindConfigSource(raw, inputPath)) inputFormat = 'tailwind-config';
+    else if (
+      inputPath.endsWith('.html') ||
+      inputPath.endsWith('.htm') ||
+      /^\s*(?:<!doctype\s+html|<html[\s>])/i.test(raw)
+    ) {
+      inputFormat = 'web-source';
+    } else if (isTailwindConfigSource(raw, inputPath)) inputFormat = 'tailwind-config';
     else throw new Error('Could not infer --input-format from file extension.');
   }
 
@@ -2408,7 +2432,7 @@ export function runDtcgCompilerCli(argv = process.argv.slice(2)) {
   return { exitCode: 0, result };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (isMainModule(import.meta.url)) {
   try {
     const res = runDtcgCompilerCli();
     process.exit(res.exitCode);
