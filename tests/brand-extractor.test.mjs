@@ -1,10 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { execFileSync } from 'node:child_process';
 import {
   extractBrandTokensFromWebSource,
   validatePublicHttpUrl,
   fetchPublicWebSource,
+  parseBrandExtractorArgs,
+  runBrandExtractorCli,
 } from '../skills/precision-lab-ui/scripts/brand-extractor.mjs';
+
+const BRAND_CLI_PATH = path.resolve('skills/precision-lab-ui/scripts/brand-extractor.mjs');
 
 test('extractBrandTokensFromWebSource parses HTML with meta, Google Fonts, :root/.dark vars, and selectors', () => {
   const html = `<!doctype html>
@@ -189,4 +198,101 @@ test('fetchPublicWebSource fetches HTML + up to 3 stylesheets and blocks private
     () => fetchPublicWebSource('https://acme.test/redirect', { fetchImpl: redirectFetch }),
     /Blocked private/
   );
+});
+
+test('parseBrandExtractorArgs & runBrandExtractorCli support --from-url, --file, --format, --out, --allow-local, and SSRF guard', async () => {
+  const parsed = parseBrandExtractorArgs([
+    '--from-url',
+    'https://acme.test',
+    '--brand',
+    'Acme',
+    '--format',
+    'css',
+    '--allow-local',
+    '--out',
+    'tokens.css',
+  ]);
+  assert.equal(parsed.fromUrl, 'https://acme.test');
+  assert.equal(parsed.brand, 'Acme');
+  assert.equal(parsed.format, 'css');
+  assert.equal(parsed.allowLocal, true);
+  assert.equal(parsed.out, 'tokens.css');
+
+  // Local HTTP server test for --from-url with --allow-local and SSRF block without --allow-local
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/html' });
+    res.end(`<!doctype html><html><head>
+      <title>Local Studio</title>
+      <meta name="theme-color" content="#0F62FE" />
+      <style>:root { --surface-canvas: #FFFFFF; --text-primary: #09090B; }</style>
+    </head><body><h1>Local</h1></body></html>`);
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const localUrl = `http://127.0.0.1:${address.port}/`;
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-brand-cli-'));
+
+  try {
+    // 1. SSRF block when --allow-local is omitted
+    const blockedRes = await runBrandExtractorCli(['--from-url', localUrl]);
+    assert.equal(blockedRes.exitCode, 1);
+
+    // 2. --from-url + --allow-local + --format dtcg
+    const dtcgOut = path.join(tempDir, 'tokens.dtcg.json');
+    const dtcgRes = await runBrandExtractorCli([
+      '--from-url',
+      localUrl,
+      '--allow-local',
+      '--format',
+      'dtcg',
+      '--out',
+      dtcgOut,
+    ]);
+    assert.equal(dtcgRes.exitCode, 0);
+    const dtcgJson = JSON.parse(fs.readFileSync(dtcgOut, 'utf8'));
+    assert.equal(dtcgJson.$schema, 'https://tr.designtokens.org/format/');
+
+    // 3. --from-url with mocked fetchImpl + --format css & design-md
+    const mockFetch = async () =>
+      new Response(
+        `<html><head><meta name="theme-color" content="#2563EB" /><style>:root { --surface-canvas: #FFFFFF; --text-primary: #09090B; }</style></head></html>`,
+        { status: 200, headers: { 'content-type': 'text/html' } }
+      );
+    const cssRes = await runBrandExtractorCli(
+      ['--from-url', 'https://acme.test/', '--brand', 'MockBrand', '--format', 'css'],
+      { fetchImpl: mockFetch }
+    );
+    assert.equal(cssRes.exitCode, 0);
+    assert.match(cssRes.output, /@theme/);
+
+    const designRes = await runBrandExtractorCli(
+      ['--from-url', 'https://acme.test/', '--brand', 'MockBrand', '--format', 'design-md'],
+      { fetchImpl: mockFetch }
+    );
+    assert.equal(designRes.exitCode, 0);
+    assert.match(designRes.output, /MockBrand/);
+
+    // 4. Real CLI subprocess --help & --file
+    const helpOut = execFileSync(process.execPath, [BRAND_CLI_PATH, '--help'], { encoding: 'utf8' });
+    assert.match(helpOut, /--from-url/);
+
+    const htmlPath = path.join(tempDir, 'brand.html');
+    fs.writeFileSync(
+      htmlPath,
+      '<html><head><title>FileBrand</title><meta name="theme-color" content="#0F62FE" /></head></html>',
+      'utf8'
+    );
+    const cliOut = execFileSync(
+      process.execPath,
+      [BRAND_CLI_PATH, '--file', htmlPath, '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    const parsedOut = JSON.parse(cliOut);
+    assert.equal(parsedOut.brand, 'FileBrand');
+    assert.equal(parsedOut.primary, '#0F62FE');
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });

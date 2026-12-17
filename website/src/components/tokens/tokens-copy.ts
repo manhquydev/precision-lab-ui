@@ -85,6 +85,12 @@ export interface TokensCopy {
     extractedSummaryPrefix: string;
     extractEmptyError: string;
     extractNoColorsError: string;
+    intentTitle: string;
+    intentHint: string;
+    intentPlaceholder: string;
+    intentApplyBtn: string;
+    intentConfidenceLabel: string;
+    intentSamples: readonly { label: string; query: string }[];
   };
   studio: {
     brandLabel: string;
@@ -321,6 +327,17 @@ const EN_COPY: TokensCopy = {
     extractedSummaryPrefix: 'Extracted to Draft',
     extractEmptyError: 'Paste CSS, DTCG JSON, or tailwind.config source before extracting.',
     extractNoColorsError: 'No semantic color tokens were found in the pasted source.',
+    intentTitle: 'Plain-Language Intent Quick-Matcher',
+    intentHint: 'Describe what you are building in everyday words or reference vibes to pre-fill scenario, polarity, aesthetic, and primary artifact.',
+    intentPlaceholder: 'e.g. Linear-style dark incident triage workbench, or warm local clinic booking...',
+    intentApplyBtn: 'Apply Recommended Setup',
+    intentConfidenceLabel: 'Match confidence',
+    intentSamples: [
+      { label: 'Linear ops triage', query: 'Linear-style high-density dark ops triage queue' },
+      { label: 'Stripe SaaS billing', query: 'Stripe SaaS billing and pricing tier comparator' },
+      { label: 'Warm clinic booking', query: 'Warm organic local clinic appointment booking' },
+      { label: 'AI diff studio', query: 'AI agent chat workspace with streaming diff review' },
+    ],
   },
   studio: {
     brandLabel: 'Brand Name',
@@ -558,6 +575,17 @@ const VI_COPY: TokensCopy = {
     extractedSummaryPrefix: 'Đã trích xuất vào Draft',
     extractEmptyError: 'Hãy dán mã CSS, DTCG JSON hoặc tailwind.config trước khi trích xuất.',
     extractNoColorsError: 'Không tìm thấy token màu ngữ nghĩa nào trong mã nguồn đã dán.',
+    intentTitle: 'Gợi ý nhanh từ mô tả tự nhiên',
+    intentHint: 'Mô tả sản phẩm bằng ngôn ngữ thường ngày hoặc phong cách tham khảo để tự động điền kịch bản, chế độ sáng/tối, thẩm mỹ và thành phần chính.',
+    intentPlaceholder: 'VD: Bảng điều khiển vận hành tối kiểu Linear, hoặc đặt lịch phòng khám ấm áp...',
+    intentApplyBtn: 'Áp dụng cấu hình gợi ý',
+    intentConfidenceLabel: 'Độ khớp',
+    intentSamples: [
+      { label: 'Vận hành kiểu Linear', query: 'Bảng điều khiển vận hành hàng đợi tối kiểu Linear' },
+      { label: 'Bảng giá SaaS', query: 'Trang bảng giá và thanh toán SaaS kiểu Stripe' },
+      { label: 'Đặt lịch phòng khám', query: 'Website đặt lịch phòng khám ấm áp thân thiện' },
+      { label: 'Studio trợ lý AI', query: 'Không gian trò chuyện trợ lý AI và so sánh mã' },
+    ],
   },
   studio: {
     brandLabel: 'Tên Thương Hiệu',
@@ -795,6 +823,17 @@ const ZH_COPY: TokensCopy = {
     extractedSummaryPrefix: '已提取到草稿',
     extractEmptyError: '请先粘贴 CSS、DTCG JSON 或 tailwind.config 源码再提取。',
     extractNoColorsError: '在粘贴的源码中未找到语义化颜色令牌。',
+    intentTitle: '自然语言意图快速匹配',
+    intentHint: '用日常语言或参考风格描述你的产品，自动预填场景、明暗极性、视觉风格与核心工件。',
+    intentPlaceholder: '例如：Linear 风格的暗色运维分诊台，或温暖的本地诊所预约...',
+    intentApplyBtn: '应用推荐配置',
+    intentConfidenceLabel: '匹配度',
+    intentSamples: [
+      { label: 'Linear 运维台', query: 'Linear-style high-density dark ops triage queue' },
+      { label: 'SaaS 计费页', query: 'Stripe SaaS billing and pricing tier comparator' },
+      { label: '温暖诊所预约', query: 'Warm organic local clinic appointment booking' },
+      { label: 'AI 差异工作室', query: 'AI agent chat workspace with streaming diff review' },
+    ],
   },
   studio: {
     brandLabel: '品牌名称',
@@ -1031,6 +1070,17 @@ const JA_COPY: TokensCopy = {
     extractedSummaryPrefix: 'Draft に抽出済み',
     extractEmptyError: '抽出する前に CSS、DTCG JSON、または tailwind.config を貼り付けてください。',
     extractNoColorsError: '貼り付けたソースにセマンティックカラートークンが見つかりませんでした。',
+    intentTitle: '自然言語インテント・クイックマッチャー',
+    intentHint: '作りたい画面を日常の言葉や参考スタイルで入力すると、シナリオ・極性・美学・主要アーティファクトを自動入力します。',
+    intentPlaceholder: '例：Linear 風のダーク運用トリアージ画面、または温かみのあるクリニック予約...',
+    intentApplyBtn: '推奨設定を適用',
+    intentConfidenceLabel: '一致度',
+    intentSamples: [
+      { label: 'Linear 風運用', query: 'Linear-style high-density dark ops triage queue' },
+      { label: 'SaaS 課金比較', query: 'Stripe SaaS billing and pricing tier comparator' },
+      { label: 'クリニック予約', query: 'Warm organic local clinic appointment booking' },
+      { label: 'AI 差分スタジオ', query: 'AI agent chat workspace with streaming diff review' },
+    ],
   },
   studio: {
     brandLabel: 'ブランド名',
@@ -1268,6 +1318,17 @@ const KO_COPY: TokensCopy = {
     extractedSummaryPrefix: 'Draft로 추출됨',
     extractEmptyError: '추출하기 전에 CSS, DTCG JSON 또는 tailwind.config 소스를 붙여넣으세요.',
     extractNoColorsError: '붙여넣은 소스에서 시맨틱 색상 토큰을 찾지 못했습니다.',
+    intentTitle: '자연어 의도 빠른 매처',
+    intentHint: '구축하려는 화면을 일상어나 레퍼런스 분위기로 설명하면 시나리오, 극성, 미학, 핵심 아티팩트를 자동으로 채웁니다.',
+    intentPlaceholder: '예: Linear 스타일 다크 운영 트리아지 워크벤치, 또는 따뜻한 병원 예약...',
+    intentApplyBtn: '추천 설정 적용',
+    intentConfidenceLabel: '일치도',
+    intentSamples: [
+      { label: 'Linear 운영 큐', query: 'Linear-style high-density dark ops triage queue' },
+      { label: 'SaaS 요금 비교', query: 'Stripe SaaS billing and pricing tier comparator' },
+      { label: '병원 예약 화면', query: 'Warm organic local clinic appointment booking' },
+      { label: 'AI 디프 스튜디오', query: 'AI agent chat workspace with streaming diff review' },
+    ],
   },
   studio: {
     brandLabel: '브랜드 이름',
@@ -1505,6 +1566,17 @@ const ES_COPY: TokensCopy = {
     extractedSummaryPrefix: 'Extraído al borrador',
     extractEmptyError: 'Pega código CSS, DTCG JSON o tailwind.config antes de extraer.',
     extractNoColorsError: 'No se encontraron tokens de color semánticos en el código pegado.',
+    intentTitle: 'Selector rápido por intención',
+    intentHint: 'Describe lo que estás construyendo con palabras cotidianas o estilos de referencia para prellenar escenario, polaridad, estética y artefacto principal.',
+    intentPlaceholder: 'ej. Consola de triaje oscura estilo Linear, o reserva cálida de clínica local...',
+    intentApplyBtn: 'Aplicar configuración recomendada',
+    intentConfidenceLabel: 'Confianza',
+    intentSamples: [
+      { label: 'Triaje estilo Linear', query: 'Linear-style high-density dark ops triage queue' },
+      { label: 'Facturación SaaS', query: 'Stripe SaaS billing and pricing tier comparator' },
+      { label: 'Reserva clínica cálida', query: 'Warm organic local clinic appointment booking' },
+      { label: 'Estudio AI diff', query: 'AI agent chat workspace with streaming diff review' },
+    ],
   },
   studio: {
     brandLabel: 'Nombre de Marca',

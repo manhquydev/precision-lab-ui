@@ -77,7 +77,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '20 Static Rules + 23 Deep UX Heuristics',
+    eyebrow: '20 Static Rules + 26 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -103,7 +103,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 20 static guardrails and 23 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 20 static guardrails and 26 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -151,7 +151,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: 'Add',
   },
   vi: {
-    eyebrow: '20 quy tắc tĩnh + 23 heuristic UX chuyên sâu',
+    eyebrow: '20 quy tắc tĩnh + 26 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -177,7 +177,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 23 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 26 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -225,7 +225,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: 'Thêm',
   },
   zh: {
-    eyebrow: '20 条静态规则 + 23 项深度 UX 启发式检查',
+    eyebrow: '20 条静态规则 + 26 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -251,7 +251,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 23 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 26 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -299,7 +299,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '添加',
   },
   ja: {
-    eyebrow: '20 静的ルール + 23 深度 UX ヒューリスティック',
+    eyebrow: '20 静的ルール + 26 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -325,7 +325,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 23 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 26 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -373,7 +373,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '追加',
   },
   ko: {
-    eyebrow: '20개 정적 규칙 + 23개 심층 UX 휴리스틱',
+    eyebrow: '20개 정적 규칙 + 26개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -399,7 +399,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 20개 정적 가드레일과 23개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 20개 정적 가드레일과 26개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -447,7 +447,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '추가',
   },
   es: {
-    eyebrow: '20 reglas estáticas + 23 heurísticas UX profundas',
+    eyebrow: '20 reglas estáticas + 26 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -473,7 +473,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 23 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 26 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -606,6 +606,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Use crisp solid typography (`text-[var(--text-primary)]`) on `<h1>`–`<h3>` headings instead of `bg-clip-text text-transparent` gradients.',
     'design-contract-drift':
       'Align polarity (`dark:` vs `bg-white`), palette tokens (avoid unmapped `indigo`/`violet`/`purple` utilities), and reuse existing `components/ui/` primitives instead of raw `<table>`/`<dialog>`.',
+    'rigid-desktop-grid':
+      'Collapse unprefixed `grid-cols-4`..`grid-cols-12` and fixed `grid-cols-[200px+]` tracks with `grid-cols-1` + responsive `md:` prefixes, and guard `w-[380px+]` elements with `max-w-full` or `overflow-x-auto`.',
+    'unhandled-async-triad':
+      'Handle all three async lifecycle states (`loading` skeleton/spinner, `error` alert/boundary, and `empty` fallback) when rendering `.map()` over fetched data.',
+    'multi-route-layout-drift':
+      'Align route container `mx-auto max-w-*` widths and `<PageShell>` wrappers across sibling routes and DESIGN.md.',
   },
   vi: {
     'no-ui-emoji':
@@ -690,6 +696,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Dùng kiểu chữ đơn sắc sắc nét (`text-[var(--text-primary)]`) cho tiêu đề `<h1>`–`<h3>` thay vì hiệu ứng `bg-clip-text text-transparent`.',
     'design-contract-drift':
       'Tuân thủ cực tính giao diện (`dark:` hoặc `bg-white`), bảng màu của DESIGN.md (tránh `indigo`/`violet`/`purple` mặc định) và tái sử dụng primitive trong `components/ui/` thay vì viết lại `<table>`/`<dialog>`.',
+    'rigid-desktop-grid':
+      'Thu gọn `grid-cols-4`..`grid-cols-12` và `grid-cols-[200px+]` bằng `grid-cols-1` + tiền tố `md:`, đồng thời bọc phần tử `w-[380px+]` với `max-w-full` hoặc `overflow-x-auto`.',
+    'unhandled-async-triad':
+      'Xử lý đầy đủ 3 trạng thái vòng đời bất đồng bộ (`loading`, `error` với `role="alert"`, và `empty`) khi render danh sách `.map()` từ dữ liệu tải bất đồng bộ.',
+    'multi-route-layout-drift':
+      'Đồng bộ vùng chứa `mx-auto max-w-*` và `<PageShell>` giữa các route cùng cấp theo hợp đồng DESIGN.md.',
   },
   zh: {
     'no-ui-emoji':
@@ -774,6 +786,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '在 `<h1>`–`<h3>` 标题中使用高对比度纯色排版（`text-[var(--text-primary)]`），避免 `bg-clip-text text-transparent` 渐变裁剪。',
     'design-contract-drift':
       '与 DESIGN.md 的明暗极性（`dark:` 与 `bg-white`）、配色令牌（避免未映射的 `indigo`/`violet`/`purple` 类名）保持一致，并复用 `components/ui/` 已有原语而非手写 `<table>`/`<dialog>`。',
+    'rigid-desktop-grid':
+      '为未加响应式前缀的 `grid-cols-4`..`grid-cols-12` 或固定像素轨道添加 `grid-cols-1` + `md:` 折叠，并为 `w-[380px+]` 元素添加 `max-w-full` 或 `overflow-x-auto`。',
+    'unhandled-async-triad':
+      '在使用 `.map()` 渲染异步数据列表时，完整处理加载中（loading）、错误提示（error）与空状态（empty）三个分支。',
+    'multi-route-layout-drift':
+      '保持各路由页面容器（`mx-auto max-w-*`）与 `<PageShell>` 包装器与 DESIGN.md 及同级路由一致。',
   },
   ja: {
     'no-ui-emoji':
@@ -858,6 +876,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<h1>`–`<h3>` の見出しには `bg-clip-text text-transparent` グラデーションではなく、視認性の高い単色テキスト（`text-[var(--text-primary)]`）を使用してください。',
     'design-contract-drift':
       'DESIGN.md の極性（`dark:` と `bg-white`）やカラーパレット（未定義の `indigo`/`violet`/`purple` を回避）に合わせ、生の `<table>`/`<dialog>` ではなく `components/ui/` の既存プリミティブを再利用してください。',
+    'rigid-desktop-grid':
+      'プレフィックスなしの `grid-cols-4`..`grid-cols-12` や固定幅トラックは `grid-cols-1` + `md:` で折りたたみ、`w-[380px+]` 要素には `max-w-full` または `overflow-x-auto` を付与してください。',
+    'unhandled-async-triad':
+      '非同期データ配列を `.map()` で描画する際は、読み込み中（loading）・エラー（error）・空状態（empty）の 3 つすべてを明示的に実装してください。',
+    'multi-route-layout-drift':
+      'ルートページの `mx-auto max-w-*` コンテナ幅と `<PageShell>` ラッパーを DESIGN.md および兄弟ルートと統一してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -942,6 +966,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`<h1>`–`<h3>` 제목에는 `bg-clip-text text-transparent` 그라데이션 대신 선명한 단색 타이포그래피(`text-[var(--text-primary)]`)를 사용하세요.',
     'design-contract-drift':
       'DESIGN.md의 극성(`dark:` vs `bg-white`)과 팔레트 토큰(매핑되지 않은 `indigo`/`violet`/`purple` 유틸리티 지양)을 따르고, 원시 `<table>`/`<dialog>` 대신 `components/ui/`의 기존 프리미티브를 재사용하세요.',
+    'rigid-desktop-grid':
+      '접두사 없는 `grid-cols-4`..`grid-cols-12` 및 고정 트랙은 `grid-cols-1` + `md:`로 반응형 축소하고, `w-[380px+]` 요소에는 `max-w-full` 또는 `overflow-x-auto`를 적용하세요.',
+    'unhandled-async-triad':
+      '비동기 데이터 배열을 `.map()`으로 렌더링할 때 로딩(loading), 오류(error), 빈 상태(empty) 세 가지 분기를 모두 처리하세요.',
+    'multi-route-layout-drift':
+      '라우트 페이지의 `mx-auto max-w-*` 컨테이너 너비와 `<PageShell>` 래퍼를 DESIGN.md 및 형제 라우트와 일치시키세요.',
   },
   es: {
     'no-ui-emoji':
@@ -1026,6 +1056,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Usa tipografía sólida de alto contraste (`text-[var(--text-primary)]`) en encabezados `<h1>`–`<h3>` en lugar de degradados `bg-clip-text text-transparent`.',
     'design-contract-drift':
       'Alinea la polaridad (`dark:` frente a `bg-white`), los tokens de paleta (evita utilidades `indigo`/`violet`/`purple` sin mapear) y reutiliza las primitivas existentes en `components/ui/` en lugar de `<table>`/`<dialog>` crudos.',
+    'rigid-desktop-grid':
+      'Colapsa `grid-cols-4`..`grid-cols-12` y pistas fijas con `grid-cols-1` + prefijos `md:`, y protege elementos `w-[380px+]` con `max-w-full` o `overflow-x-auto`.',
+    'unhandled-async-triad':
+      'Controla los tres estados del ciclo asíncrono (`loading`, `error` con `role="alert"` y `empty`) al renderizar listas con `.map()`.',
+    'multi-route-layout-drift':
+      'Alinea el contenedor `mx-auto max-w-*` y el wrapper `<PageShell>` de las rutas con DESIGN.md y las rutas hermanas.',
   },
 };
 

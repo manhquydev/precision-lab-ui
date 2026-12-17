@@ -1,5 +1,5 @@
 {
-  "version": "6.4.0",
+  "version": "6.5.0",
   "disciplines": [
     {
       "id": "ui",
@@ -2807,6 +2807,70 @@
       "aiPrompt": "Use SplitPaneTriageInspector from split-pane-triage-inspector with All/Urgent/Needs Review filters and <= 6 inspector fields.",
       "recipeSlug": "split-pane-triage-inspector",
       "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "async-state-triad",
+      "canonicalName": "Async State Triad",
+      "category": "editorial-ops",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "loading error empty states",
+        "async data view lifecycle",
+        "skeleton alert empty fallback"
+      ],
+      "casualPhrasesVi": [
+        "bo ba trang thai bat dong bo",
+        "trang thai dang tai loi va rong",
+        "xu ly du lieu bat dong bo"
+      ],
+      "summary": "Handling all three asynchronous UI states—loading skeleton, recoverable error alert, and helpful empty state—whenever rendering dynamic fetched collections.",
+      "summaryVi": "Xử lý đầy đủ ba trạng thái giao diện bất đồng bộ—khung chờ đang tải, cảnh báo lỗi có nút thử lại và trạng thái rỗng—khi hiển thị danh sách dữ liệu.",
+      "confusedWith": [
+        "skeleton-loading",
+        "empty-state"
+      ],
+      "whenToUse": "Every view, table, or list backed by async queries or fetch calls.",
+      "avoidWhen": "Purely static build-time arrays with no network or async state.",
+      "a11yNotes": "Set aria-busy on loading regions, role='alert' on recoverable errors, and >= 44px retry/reset buttons.",
+      "aiPrompt": "Use AsyncLifecycleDataView from async-lifecycle-data-view to enforce loading, error, and empty branches alongside .map().",
+      "recipeSlug": "async-lifecycle-data-view",
+      "blueprintSurface": "admin-object-ops"
+    },
+    {
+      "slug": "route-layout-shell",
+      "canonicalName": "Route Layout Shell",
+      "category": "editorial-ops",
+      "disciplines": [
+        "ui",
+        "ia",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "shared page container",
+        "consistent route max-width",
+        "cross-route page shell"
+      ],
+      "casualPhrasesVi": [
+        "khung bo cuc dung chung cho cac trang",
+        "chieu rong toi da nhat quan giua cac route",
+        "vo boc trang dung chung"
+      ],
+      "summary": "A shared page-level container and navigation shell enforcing consistent max-w-* bounds, landmark structure, and padding across sibling routes.",
+      "summaryVi": "Khung chứa và điều hướng cấp trang dùng chung, đảm bảo chiều rộng max-w-*, cấu trúc landmark và khoảng đệm nhất quán giữa các route.",
+      "confusedWith": [
+        "app-shell",
+        "sticky-docs-shell"
+      ],
+      "whenToUse": "Multi-page apps and dashboards where sibling routes must share one visual spine.",
+      "avoidWhen": "Full-bleed canvas editors or isolated modal-only views.",
+      "a11yNotes": "Provide a single <main id='main-content'> landmark, SkipToContent link, and overflow-x-clip instead of overflow-hidden.",
+      "aiPrompt": "Wrap sibling routes in ResponsiveAppShell from responsive-app-shell and record Page Max-Width and Page Shell in DESIGN.md.",
+      "recipeSlug": "responsive-app-shell",
+      "blueprintSurface": "sticky-docs-shell"
     }
   ]
 }

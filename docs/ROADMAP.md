@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.4.0` — Context-Aware Anti-Slop Critic, `--hook-stdin`, `--doctor` & Split-Pane Triage Workbench (Current)
+## `v6.5.0` — Cross-Route Drift Critic, 1-Command `--bootstrap`, `--intent` & Async Lifecycle Workbench (Current)
+
+- **Wave 12 (`v6.5.0`):** Added 3 UX heuristics (`23 -> 26`: `rigid-desktop-grid`, `unhandled-async-triad`, `multi-route-layout-drift` + `collectCrossRouteDrift`), 1-command `scan-project.mjs --bootstrap` + `routeShell` discovery + `brand-extractor.mjs --from-url` CLI, bilingual `--intent` synthesis (`recommendDesignIntent` + `/tokens` intent chips), Recipe #32 `async-lifecycle-data-view` + Page Block #6 `block-async-analytics-workbench` (`67 -> 69` EN/VI terms), and 1-to-1 local/Edge MCP parity (`<11.5KB`).
+
+## `v6.4.0` — Context-Aware Anti-Slop Critic, `--hook-stdin`, `--doctor` & Split-Pane Triage Workbench
 
 - **Wave 11 (`v6.4.0`):** Added 4 context-aware anti-slop & `DESIGN.md` drift heuristics (`19 -> 23` UX heuristics) with `precision-lab-ignore` directives and `slopStack` scoring, sub-50ms `--hook-stdin` PostToolUse gate, `scan-project.mjs --doctor` brownfield readiness diagnosis, `primaryArtifact` (`da`) brief grounding, Recipe #31 `split-pane-triage-inspector` + Page Block #5 `block-ops-triage-workbench` (`65 -> 67` EN/VI terms), and `<11.5KB` 1-to-1 local/Edge MCP parity.
 

@@ -9,6 +9,7 @@ import {
   UX_REMEDIATION,
   REPAIR_AGENT_HEADERS,
   collectUxHeuristics,
+  collectCrossRouteDrift,
   buildSuggestedPatches,
   computeUxScore,
   buildAiRepairPrompt,
@@ -1115,6 +1116,7 @@ function scanFileList(files, opts = {}) {
   const findings = [];
   const seen = opts.ux ? new Set() : null;
   const designCache = new Map();
+  const fileEntries = opts.ux && files.length >= 2 ? [] : null;
   const explicitContract =
     opts.designContract ||
     (opts.designDoc ? discoverDesignContext(process.cwd(), opts.designDoc) : null);
@@ -1122,6 +1124,9 @@ function scanFileList(files, opts = {}) {
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf8');
     const rel = path.relative(process.cwd(), file) || file;
+    if (fileEntries) {
+      fileEntries.push({ file: rel, content });
+    }
     let designContract = explicitContract;
     if (opts.ux && !designContract) {
       const dirKey = path.dirname(path.resolve(file));
@@ -1142,6 +1147,15 @@ function scanFileList(files, opts = {}) {
       }
     } else {
       findings.push(...fileFindings);
+    }
+  }
+  if (fileEntries && fileEntries.length >= 2) {
+    const driftFindings = collectCrossRouteDrift(fileEntries);
+    for (const f of driftFindings) {
+      const key = `${f.file}\0${f.line}\0${f.rule}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      findings.push(f);
     }
   }
   const errors = findings.filter((f) => f.severity === 'error').length;
@@ -1622,7 +1636,7 @@ Options:
   --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
   --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
   --baseline <file>            Suppress findings matching baseline JSON counts
-  --ux                         Include 23 UX/A11y heuristic rules, uxScore, slopStack, and patches
+  --ux                         Include 26 UX/A11y heuristic rules, uxScore, slopStack, and patches
   --design-doc <path>          Path to DESIGN.md contract (auto-discovered when omitted under --ux)
   --hook-stdin                 PostToolUse/afterFileEdit stdin JSON mode (exits 2 on violations, 0 when clean/ignored)
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold

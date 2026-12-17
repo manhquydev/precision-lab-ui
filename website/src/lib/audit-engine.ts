@@ -48,7 +48,10 @@ export type UxHeuristicRuleId =
   | 'ai-placeholder-copy-leak'
   | 'decorative-blur-orb-spam'
   | 'gradient-heading-clip'
-  | 'design-contract-drift';
+  | 'design-contract-drift'
+  | 'rigid-desktop-grid'
+  | 'unhandled-async-triad'
+  | 'multi-route-layout-drift';
 
 export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
 
@@ -126,6 +129,8 @@ export interface DesignContract {
   secondaryHue: number | null;
   allowIndigoPalette: boolean;
   allowGradientHeadings: boolean;
+  pageMaxWidth: string | null;
+  pageShell: string | null;
   ownedPrimitives: string[];
 }
 
@@ -1329,6 +1334,18 @@ export const UX_PATCH_EXAMPLES: Record<
     replacementHint: 'Follow the project DESIGN.md polarity, palette tokens, and existing `components/ui/` primitives.',
     patchExample: 'className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"',
   },
+  'rigid-desktop-grid': {
+    replacementHint: 'Collapse multi-column grids to `grid-cols-1`/`grid-cols-2` on mobile and guard fixed-pixel widths with `max-w-full` or `overflow-x-auto`.',
+    patchExample: 'className="grid grid-cols-1 gap-4 md:grid-cols-4"',
+  },
+  'unhandled-async-triad': {
+    replacementHint: 'Render explicit loading, error (`role="alert"`), and empty (`items.length === 0`) branches alongside `.map()`.',
+    patchExample: 'if (isLoading) return <Skeleton />; if (isError) return <div role="alert">Failed to load</div>; if (items.length === 0) return <EmptyState />;',
+  },
+  'multi-route-layout-drift': {
+    replacementHint: 'Use the shared route container `max-w-*` width or `<PageShell>` defined in DESIGN.md and sibling routes.',
+    patchExample: '<main className="mx-auto max-w-7xl px-4 py-8">',
+  },
 };
 
 export const SLOP_STACK_RULES: readonly UxRuleId[] = [
@@ -1485,6 +1502,10 @@ export function parseDesignContract(designMdText = '', ownedPrimitives: string[]
     /\b(?:indigo|violet|purple)\b/i.test(preset || '');
 
   const allowGradientHeadings = /\ballowGradientHeadings\s*:\s*true\b|\ballow\s+gradient\s+headings\b/i.test(text);
+  const pageMaxWidthMatch = text.match(/(?:\*\*)?Page (?:Max-Width|Container)(?:\*\*)?\s*:\s*`?(max-w-[a-z0-9-]+)`?/i);
+  const pageMaxWidth = pageMaxWidthMatch ? pageMaxWidthMatch[1].toLowerCase() : null;
+  const pageShellMatch = text.match(/(?:\*\*)?[Pp]age\s+[Ss]hell(?:\*\*)?\s*:\s*`?<?([A-Z][A-Za-z0-9]+)>?`?/);
+  const pageShell = pageShellMatch ? pageShellMatch[1] : null;
 
   return {
     hasContract: text.trim().length > 0 || normalizedOwned.size > 0,
@@ -1494,6 +1515,8 @@ export function parseDesignContract(designMdText = '', ownedPrimitives: string[]
     secondaryHue,
     allowIndigoPalette,
     allowGradientHeadings,
+    pageMaxWidth,
+    pageShell,
     ownedPrimitives: Array.from(normalizedOwned).sort(),
   };
 }
@@ -2243,7 +2266,219 @@ export function collectUxHeuristics(
     }
   }
 
+  // 24. Rigid desktop grid / fixed-width overflow risk
+  if (isUiMarkup) {
+    const exemptWidthTags = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td', 'svg', 'canvas']);
+    for (const tag of tags) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+      if (!/\bclass(?:Name)?\s*=/.test(tag.text)) continue;
+
+      const rigidColsMatch = tag.text.match(/(?<![:\w-])grid-cols-(?:[4-9]|1[0-2])\b/);
+      if (rigidColsMatch) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'rigid-desktop-grid',
+          severity: 'warn',
+          message: `Unprefixed \`${rigidColsMatch[0]}\` forces multi-column layout on mobile; pair \`grid-cols-1\`/\`grid-cols-2\` with responsive \`md:${rigidColsMatch[0]}\`.`,
+        });
+        continue;
+      }
+
+      const customGridMatch = tag.text.match(/(?<![:\w-])grid-cols-\[([^\]]+)\]/);
+      if (customGridMatch) {
+        const pxMatches = [...customGridMatch[1].matchAll(/(\d+(?:\.\d+)?)px/gi)];
+        const hasLargeFixedTrack =
+          !/\bauto-(?:fit|fill)\b/i.test(customGridMatch[1]) &&
+          pxMatches.some((m) => Number(m[1]) >= 200);
+        const hasMobileCollapse =
+          /(?<![:\w-])grid-cols-[12]\b/.test(tag.text) &&
+          /(?:sm|md|lg|xl|2xl|@sm|@md|@lg):grid-cols-/.test(tag.text);
+        if (hasLargeFixedTrack && !hasMobileCollapse) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'rigid-desktop-grid',
+            severity: 'warn',
+            message: `Unprefixed \`grid-cols-[${customGridMatch[1]}]\` with fixed track >= 200px lacks mobile-first \`grid-cols-1\`/\`grid-cols-2\` collapse.`,
+          });
+          continue;
+        }
+      }
+
+      const lowerTag = tag.tagName.toLowerCase();
+      if (!exemptWidthTags.has(lowerTag)) {
+        const fixedWidthMatches = [...tag.text.matchAll(/(?<![:\w-])(?:min-)?w-\[(\d+(?:\.\d+)?)px\]/gi)];
+        const largeWidthMatch = fixedWidthMatches.find((m) => Number(m[1]) >= 380);
+        if (largeWidthMatch) {
+          const hasFullGuard = /(?<![:\w-])(?:max-w-full|w-full)\b/.test(tag.text);
+          const hasSelfOverflow = /\boverflow-(?:x-auto|auto|x-scroll)\b/.test(tag.text);
+          const prevStart = Math.max(0, tag.startLine - 1 - 6);
+          const firstTagLine = tag.text.split(/\r?\n/, 1)[0];
+          const tagOffsetOnLine = lineText.indexOf(firstTagLine);
+          const linePrefix = tagOffsetOnLine > 0 ? lineText.slice(0, tagOffsetOnLine) : '';
+          const prevWindow = `${lines.slice(prevStart, tag.startLine - 1).join('\n')}\n${linePrefix}`;
+          const hasWrapperOverflow = /\boverflow-(?:x-auto|auto|x-scroll)\b/.test(prevWindow);
+          if (!hasFullGuard && !hasSelfOverflow && !hasWrapperOverflow) {
+            findings.push({
+              file: filePath,
+              line: tag.startLine,
+              rule: 'rigid-desktop-grid',
+              severity: 'warn',
+              message: `Fixed width \`${largeWidthMatch[0]}\` on \`<${lowerTag}>\` lacks \`max-w-full\`/\`w-full\` or an \`overflow-x-auto\` container, risking mobile overflow.`,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // 25. Unhandled async triad (loading / error / empty) on dynamic collection views
+  const asyncUiExts = new Set(['.tsx', '.jsx', '.vue', '.svelte']);
+  const isAsyncTestFile =
+    /\.(?:test|spec)\.[a-z0-9]+$/i.test(normalizedPath) ||
+    /(?:^|\/)(?:__tests__|tests)\//i.test(normalizedPath);
+  if (asyncUiExts.has(ext) && !isAsyncTestFile) {
+    const hasQueryHook = /\b(?:useQuery|useInfiniteQuery|useSWR|useFetch|useAsyncData)\s*\(/.test(content);
+    const hasArrayStateFetch =
+      /useState(?:<[^>]*\[\]>)?\(\s*\[\s*\]\s*\)/.test(content) &&
+      /(?:\bfetch\s*\(|\baxios\.)/.test(content);
+    const hasDynamicMap = /\{[^{}]*\b[a-z][a-zA-Z0-9_]*\??\.map\s*\(/.test(content);
+    if ((hasQueryHook || hasArrayStateFetch) && hasDynamicMap) {
+      const hasLoading = /isLoading|isPending|loading|Skeleton|Spinner|aria-busy|Suspense/.test(content);
+      const hasError = /isError|error|ErrorBoundary|role=["']alert["']/.test(content);
+      const hasEmpty = /\.length\s*(?:===|<=|<)\s*[01]|!\s*[\w?.]+\.length|isEmpty|EmptyState|empty/.test(content);
+      const missingStates = [
+        !hasLoading && 'loading',
+        !hasError && 'error',
+        !hasEmpty && 'empty',
+      ].filter(Boolean);
+      if (missingStates.length > 0) {
+        const triggerLine =
+          lines.findIndex((l) =>
+            /\b(?:useQuery|useInfiniteQuery|useSWR|useFetch|useAsyncData)\s*\(|useState(?:<[^>]*\[\]>)?\(\s*\[\s*\]\s*\)/.test(l)
+          ) + 1 || 1;
+        findings.push({
+          file: filePath,
+          line: triggerLine,
+          rule: 'unhandled-async-triad',
+          severity: 'warn',
+          message: `Async collection view is missing explicit lifecycle state(s): ${missingStates.join(', ')}.`,
+        });
+      }
+    }
+  }
+
+  // 26. Multi-route layout drift (single-file DESIGN.md pageMaxWidth / pageShell check)
+  const isRouteFile =
+    /(?:^|\/)(?:routes|pages)\/(?!__root|_app|_layout|_document|api\.)[^/]+\.(?:tsx|jsx|vue|svelte)$|(?:^|\/)app\/(?:.+\/)?page\.(?:tsx|jsx|vue|svelte)$/i.test(
+      normalizedPath
+    );
+  if (isRouteFile && designContract && designContract.hasContract) {
+    let emittedRouteDrift = false;
+    if (designContract.pageMaxWidth) {
+      for (const tag of tags) {
+        const lowerTag = tag.tagName.toLowerCase();
+        if (lowerTag !== 'main' && lowerTag !== 'div' && lowerTag !== 'section') continue;
+        if (!/\bmx-auto\b/.test(tag.text)) continue;
+        const maxWidthMatch = tag.text.match(/\b(max-w-[a-z0-9-]+)\b/);
+        if (!maxWidthMatch) continue;
+        if (maxWidthMatch[1].toLowerCase() !== designContract.pageMaxWidth) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'multi-route-layout-drift',
+            severity: 'warn',
+            message: `Route container \`${maxWidthMatch[1]}\` drifts from DESIGN.md \`Page Max-Width: ${designContract.pageMaxWidth}\`.`,
+          });
+          emittedRouteDrift = true;
+        }
+        break;
+      }
+    }
+    if (!emittedRouteDrift && designContract.pageShell) {
+      const shellRe = new RegExp(`<${designContract.pageShell}\\b`);
+      if (!shellRe.test(content)) {
+        findings.push({
+          file: filePath,
+          line: 1,
+          rule: 'multi-route-layout-drift',
+          severity: 'warn',
+          message: `Route file omits required \`<${designContract.pageShell}>\` shell specified in DESIGN.md.`,
+        });
+      }
+    }
+  }
+
   return filterIgnoredFindings(findings, parseIgnoreDirectives(content));
+}
+
+export function collectCrossRouteDrift(
+  fileEntries: ReadonlyArray<{ file: string; content: string }> = []
+): UxAuditFinding[] {
+  const routeFileRe =
+    /(?:^|\/)(?:routes|pages)\/(?!__root|_app|_layout|_document|api\.)[^/]+\.(?:tsx|jsx|vue|svelte)$|(?:^|\/)app\/(?:.+\/)?page\.(?:tsx|jsx|vue|svelte)$/i;
+  const containerMaxWidthRe =
+    /\b(max-w-(?:3xl|4xl|5xl|6xl|7xl|full|screen-(?:md|lg|xl|2xl)))\b/;
+  const routeContainers: Array<{ file: string; content: string; line: number; maxWidth: string }> = [];
+
+  for (const entry of Array.isArray(fileEntries) ? fileEntries : []) {
+    const file = entry?.file || '';
+    const content = entry?.content || '';
+    const normalizedPath = String(file).replace(/\\/g, '/');
+    if (!routeFileRe.test(normalizedPath)) continue;
+
+    const tags = extractOpeningTags(content);
+    for (const tag of tags) {
+      const lowerTag = tag.tagName.toLowerCase();
+      if (lowerTag !== 'main' && lowerTag !== 'div' && lowerTag !== 'section') continue;
+      if (!/\bmx-auto\b/.test(tag.text)) continue;
+      const match = tag.text.match(containerMaxWidthRe);
+      if (!match) continue;
+      routeContainers.push({
+        file,
+        content,
+        line: tag.startLine,
+        maxWidth: match[1],
+      });
+      break;
+    }
+  }
+
+  if (routeContainers.length < 2) return [];
+
+  const counts = new Map<string, number>();
+  for (const item of routeContainers) {
+    counts.set(item.maxWidth, (counts.get(item.maxWidth) || 0) + 1);
+  }
+
+  let dominantMaxWidth = routeContainers[0].maxWidth;
+  let dominantCount = 0;
+  for (const [token, count] of counts.entries()) {
+    if (count > dominantCount) {
+      dominantCount = count;
+      dominantMaxWidth = token;
+    }
+  }
+
+  const findings: UxAuditFinding[] = [];
+  for (const item of routeContainers) {
+    if (item.maxWidth === dominantMaxWidth) continue;
+    const raw: UxAuditFinding[] = [
+      {
+        file: item.file,
+        line: item.line,
+        rule: 'multi-route-layout-drift',
+        severity: 'warn',
+        message: `Route layout container uses \`${item.maxWidth}\`, drifting from sibling route consensus \`${dominantMaxWidth}\`.`,
+      },
+    ];
+    const directives = parseIgnoreDirectives(item.content);
+    findings.push(...filterIgnoredFindings(raw, directives));
+  }
+
+  return findings;
 }
 
 export function auditUxSurfaceContent(
@@ -2320,6 +2555,24 @@ export function auditUxBatchFiles(
       templateSlopRisk: res.templateSlopRisk,
       findingCount: res.findings.length,
     });
+  }
+
+  if (files.length >= 2) {
+    const driftFindings = collectCrossRouteDrift(
+      files.map((item) => ({ file: item.filename, content: item.code }))
+    );
+    for (const drift of driftFindings) {
+      findings.push(drift);
+      totalWarnings += 1;
+      const summary = fileSummaries.find((s) => s.filename === drift.file);
+      if (summary) {
+        summary.warnings += 1;
+        summary.findingCount += 1;
+        summary.strictPassed = summary.errors === 0 && summary.warnings === 0;
+        summary.effectivePassed = strict ? summary.strictPassed : summary.passed;
+        summary.uxScore = Math.max(0, 100 - summary.errors * 15 - summary.warnings * 5);
+      }
+    }
   }
 
   const passed = totalErrors === 0;

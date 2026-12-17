@@ -159,6 +159,11 @@ try {
   assert.equal(postMismatch.preApprovalWrites.status, 'UNKNOWN');
   assert.equal(postMismatch.preApprovalWrites.count, null);
 
+  // Smoke --bootstrap --dry-run from installed bin
+  const bootstrapDry = JSON.parse(bin('precision-lab-scan', ['.', '--bootstrap', '--dry-run', '--format', 'json']));
+  assert.equal(bootstrapDry.dryRun, true);
+  assert.ok(Array.isArray(bootstrapDry.files) && bootstrapDry.files.length > 0);
+
   const uri = 'precision-lab://references/core-interactive-primitives';
   const requests = [
     { id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'packed-consumer', version: '1' } } },

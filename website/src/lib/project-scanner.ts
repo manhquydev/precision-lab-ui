@@ -22,12 +22,20 @@ export interface CustomWrapperEntry {
   path: string;
 }
 
+export interface RouteShellInfo {
+  routeDir: string | null;
+  routeCount: number;
+  dominantMaxWidth: string | null;
+  shellWrappers: string[];
+}
+
 export interface ProjectScanPayloadsInput {
   packageJson?: Record<string, unknown> | string | null;
   componentsJson?: Record<string, unknown> | string | null;
   cssContent?: string | null;
   tailwindConfig?: string | null;
   componentFiles?: ProjectComponentFileInput[];
+  routeFiles?: ProjectComponentFileInput[];
   cssFile?: string | null;
   tailwindConfigFile?: string | null;
   hasTsConfig?: boolean;
@@ -54,6 +62,7 @@ export interface ProjectScanResult {
     iconLibrary: string | null;
   };
   customWrappers: CustomWrapperEntry[];
+  routeShell: RouteShellInfo;
   inventory: {
     uiDirectories: string[];
     files: Array<{ path: string; name: string; exports: string[] }>;
@@ -132,6 +141,9 @@ const CUSTOM_WRAPPER_SUBDIRS = [
 
 const CUSTOM_WRAPPER_ROOTS = ['src/components', 'components'];
 const MAX_CUSTOM_WRAPPERS = 40;
+const ROUTE_DIRS = ['src/routes', 'src/pages', 'src/app', 'app', 'pages'] as const;
+const MAX_ROUTE_FILES = 30;
+const SHELL_WRAPPER_NAME_RE = /(?:Shell|Layout|Header|Container|Frame|Page)/i;
 
 function parseJsonPayload(input: unknown): Record<string, unknown> | null {
   if (!input) return null;
@@ -346,12 +358,131 @@ function summarizeTokensLite(
   };
 }
 
+function matchRouteDir(normPath: string): string | null {
+  for (const dir of ROUTE_DIRS) {
+    if (normPath.startsWith(`${dir}/`)) return dir;
+  }
+  return null;
+}
+
+function isSkippedRoutePath(normPath: string): boolean {
+  if (!normPath || isIgnoredComponentPath(normPath)) return true;
+  if (normPath.endsWith('.d.ts')) return true;
+  const baseName = normPath.slice(normPath.lastIndexOf('/') + 1);
+  if (baseName.startsWith('.env')) return true;
+  if (/^api\./i.test(baseName) || /\/api\//i.test(normPath)) return true;
+  if (/\.(test|spec|stories)\.[^.]+$/i.test(baseName)) return true;
+  const ext = getFileExt(normPath);
+  if (!COMPONENT_EXTENSIONS.has(ext)) return true;
+  const stem = getFileStem(normPath, ext);
+  if (stem === '__root' || stem === '_app' || stem === '_document') return true;
+  return false;
+}
+
+function extractRouteMaxWidthTokens(source: string): string[] {
+  if (!source) return [];
+  const tokens: string[] = [];
+  const containerTagRe = /<(?:main|div|section)\b[^>]*\bclass(?:Name)?\s*=\s*(?:["'`][^"'`]*["'`]|\{[^}]*\})/gi;
+  let match: RegExpExecArray | null;
+  while ((match = containerTagRe.exec(source)) !== null) {
+    const tagText = match[0];
+    if (!/\bmx-auto\b/.test(tagText)) continue;
+    const maxWMatches = tagText.match(
+      /\bmax-w-(?:2xl|3xl|4xl|5xl|6xl|7xl|full|prose|screen-(?:sm|md|lg|xl|2xl)|\[[^\]]+\])/g
+    );
+    if (maxWMatches) {
+      for (const token of maxWMatches) tokens.push(token);
+    }
+  }
+  if (tokens.length > 0) return tokens;
+
+  const fallbackMatches = source.match(/\bmax-w-(?:3xl|4xl|5xl|6xl|7xl|screen-(?:md|lg|xl|2xl))\b/g);
+  return fallbackMatches ? Array.from(fallbackMatches) : [];
+}
+
+function extractRouteShellWrappers(source: string): string[] {
+  if (!source) return [];
+  const found: string[] = [];
+  const jsxTagRe = /<([A-Z][A-Za-z0-9]*(?:Shell|Layout|Header|Container|Frame|Page))\b/g;
+  let match: RegExpExecArray | null;
+  while ((match = jsxTagRe.exec(source)) !== null) {
+    found.push(match[1]);
+  }
+  return found;
+}
+
+function analyzeRouteShell(
+  routeFiles: ProjectComponentFileInput[],
+  customWrappers: CustomWrapperEntry[]
+): RouteShellInfo {
+  const dirCounts = new Map<string, number>();
+  const maxWidthCounts = new Map<string, number>();
+  const shellWrapperSet = new Set<string>();
+  const inspectedPaths = new Set<string>();
+
+  for (const wrapper of customWrappers) {
+    if (SHELL_WRAPPER_NAME_RE.test(wrapper.name) || SHELL_WRAPPER_NAME_RE.test(wrapper.path)) {
+      shellWrapperSet.add(wrapper.name);
+    }
+  }
+
+  let routeCount = 0;
+  for (const item of Array.isArray(routeFiles) ? routeFiles : []) {
+    if (routeCount >= MAX_ROUTE_FILES) break;
+    if (!item || typeof item !== 'object') continue;
+    const normPath = normalizeComponentFilePath(item.path);
+    if (!normPath || inspectedPaths.has(normPath)) continue;
+    const matchedDir = matchRouteDir(normPath);
+    if (!matchedDir || isSkippedRoutePath(normPath)) continue;
+
+    inspectedPaths.add(normPath);
+    routeCount += 1;
+    dirCounts.set(matchedDir, (dirCounts.get(matchedDir) || 0) + 1);
+
+    const source = typeof item.content === 'string' ? item.content : typeof item.source === 'string' ? item.source : '';
+    const tokens = Array.from(new Set(extractRouteMaxWidthTokens(source)));
+    for (const token of tokens) {
+      maxWidthCounts.set(token, (maxWidthCounts.get(token) || 0) + 1);
+    }
+    for (const wrapperName of extractRouteShellWrappers(source)) {
+      shellWrapperSet.add(wrapperName);
+    }
+  }
+
+  let routeDir: string | null = null;
+  let bestDirCount = 0;
+  for (const dir of ROUTE_DIRS) {
+    const count = dirCounts.get(dir) || 0;
+    if (count > bestDirCount) {
+      bestDirCount = count;
+      routeDir = dir;
+    }
+  }
+
+  let dominantMaxWidth: string | null = null;
+  let bestMaxWidthCount = 0;
+  for (const [token, count] of maxWidthCounts.entries()) {
+    if (count > bestMaxWidthCount) {
+      bestMaxWidthCount = count;
+      dominantMaxWidth = token;
+    }
+  }
+
+  return {
+    routeDir,
+    routeCount,
+    dominantMaxWidth,
+    shellWrappers: Array.from(shellWrapperSet),
+  };
+}
+
 export function scanProjectPayloads({
   packageJson = null,
   componentsJson: rawComponentsInput = null,
   cssContent = null,
   tailwindConfig = null,
   componentFiles = [],
+  routeFiles = [],
   cssFile = null,
   tailwindConfigFile = null,
   hasTsConfig = false,
@@ -468,6 +599,16 @@ export function scanProjectPayloads({
   }
   wrapperEntries.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
 
+  const customWrappers = wrapperEntries.slice(0, MAX_CUSTOM_WRAPPERS);
+  const effectiveRouteFiles =
+    Array.isArray(routeFiles) && routeFiles.length > 0
+      ? routeFiles
+      : (Array.isArray(componentFiles) ? componentFiles : []).filter((item) => {
+          const norm = normalizeComponentFilePath(item?.path);
+          return Boolean(norm && matchRouteDir(norm));
+        });
+  const routeShell = analyzeRouteShell(effectiveRouteFiles, customWrappers);
+
   return {
     packageName: typeof pkg?.name === 'string' ? pkg.name : null,
     framework,
@@ -477,7 +618,8 @@ export function scanProjectPayloads({
     tailwindVersion,
     uiStack,
     componentsJson,
-    customWrappers: wrapperEntries.slice(0, MAX_CUSTOM_WRAPPERS),
+    customWrappers,
+    routeShell,
     inventory: {
       uiDirectories: Array.from(discoveredUiDirs),
       files: uiFiles,
@@ -516,6 +658,11 @@ export function formatAntiReinventionRules(scanResult: ProjectScanResult, target
         ? `- Tailwind \`v3\` detected — use \`tailwind.config.*\` and \`@tailwind\` directives; never mix v4 \`@theme\` syntax.`
         : `- Keep styling syntax consistent with the existing CSS setup; never mix Tailwind v3 and v4 syntax.`;
 
+  const shellWrappers = Array.isArray(scanResult.routeShell?.shellWrappers)
+    ? scanResult.routeShell.shellWrappers
+    : [];
+  const dominantMaxWidth = scanResult.routeShell?.dominantMaxWidth || null;
+
   const lines = [
     `## Existing UI Components Inventory (Reuse — Do Not Reinvent)`,
     ``,
@@ -525,6 +672,20 @@ export function formatAntiReinventionRules(scanResult: ProjectScanResult, target
     ...(scanResult.iconLibrary !== 'none' ? [`- Icon library is \`${scanResult.iconLibrary}\` — reuse it consistently.`] : []),
     tailwindRule,
     `- Reuse existing semantic tokens from \`${tokenSource}\`; do not hardcode arbitrary hex colors.`,
+    ``,
+    `### Page Composition & Async State Contract`,
+    ...(shellWrappers.length > 0
+      ? [
+          `- Reuse detected page shell wrapper(s) (${shellWrappers.map((w) => `\`${w}\``).join(', ')}) instead of inventing ad-hoc page layouts.`,
+        ]
+      : [
+          `- Reuse existing page shell/layout wrappers when present instead of duplicating top-level navigation or chrome.`,
+        ]),
+    ...(dominantMaxWidth
+      ? [`- Page Max-Width: \`${dominantMaxWidth}\` — keep top-level route containers aligned to this width.`]
+      : []),
+    `- Always write mobile-first grids (\`grid-cols-1\` base before \`md:grid-cols-*\` or \`lg:grid-cols-*\`) so multi-column layouts collapse cleanly on narrow viewports.`,
+    `- Implement all 3 async states on data-fetching views: \`loading\` skeleton (\`aria-busy="true"\`), \`empty\` CTA state, and \`error\` alert (\`role="alert"\`) with retry.`,
   ];
 
   if (target === 'cursor') {
@@ -900,7 +1061,7 @@ function buildDoctorActionPlan(checks: DoctorCheckResult[]): DoctorActionItem[] 
           ? 'Create DESIGN.md polarity and token contract'
           : 'Complete DESIGN.md with explicit polarity and tokens',
       reason: checkMap['design-contract'].summary,
-      command: 'node skills/precision-lab-ui/scripts/scan-project.mjs . --emit-rules design-md',
+      command: 'precision-lab-scan . --bootstrap --dry-run',
     });
   }
 
@@ -909,7 +1070,7 @@ function buildDoctorActionPlan(checks: DoctorCheckResult[]): DoctorActionItem[] 
       checkId: 'agent-guardrails',
       title: 'Add agent anti-reinvention guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
       reason: checkMap['agent-guardrails'].summary,
-      command: 'node skills/precision-lab-ui/scripts/scan-project.mjs . --emit-rules claude',
+      command: 'precision-lab-scan . --bootstrap --dry-run',
     });
   }
 
@@ -918,7 +1079,7 @@ function buildDoctorActionPlan(checks: DoctorCheckResult[]): DoctorActionItem[] 
       checkId: 'realtime-hook',
       title: 'Wire realtime precision-lab-audit --hook-stdin enforcement',
       reason: checkMap['realtime-hook'].summary,
-      command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux',
+      command: 'precision-lab-scan . --bootstrap --dry-run',
     });
   }
 
@@ -981,5 +1142,174 @@ export function diagnoseProjectUiReadiness(
     ownedPrimitives,
     customWrappers: Array.isArray(safeScan.customWrappers) ? safeScan.customWrappers : [],
     actionPlan,
+  };
+}
+
+export const VALID_BOOTSTRAP_AGENTS = ['claude', 'cursor', 'agents', 'all'] as const;
+export type BootstrapAgent = (typeof VALID_BOOTSTRAP_AGENTS)[number];
+export type BootstrapAction = 'create' | 'overwrite' | 'skip-existing';
+
+export interface BootstrapPlannedFile {
+  path: string;
+  kind: 'design-contract' | 'guardrail' | 'realtime-hook';
+  exists: boolean;
+  action: BootstrapAction;
+  content: string;
+}
+
+export interface ProjectBootstrapPlan {
+  agent: BootstrapAgent;
+  force: boolean;
+  files: BootstrapPlannedFile[];
+}
+
+export interface BootstrapPlanOptions {
+  agent?: BootstrapAgent;
+  force?: boolean;
+}
+
+function synthesizeDesignMd(scanResult: ProjectScanResult): string {
+  const brand = scanResult.packageName || 'Project';
+  const polarity = scanResult.tokens?.polarity || 'dual';
+  const primaryHex = scanResult.tokens?.primaryHex || '#0F62FE';
+  const secondaryHex = scanResult.tokens?.secondaryHex || null;
+  const tokenSource =
+    scanResult.tokens?.cssFile || scanResult.tokens?.tailwindConfigFile || 'semantic CSS variables';
+
+  const headerLines = [
+    `# ${brand} — Design Contract`,
+    ``,
+    `## Brand & Polarity`,
+    `- Polarity: \`${polarity}\``,
+    `- Primary Token: \`${primaryHex}\` (\`--primary\`)`,
+    ...(secondaryHex ? [`- Secondary Token: \`${secondaryHex}\` (\`--secondary\`)`] : []),
+    `- Token Source: \`${tokenSource}\``,
+    `- Framework: \`${scanResult.framework || 'unknown'}\``,
+    ``,
+  ];
+
+  return `${headerLines.join('\n')}${formatAntiReinventionRules(scanResult, 'design-md')}\n`;
+}
+
+function buildClaudeHookSettingsJson(): string {
+  return `${JSON.stringify(
+    {
+      hooks: {
+        PostToolUse: [
+          {
+            matcher: 'Write|Edit|MultiEdit',
+            hooks: [
+              {
+                type: 'command',
+                command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux --strict',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    null,
+    2
+  )}\n`;
+}
+
+function buildCursorHooksJson(): string {
+  return `${JSON.stringify(
+    {
+      version: 1,
+      hooks: {
+        afterFileEdit: [
+          {
+            command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux --strict',
+          },
+        ],
+      },
+    },
+    null,
+    2
+  )}\n`;
+}
+
+export function planProjectUiBootstrap(
+  scanResult: ProjectScanResult,
+  doctorContext: ProjectDoctorContext & {
+    claudeSettingsPresent?: boolean;
+    cursorHooksPresent?: boolean;
+  } = {},
+  options: BootstrapPlanOptions = {}
+): ProjectBootstrapPlan {
+  const agent = options.agent ?? 'all';
+  if (!VALID_BOOTSTRAP_AGENTS.includes(agent)) {
+    throw new Error(
+      `Invalid --agent "${agent}". Expected one of: ${VALID_BOOTSTRAP_AGENTS.join(', ')}`
+    );
+  }
+  const force = Boolean(options.force);
+  const claudeSettingsPresent = Boolean(
+    doctorContext.claudeSettingsPresent ??
+      (typeof doctorContext.claudeSettingsContent === 'string' &&
+        doctorContext.claudeSettingsContent.trim().length > 0)
+  );
+  const cursorHooksPresent = Boolean(
+    doctorContext.cursorHooksPresent ??
+      (typeof doctorContext.cursorHooksContent === 'string' &&
+        doctorContext.cursorHooksContent.trim().length > 0)
+  );
+
+  const candidates: Array<Omit<BootstrapPlannedFile, 'action'>> = [
+    {
+      path: 'DESIGN.md',
+      kind: 'design-contract',
+      exists: Boolean(doctorContext.designMdPresent),
+      content: synthesizeDesignMd(scanResult),
+    },
+  ];
+
+  if (agent === 'agents' || agent === 'all') {
+    candidates.push({
+      path: 'AGENTS.md',
+      kind: 'guardrail',
+      exists: Boolean(doctorContext.agentsMdPresent),
+      content: formatAntiReinventionRules(scanResult, 'agents'),
+    });
+  }
+
+  if (agent === 'claude' || agent === 'all') {
+    candidates.push({
+      path: 'CLAUDE.md',
+      kind: 'guardrail',
+      exists: Boolean(doctorContext.claudeMdPresent),
+      content: formatAntiReinventionRules(scanResult, 'claude'),
+    });
+    candidates.push({
+      path: '.claude/settings.json',
+      kind: 'realtime-hook',
+      exists: claudeSettingsPresent,
+      content: buildClaudeHookSettingsJson(),
+    });
+  }
+
+  if (agent === 'cursor' || agent === 'all') {
+    candidates.push({
+      path: '.cursor/rules/precision-lab-ui.mdc',
+      kind: 'guardrail',
+      exists: Boolean(doctorContext.cursorRulesPresent),
+      content: formatAntiReinventionRules(scanResult, 'cursor'),
+    });
+    candidates.push({
+      path: '.cursor/hooks.json',
+      kind: 'realtime-hook',
+      exists: cursorHooksPresent,
+      content: buildCursorHooksJson(),
+    });
+  }
+
+  return {
+    agent,
+    force,
+    files: candidates.map((item) => ({
+      ...item,
+      action: item.exists ? (force ? 'overwrite' : 'skip-existing') : 'create',
+    })),
   };
 }

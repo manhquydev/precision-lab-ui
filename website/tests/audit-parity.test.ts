@@ -8,6 +8,7 @@ import {
   auditFileContent as webAuditFileContent,
   auditUxBatchFiles as webAuditUxBatchFiles,
   auditUxSurfaceContent as webAuditUxSurfaceContent,
+  collectCrossRouteDrift as webCollectCrossRouteDrift,
   collectUxHeuristics as webCollectUxHeuristics,
   computeSlopStack as webComputeSlopStack,
   extractOpeningTags as webExtractOpeningTags,
@@ -29,6 +30,7 @@ import {
   SAFE_FIX_RULES as CLI_SAFE_FIX_RULES,
 } from '../../skills/precision-lab-ui/scripts/audit-ui.mjs';
 import {
+  collectCrossRouteDrift as cliCollectCrossRouteDrift,
   collectUxHeuristics as cliCollectUxHeuristics,
   computeSlopStack as cliComputeSlopStack,
   parseDesignContract as cliParseDesignContract,
@@ -750,6 +752,71 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
       expect(copy.designContractToggleLabel.trim().length).toBeGreaterThan(0);
       expect(emojiRe.test(copy.templateSlopRiskBadge)).toBe(false);
       for (const rule of newRules) {
+        const hint = getRemediationHint(locale, rule);
+        expect(hint.trim().length).toBeGreaterThan(0);
+        expect(emojiRe.test(hint)).toBe(false);
+      }
+    }
+  });
+
+  it('matches 1-to-1 across rigid-desktop-grid, unhandled-async-triad, multi-route-layout-drift, and 6-locale copy', () => {
+    const routeContract = webParseDesignContract(
+      'Preset: a4-duo\nPage Max-Width: `max-w-7xl`\nPage Shell: `<PageShell>`\n'
+    );
+    const cliRouteContract = cliParseDesignContract(
+      'Preset: a4-duo\nPage Max-Width: `max-w-7xl`\nPage Shell: `<PageShell>`\n'
+    );
+    expect(routeContract).toEqual(cliRouteContract);
+
+    const sampleRoute = [
+      'export function BadRoute() {',
+      '  const { data = [], isLoading } = useQuery({ queryKey: ["items"] });',
+      '  if (isLoading) return <div>Loading...</div>;',
+      '  return (',
+      '    <main className="mx-auto max-w-4xl px-6">',
+      '      <div className="grid-cols-4 gap-4">',
+      '        {data.map((item: { id: string; name: string }) => <div key={item.id}>{item.name}</div>)}',
+      '      </div>',
+      '    </main>',
+      '  );',
+      '}',
+    ].join('\n');
+
+    const webFindings = webCollectUxHeuristics('src/routes/items.tsx', sampleRoute, {
+      designContract: routeContract,
+    });
+    const cliFindings = cliCollectUxHeuristics('src/routes/items.tsx', sampleRoute, {
+      designContract: cliRouteContract,
+    });
+    expect(webFindings).toEqual(cliFindings);
+    expect(webFindings.some((f) => f.rule === 'rigid-desktop-grid')).toBe(true);
+    expect(webFindings.some((f) => f.rule === 'unhandled-async-triad')).toBe(true);
+    expect(webFindings.some((f) => f.rule === 'multi-route-layout-drift')).toBe(true);
+
+    const batchEntries = [
+      { file: 'routes/overview.tsx', content: 'export function O() { return <main className="mx-auto max-w-7xl">O</main>; }' },
+      { file: 'routes/deploys.tsx', content: 'export function D() { return <main className="mx-auto max-w-7xl">D</main>; }' },
+      { file: 'routes/billing.tsx', content: 'export function B() { return <main className="mx-auto max-w-4xl">B</main>; }' },
+    ];
+    expect(webCollectCrossRouteDrift(batchEntries)).toEqual(cliCollectCrossRouteDrift(batchEntries));
+
+    const batchResult = webAuditUxBatchFiles(
+      batchEntries.map((e) => ({ filename: e.file, code: e.content })),
+      true
+    );
+    expect(batchResult.findings.some((f) => f.rule === 'multi-route-layout-drift')).toBe(true);
+
+    const w12Rules = [
+      'rigid-desktop-grid',
+      'unhandled-async-triad',
+      'multi-route-layout-drift',
+    ] as const;
+    const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
+    for (const locale of SUPPORTED_LOCALES) {
+      const copy = getAuditCopy(locale);
+      expect(copy.eyebrow).toContain('26');
+      expect(copy.noFindingsDesc).toContain('26');
+      for (const rule of w12Rules) {
         const hint = getRemediationHint(locale, rule);
         expect(hint.trim().length).toBeGreaterThan(0);
         expect(emojiRe.test(hint)).toBe(false);

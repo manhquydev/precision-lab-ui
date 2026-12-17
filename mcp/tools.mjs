@@ -11,6 +11,7 @@ import {
   AESTHETIC_ARCHETYPES,
   LAYOUT_GRAMMARS,
   MOTION_ARCHETYPES,
+  recommendDesignIntent,
   synthesizeDesignDirection,
 } from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
 import {
@@ -40,6 +41,7 @@ import {
   scanProjectUi,
   formatAntiReinventionRules,
   diagnoseProjectUiReadiness,
+  planProjectUiBootstrap,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 import {
   PAGE_BLOCKS,
@@ -210,7 +212,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 31 recipes, 5 blocks, or 14 refs.',
+    description: 'List or fetch 32 recipes, 6 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -250,7 +252,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 23 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 26 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -319,6 +321,7 @@ export const TOOL_DEFINITIONS = [
         polarity: { type: 'string', enum: ['dark-first', 'light-first', 'dual-polarity', 'dark-only', 'light-only'], default: 'dark-first' },
         layoutGrammar: { type: 'string', enum: LAYOUT_NAMES },
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
+        intent: { type: 'string', description: 'Plain-language product or reference vibe' },
       },
     },
     outputSchema: { type: 'object', required: ['direction', 'palette', 'cssTokens'] },
@@ -327,7 +330,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 31 recipes & 5 blocks; compact=true default.',
+    description: 'Search 32 recipes & 6 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -376,7 +379,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'lookup_ui_terminology',
     title: 'UI Terminology',
-    description: 'Lookup 65 EN/VI UI/UX/A11y terms; compact=true default.',
+    description: 'Lookup 69 EN/VI UI/UX/A11y terms; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -416,6 +419,7 @@ export const TOOL_DEFINITIONS = [
         },
         emitRules: { type: 'string', enum: VALID_RULE_TARGETS },
         doctor: { type: 'boolean', description: 'Include brownfield UI readiness diagnosis.' },
+        bootstrapPlan: { type: 'boolean', description: 'Include dry-run governance bootstrap plan' },
       },
     },
     outputSchema: { type: 'object', required: ['framework', 'inventory', 'tokens'] },
@@ -1000,17 +1004,10 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     }
 
     try {
-      const baseReport = auditUiModule.auditDirectory(resolvedTarget);
-      scannedFiles = baseReport.scannedFiles;
+      const report = auditUiModule.auditPaths([resolvedTarget], { ux: true, designContract });
+      scannedFiles = report.scannedFiles;
       if (scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
-      findings.push(...baseReport.findings);
-      const files = auditUiModule.collectFiles(resolvedTarget);
-      const baseDir = resolveWorkspaceBaseDir(context);
-      for (const file of files) {
-        const fileContent = fs.readFileSync(file, 'utf8');
-        const rel = baseDir ? path.relative(baseDir, file) || file : file;
-        findings.push(...collectUxHeuristics(rel, fileContent, { designContract }));
-      }
+      findings.push(...report.findings);
     } catch (err) {
       return toolError(err.message);
     }
@@ -1643,6 +1640,9 @@ export const INTERACTION_BLUEPRINTS = {
 
 function handleSynthesizeDesignDirection(rawArgs) {
   const args = assertObjectArgs(rawArgs);
+  if (args.intent !== undefined && typeof args.intent !== 'string') {
+    return toolError('Invalid parameter "intent": expected string.');
+  }
   try {
     const result = synthesizeDesignDirection({
       brand: args.brand,
@@ -1655,17 +1655,28 @@ function handleSynthesizeDesignDirection(rawArgs) {
       polarity: args.polarity,
       layoutGrammar: args.layoutGrammar,
       motionArchetype: args.motionArchetype,
+      intent: args.intent,
     });
+    const intentRecommendation =
+      typeof args.intent === 'string' && args.intent.trim()
+        ? recommendDesignIntent(args.intent)
+        : undefined;
     const summaryLines = [
       `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):`,
     ];
+    if (intentRecommendation) {
+      summaryLines.push(`- Intent match: ${intentRecommendation.scenarioId} (confidence ${intentRecommendation.confidence})`);
+    }
     if (result.palette.light) {
       summaryLines.push(`- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})`);
     }
     if (result.palette.dark) {
       summaryLines.push(`- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`);
     }
-    return toolSuccess(summaryLines.join('\n'), result);
+    return toolSuccess(
+      summaryLines.join('\n'),
+      intentRecommendation ? { ...result, intentRecommendation } : result
+    );
   } catch (err) {
     return toolError(err.message);
   }
@@ -1781,7 +1792,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
     }));
     const items = [...compactRecipes, ...compactBlocks];
     return {
-      version: registryData?.version ?? '6.4.0',
+      version: registryData?.version ?? '6.5.0',
       targetAgent,
       framework,
       kind,
@@ -1838,7 +1849,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
 
   const items = [...recipeItems, ...blockItems];
   return {
-    version: registryData?.version ?? '6.4.0',
+    version: registryData?.version ?? '6.5.0',
     targetAgent,
     framework,
     kind,
@@ -2344,6 +2355,9 @@ function handleScanProjectUi(rawArgs, context = {}) {
   if (args.doctor !== undefined && typeof args.doctor !== 'boolean') {
     return toolError('Invalid parameter "doctor": expected boolean.');
   }
+  if (args.bootstrapPlan !== undefined && typeof args.bootstrapPlan !== 'boolean') {
+    return toolError('Invalid parameter "bootstrapPlan": expected boolean.');
+  }
   const hasInlinePayloads =
     args.packageJson !== undefined ||
     args.componentsJson !== undefined ||
@@ -2380,6 +2394,9 @@ function handleScanProjectUi(rawArgs, context = {}) {
       scanResult,
       resolvedDir ? { projectDir: resolvedDir } : {}
     );
+  }
+  if (args.bootstrapPlan === true) {
+    payload.bootstrapPlan = planProjectUiBootstrap(scanResult);
   }
   const summary =
     `Scanned UI (${scanResult.framework}, tailwind=${scanResult.tailwindVersion}, ` +

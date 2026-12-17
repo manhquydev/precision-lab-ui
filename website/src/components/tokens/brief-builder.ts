@@ -884,3 +884,368 @@ export function detectBrownfieldSourceFormat(
   }
   return 'css';
 }
+
+export interface IntentRecommendation {
+  scenarioId: BriefScenarioId;
+  domain: string;
+  aesthetic: string;
+  layoutGrammar: string;
+  motionArchetype: string;
+  polarity: BriefPolarity;
+  suggestedHue: number;
+  primaryArtifact: string;
+  confidence: number;
+  matchedKeywords: string[];
+  recommendedRecipes: string[];
+}
+
+interface BriefIntentArchetype {
+  scenarioId: BriefScenarioId;
+  domain: string;
+  aesthetic: string;
+  layoutGrammar: string;
+  motionArchetype: string;
+  polarity: BriefPolarity;
+  suggestedHue: number;
+  primaryArtifact: string;
+  recommendedRecipes: string[];
+  keywords: string[];
+}
+
+const BRIEF_INTENT_ARCHETYPES: readonly BriefIntentArchetype[] = [
+  {
+    scenarioId: 'admin-ops',
+    domain: 'enterprise-operations',
+    aesthetic: 'high-craft-monochrome',
+    layoutGrammar: 'dashboard-workbench',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dark-only',
+    suggestedHue: 240,
+    primaryArtifact:
+      'Split-pane operational triage queue with keyboard navigation and inline detail inspector',
+    recommendedRecipes: [
+      'admin-data-table',
+      'admin-surface-patterns',
+      'accessible-combobox',
+      'command-palette',
+      'async-lifecycle-data-view',
+    ],
+    keywords: [
+      'linear',
+      'vercel',
+      'ops',
+      'triage',
+      'admin',
+      'queue',
+      'backlog',
+      'incident',
+      'workbench',
+      'high-density',
+      'quản trị',
+      'vận hành',
+      'hàng đợi',
+      'xử lý sự cố',
+      'bảng điều khiển',
+    ],
+  },
+  {
+    scenarioId: 'saas-pricing',
+    domain: 'saas-platform',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 215,
+    primaryArtifact:
+      'Interactive billing tier comparator with annual/monthly toggle and live seat calculator',
+    recommendedRecipes: [
+      'billing-and-quota-plans',
+      'pricing-and-booking-trust',
+      'adaptive-bento-grid',
+      'navigation-chrome',
+    ],
+    keywords: [
+      'stripe',
+      'saas',
+      'billing',
+      'pricing',
+      'subscription',
+      'checkout',
+      'invoice',
+      'plan',
+      'tier',
+      'quota',
+      'thanh toán',
+      'bảng giá',
+      'gói cước',
+      'hóa đơn',
+      'đăng ký',
+    ],
+  },
+  {
+    scenarioId: 'local-booking',
+    domain: 'hospitality-booking',
+    aesthetic: 'warm-organic',
+    layoutGrammar: 'narrative-scroll',
+    motionArchetype: 'parallax-depth-2_5d',
+    polarity: 'light-only',
+    suggestedHue: 28,
+    primaryArtifact:
+      'Live availability slot picker with instant appointment summary and transparent pricing',
+    recommendedRecipes: [
+      'pricing-and-booking-trust',
+      'form-validation-kit',
+      'bottom-sheet',
+      'footer-architectures',
+    ],
+    keywords: [
+      'clinic',
+      'bookshop',
+      'bookstore',
+      'hospitality',
+      'booking',
+      'reservation',
+      'appointment',
+      'salon',
+      'spa',
+      'cafe',
+      'restaurant',
+      'hotel',
+      'warm',
+      'phòng khám',
+      'nhà sách',
+      'đặt lịch',
+      'đặt bàn',
+      'khách sạn',
+      'lịch hẹn',
+      'ấm áp',
+    ],
+  },
+  {
+    scenarioId: 'ai-workspace',
+    domain: 'ai-workbench',
+    aesthetic: 'spatial-bento',
+    layoutGrammar: 'bento-modular',
+    motionArchetype: 'tactical-canvas-2d',
+    polarity: 'dark-only',
+    suggestedHue: 235,
+    primaryArtifact:
+      'Multi-step agent prompt composer with streaming diff review and approval controls',
+    recommendedRecipes: [
+      'ai-agent-surface',
+      'ai-prompt-composer',
+      'ai-approval-and-diff-review',
+      'command-palette',
+    ],
+    keywords: [
+      'ai',
+      'chat',
+      'agent',
+      'copilot',
+      'llm',
+      'prompt',
+      'diff',
+      'stream',
+      'assistant',
+      'trí tuệ nhân tạo',
+      'trợ lý',
+      'trò chuyện',
+      'so sánh mã',
+      'tác nhân',
+    ],
+  },
+  {
+    scenarioId: 'docs-editorial',
+    domain: 'developer-documentation',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'editorial-monograph',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 215,
+    primaryArtifact:
+      'Sticky section-indexed specification reader with runnable code tabs and keyboard search',
+    recommendedRecipes: [
+      'navigation-chrome',
+      'tabs-and-accordion',
+      'command-palette',
+      'footer-architectures',
+    ],
+    keywords: [
+      'docs',
+      'documentation',
+      'api',
+      'spec',
+      'reference',
+      'sdk',
+      'changelog',
+      'developer',
+      'tài liệu',
+      'đặc tả',
+      'hướng dẫn',
+      'lập trình viên',
+    ],
+  },
+  {
+    scenarioId: 'auth-settings',
+    domain: 'identity-security',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'editorial-monograph',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 220,
+    primaryArtifact:
+      'Two-column security and session management ledger with instant key revocation',
+    recommendedRecipes: [
+      'auth-and-settings-flow',
+      'form-validation-kit',
+      'tabs-and-accordion',
+      'feedback-primitives',
+    ],
+    keywords: [
+      'auth',
+      'login',
+      'security',
+      'settings',
+      'password',
+      'sso',
+      'mfa',
+      '2fa',
+      'rbac',
+      'session',
+      'đăng nhập',
+      'bảo mật',
+      'cài đặt',
+      'mật khẩu',
+      'phân quyền',
+      'xác thực',
+    ],
+  },
+  {
+    scenarioId: 'admin-ops',
+    domain: 'telemetry-analytics',
+    aesthetic: 'spatial-bento',
+    layoutGrammar: 'dashboard-workbench',
+    motionArchetype: 'tactical-canvas-2d',
+    polarity: 'dark-only',
+    suggestedHue: 200,
+    primaryArtifact:
+      'Async telemetry KPI strip with sparkline trends and filterable deployment lifecycle table',
+    recommendedRecipes: [
+      'async-lifecycle-data-view',
+      'kpi-and-sparkline-telemetry',
+      'responsive-app-shell',
+      'faceted-filter-and-wizard',
+    ],
+    keywords: [
+      'analytics',
+      'telemetry',
+      'metrics',
+      'kpi',
+      'chart',
+      'sparkline',
+      'dashboard',
+      'observability',
+      'latency',
+      'throughput',
+      'phân tích',
+      'thống kê',
+      'biểu đồ',
+      'chỉ số',
+      'đo lường',
+      'giám sát',
+    ],
+  },
+  {
+    scenarioId: 'custom',
+    domain: 'creative-studio',
+    aesthetic: 'neo-brutalist',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'kinetic-type-choreography',
+    polarity: 'light-only',
+    suggestedHue: 38,
+    primaryArtifact:
+      'High-contrast asymmetric launch showcase with hard ink borders and kinetic headline grid',
+    recommendedRecipes: [
+      'cinematic-wordmark',
+      'adaptive-bento-grid',
+      'motion-primitives',
+      'footer-architectures',
+    ],
+    keywords: [
+      'neo-brutalist',
+      'brutalist',
+      'launch',
+      'creative',
+      'studio',
+      'portfolio',
+      'agency',
+      'manifesto',
+      'campaign',
+      'poster',
+      'sáng tạo',
+      'ra mắt',
+      'chiến dịch',
+      'cá tính',
+      'phá cách',
+    ],
+  },
+];
+
+function normalizeBriefIntentText(input: string): string {
+  return String(input || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
+
+export function recommendBriefFromIntent(query = ''): IntentRecommendation {
+  const rawLower = String(query || '').toLowerCase().trim();
+  const normalized = normalizeBriefIntentText(query);
+
+  let best: BriefIntentArchetype | null = null;
+  let bestScore = 0;
+  let bestMatched: string[] = [];
+
+  if (normalized) {
+    for (const arch of BRIEF_INTENT_ARCHETYPES) {
+      const matched: string[] = [];
+      let score = 0;
+      for (const kw of arch.keywords) {
+        const normKw = normalizeBriefIntentText(kw);
+        const isShortAscii = /^[a-z0-9]{1,3}$/.test(normKw);
+        const hit = isShortAscii
+          ? new RegExp(`(?:^|[^a-z0-9])${normKw}(?:$|[^a-z0-9])`).test(normalized)
+          : rawLower.includes(kw.toLowerCase()) || normalized.includes(normKw);
+        if (hit) {
+          matched.push(kw);
+          score += kw.includes(' ') || kw.includes('-') ? 2 : 1;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = arch;
+        bestMatched = matched;
+      }
+    }
+  }
+
+  const chosen = best || BRIEF_INTENT_ARCHETYPES[1];
+  const confidence =
+    bestScore > 0 ? Math.min(0.98, Number((0.46 + bestScore * 0.13).toFixed(2))) : 0.35;
+
+  return {
+    scenarioId: chosen.scenarioId,
+    domain: chosen.domain,
+    aesthetic: chosen.aesthetic,
+    layoutGrammar: chosen.layoutGrammar,
+    motionArchetype: chosen.motionArchetype,
+    polarity: chosen.polarity,
+    suggestedHue: chosen.suggestedHue,
+    primaryArtifact: chosen.primaryArtifact,
+    confidence,
+    matchedKeywords: bestMatched,
+    recommendedRecipes: [...chosen.recommendedRecipes],
+  };
+}
