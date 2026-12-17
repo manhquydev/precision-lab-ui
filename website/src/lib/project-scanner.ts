@@ -22,11 +22,19 @@ export interface CustomWrapperEntry {
   path: string;
 }
 
+export interface ComponentSignature {
+  component: string;
+  path: string;
+  variants: Record<string, string[]>;
+  props: string[];
+}
+
 export interface RouteShellInfo {
   routeDir: string | null;
   routeCount: number;
   dominantMaxWidth: string | null;
   shellWrappers: string[];
+  canonicalRouteExample: string | null;
 }
 
 export interface ProjectScanPayloadsInput {
@@ -62,6 +70,7 @@ export interface ProjectScanResult {
     iconLibrary: string | null;
   };
   customWrappers: CustomWrapperEntry[];
+  componentSignatures: ComponentSignature[];
   routeShell: RouteShellInfo;
   inventory: {
     uiDirectories: string[];
@@ -143,6 +152,10 @@ const CUSTOM_WRAPPER_ROOTS = ['src/components', 'components'];
 const MAX_CUSTOM_WRAPPERS = 40;
 const ROUTE_DIRS = ['src/routes', 'src/pages', 'src/app', 'app', 'pages'] as const;
 const MAX_ROUTE_FILES = 30;
+const MAX_COMPONENT_SIGNATURES = 25;
+const MAX_SIGNATURE_FILE_BYTES = 32 * 1024;
+const MAX_SIGNATURE_PROPS = 8;
+const MAX_SCAN_STEPS = 40000;
 const SHELL_WRAPPER_NAME_RE = /(?:Shell|Layout|Header|Container|Frame|Page)/i;
 
 function parseJsonPayload(input: unknown): Record<string, unknown> | null {
@@ -358,6 +371,467 @@ function summarizeTokensLite(
   };
 }
 
+function skipStringLiteral(source: string, startIdx: number, limit: number): number {
+  const quote = source[startIdx];
+  let i = startIdx + 1;
+  while (i < limit) {
+    const ch = source[i];
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (ch === quote) {
+      return i;
+    }
+    i += 1;
+  }
+  return limit - 1;
+}
+
+function stripCommentsPreservingStrings(source: string): string {
+  const len = Math.min(source.length, MAX_SIGNATURE_FILE_BYTES);
+  const out: string[] = [];
+  let i = 0;
+  while (i < len) {
+    const ch = source[i];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const end = skipStringLiteral(source, i, len);
+      out.push(source.slice(i, end + 1));
+      i = end + 1;
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '/') {
+      out.push('  ');
+      i += 2;
+      while (i < len && source[i] !== '\n') {
+        out.push(' ');
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === '/' && source[i + 1] === '*') {
+      out.push('  ');
+      i += 2;
+      while (i < len) {
+        if (source[i] === '*' && source[i + 1] === '/') {
+          out.push('  ');
+          i += 2;
+          break;
+        }
+        out.push(source[i] === '\n' ? '\n' : ' ');
+        i += 1;
+      }
+      continue;
+    }
+    out.push(ch);
+    i += 1;
+  }
+  return out.join('');
+}
+
+function findMatchingDelimiter(
+  source: string,
+  openIdx: number,
+  openChar: string,
+  closeChar: string,
+  maxSteps: number = MAX_SCAN_STEPS
+): number {
+  if (openIdx < 0 || openIdx >= source.length || source[openIdx] !== openChar) return -1;
+  const limit = Math.min(source.length, openIdx + maxSteps);
+  let depth = 0;
+  let i = openIdx;
+  while (i < limit) {
+    const ch = source[i];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      i = skipStringLiteral(source, i, limit) + 1;
+      continue;
+    }
+    if (ch === openChar) {
+      depth += 1;
+    } else if (ch === closeChar) {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+function readObjectKeyAt(
+  source: string,
+  startIdx: number,
+  limit: number
+): { key: string; colonIdx: number } | null {
+  let i = startIdx;
+  while (i < limit && /\s/.test(source[i])) i += 1;
+  if (i >= limit) return null;
+
+  let key = '';
+  if (source[i] === "'" || source[i] === '"') {
+    const end = skipStringLiteral(source, i, limit);
+    key = source.slice(i + 1, end);
+    i = end + 1;
+  } else {
+    const match = /^[A-Za-z0-9_$-]+/.exec(source.slice(i, Math.min(limit, i + 80)));
+    if (!match) return null;
+    key = match[0];
+    i += key.length;
+  }
+
+  while (i < limit && /\s/.test(source[i])) i += 1;
+  if (i >= limit || source[i] !== ':') return null;
+  return { key, colonIdx: i };
+}
+
+function extractTopLevelObjectKeys(blockContent: string, maxKeys = 30): string[] {
+  const keys: string[] = [];
+  const seen = new Set<string>();
+  const limit = Math.min(blockContent.length, MAX_SCAN_STEPS);
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  let expectKey = true;
+  let i = 0;
+
+  while (i < limit && keys.length < maxKeys) {
+    const ch = blockContent[i];
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0 && expectKey && ch !== '`') {
+        const parsed = readObjectKeyAt(blockContent, i, limit);
+        if (parsed && parsed.key && !seen.has(parsed.key)) {
+          seen.add(parsed.key);
+          keys.push(parsed.key);
+          expectKey = false;
+          i = parsed.colonIdx + 1;
+          continue;
+        }
+      }
+      i = skipStringLiteral(blockContent, i, limit) + 1;
+      continue;
+    }
+    if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0) {
+      if (ch === ',') {
+        expectKey = true;
+        i += 1;
+        continue;
+      }
+      if (expectKey) {
+        const parsed = readObjectKeyAt(blockContent, i, limit);
+        if (parsed && parsed.key) {
+          if (!seen.has(parsed.key)) {
+            seen.add(parsed.key);
+            keys.push(parsed.key);
+          }
+          expectKey = false;
+          i = parsed.colonIdx + 1;
+          continue;
+        }
+        expectKey = false;
+      }
+    }
+    if (ch === '{') braceDepth += 1;
+    else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+    else if (ch === '[') bracketDepth += 1;
+    else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+    else if (ch === '(') parenDepth += 1;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    i += 1;
+  }
+
+  return keys;
+}
+
+function extractCvaVariants(strippedSource: string): Record<string, string[]> {
+  const variants: Record<string, string[]> = {};
+  const cvaRe = /\bcva\s*\(/g;
+  let cvaMatch: RegExpExecArray | null;
+  let cvaCount = 0;
+
+  while ((cvaMatch = cvaRe.exec(strippedSource)) !== null && cvaCount < 10) {
+    cvaCount += 1;
+    const openParenIdx = cvaMatch.index + cvaMatch[0].length - 1;
+    const closeParenIdx = findMatchingDelimiter(strippedSource, openParenIdx, '(', ')', MAX_SCAN_STEPS);
+    if (closeParenIdx < 0) continue;
+
+    const cvaBody = strippedSource.slice(openParenIdx + 1, closeParenIdx);
+    const variantsRe = /\bvariants\s*:\s*\{/g;
+    let vMatch: RegExpExecArray | null;
+    while ((vMatch = variantsRe.exec(cvaBody)) !== null) {
+      const openVariantsIdx = vMatch.index + vMatch[0].length - 1;
+      const closeVariantsIdx = findMatchingDelimiter(cvaBody, openVariantsIdx, '{', '}', MAX_SCAN_STEPS);
+      if (closeVariantsIdx < 0) continue;
+
+      const variantsBlock = cvaBody.slice(openVariantsIdx + 1, closeVariantsIdx);
+      const limit = Math.min(variantsBlock.length, MAX_SCAN_STEPS);
+      let expectAxis = true;
+      let braceDepth = 0;
+      let bracketDepth = 0;
+      let parenDepth = 0;
+      let i = 0;
+
+      while (i < limit) {
+        const ch = variantsBlock[i];
+        if (/\s/.test(ch)) {
+          i += 1;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === '`') {
+          if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0 && expectAxis && ch !== '`') {
+            const parsed = readObjectKeyAt(variantsBlock, i, limit);
+            if (parsed) {
+              let j = parsed.colonIdx + 1;
+              while (j < limit && /\s/.test(variantsBlock[j])) j += 1;
+              if (variantsBlock[j] === '{') {
+                const closeAxisIdx = findMatchingDelimiter(variantsBlock, j, '{', '}', MAX_SCAN_STEPS);
+                if (closeAxisIdx > j) {
+                  const opts = extractTopLevelObjectKeys(variantsBlock.slice(j + 1, closeAxisIdx), 30);
+                  if (opts.length > 0) {
+                    variants[parsed.key] = Array.from(new Set([...(variants[parsed.key] || []), ...opts]));
+                  }
+                  expectAxis = false;
+                  i = closeAxisIdx + 1;
+                  continue;
+                }
+              }
+            }
+          }
+          i = skipStringLiteral(variantsBlock, i, limit) + 1;
+          continue;
+        }
+        if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0) {
+          if (ch === ',') {
+            expectAxis = true;
+            i += 1;
+            continue;
+          }
+          if (expectAxis) {
+            const parsed = readObjectKeyAt(variantsBlock, i, limit);
+            if (parsed) {
+              let j = parsed.colonIdx + 1;
+              while (j < limit && /\s/.test(variantsBlock[j])) j += 1;
+              if (variantsBlock[j] === '{') {
+                const closeAxisIdx = findMatchingDelimiter(variantsBlock, j, '{', '}', MAX_SCAN_STEPS);
+                if (closeAxisIdx > j) {
+                  const opts = extractTopLevelObjectKeys(variantsBlock.slice(j + 1, closeAxisIdx), 30);
+                  if (opts.length > 0) {
+                    variants[parsed.key] = Array.from(new Set([...(variants[parsed.key] || []), ...opts]));
+                  }
+                  expectAxis = false;
+                  i = closeAxisIdx + 1;
+                  continue;
+                }
+              }
+            }
+            expectAxis = false;
+          }
+        }
+        if (ch === '{') braceDepth += 1;
+        else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+        else if (ch === '[') bracketDepth += 1;
+        else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+        else if (ch === '(') parenDepth += 1;
+        else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+        i += 1;
+      }
+    }
+  }
+
+  return variants;
+}
+
+function findExportedPropsBlocks(strippedSource: string): Array<{ name: string; body: string }> {
+  const blocks: Array<{ name: string; body: string }> = [];
+  const declRe = /\bexport\s+(interface|type)\s+([A-Z][A-Za-z0-9_]*Props)\b/g;
+  let match: RegExpExecArray | null;
+  let count = 0;
+
+  while ((match = declRe.exec(strippedSource)) !== null && count < 10) {
+    count += 1;
+    const kind = match[1];
+    const name = match[2];
+    let i = match.index + match[0].length;
+    const limit = Math.min(strippedSource.length, i + 2000);
+    let sawEquals = kind === 'interface';
+    let angleDepth = 0;
+    let parenDepth = 0;
+    let bracketDepth = 0;
+
+    while (i < limit) {
+      const ch = strippedSource[i];
+      if (ch === "'" || ch === '"' || ch === '`') {
+        i = skipStringLiteral(strippedSource, i, limit) + 1;
+        continue;
+      }
+      if (ch === '<') angleDepth += 1;
+      else if (ch === '>' && strippedSource[i - 1] !== '=') angleDepth = Math.max(0, angleDepth - 1);
+      else if (ch === '(') parenDepth += 1;
+      else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+      else if (ch === '[') bracketDepth += 1;
+      else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+      else if (angleDepth === 0 && parenDepth === 0 && bracketDepth === 0) {
+        if (!sawEquals && ch === '=') {
+          sawEquals = true;
+        } else if (ch === ';') {
+          break;
+        } else if (sawEquals && ch === '{') {
+          const closeIdx = findMatchingDelimiter(strippedSource, i, '{', '}', MAX_SCAN_STEPS);
+          if (closeIdx > i) {
+            blocks.push({ name, body: strippedSource.slice(i + 1, closeIdx) });
+          }
+          break;
+        }
+      }
+      i += 1;
+    }
+  }
+
+  return blocks;
+}
+
+function extractTsProps(strippedSource: string, componentName: string): string[] {
+  const blocks = findExportedPropsBlocks(strippedSource);
+  if (blocks.length === 0) return [];
+
+  const targetName = componentName ? `${componentName}Props` : '';
+  const chosen = blocks.find((b) => b.name === targetName) || blocks[0];
+  const body = chosen.body;
+  const limit = Math.min(body.length, MAX_SCAN_STEPS);
+
+  const props: string[] = [];
+  const seen = new Set<string>();
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let parenDepth = 0;
+  let atMemberStart = true;
+  let i = 0;
+
+  while (i < limit && props.length < MAX_SIGNATURE_PROPS) {
+    const ch = body[i];
+    if (ch === ' ' || ch === '\t' || ch === '\r') {
+      i += 1;
+      continue;
+    }
+    if (ch === '\n') {
+      if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0) {
+        atMemberStart = true;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      i = skipStringLiteral(body, i, limit) + 1;
+      atMemberStart = false;
+      continue;
+    }
+    if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0) {
+      if (ch === ';' || ch === ',') {
+        atMemberStart = true;
+        i += 1;
+        continue;
+      }
+      if (atMemberStart) {
+        const rest = body.slice(i, Math.min(limit, i + 120));
+        const roMatch = /^readonly\s+/.exec(rest);
+        if (roMatch) {
+          i += roMatch[0].length;
+          continue;
+        }
+        const propMatch = /^([A-Za-z_$][A-Za-z0-9_$]*)\s*(\?)?\s*:/.exec(rest);
+        if (propMatch) {
+          const propName = propMatch[1];
+          if (!seen.has(propName)) {
+            seen.add(propName);
+            props.push(propName);
+          }
+          i += propMatch[0].length;
+          atMemberStart = false;
+          while (i < limit) {
+            const tc = body[i];
+            if (tc === "'" || tc === '"' || tc === '`') {
+              i = skipStringLiteral(body, i, limit) + 1;
+              continue;
+            }
+            if (tc === '{') braceDepth += 1;
+            else if (tc === '}') braceDepth = Math.max(0, braceDepth - 1);
+            else if (tc === '[') bracketDepth += 1;
+            else if (tc === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+            else if (tc === '(') parenDepth += 1;
+            else if (tc === ')') parenDepth = Math.max(0, parenDepth - 1);
+            else if (braceDepth === 0 && bracketDepth === 0 && parenDepth === 0) {
+              if (tc === ';' || tc === ',') {
+                atMemberStart = true;
+                i += 1;
+                break;
+              }
+              if (tc === '\n') {
+                let k = i + 1;
+                while (k < limit && (body[k] === ' ' || body[k] === '\t' || body[k] === '\r')) k += 1;
+                if (k < limit && body[k] !== '|' && body[k] !== '&' && body[k] !== '?' && body[k] !== ':') {
+                  atMemberStart = true;
+                  i += 1;
+                  break;
+                }
+              }
+            }
+            i += 1;
+          }
+          continue;
+        }
+        atMemberStart = false;
+      }
+    }
+    if (ch === '{') braceDepth += 1;
+    else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+    else if (ch === '[') bracketDepth += 1;
+    else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+    else if (ch === '(') parenDepth += 1;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    i += 1;
+  }
+
+  return props;
+}
+
+export function extractComponentSignature(
+  source: string,
+  componentName = '',
+  relPath = ''
+): ComponentSignature {
+  const cleanName = typeof componentName === 'string' ? componentName : '';
+  const cleanPath = typeof relPath === 'string' ? relPath : '';
+  if (typeof source !== 'string' || !source) {
+    return { component: cleanName, path: cleanPath, variants: {}, props: [] };
+  }
+  const stripped = stripCommentsPreservingStrings(source.slice(0, MAX_SIGNATURE_FILE_BYTES));
+  const variants = extractCvaVariants(stripped);
+  const props = extractTsProps(stripped, cleanName);
+  return {
+    component: cleanName,
+    path: cleanPath,
+    variants,
+    props,
+  };
+}
+
+function isCanonicalRouteCandidate(normPath: string, routeDir: string): boolean {
+  if (!normPath || !routeDir || !normPath.startsWith(`${routeDir}/`)) return false;
+  if (normPath.includes('$') || normPath.includes('[')) return false;
+  const baseName = normPath.slice(normPath.lastIndexOf('/') + 1);
+  if (/^api\./i.test(baseName) || /\/api\//i.test(normPath)) return false;
+  const ext = getFileExt(normPath);
+  const stem = getFileStem(normPath, ext);
+  if (stem === '__root' || stem === '_app' || stem === '_layout' || stem === '_document') return false;
+  const segments = normPath.split('/');
+  if (segments.some((seg) => seg === '__root' || seg === '_app' || seg === '_layout' || seg === '_document')) {
+    return false;
+  }
+  return true;
+}
+
 function matchRouteDir(normPath: string): string | null {
   for (const dir of ROUTE_DIRS) {
     if (normPath.startsWith(`${dir}/`)) return dir;
@@ -419,6 +893,7 @@ function analyzeRouteShell(
   const maxWidthCounts = new Map<string, number>();
   const shellWrapperSet = new Set<string>();
   const inspectedPaths = new Set<string>();
+  const inspectedRoutes: Array<{ path: string; tokens: string[]; wrappers: string[] }> = [];
 
   for (const wrapper of customWrappers) {
     if (SHELL_WRAPPER_NAME_RE.test(wrapper.name) || SHELL_WRAPPER_NAME_RE.test(wrapper.path)) {
@@ -444,9 +919,15 @@ function analyzeRouteShell(
     for (const token of tokens) {
       maxWidthCounts.set(token, (maxWidthCounts.get(token) || 0) + 1);
     }
-    for (const wrapperName of extractRouteShellWrappers(source)) {
+    const routeWrappers = extractRouteShellWrappers(source);
+    for (const wrapperName of routeWrappers) {
       shellWrapperSet.add(wrapperName);
     }
+    inspectedRoutes.push({
+      path: normPath,
+      tokens,
+      wrappers: routeWrappers,
+    });
   }
 
   let routeDir: string | null = null;
@@ -468,11 +949,24 @@ function analyzeRouteShell(
     }
   }
 
+  const canonicalCandidates = routeDir
+    ? inspectedRoutes
+        .filter((r) => isCanonicalRouteCandidate(r.path, routeDir))
+        .sort((a, b) => a.path.localeCompare(b.path))
+    : [];
+  const preferredCanonical = canonicalCandidates.find(
+    (r) =>
+      r.wrappers.some((w) => shellWrapperSet.has(w)) ||
+      (dominantMaxWidth ? r.tokens.includes(dominantMaxWidth) : false)
+  );
+  const canonicalRouteExample = preferredCanonical?.path ?? canonicalCandidates[0]?.path ?? null;
+
   return {
     routeDir,
     routeCount,
     dominantMaxWidth,
     shellWrappers: Array.from(shellWrapperSet),
+    canonicalRouteExample,
   };
 }
 
@@ -553,11 +1047,13 @@ export function scanProjectPayloads({
   const componentNames = new Set<string>();
   const discoveredUiDirs = new Set<string>(Array.isArray(explicitUiDirs) ? explicitUiDirs : []);
   const wrapperFileInfos: Array<{ path: string; name: string; exports: string[] }> = [];
+  const signatureCandidates: Array<{ source: string; component: string; path: string }> = [];
 
   for (const item of Array.isArray(componentFiles) ? componentFiles : []) {
     if (!item || typeof item !== 'object') continue;
     const normPath = normalizeComponentFilePath(item.path);
     if (!normPath || isIgnoredComponentPath(normPath)) continue;
+    if (normPath.split('/').some((seg) => seg.startsWith('.env'))) continue;
 
     const ext = getFileExt(normPath);
     if (!COMPONENT_EXTENSIONS.has(ext)) continue;
@@ -578,10 +1074,28 @@ export function scanProjectPayloads({
       } else {
         componentNames.add(toPascalCaseFromFilename(stem));
       }
+      if (source) {
+        const defaultName = toPascalCaseFromFilename(stem);
+        const primaryComponent =
+          exportsList.find((e) => e.toLowerCase() === defaultName.toLowerCase()) ||
+          exportsList[0] ||
+          defaultName;
+        signatureCandidates.push({
+          source: source.slice(0, MAX_SIGNATURE_FILE_BYTES),
+          component: primaryComponent,
+          path: normPath,
+        });
+      }
     } else if (isCustomWrapperPath(normPath, uniqueUiPrefixes)) {
       wrapperFileInfos.push(fileInfo);
     }
   }
+
+  const componentSignatures = signatureCandidates
+    .map((c) => extractComponentSignature(c.source, c.component, c.path))
+    .filter((sig) => Object.keys(sig.variants).length > 0 || sig.props.length > 0)
+    .sort((a, b) => a.component.localeCompare(b.component) || a.path.localeCompare(b.path))
+    .slice(0, MAX_COMPONENT_SIGNATURES);
 
   const wrapperEntries: CustomWrapperEntry[] = [];
   const seenWrappers = new Set<string>();
@@ -619,6 +1133,7 @@ export function scanProjectPayloads({
     uiStack,
     componentsJson,
     customWrappers,
+    componentSignatures,
     routeShell,
     inventory: {
       uiDirectories: Array.from(discoveredUiDirs),
@@ -662,6 +1177,10 @@ export function formatAntiReinventionRules(scanResult: ProjectScanResult, target
     ? scanResult.routeShell.shellWrappers
     : [];
   const dominantMaxWidth = scanResult.routeShell?.dominantMaxWidth || null;
+  const canonicalRouteExample = scanResult.routeShell?.canonicalRouteExample || null;
+  const componentSignatures = Array.isArray(scanResult.componentSignatures)
+    ? scanResult.componentSignatures
+    : [];
 
   const lines = [
     `## Existing UI Components Inventory (Reuse — Do Not Reinvent)`,
@@ -672,6 +1191,27 @@ export function formatAntiReinventionRules(scanResult: ProjectScanResult, target
     ...(scanResult.iconLibrary !== 'none' ? [`- Icon library is \`${scanResult.iconLibrary}\` — reuse it consistently.`] : []),
     tailwindRule,
     `- Reuse existing semantic tokens from \`${tokenSource}\`; do not hardcode arbitrary hex colors.`,
+    ...(componentSignatures.length > 0
+      ? [
+          ``,
+          `### Owned Component Variants & Props (Do Not Invent Props)`,
+          ...componentSignatures.map((sig) => {
+            const parts: string[] = [];
+            const variantEntries = Object.entries(sig.variants || {});
+            if (variantEntries.length > 0) {
+              parts.push(
+                variantEntries
+                  .map(([axis, opts]) => `${axis}=[${Array.isArray(opts) ? opts.join('|') : ''}]`)
+                  .join(', ')
+              );
+            }
+            if (Array.isArray(sig.props) && sig.props.length > 0) {
+              parts.push(`props: ${sig.props.join(', ')}`);
+            }
+            return `- \`${sig.component}\` (\`${sig.path}\`): ${parts.join(' | ')}`;
+          }),
+        ]
+      : []),
     ``,
     `### Page Composition & Async State Contract`,
     ...(shellWrappers.length > 0
@@ -683,6 +1223,11 @@ export function formatAntiReinventionRules(scanResult: ProjectScanResult, target
         ]),
     ...(dominantMaxWidth
       ? [`- Page Max-Width: \`${dominantMaxWidth}\` — keep top-level route containers aligned to this width.`]
+      : []),
+    ...(canonicalRouteExample
+      ? [
+          `- Canonical Route Reference: model new pages after \`${canonicalRouteExample}\` to preserve layout structure and spacing.`,
+        ]
       : []),
     `- Always write mobile-first grids (\`grid-cols-1\` base before \`md:grid-cols-*\` or \`lg:grid-cols-*\`) so multi-column layouts collapse cleanly on narrow viewports.`,
     `- Implement all 3 async states on data-fetching views: \`loading\` skeleton (\`aria-busy="true"\`), \`empty\` CTA state, and \`error\` alert (\`role="alert"\`) with retry.`,

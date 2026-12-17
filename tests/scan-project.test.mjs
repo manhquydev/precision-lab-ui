@@ -8,12 +8,18 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import {
   scanProjectUi,
   scanProjectPayloads,
+  extractComponentSignature,
   formatAntiReinventionRules,
   generatePilotEvidenceReport,
   diagnoseProjectUiReadiness,
   planProjectUiBootstrap,
   bootstrapProjectUiGovernance,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
+import {
+  scanProjectPayloads as edgeScanProjectPayloads,
+  extractComponentSignature as edgeExtractComponentSignature,
+  formatAntiReinventionRules as edgeFormatAntiReinventionRules,
+} from '../website/src/lib/project-scanner.ts';
 
 const CLI_PATH = path.resolve('skills/precision-lab-ui/scripts/scan-project.mjs');
 
@@ -1303,6 +1309,255 @@ test('bootstrapProjectUiGovernance: --bootstrap --dry-run, live bootstrap -> --d
     // 4. --force overwrites existing files
     const forcedPlan = planProjectUiBootstrap(liveResult.scan, { designMdPresent: true }, { agent: 'claude', force: true });
     assert.equal(forcedPlan.files.find((f) => f.path === 'DESIGN.md')?.action, 'overwrite');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('extractComponentSignature: CVA multi-axis, TS interface/type *Props (max 8, strips ?, ignores comments & nested)', () => {
+  const buttonSource = `
+    import { cva, type VariantProps } from 'class-variance-authority';
+    // cva("fake", { variants: { bogus: { a: "1" } } })
+    const buttonVariants = cva("inline-flex items-center", {
+      variants: {
+        variant: {
+          default: "bg-primary text-primary-foreground",
+          destructive: "bg-destructive text-destructive-foreground",
+          "soft-outline": ["border", "bg-background"],
+          ghost: { base: "hover:bg-accent" },
+        },
+        size: {
+          default: "h-9 px-4",
+          sm: "h-8 px-3",
+          lg: "h-10 px-8",
+          icon: "h-9 w-9",
+        },
+      },
+      defaultVariants: { variant: "default", size: "default" },
+    });
+
+    interface InternalOnlyProps {
+      secretInternal?: boolean;
+    }
+
+    export interface ButtonProps
+      extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+        VariantProps<typeof buttonVariants> {
+      /** Render as child */
+      asChild?: boolean;
+      loading?: boolean;
+      // trailing comment
+      leftIcon?: React.ReactNode;
+      nestedConfig?: {
+        innerOnly?: boolean;
+        deepFlag: string;
+      };
+      onConfirm?: (id: string) => void;
+      badgeCount?: number;
+      tooltip?: string;
+      ariaLabel?: string;
+      ninthPropShouldBeCapped?: boolean;
+    }
+  `;
+
+  const sig = extractComponentSignature(buttonSource, 'Button', 'src/components/ui/button.tsx');
+  assert.equal(sig.component, 'Button');
+  assert.equal(sig.path, 'src/components/ui/button.tsx');
+  assert.deepEqual(sig.variants, {
+    variant: ['default', 'destructive', 'soft-outline', 'ghost'],
+    size: ['default', 'sm', 'lg', 'icon'],
+  });
+  assert.equal(sig.props.length, 8);
+  assert.deepEqual(sig.props, [
+    'asChild',
+    'loading',
+    'leftIcon',
+    'nestedConfig',
+    'onConfirm',
+    'badgeCount',
+    'tooltip',
+    'ariaLabel',
+  ]);
+  assert.ok(!sig.props.includes('innerOnly'));
+  assert.ok(!sig.props.includes('secretInternal'));
+  assert.ok(!sig.props.includes('ninthPropShouldBeCapped'));
+
+  const typeAliasSource = `
+    export type BadgeProps = React.HTMLAttributes<HTMLDivElement> & {
+      /* block comment */
+      readonly tone?: 'neutral' | 'accent';
+      pill?: boolean;
+    };
+  `;
+  const badgeSig = extractComponentSignature(typeAliasSource, 'Badge', 'src/components/ui/badge.tsx');
+  assert.deepEqual(badgeSig.variants, {});
+  assert.deepEqual(badgeSig.props, ['tone', 'pill']);
+});
+
+test('componentSignatures caps at 25, sorts deterministically, and canonicalRouteExample selects clean static route', () => {
+  const componentFiles = [];
+  for (let i = 30; i >= 1; i -= 1) {
+    const padded = String(i).padStart(2, '0');
+    componentFiles.push({
+      path: `src/components/ui/comp-${padded}.tsx`,
+      content: `export interface Comp${padded}Props { open?: boolean; } export function Comp${padded}() { return null; }`,
+    });
+  }
+  // Component with neither variants nor props should be excluded
+  componentFiles.push({
+    path: 'src/components/ui/plain.tsx',
+    content: 'export function Plain() { return <div />; }',
+  });
+
+  const routeFiles = [
+    { path: 'src/routes/__root.tsx', content: '<AppShell><main className="mx-auto max-w-6xl" /></AppShell>' },
+    { path: 'src/routes/_layout.tsx', content: '<AppShell><main className="mx-auto max-w-6xl" /></AppShell>' },
+    { path: 'src/routes/$itemId.tsx', content: '<AppShell><main className="mx-auto max-w-6xl" /></AppShell>' },
+    { path: 'src/routes/[slug].tsx', content: '<AppShell><main className="mx-auto max-w-6xl" /></AppShell>' },
+    { path: 'src/routes/api.users.ts', content: 'export const GET = () => null;' },
+    { path: 'src/routes/about.tsx', content: 'export default function About() { return <div>About</div>; }' },
+    { path: 'src/routes/dashboard.tsx', content: '<AppShell><main className="mx-auto max-w-6xl">Dash</main></AppShell>' },
+  ];
+
+  const scan = scanProjectPayloads({
+    packageJson: { name: 'sig-app', dependencies: { react: '19.0.0' } },
+    componentFiles,
+    routeFiles,
+  });
+
+  assert.equal(scan.componentSignatures.length, 25);
+  assert.equal(scan.componentSignatures[0].component, 'Comp01');
+  assert.equal(scan.componentSignatures[24].component, 'Comp25');
+  assert.ok(!scan.componentSignatures.some((s) => s.component === 'Plain'));
+
+  assert.equal(scan.routeShell.canonicalRouteExample, 'src/routes/dashboard.tsx');
+
+  const rules = formatAntiReinventionRules(scan, 'design-md');
+  assert.match(rules, /### Owned Component Variants & Props \(Do Not Invent Props\)/);
+  assert.match(rules, /`Comp01` \(`src\/components\/ui\/comp-01\.tsx`\): props: open/);
+  assert.match(
+    rules,
+    /- Canonical Route Reference: model new pages after `src\/routes\/dashboard\.tsx` to preserve layout structure and spacing\./
+  );
+
+  // Fallback when no static route uses shellWrapper or dominantMaxWidth
+  const fallbackScan = scanProjectPayloads({
+    packageJson: { name: 'fallback-app', dependencies: { react: '19.0.0' } },
+    routeFiles: [
+      { path: 'src/routes/__root.tsx', content: '<div />' },
+      { path: 'src/routes/$id.tsx', content: '<div />' },
+      { path: 'src/routes/zeta.tsx', content: '<div />' },
+      { path: 'src/routes/alpha.tsx', content: '<div />' },
+    ],
+  });
+  assert.equal(fallbackScan.routeShell.canonicalRouteExample, 'src/routes/alpha.tsx');
+
+  // Null when only excluded/dynamic routes exist
+  const noneScan = scanProjectPayloads({
+    packageJson: { name: 'none-app', dependencies: { react: '19.0.0' } },
+    routeFiles: [
+      { path: 'src/routes/__root.tsx', content: '<div />' },
+      { path: 'src/routes/_layout.tsx', content: '<div />' },
+      { path: 'src/routes/$id.tsx', content: '<div />' },
+    ],
+  });
+  assert.equal(noneScan.routeShell.canonicalRouteExample, null);
+});
+
+test('adversarial & CLI: .env excluded, unclosed braces/side-effects safe, >32KB capped, CLI text report & Node/Edge parity', () => {
+  const dir = makeTempProject('sig-cli-adv');
+  try {
+    const markerFile = path.join(dir, 'pwned.txt');
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'adv-sig-app', dependencies: { react: '19.0.0', 'class-variance-authority': '0.7.0' } }),
+      'utf8'
+    );
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'ui'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'src', 'routes'), { recursive: true });
+
+    // .env files must never be read or leaked
+    fs.writeFileSync(path.join(dir, '.env'), 'SUPER_SECRET=leak_me_not\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'src', 'components', 'ui', '.env.tsx'), 'export interface EnvProps { secretToken: string; }\n', 'utf8');
+
+    // Adversarial component with unclosed braces, side effects, and >32KB tail
+    const bigPadding = '/* ' + 'x'.repeat(35000) + ' */\nexport interface TailProps { shouldNotAppear?: boolean; }\n';
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'ui', 'button.tsx'),
+      `
+      import { cva } from 'class-variance-authority';
+      (() => { require('fs').writeFileSync(${JSON.stringify(markerFile)}, 'pwned'); })();
+      const buttonVariants = cva("base", {
+        variants: {
+          variant: { solid: "bg-primary", outline: "border" },
+        }
+      });
+      export interface ButtonProps { loading?: boolean; }
+      export function Button() { return null; }
+      ${bigPadding}
+      `,
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'ui', 'broken.tsx'),
+      'const x = cva("a", { variants: { broken: { a: "1" /* unclosed',
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(dir, 'src', 'routes', 'overview.tsx'),
+      'export default function Overview() { return <main className="mx-auto max-w-5xl">Hi</main>; }\n',
+      'utf8'
+    );
+
+    const scan = scanProjectUi(dir);
+    assert.equal(fs.existsSync(markerFile), false);
+    assert.equal(scan.componentSignatures.length, 1);
+    assert.equal(scan.componentSignatures[0].component, 'Button');
+    assert.deepEqual(scan.componentSignatures[0].variants, { variant: ['solid', 'outline'] });
+    assert.deepEqual(scan.componentSignatures[0].props, ['loading']);
+    assert.equal(scan.routeShell.canonicalRouteExample, 'src/routes/overview.tsx');
+
+    // CLI text report includes Component Signatures and Canonical Route
+    const textOut = execFileSync(process.execPath, [CLI_PATH, dir], { encoding: 'utf8' });
+    assert.match(textOut, /Component Signatures \(1\): Button/);
+    assert.match(textOut, /Canonical Route: src\/routes\/overview\.tsx/);
+    assert.ok(!textOut.includes('SUPER_SECRET'));
+    assert.ok(!textOut.includes('secretToken'));
+
+    // Node vs Edge 1-to-1 parity check
+    const payloadInput = {
+      packageJson: { name: 'parity-app', dependencies: { react: '19.0.0', 'class-variance-authority': '0.7.0' } },
+      componentFiles: [
+        {
+          path: 'src/components/ui/button.tsx',
+          content: `
+            const buttonVariants = cva("base", { variants: { variant: { primary: "a", ghost: "b" }, size: { sm: "s", lg: "l" } } });
+            export interface ButtonProps { asChild?: boolean; loading?: boolean; }
+            export function Button() { return null; }
+          `,
+        },
+        { path: 'src/components/ui/.env.local', content: 'SECRET=1' },
+      ],
+      routeFiles: [
+        { path: 'src/routes/__root.tsx', content: '<div />' },
+        { path: 'src/routes/$id.tsx', content: '<main className="mx-auto max-w-6xl" />' },
+        { path: 'src/routes/settings.tsx', content: '<main className="mx-auto max-w-6xl">Settings</main>' },
+      ],
+    };
+    const nodeScan = scanProjectPayloads(payloadInput);
+    const edgeScan = edgeScanProjectPayloads(payloadInput);
+    assert.deepEqual(edgeScan.componentSignatures, nodeScan.componentSignatures);
+    assert.deepEqual(edgeScan.routeShell, nodeScan.routeShell);
+    assert.deepEqual(
+      edgeExtractComponentSignature(payloadInput.componentFiles[0].content, 'Button', 'src/components/ui/button.tsx'),
+      extractComponentSignature(payloadInput.componentFiles[0].content, 'Button', 'src/components/ui/button.tsx')
+    );
+    const nodeRules = formatAntiReinventionRules(nodeScan, 'design-md');
+    const edgeRules = edgeFormatAntiReinventionRules(edgeScan, 'design-md');
+    assert.match(nodeRules, /### Owned Component Variants & Props \(Do Not Invent Props\)/);
+    assert.match(edgeRules, /### Owned Component Variants & Props \(Do Not Invent Props\)/);
+    assert.match(edgeRules, /variant=\[primary\|ghost\], size=\[sm\|lg\] \| props: asChild, loading/);
+    assert.match(edgeRules, /Canonical Route Reference: model new pages after `src\/routes\/settings\.tsx`/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
