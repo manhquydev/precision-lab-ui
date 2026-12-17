@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { isMainModule } from './is-main-module.mjs';
+import { compileDtcgTokens } from './dtcg-compiler.mjs';
 import {
   normalizeHex,
   hexToRgb,
@@ -901,4 +905,152 @@ export function extractBrandTokensFromWebSource(source, options = {}) {
     tokens,
     dtcgTokens,
   };
+}
+
+export const VALID_BRAND_OUTPUT_FORMATS = ['json', 'dtcg', 'css', 'design-md'];
+
+export function printBrandExtractorHelp() {
+  process.stdout.write(`Usage: brand-extractor.mjs (--from-url <url> | --file <path>) [options]
+
+Extract brand design tokens from a public website URL or local HTML/CSS/computed-styles JSON file.
+
+Options:
+  --from-url <url>                      Fetch public http(s) URL (SSRF-guarded)
+  --file <path>                         Read local HTML, CSS, or computed-styles JSON file
+  --brand <name>                        Override detected brand name
+  --format <json|dtcg|css|design-md>    Output format (default: json)
+  --allow-local                         Allow localhost / private IP URLs with --from-url
+  --out <path>                          Write output to file path instead of stdout
+  -h, --help                            Show this help message
+`);
+}
+
+export function parseBrandExtractorArgs(argv = []) {
+  const opts = {
+    fromUrl: null,
+    file: null,
+    brand: undefined,
+    format: 'json',
+    allowLocal: false,
+    out: null,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      opts.help = true;
+    } else if (arg === '--allow-local') {
+      opts.allowLocal = true;
+    } else if (
+      arg === '--from-url' ||
+      arg === '--file' ||
+      arg === '--brand' ||
+      arg === '--format' ||
+      arg === '--out'
+    ) {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--') || !val.trim()) {
+        throw new Error(`Missing value for ${arg}`);
+      }
+      if (arg === '--from-url') {
+        opts.fromUrl = val.trim();
+      } else if (arg === '--file') {
+        opts.file = val;
+      } else if (arg === '--brand') {
+        opts.brand = val.trim();
+      } else if (arg === '--format') {
+        if (!VALID_BRAND_OUTPUT_FORMATS.includes(val)) {
+          throw new Error(
+            `Invalid --format "${val}". Expected: ${VALID_BRAND_OUTPUT_FORMATS.join(', ')}`
+          );
+        }
+        opts.format = val;
+      } else if (arg === '--out') {
+        opts.out = val;
+      }
+      i += 1;
+    } else {
+      throw new Error(`Unknown argument: ${arg}`);
+    }
+  }
+
+  return opts;
+}
+
+export async function runBrandExtractorCli(argv = process.argv.slice(2), deps = {}) {
+  let opts;
+  try {
+    opts = parseBrandExtractorArgs(argv);
+  } catch (err) {
+    process.stderr.write(`Error: ${err.message}\n`);
+    return { exitCode: 1 };
+  }
+
+  if (opts.help) {
+    printBrandExtractorHelp();
+    return { exitCode: 0, help: true };
+  }
+
+  if (!opts.fromUrl && !opts.file) {
+    process.stderr.write('Error: Specify either --from-url <url> or --file <path>.\n');
+    return { exitCode: 1 };
+  }
+  if (opts.fromUrl && opts.file) {
+    process.stderr.write('Error: Specify only one of --from-url or --file.\n');
+    return { exitCode: 1 };
+  }
+
+  let extracted;
+  try {
+    let source;
+    if (opts.fromUrl) {
+      source = await fetchPublicWebSource(opts.fromUrl, {
+        allowLocal: opts.allowLocal,
+        fetchImpl: deps.fetchImpl,
+      });
+    } else {
+      const resolvedFile = path.resolve(process.cwd(), opts.file);
+      source = fs.readFileSync(resolvedFile, 'utf8');
+    }
+    extracted = extractBrandTokensFromWebSource(source, {
+      brand: opts.brand,
+    });
+  } catch (err) {
+    process.stderr.write(`Error: ${err.message}\n`);
+    return { exitCode: 1 };
+  }
+
+  let output;
+  if (opts.format === 'dtcg') {
+    output = `${JSON.stringify(extracted.dtcgTokens, null, 2)}\n`;
+  } else if (opts.format === 'css' || opts.format === 'design-md') {
+    const compiled = compileDtcgTokens({
+      inputFormat: 'dtcg',
+      content: extracted.dtcgTokens,
+      brand: extracted.brand,
+      outputFormats: [opts.format],
+    });
+    const compiledText = opts.format === 'css' ? compiled.outputs.css : compiled.outputs.designMd;
+    output = `${compiledText}\n`;
+  } else {
+    output = `${JSON.stringify(extracted, null, 2)}\n`;
+  }
+
+  if (opts.out) {
+    const outPath = path.resolve(process.cwd(), opts.out);
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, output, 'utf8');
+  } else {
+    process.stdout.write(output);
+  }
+
+  return { exitCode: 0, extracted, output };
+}
+
+if (isMainModule(import.meta.url)) {
+  const res = await runBrandExtractorCli();
+  if (res.exitCode !== 0) {
+    process.exitCode = res.exitCode;
+  }
 }

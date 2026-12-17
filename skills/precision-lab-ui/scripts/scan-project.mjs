@@ -11,6 +11,10 @@ import { isMainModule } from './is-main-module.mjs';
 export const VALID_RULE_TARGETS = ['design-md', 'claude', 'cursor', 'agents'];
 export const VALID_OUTPUT_FORMATS = ['text', 'json', 'markdown'];
 export const VALID_PILOT_STAGES = ['pre-approval', 'post-session'];
+export const VALID_BOOTSTRAP_AGENTS = ['claude', 'cursor', 'agents', 'all'];
+const ROUTE_DIRS = ['src/routes', 'src/pages', 'src/app', 'app', 'pages'];
+const MAX_ROUTE_FILES = 30;
+const SHELL_WRAPPER_NAME_RE = /(?:Shell|Layout|Header|Container|Frame|Page)/i;
 
 /**
  * Resolve candidatePath and ensure its realpath stays contained within rootDir's realpath.
@@ -507,6 +511,181 @@ function formatCustomWrappers(fileInfos) {
   return entries.slice(0, MAX_CUSTOM_WRAPPERS);
 }
 
+function matchRouteDir(normPath) {
+  for (const dir of ROUTE_DIRS) {
+    if (normPath.startsWith(`${dir}/`)) return dir;
+  }
+  return null;
+}
+
+function isSkippedRoutePath(normPath) {
+  if (!normPath || isIgnoredComponentPath(normPath)) return true;
+  if (normPath.endsWith('.d.ts')) return true;
+  const baseName = normPath.slice(normPath.lastIndexOf('/') + 1);
+  if (baseName.startsWith('.env')) return true;
+  if (/^api\./i.test(baseName) || /\/api\//i.test(normPath)) return true;
+  if (/\.(test|spec|stories)\.[^.]+$/i.test(baseName)) return true;
+  const ext = getFileExt(normPath);
+  if (!COMPONENT_EXTENSIONS.has(ext)) return true;
+  const stem = getFileStem(normPath, ext);
+  if (stem === '__root' || stem === '_app' || stem === '_document') return true;
+  return false;
+}
+
+function extractRouteMaxWidthTokens(source) {
+  if (typeof source !== 'string' || !source) return [];
+  const tokens = [];
+  const containerTagRe = /<(?:main|div|section)\b[^>]*\bclass(?:Name)?\s*=\s*(?:["'`][^"'`]*["'`]|\{[^}]*\})/gi;
+  let match;
+  while ((match = containerTagRe.exec(source)) !== null) {
+    const tagText = match[0];
+    if (!/\bmx-auto\b/.test(tagText)) continue;
+    const maxWMatches = tagText.match(/\bmax-w-(?:2xl|3xl|4xl|5xl|6xl|7xl|full|prose|screen-(?:sm|md|lg|xl|2xl)|\[[^\]]+\])/g);
+    if (maxWMatches) {
+      for (const token of maxWMatches) tokens.push(token);
+    }
+  }
+  if (tokens.length > 0) return tokens;
+
+  const fallbackMatches = source.match(/\bmax-w-(?:3xl|4xl|5xl|6xl|7xl|screen-(?:md|lg|xl|2xl))\b/g);
+  return fallbackMatches ? Array.from(fallbackMatches) : [];
+}
+
+function extractRouteShellWrappers(source) {
+  if (typeof source !== 'string' || !source) return [];
+  const found = [];
+  const jsxTagRe = /<([A-Z][A-Za-z0-9]*(?:Shell|Layout|Header|Container|Frame|Page))\b/g;
+  let match;
+  while ((match = jsxTagRe.exec(source)) !== null) {
+    found.push(match[1]);
+  }
+  return found;
+}
+
+function analyzeRouteShell(routeFiles, customWrappers) {
+  const dirCounts = new Map();
+  const maxWidthCounts = new Map();
+  const shellWrapperSet = new Set();
+  const inspectedPaths = new Set();
+
+  for (const wrapper of Array.isArray(customWrappers) ? customWrappers : []) {
+    if (
+      wrapper &&
+      (SHELL_WRAPPER_NAME_RE.test(wrapper.name || '') || SHELL_WRAPPER_NAME_RE.test(wrapper.path || ''))
+    ) {
+      shellWrapperSet.add(wrapper.name);
+    }
+  }
+
+  let routeCount = 0;
+  for (const item of Array.isArray(routeFiles) ? routeFiles : []) {
+    if (routeCount >= MAX_ROUTE_FILES) break;
+    if (!item || typeof item !== 'object') continue;
+    const normPath = normalizeComponentFilePath(item.path);
+    if (!normPath || inspectedPaths.has(normPath)) continue;
+    const matchedDir = matchRouteDir(normPath);
+    if (!matchedDir || isSkippedRoutePath(normPath)) continue;
+
+    inspectedPaths.add(normPath);
+    routeCount += 1;
+    dirCounts.set(matchedDir, (dirCounts.get(matchedDir) || 0) + 1);
+
+    const source = typeof item.content === 'string' ? item.content : typeof item.source === 'string' ? item.source : '';
+    const tokens = Array.from(new Set(extractRouteMaxWidthTokens(source)));
+    for (const token of tokens) {
+      maxWidthCounts.set(token, (maxWidthCounts.get(token) || 0) + 1);
+    }
+    for (const wrapperName of extractRouteShellWrappers(source)) {
+      shellWrapperSet.add(wrapperName);
+    }
+  }
+
+  let routeDir = null;
+  let bestDirCount = 0;
+  for (const dir of ROUTE_DIRS) {
+    const count = dirCounts.get(dir) || 0;
+    if (count > bestDirCount) {
+      bestDirCount = count;
+      routeDir = dir;
+    }
+  }
+
+  let dominantMaxWidth = null;
+  let bestMaxWidthCount = 0;
+  for (const [token, count] of maxWidthCounts.entries()) {
+    if (count > bestMaxWidthCount) {
+      bestMaxWidthCount = count;
+      dominantMaxWidth = token;
+    }
+  }
+
+  return {
+    routeDir,
+    routeCount,
+    dominantMaxWidth,
+    shellWrappers: Array.from(shellWrapperSet),
+  };
+}
+
+function collectRouteFilesFromDisk(rootDir, maxDepth = 4) {
+  const collected = [];
+  const seen = new Set();
+
+  for (const relDir of ROUTE_DIRS) {
+    if (collected.length >= MAX_ROUTE_FILES) break;
+    const containedDir = resolveContainedPath(rootDir, path.join(rootDir, relDir));
+    if (!containedDir) continue;
+    try {
+      if (!fs.statSync(containedDir).isDirectory()) continue;
+    } catch {
+      continue;
+    }
+
+    const visit = (currentDir, depth) => {
+      if (depth > maxDepth || collected.length >= MAX_ROUTE_FILES) return;
+      let entries;
+      try {
+        entries = fs.readdirSync(currentDir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of entries) {
+        if (collected.length >= MAX_ROUTE_FILES) break;
+        if (IGNORED_DIRS.has(entry.name)) continue;
+        const fullPath = path.join(currentDir, entry.name);
+        const contained = resolveContainedPath(rootDir, fullPath);
+        if (!contained) continue;
+        let stat;
+        try {
+          stat = fs.statSync(contained);
+        } catch {
+          continue;
+        }
+        if (stat.isDirectory()) {
+          visit(contained, depth + 1);
+          continue;
+        }
+        if (!stat.isFile()) continue;
+        const relPath = path.relative(rootDir, contained).replace(/\\/g, '/');
+        if (seen.has(relPath) || isSkippedRoutePath(relPath)) continue;
+        let content = '';
+        try {
+          content = fs.readFileSync(contained, 'utf8');
+        } catch {
+          continue;
+        }
+        seen.add(relPath);
+        collected.push({ path: relPath, content });
+      }
+    };
+
+    visit(containedDir, 0);
+  }
+
+  return collected;
+}
+
 function readDtcgColorHex(node) {
   if (!node || typeof node !== 'object') return null;
   const val = node.$value ?? node.hex;
@@ -632,6 +811,7 @@ export function scanProjectPayloads({
   cssContent = null,
   tailwindConfig = null,
   componentFiles = [],
+  routeFiles = [],
   cssFile = null,
   tailwindConfigFile = null,
   hasTsConfig = false,
@@ -716,6 +896,14 @@ export function scanProjectPayloads({
   }
 
   const customWrappers = formatCustomWrappers(wrapperFileInfos);
+  const effectiveRouteFiles =
+    Array.isArray(routeFiles) && routeFiles.length > 0
+      ? routeFiles
+      : (Array.isArray(componentFiles) ? componentFiles : []).filter((item) => {
+          const norm = normalizeComponentFilePath(item?.path);
+          return Boolean(norm && matchRouteDir(norm));
+        });
+  const routeShell = analyzeRouteShell(effectiveRouteFiles, customWrappers);
   const brandName = typeof pkg?.name === 'string' ? pkg.name : 'Project';
   const tokens = summarizeTokensFromPayloads({
     cssContent,
@@ -735,6 +923,7 @@ export function scanProjectPayloads({
     uiStack,
     componentsJson,
     customWrappers,
+    routeShell,
     inventory: {
       uiDirectories: Array.from(discoveredUiDirs),
       files: uiFiles,
@@ -843,6 +1032,7 @@ export function scanProjectUi(projectDir = '.', options = {}) {
     componentFiles.push(wrapperInfo);
   }
 
+  const routeFiles = collectRouteFilesFromDisk(rootDir, maxDepth + 1);
   const tokenAssets = readFirstTokenAssets(rootDir, rawComponentsJson);
   const payloadScan = scanProjectPayloads({
     packageJson: pkg,
@@ -850,6 +1040,7 @@ export function scanProjectUi(projectDir = '.', options = {}) {
     cssContent: tokenAssets.cssContent,
     tailwindConfig: tokenAssets.tailwindConfig,
     componentFiles,
+    routeFiles,
     cssFile: tokenAssets.cssFile,
     tailwindConfigFile: tokenAssets.tailwindConfigFile,
     hasTsConfig,
@@ -911,6 +1102,11 @@ export function formatAntiReinventionRules(scanResult, target = 'design-md') {
         ? `- Tailwind \`v3\` detected — use \`tailwind.config.*\` and \`@tailwind\` directives; never mix Tailwind v4 \`@theme\` syntax.`
         : `- Keep styling syntax consistent with the project's existing Tailwind/CSS setup; never mix Tailwind v3 and v4 syntax.`;
 
+  const shellWrappers = Array.isArray(scanResult?.routeShell?.shellWrappers)
+    ? scanResult.routeShell.shellWrappers
+    : [];
+  const dominantMaxWidth = scanResult?.routeShell?.dominantMaxWidth || null;
+
   const bodyLines = [
     `## Existing UI Components Inventory (Reuse — Do Not Reinvent)`,
     ``,
@@ -933,6 +1129,20 @@ export function formatAntiReinventionRules(scanResult, target = 'design-md') {
     tailwindRule,
     `- Never hardcode raw hex or RGB colors in feature components when semantic tokens (\`--primary\`, \`--background\`, \`--foreground\`, \`--border\`) exist.`,
     `- Preserve existing layout routes, state hooks, and accessibility attributes; verify with \`audit-ui.mjs --ux --strict\`.`,
+    ``,
+    `### Page Composition & Async State Contract`,
+    ...(shellWrappers.length > 0
+      ? [
+          `- Reuse detected page shell wrapper(s) (${shellWrappers.map((w) => `\`${w}\``).join(', ')}) instead of inventing ad-hoc page layouts.`,
+        ]
+      : [
+          `- Reuse existing page shell/layout wrappers when present instead of duplicating top-level navigation or chrome.`,
+        ]),
+    ...(dominantMaxWidth
+      ? [`- Page Max-Width: \`${dominantMaxWidth}\` — keep top-level route containers aligned to this width.`]
+      : []),
+    `- Always write mobile-first grids (\`grid-cols-1\` base before \`md:grid-cols-*\` or \`lg:grid-cols-*\`) so multi-column layouts collapse cleanly on narrow viewports.`,
+    `- Implement all 3 async states on data-fetching views: \`loading\` skeleton (\`aria-busy="true"\`), \`empty\` CTA state, and \`error\` alert (\`role="alert"\`) with retry.`,
   ].filter((line) => line !== null);
 
   const body = bodyLines.join('\n');
@@ -1327,7 +1537,7 @@ function buildDoctorActionPlan(checks, scanResult) {
           ? 'Create DESIGN.md polarity and token contract'
           : 'Complete DESIGN.md with explicit polarity and tokens',
       reason: checkMap['design-contract'].summary,
-      command: `node skills/precision-lab-ui/scripts/scan-project.mjs ${targetDir} --emit-rules design-md`,
+      command: `precision-lab-scan ${targetDir} --bootstrap --dry-run`,
     });
   }
 
@@ -1336,7 +1546,7 @@ function buildDoctorActionPlan(checks, scanResult) {
       checkId: 'agent-guardrails',
       title: 'Add agent anti-reinvention guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
       reason: checkMap['agent-guardrails'].summary,
-      command: `node skills/precision-lab-ui/scripts/scan-project.mjs ${targetDir} --emit-rules claude`,
+      command: `precision-lab-scan ${targetDir} --bootstrap --dry-run`,
     });
   }
 
@@ -1345,7 +1555,7 @@ function buildDoctorActionPlan(checks, scanResult) {
       checkId: 'realtime-hook',
       title: 'Wire realtime precision-lab-audit --hook-stdin enforcement',
       reason: checkMap['realtime-hook'].summary,
-      command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux',
+      command: `precision-lab-scan ${targetDir} --bootstrap --dry-run`,
     });
   }
 
@@ -1491,6 +1701,254 @@ export function formatDoctorMarkdownReport(report) {
   }
 
   return `${lines.join('\n')}\n`;
+}
+
+function synthesizeDesignMd(scanResult) {
+  const brand = scanResult?.packageName || 'Project';
+  const polarity = scanResult?.tokens?.polarity || 'dual';
+  const primaryHex = scanResult?.tokens?.primaryHex || '#0F62FE';
+  const secondaryHex = scanResult?.tokens?.secondaryHex || null;
+  const tokenSource =
+    scanResult?.tokens?.cssFile || scanResult?.tokens?.tailwindConfigFile || 'semantic CSS variables';
+
+  const headerLines = [
+    `# ${brand} — Design Contract`,
+    ``,
+    `## Brand & Polarity`,
+    `- Polarity: \`${polarity}\``,
+    `- Primary Token: \`${primaryHex}\` (\`--primary\`)`,
+    ...(secondaryHex ? [`- Secondary Token: \`${secondaryHex}\` (\`--secondary\`)`] : []),
+    `- Token Source: \`${tokenSource}\``,
+    `- Framework: \`${scanResult?.framework || 'unknown'}\``,
+    ``,
+  ];
+
+  return `${headerLines.join('\n')}${formatAntiReinventionRules(scanResult, 'design-md')}`;
+}
+
+function buildClaudeHookSettingsJson() {
+  return `${JSON.stringify(
+    {
+      hooks: {
+        PostToolUse: [
+          {
+            matcher: 'Write|Edit|MultiEdit',
+            hooks: [
+              {
+                type: 'command',
+                command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux --strict',
+              },
+            ],
+          },
+        ],
+      },
+    },
+    null,
+    2
+  )}\n`;
+}
+
+function buildCursorHooksJson() {
+  return `${JSON.stringify(
+    {
+      version: 1,
+      hooks: {
+        afterFileEdit: [
+          {
+            command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux --strict',
+          },
+        ],
+      },
+    },
+    null,
+    2
+  )}\n`;
+}
+
+/**
+ * Pure bootstrap planner: computes which governance artefacts to create, overwrite, or skip.
+ */
+export function planProjectUiBootstrap(scanResult, doctorContext = {}, options = {}) {
+  const agent = options?.agent || 'all';
+  if (!VALID_BOOTSTRAP_AGENTS.includes(agent)) {
+    throw new Error(
+      `Invalid --agent "${agent}". Expected one of: ${VALID_BOOTSTRAP_AGENTS.join(', ')}`
+    );
+  }
+  const force = Boolean(options?.force);
+  const ctx = doctorContext || {};
+  const claudeSettingsPresent = Boolean(
+    ctx.claudeSettingsPresent ??
+      (typeof ctx.claudeSettingsContent === 'string' && ctx.claudeSettingsContent.trim().length > 0)
+  );
+  const cursorHooksPresent = Boolean(
+    ctx.cursorHooksPresent ??
+      (typeof ctx.cursorHooksContent === 'string' && ctx.cursorHooksContent.trim().length > 0)
+  );
+
+  const candidates = [
+    {
+      path: 'DESIGN.md',
+      kind: 'design-contract',
+      exists: Boolean(ctx.designMdPresent),
+      content: synthesizeDesignMd(scanResult),
+    },
+  ];
+
+  if (agent === 'agents' || agent === 'all') {
+    candidates.push({
+      path: 'AGENTS.md',
+      kind: 'guardrail',
+      exists: Boolean(ctx.agentsMdPresent),
+      content: formatAntiReinventionRules(scanResult, 'agents'),
+    });
+  }
+
+  if (agent === 'claude' || agent === 'all') {
+    candidates.push({
+      path: 'CLAUDE.md',
+      kind: 'guardrail',
+      exists: Boolean(ctx.claudeMdPresent),
+      content: formatAntiReinventionRules(scanResult, 'claude'),
+    });
+    candidates.push({
+      path: '.claude/settings.json',
+      kind: 'realtime-hook',
+      exists: claudeSettingsPresent,
+      content: buildClaudeHookSettingsJson(),
+    });
+  }
+
+  if (agent === 'cursor' || agent === 'all') {
+    candidates.push({
+      path: '.cursor/rules/precision-lab-ui.mdc',
+      kind: 'guardrail',
+      exists: Boolean(ctx.cursorRulesPresent),
+      content: formatAntiReinventionRules(scanResult, 'cursor'),
+    });
+    candidates.push({
+      path: '.cursor/hooks.json',
+      kind: 'realtime-hook',
+      exists: cursorHooksPresent,
+      content: buildCursorHooksJson(),
+    });
+  }
+
+  const files = candidates.map((item) => ({
+    path: item.path,
+    kind: item.kind,
+    exists: item.exists,
+    action: item.exists ? (force ? 'overwrite' : 'skip-existing') : 'create',
+    content: item.content,
+  }));
+
+  return {
+    agent,
+    force,
+    files,
+  };
+}
+
+function resolveContainedWriteTarget(rootDir, relPath) {
+  if (!relPath || typeof relPath !== 'string' || path.isAbsolute(relPath)) return null;
+  const segments = relPath.replace(/\\/g, '/').split('/');
+  if (segments.some((seg) => seg === '..' || seg === '')) return null;
+
+  const realRoot = fs.realpathSync(path.resolve(rootDir));
+  const absTarget = path.resolve(realRoot, relPath);
+  const rel = path.relative(realRoot, absTarget);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+
+  // Verify the deepest existing ancestor resolves inside realRoot (blocks symlink escapes).
+  let ancestor = path.dirname(absTarget);
+  while (!fs.existsSync(ancestor)) {
+    const parent = path.dirname(ancestor);
+    if (parent === ancestor) return null;
+    ancestor = parent;
+  }
+  const realAncestor = fs.realpathSync(ancestor);
+  const relAncestor = path.relative(realRoot, realAncestor);
+  if (relAncestor !== '' && (relAncestor.startsWith('..') || path.isAbsolute(relAncestor))) {
+    return null;
+  }
+
+  if (fs.existsSync(absTarget)) {
+    const containedExisting = resolveContainedPath(realRoot, absTarget);
+    if (!containedExisting) return null;
+  }
+
+  return absTarget;
+}
+
+/**
+ * Bootstrap missing UI governance artefacts (DESIGN.md, guardrails, realtime hooks) inside rootDir.
+ */
+export function bootstrapProjectUiGovernance(
+  rootDir = '.',
+  options = { agent: 'all', dryRun: false, force: false }
+) {
+  const resolvedRoot = path.resolve(rootDir || '.');
+  if (!fs.existsSync(resolvedRoot) || !fs.statSync(resolvedRoot).isDirectory()) {
+    throw new Error(`Project directory does not exist: ${resolvedRoot}`);
+  }
+  const realRoot = fs.realpathSync(resolvedRoot);
+  const agent = options?.agent || 'all';
+  const dryRun = Boolean(options?.dryRun);
+  const force = Boolean(options?.force);
+
+  const scan = scanProjectUi(realRoot);
+  const diskCtx = readDoctorContextFromDisk(realRoot, scan);
+  const claudeSettingsPresent = safeReadContainedText(realRoot, '.claude/settings.json') !== null;
+  const cursorHooksPresent = safeReadContainedText(realRoot, '.cursor/hooks.json') !== null;
+  const cursorRuleFilePresent =
+    safeReadContainedText(realRoot, '.cursor/rules/precision-lab-ui.mdc') !== null ||
+    Boolean(diskCtx.cursorRulesPresent);
+
+  const plan = planProjectUiBootstrap(
+    scan,
+    {
+      ...diskCtx,
+      claudeSettingsPresent,
+      cursorHooksPresent,
+      cursorRulesPresent: cursorRuleFilePresent,
+    },
+    { agent, force }
+  );
+
+  const written = [];
+  const skipped = [];
+
+  for (const item of plan.files) {
+    const safeTarget = resolveContainedWriteTarget(realRoot, item.path);
+    if (!safeTarget) {
+      throw new Error(`Refusing to write outside project root: ${item.path}`);
+    }
+    if (item.action === 'skip-existing') {
+      skipped.push(item.path);
+      continue;
+    }
+    if (!dryRun) {
+      fs.mkdirSync(path.dirname(safeTarget), { recursive: true });
+      fs.writeFileSync(safeTarget, item.content, 'utf8');
+    }
+    written.push(item.path);
+  }
+
+  return {
+    projectDir: realRoot,
+    agent,
+    dryRun,
+    force,
+    scan,
+    files: plan.files.map(({ path: filePath, kind, exists, action }) => ({
+      path: filePath,
+      kind,
+      exists,
+      action,
+    })),
+    written,
+    skipped,
+  };
 }
 
 function inspectWorkingTree(rootDir) {
@@ -2073,6 +2531,10 @@ Options:
   --format <text|json|markdown>         Output format (default: text)
   --emit-rules <design-md|claude|cursor|agents>  Emit anti-reinvention rules for target
   --doctor                              Diagnose brownfield UI governance readiness
+  --bootstrap                           Synthesize missing DESIGN.md, guardrails, and realtime hooks
+  --agent <claude|cursor|agents|all>    Target agent(s) for --bootstrap (default: all)
+  --dry-run                             Preview --bootstrap plan without writing files
+  --force                               Overwrite existing governance files during --bootstrap
   --pilot-report                        Emit non-sensitive pilot evidence report (metadata-only)
   --pilot-stage <pre-approval|post-session>  Pilot checkpoint stage (default: post-session)
   --pilot-session <id>                  Pilot session ID bound to pre-approval/post-session snapshots
@@ -2088,6 +2550,10 @@ export function parseArgs(argv) {
     format: 'text',
     emitRules: null,
     doctor: false,
+    bootstrap: false,
+    agent: 'all',
+    dryRun: false,
+    force: false,
     pilotReport: false,
     pilotStage: 'post-session',
     pilotSession: null,
@@ -2103,11 +2569,18 @@ export function parseArgs(argv) {
       opts.help = true;
     } else if (arg === '--doctor') {
       opts.doctor = true;
+    } else if (arg === '--bootstrap') {
+      opts.bootstrap = true;
+    } else if (arg === '--dry-run') {
+      opts.dryRun = true;
+    } else if (arg === '--force') {
+      opts.force = true;
     } else if (arg === '--pilot-report') {
       opts.pilotReport = true;
     } else if (
       arg === '--format' ||
       arg === '--emit-rules' ||
+      arg === '--agent' ||
       arg === '--out' ||
       arg === '--pilot-stage' ||
       arg === '--pilot-session' ||
@@ -2129,6 +2602,13 @@ export function parseArgs(argv) {
           );
         }
         opts.emitRules = val;
+      } else if (arg === '--agent') {
+        if (!VALID_BOOTSTRAP_AGENTS.includes(val)) {
+          throw new Error(
+            `Invalid --agent "${val}". Expected: ${VALID_BOOTSTRAP_AGENTS.join(', ')}`
+          );
+        }
+        opts.agent = val;
       } else if (arg === '--pilot-stage') {
         if (!VALID_PILOT_STAGES.includes(val)) {
           throw new Error(
@@ -2174,6 +2654,15 @@ function formatTextReport(scan) {
   return `${lines.join('\n')}\n`;
 }
 
+function formatBootstrapTextReport(result) {
+  const lines = [
+    `Precision Lab UI Bootstrap (${result.dryRun ? 'dry-run' : 'applied'}): ${result.projectDir}`,
+    `Agent: ${result.agent} | Force: ${result.force ? 'yes' : 'no'}`,
+    ...result.files.map((f) => `  - [${f.action}] ${f.path} (${f.kind})`),
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
 export function runScanProjectCli(argv = process.argv.slice(2)) {
   let opts;
   try {
@@ -2186,6 +2675,35 @@ export function runScanProjectCli(argv = process.argv.slice(2)) {
   if (opts.help) {
     printHelp();
     return { exitCode: 0, help: true };
+  }
+
+  if (opts.bootstrap) {
+    let bootstrap;
+    try {
+      bootstrap = bootstrapProjectUiGovernance(opts.dir, {
+        agent: opts.agent,
+        dryRun: opts.dryRun,
+        force: opts.force,
+      });
+    } catch (err) {
+      process.stderr.write(`Error: ${err.message}\n`);
+      return { exitCode: 1 };
+    }
+
+    const output =
+      opts.format === 'json'
+        ? `${JSON.stringify(bootstrap, null, 2)}\n`
+        : formatBootstrapTextReport(bootstrap);
+
+    if (opts.out) {
+      const outPath = path.resolve(process.cwd(), opts.out);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, output, 'utf8');
+    } else {
+      process.stdout.write(output);
+    }
+
+    return { exitCode: 0, bootstrap, output };
   }
 
   if (opts.pilotReport) {
