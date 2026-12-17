@@ -535,3 +535,451 @@ export function formatAntiReinventionRules(scanResult: ProjectScanResult, target
   }
   return lines.join('\n');
 }
+
+export type DoctorCheckId =
+  | 'design-contract'
+  | 'agent-guardrails'
+  | 'realtime-hook'
+  | 'token-architecture'
+  | 'primitive-inventory';
+
+export type DoctorCheckStatus = 'pass' | 'warn' | 'fail';
+
+export interface DoctorCheckResult {
+  id: DoctorCheckId;
+  label: string;
+  status: DoctorCheckStatus;
+  score: number;
+  maxScore: number;
+  summary: string;
+  evidence: string[];
+}
+
+export interface DoctorActionItem {
+  priority: number;
+  checkId: DoctorCheckId;
+  title: string;
+  reason: string;
+  command: string;
+}
+
+export interface ProjectDoctorContext {
+  projectDir?: string | null;
+  designMdPresent?: boolean;
+  designMdContent?: string | null;
+  claudeMdPresent?: boolean;
+  agentsMdPresent?: boolean;
+  cursorRulesPresent?: boolean;
+  guardrailFiles?: string[];
+  claudeSettingsContent?: string | null;
+  cursorHooksContent?: string | null;
+  preCommitHookContent?: string | null;
+  cssContent?: string | null;
+  tailwindConfig?: string | null;
+}
+
+export interface ProjectDoctorReport {
+  projectDir: string | null;
+  readinessScore: number;
+  maxScore: number;
+  grade: 'A' | 'B' | 'C' | 'D' | 'F';
+  framework: string;
+  tailwindVersion: TailwindVersion;
+  checks: DoctorCheckResult[];
+  ownedPrimitives: string[];
+  customWrappers: CustomWrapperEntry[];
+  actionPlan: DoctorActionItem[];
+}
+
+function computeDoctorGrade(score: number): 'A' | 'B' | 'C' | 'D' | 'F' {
+  if (score >= 90) return 'A';
+  if (score >= 80) return 'B';
+  if (score >= 65) return 'C';
+  if (score >= 50) return 'D';
+  return 'F';
+}
+
+function evaluateDesignContract(
+  designMdPresent?: boolean,
+  designMdContent?: string | null
+): DoctorCheckResult {
+  const maxScore = 25;
+  const content = typeof designMdContent === 'string' ? designMdContent : '';
+  const present = Boolean(designMdPresent || content.trim().length > 0);
+  if (!present) {
+    return {
+      id: 'design-contract',
+      label: 'Design Contract (DESIGN.md)',
+      status: 'fail',
+      score: 0,
+      maxScore,
+      summary: 'DESIGN.md is missing; AI agents lack an authoritative polarity and token contract.',
+      evidence: [],
+    };
+  }
+
+  const hasPolarity = /\b(light|dark|dual|polarity|color-scheme)\b/i.test(content);
+  const hasTokens =
+    /#[0-9a-fA-F]{3,8}\b|--[a-z0-9-]+|\b(?:oklch|hsl|rgb)\s*\(|\b(?:tokens?|surface|foreground|primary|accent)\b/i.test(
+      content
+    );
+  const evidence = ['DESIGN.md'];
+  if (hasPolarity) evidence.push('polarity specified');
+  if (hasTokens) evidence.push('tokens specified');
+
+  if (hasPolarity && hasTokens) {
+    return {
+      id: 'design-contract',
+      label: 'Design Contract (DESIGN.md)',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: 'DESIGN.md is present and defines polarity and color/design tokens.',
+      evidence,
+    };
+  }
+
+  return {
+    id: 'design-contract',
+    label: 'Design Contract (DESIGN.md)',
+    status: 'warn',
+    score: 12,
+    maxScore,
+    summary: `DESIGN.md is present but incomplete (missing ${!hasPolarity && !hasTokens ? 'polarity and tokens' : !hasPolarity ? 'polarity' : 'tokens'}).`,
+    evidence,
+  };
+}
+
+function evaluateAgentGuardrails(ctx: ProjectDoctorContext): DoctorCheckResult {
+  const maxScore = 20;
+  const files = Array.isArray(ctx.guardrailFiles) ? [...ctx.guardrailFiles] : [];
+  if (ctx.claudeMdPresent && !files.includes('CLAUDE.md')) files.push('CLAUDE.md');
+  if (ctx.agentsMdPresent && !files.includes('AGENTS.md')) files.push('AGENTS.md');
+  if (ctx.cursorRulesPresent && !files.includes('.cursor/rules')) files.push('.cursor/rules');
+
+  if (files.length > 0) {
+    return {
+      id: 'agent-guardrails',
+      label: 'Agent Guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: `Agent guardrail file(s) present: ${files.join(', ')}.`,
+      evidence: files,
+    };
+  }
+
+  return {
+    id: 'agent-guardrails',
+    label: 'Agent Guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
+    status: 'fail',
+    score: 0,
+    maxScore,
+    summary: 'No CLAUDE.md, AGENTS.md, or .cursor/rules found to enforce anti-reinvention rules.',
+    evidence: [],
+  };
+}
+
+function evaluateRealtimeHook(ctx: ProjectDoctorContext): DoctorCheckResult {
+  const maxScore = 20;
+  const hookSources: Array<{ name: string; content: string | null | undefined }> = [
+    { name: '.claude/settings.json', content: ctx.claudeSettingsContent },
+    { name: '.cursor/hooks.json', content: ctx.cursorHooksContent },
+    { name: '.git/hooks/pre-commit', content: ctx.preCommitHookContent },
+  ];
+
+  const wiredFull: string[] = [];
+  const wiredPartial: string[] = [];
+
+  for (const src of hookSources) {
+    if (typeof src.content !== 'string' || !src.content.trim()) continue;
+    const mentionsAudit = /precision-lab-audit|audit-ui\.mjs/i.test(src.content);
+    const hasHookStdin = /--hook-stdin\b/.test(src.content);
+    if (mentionsAudit && (hasHookStdin || src.name === '.git/hooks/pre-commit')) {
+      wiredFull.push(hasHookStdin ? `${src.name} (--hook-stdin)` : src.name);
+    } else if (mentionsAudit) {
+      wiredPartial.push(src.name);
+    }
+  }
+
+  if (wiredFull.length > 0) {
+    return {
+      id: 'realtime-hook',
+      label: 'Realtime Audit Hook (--hook-stdin)',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: `Realtime precision-lab-audit hook wired in ${wiredFull.join(', ')}.`,
+      evidence: wiredFull,
+    };
+  }
+
+  if (wiredPartial.length > 0) {
+    return {
+      id: 'realtime-hook',
+      label: 'Realtime Audit Hook (--hook-stdin)',
+      status: 'warn',
+      score: 10,
+      maxScore,
+      summary: `Audit reference found in ${wiredPartial.join(', ')}, but missing --hook-stdin for realtime PostToolUse enforcement.`,
+      evidence: wiredPartial,
+    };
+  }
+
+  return {
+    id: 'realtime-hook',
+    label: 'Realtime Audit Hook (--hook-stdin)',
+    status: 'fail',
+    score: 0,
+    maxScore,
+    summary:
+      'No .claude/settings.json, .cursor/hooks.json, or .git/hooks/pre-commit wired to precision-lab-audit (--hook-stdin).',
+    evidence: [],
+  };
+}
+
+function evaluateTokenArchitecture(
+  scanResult: Partial<ProjectScanResult>,
+  ctx: ProjectDoctorContext
+): DoctorCheckResult {
+  const maxScore = 20;
+  const cssContent = typeof ctx.cssContent === 'string' ? ctx.cssContent : '';
+  const tailwindVersion: TailwindVersion = scanResult.tailwindVersion ?? 'none';
+  const tokens = scanResult.tokens ?? {
+    found: false,
+    sourceFile: null,
+    cssFile: null,
+    tailwindConfigFile: null,
+    polarity: null,
+    primaryHex: null,
+    secondaryHex: null,
+    tokenCount: 0,
+  };
+
+  const hasV4ImportOrTheme =
+    /@import\s+["']tailwindcss["']/.test(cssContent) || /@theme(?:\s+inline)?\s*\{/.test(cssContent);
+  const hasThemeInline = /@theme\s+inline\s*\{/.test(cssContent);
+  const hasV3Directives = /@tailwind\s+(?:utilities|base|components)\b/.test(cssContent);
+  const hasCssVars =
+    Boolean(tokens.cssFile && tokens.tokenCount > 0) ||
+    /--(?:background|foreground|primary|surface|accent|border)\s*:/.test(cssContent);
+
+  const hasMixedDrift =
+    (hasV4ImportOrTheme && hasV3Directives) ||
+    (tailwindVersion === 'v4' &&
+      Boolean(tokens.tailwindConfigFile) &&
+      !/@config\s+/.test(cssContent));
+
+  const evidence: string[] = [];
+  if (tailwindVersion !== 'none') evidence.push(`tailwind:${tailwindVersion}`);
+  if (hasThemeInline) evidence.push('@theme inline');
+  if (tokens.cssFile) evidence.push(tokens.cssFile);
+  if (tokens.tailwindConfigFile) evidence.push(tokens.tailwindConfigFile);
+  if (tokens.tokenCount > 0) evidence.push(`${tokens.tokenCount} tokens`);
+
+  if (hasMixedDrift) {
+    return {
+      id: 'token-architecture',
+      label: 'Token Architecture',
+      status: 'warn',
+      score: 10,
+      maxScore,
+      summary:
+        'Mixed Tailwind v3/v4 token configuration detected; consolidate on Tailwind v4 @theme inline or clean v3 config.',
+      evidence,
+    };
+  }
+
+  if (hasThemeInline || hasCssVars) {
+    return {
+      id: 'token-architecture',
+      label: 'Token Architecture',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: hasThemeInline
+        ? 'Tailwind v4 @theme inline and semantic CSS variables configured cleanly.'
+        : 'Semantic CSS variables configured without mixed v3/v4 drift.',
+      evidence,
+    };
+  }
+
+  if (tokens.found) {
+    return {
+      id: 'token-architecture',
+      label: 'Token Architecture',
+      status: 'warn',
+      score: 10,
+      maxScore,
+      summary:
+        'Token config detected, but no semantic CSS variables or Tailwind v4 @theme inline block found.',
+      evidence,
+    };
+  }
+
+  return {
+    id: 'token-architecture',
+    label: 'Token Architecture',
+    status: 'fail',
+    score: 0,
+    maxScore,
+    summary: 'No Tailwind v4 @theme inline or semantic CSS variables detected.',
+    evidence,
+  };
+}
+
+function evaluatePrimitiveInventory(
+  scanResult: Partial<ProjectScanResult>,
+  hasGovernanceContract: boolean
+): { ownedPrimitives: string[]; check: DoctorCheckResult } {
+  const maxScore = 15;
+  const ownedPrimitives = Array.isArray(scanResult.inventory?.components)
+    ? Array.from(new Set(scanResult.inventory.components)).sort()
+    : [];
+  const uiDirs = Array.isArray(scanResult.inventory?.uiDirectories)
+    ? scanResult.inventory.uiDirectories
+    : [];
+
+  const evidence = [...uiDirs, ...(ownedPrimitives.length ? [`${ownedPrimitives.length} primitives`] : [])];
+
+  if (ownedPrimitives.length === 0) {
+    return {
+      ownedPrimitives,
+      check: {
+        id: 'primitive-inventory',
+        label: 'Primitive Inventory (components/ui/*)',
+        status: 'fail',
+        score: 0,
+        maxScore,
+        summary: 'No UI primitives discovered in components/ui/*; agents may invent ad-hoc components.',
+        evidence,
+      },
+    };
+  }
+
+  if (hasGovernanceContract) {
+    return {
+      ownedPrimitives,
+      check: {
+        id: 'primitive-inventory',
+        label: 'Primitive Inventory (components/ui/*)',
+        status: 'pass',
+        score: maxScore,
+        maxScore,
+        summary: `${ownedPrimitives.length} UI primitive(s) inventoried and protected against AI reinvention.`,
+        evidence,
+      },
+    };
+  }
+
+  return {
+    ownedPrimitives,
+    check: {
+      id: 'primitive-inventory',
+      label: 'Primitive Inventory (components/ui/*)',
+      status: 'warn',
+      score: 8,
+      maxScore,
+      summary: `${ownedPrimitives.length} UI primitive(s) discovered, but no DESIGN.md or agent guardrails protect them from reinvention.`,
+      evidence,
+    },
+  };
+}
+
+function buildDoctorActionPlan(checks: DoctorCheckResult[]): DoctorActionItem[] {
+  const actions: Array<Omit<DoctorActionItem, 'priority'>> = [];
+  const checkMap = Object.fromEntries(checks.map((c) => [c.id, c])) as Partial<
+    Record<DoctorCheckId, DoctorCheckResult>
+  >;
+
+  if (checkMap['design-contract'] && checkMap['design-contract'].status !== 'pass') {
+    actions.push({
+      checkId: 'design-contract',
+      title:
+        checkMap['design-contract'].status === 'fail'
+          ? 'Create DESIGN.md polarity and token contract'
+          : 'Complete DESIGN.md with explicit polarity and tokens',
+      reason: checkMap['design-contract'].summary,
+      command: 'node skills/precision-lab-ui/scripts/scan-project.mjs . --emit-rules design-md',
+    });
+  }
+
+  if (checkMap['agent-guardrails'] && checkMap['agent-guardrails'].status !== 'pass') {
+    actions.push({
+      checkId: 'agent-guardrails',
+      title: 'Add agent anti-reinvention guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
+      reason: checkMap['agent-guardrails'].summary,
+      command: 'node skills/precision-lab-ui/scripts/scan-project.mjs . --emit-rules claude',
+    });
+  }
+
+  if (checkMap['realtime-hook'] && checkMap['realtime-hook'].status !== 'pass') {
+    actions.push({
+      checkId: 'realtime-hook',
+      title: 'Wire realtime precision-lab-audit --hook-stdin enforcement',
+      reason: checkMap['realtime-hook'].summary,
+      command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux',
+    });
+  }
+
+  if (checkMap['token-architecture'] && checkMap['token-architecture'].status !== 'pass') {
+    actions.push({
+      checkId: 'token-architecture',
+      title: 'Inspect and align CSS token architecture (Tailwind v4 @theme inline / semantic CSS vars)',
+      reason: checkMap['token-architecture'].summary,
+      command: 'node skills/precision-lab-ui/scripts/scan-project.mjs . --format json',
+    });
+  }
+
+  if (checkMap['primitive-inventory'] && checkMap['primitive-inventory'].status !== 'pass') {
+    actions.push({
+      checkId: 'primitive-inventory',
+      title: 'Inventory and protect components/ui/* primitives against AI reinvention',
+      reason: checkMap['primitive-inventory'].summary,
+      command: 'node skills/precision-lab-ui/scripts/scan-project.mjs . --emit-rules agents',
+    });
+  }
+
+  return actions.map((item, idx) => ({
+    priority: idx + 1,
+    ...item,
+  }));
+}
+
+export function diagnoseProjectUiReadiness(
+  scanResult: Partial<ProjectScanResult> & { projectDir?: string | null },
+  context: ProjectDoctorContext = {}
+): ProjectDoctorReport {
+  const safeScan = scanResult || {};
+  const projectDir = context.projectDir ?? safeScan.projectDir ?? null;
+
+  const designCheck = evaluateDesignContract(context.designMdPresent, context.designMdContent);
+  const guardrailsCheck = evaluateAgentGuardrails(context);
+  const hookCheck = evaluateRealtimeHook(context);
+  const tokenCheck = evaluateTokenArchitecture(safeScan, context);
+  const hasGovernanceContract =
+    designCheck.status !== 'fail' || guardrailsCheck.status === 'pass';
+  const { ownedPrimitives, check: primitiveCheck } = evaluatePrimitiveInventory(
+    safeScan,
+    hasGovernanceContract
+  );
+
+  const checks = [designCheck, guardrailsCheck, hookCheck, tokenCheck, primitiveCheck];
+  const readinessScore = checks.reduce((sum, c) => sum + c.score, 0);
+  const maxScore = checks.reduce((sum, c) => sum + c.maxScore, 0);
+  const grade = computeDoctorGrade(readinessScore);
+  const actionPlan = buildDoctorActionPlan(checks);
+
+  return {
+    projectDir,
+    readinessScore,
+    maxScore,
+    grade,
+    framework: safeScan.framework ?? 'unknown',
+    tailwindVersion: safeScan.tailwindVersion ?? 'none',
+    checks,
+    ownedPrimitives,
+    customWrappers: Array.isArray(safeScan.customWrappers) ? safeScan.customWrappers : [],
+    actionPlan,
+  };
+}
