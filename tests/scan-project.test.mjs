@@ -11,6 +11,8 @@ import {
   formatAntiReinventionRules,
   generatePilotEvidenceReport,
   diagnoseProjectUiReadiness,
+  planProjectUiBootstrap,
+  bootstrapProjectUiGovernance,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 
 const CLI_PATH = path.resolve('skills/precision-lab-ui/scripts/scan-project.mjs');
@@ -1174,5 +1176,134 @@ test('CLI: --doctor supports text, json, markdown formats and --out', () => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('routeShell discovery inspects routes (max 30, skipping __root/api/.env/tests) and emits Page Composition & Async State Contract', () => {
+  const routeFiles = [
+    { path: 'src/routes/__root.tsx', content: '<div className="mx-auto max-w-full" />' },
+    { path: 'src/routes/api.health.ts', content: 'export function GET() { return new Response("ok"); }' },
+    { path: 'src/routes/.env.local', content: 'SECRET=123' },
+    { path: 'src/routes/dashboard.test.tsx', content: '<div className="mx-auto max-w-2xl" />' },
+  ];
+  for (let i = 0; i < 35; i += 1) {
+    routeFiles.push({
+      path: `src/routes/page-${i}.tsx`,
+      content:
+        i < 20
+          ? `<AppShell><main className="mx-auto max-w-6xl px-6">Page ${i}</main></AppShell>`
+          : `<PageHeader /><main className="mx-auto max-w-7xl px-6">Page ${i}</main>`,
+    });
+  }
+
+  const scan = scanProjectPayloads({
+    packageJson: { name: 'route-shell-app', dependencies: { react: '19.0.0' } },
+    componentFiles: [
+      { path: 'src/components/layout/AppShell.tsx', content: 'export function AppShell() { return null; }' },
+      { path: 'src/components/common/BadgeHelper.tsx', content: 'export function BadgeHelper() { return null; }' },
+    ],
+    routeFiles,
+  });
+
+  assert.equal(scan.routeShell.routeDir, 'src/routes');
+  assert.equal(scan.routeShell.routeCount, 30);
+  assert.equal(scan.routeShell.dominantMaxWidth, 'max-w-6xl');
+  assert.ok(scan.routeShell.shellWrappers.includes('AppShell'));
+  assert.ok(scan.routeShell.shellWrappers.includes('PageHeader'));
+  assert.ok(!scan.routeShell.shellWrappers.includes('BadgeHelper'));
+
+  const rules = formatAntiReinventionRules(scan, 'design-md');
+  assert.match(rules, /### Page Composition & Async State Contract/);
+  assert.match(rules, /`AppShell`/);
+  assert.match(rules, /Page Max-Width: `max-w-6xl`/);
+  assert.match(rules, /grid-cols-1/);
+  assert.match(rules, /loading.*empty.*error/i);
+});
+
+test('bootstrapProjectUiGovernance: --bootstrap --dry-run, live bootstrap -> --doctor Grade A, and skip-existing without --force', () => {
+  const dir = makeTempProject('bootstrap');
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({
+        name: 'brownfield-bootstrap-app',
+        dependencies: {
+          next: '15.0.0',
+          react: '19.0.0',
+          'lucide-react': '0.500.0',
+          '@radix-ui/react-dialog': '1.0.0',
+          tailwindcss: '4.1.0',
+        },
+      }),
+      'utf8'
+    );
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'ui'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'ui', 'button.tsx'),
+      'export function Button() { return null; }\n',
+      'utf8'
+    );
+    fs.mkdirSync(path.join(dir, 'src', 'app'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'app', 'globals.css'),
+      '@import "tailwindcss";\n:root { --primary: #0F62FE; --background: #FFFFFF; }\n.dark { --background: #09090B; }\n@theme inline { --color-primary: var(--primary); }\n',
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(dir, 'src', 'app', 'page.tsx'),
+      'export default function HomePage() { return <main className="mx-auto max-w-5xl">Hi</main>; }\n',
+      'utf8'
+    );
+
+    // Doctor before bootstrap should recommend precision-lab-scan . --bootstrap --dry-run
+    const preDoctor = diagnoseProjectUiReadiness(scanProjectUi(dir));
+    assert.ok(
+      preDoctor.actionPlan.some((item) => item.command.includes('precision-lab-scan . --bootstrap --dry-run'))
+    );
+
+    // 1. CLI --bootstrap --dry-run creates nothing on disk
+    const dryOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, dir, '--bootstrap', '--dry-run', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    const dryJson = JSON.parse(dryOut);
+    assert.equal(dryJson.dryRun, true);
+    assert.equal(dryJson.written.length, 6);
+    assert.equal(fs.existsSync(path.join(dir, 'DESIGN.md')), false);
+
+    // 2. Live bootstrap writes all 6 files and elevates --doctor to Grade A
+    const liveResult = bootstrapProjectUiGovernance(dir, { agent: 'all', dryRun: false, force: false });
+    assert.equal(liveResult.written.length, 6);
+    assert.equal(liveResult.skipped.length, 0);
+    assert.ok(fs.existsSync(path.join(dir, 'DESIGN.md')));
+    assert.ok(fs.existsSync(path.join(dir, 'AGENTS.md')));
+    assert.ok(fs.existsSync(path.join(dir, 'CLAUDE.md')));
+    assert.ok(fs.existsSync(path.join(dir, '.cursor', 'rules', 'precision-lab-ui.mdc')));
+    assert.ok(fs.existsSync(path.join(dir, '.claude', 'settings.json')));
+    assert.ok(fs.existsSync(path.join(dir, '.cursor', 'hooks.json')));
+
+    const doctorOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, dir, '--doctor', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    const postDoctor = JSON.parse(doctorOut);
+    assert.equal(postDoctor.grade, 'A');
+    assert.equal(postDoctor.readinessScore, 100);
+
+    // 3. Re-running without --force skips existing files and preserves user edits
+    fs.appendFileSync(path.join(dir, 'DESIGN.md'), '\n<!-- custom-note -->\n', 'utf8');
+    const secondRun = bootstrapProjectUiGovernance(dir, { agent: 'all', dryRun: false, force: false });
+    assert.equal(secondRun.written.length, 0);
+    assert.equal(secondRun.skipped.length, 6);
+    assert.ok(secondRun.files.every((f) => f.action === 'skip-existing'));
+    assert.match(fs.readFileSync(path.join(dir, 'DESIGN.md'), 'utf8'), /<!-- custom-note -->/);
+
+    // 4. --force overwrites existing files
+    const forcedPlan = planProjectUiBootstrap(liveResult.scan, { designMdPresent: true }, { agent: 'claude', force: true });
+    assert.equal(forcedPlan.files.find((f) => f.path === 'DESIGN.md')?.action, 'overwrite');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });
