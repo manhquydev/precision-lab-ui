@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { contrastRatio } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
 import {
+  PRECISION_REGISTRY_NAMESPACE_URL,
+  PRECISION_REGISTRY_ORIGIN,
   VALID_REGISTRY_POLARITIES,
   VALID_REGISTRY_PRESETS,
+  buildShadcnBaseRegistryItem,
   buildShadcnCssVars,
   buildShadcnThemeRegistryItem,
 } from '../skills/precision-lab-ui/scripts/shadcn-registry.mjs';
@@ -151,4 +154,38 @@ test('buildShadcnCssVars honors custom hexes and polarity modes without leaking 
   const dualAlias = buildShadcnCssVars({ polarity: 'dual-polarity' });
   assert.ok(dualAlias.light);
   assert.ok(dualAlias.dark);
+});
+
+test('buildShadcnBaseRegistryItem emits valid shadcn v4 registry:base item with @precision-lab metadata', () => {
+  assert.equal(PRECISION_REGISTRY_ORIGIN, 'https://precision-lab-ui.manhquydev.workers.dev');
+  assert.equal(
+    PRECISION_REGISTRY_NAMESPACE_URL,
+    'https://precision-lab-ui.manhquydev.workers.dev/r/{name}.json'
+  );
+
+  const defaultBase = buildShadcnBaseRegistryItem();
+  assert.equal(defaultBase.$schema, 'https://ui.shadcn.com/schema/registry-item.json');
+  assert.equal(defaultBase.name, 'precision-base');
+  assert.equal(defaultBase.type, 'registry:base');
+  assert.deepEqual(defaultBase.dependencies, ['lucide-react']);
+  assert.match(defaultBase.docs, /@precision-lab/);
+  assert.match(defaultBase.docs, /WCAG AA/);
+  assert.equal(defaultBase.meta.preset, 'a4-duo');
+  assert.equal(defaultBase.meta.polarity, 'dual');
+  assert.equal(defaultBase.meta.namespace, '@precision-lab');
+  assert.equal(defaultBase.meta.registryUrl, PRECISION_REGISTRY_NAMESPACE_URL);
+  assertNoLeadingDashes(defaultBase.cssVars);
+
+  const customBase = buildShadcnBaseRegistryItem({
+    preset: 'indigo-cyan',
+    polarity: 'dark-only',
+    primary: '#0052CC',
+  });
+  assert.equal(customBase.name, 'precision-base-indigo-cyan');
+  assert.equal(customBase.type, 'registry:base');
+  assert.equal('light' in customBase.cssVars, false);
+  assert.ok(customBase.cssVars.dark);
+  assert.equal(customBase.meta.polarity, 'dark-only');
+  assert.equal(customBase.meta.namespace, '@precision-lab');
+  assert.equal(customBase.meta.registryUrl, PRECISION_REGISTRY_NAMESPACE_URL);
 });
