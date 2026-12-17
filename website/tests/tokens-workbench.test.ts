@@ -16,6 +16,7 @@ import {
   createApprovedBriefSnapshot,
   detectBrownfieldSourceFormat,
   extractBrownfieldFromCompiledDtcg,
+  extractBrownfieldFromComponentsJson,
   extractBrownfieldFromTailwindConfig,
   isApprovedSnapshotCurrent,
   quotePosixShellArg,
@@ -813,5 +814,228 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
       polarity: twDraft.polarity,
     };
     expect(isApprovedSnapshotCurrent(snapshot, afterExtractDraft)).toBe(false);
+  });
+
+  it('excludes brownfield componentsInventory guardrail when scope is greenfield', () => {
+    const scenario = BRIEF_SCENARIO_MAP['brownfield-polish'];
+    const extracted = extractBrownfieldFromComponentsJson(
+      JSON.stringify({
+        style: 'new-york',
+        aliases: { ui: '@/components/ui' },
+        iconLibrary: 'lucide',
+      })
+    );
+    const inventory = extracted.componentsInventory;
+    expect(inventory?.valid).toBe(true);
+
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Greenfield App',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'light-only',
+      primaryHex: '#2563EB',
+    });
+
+    const greenfieldInput = {
+      scenario,
+      scope: 'greenfield' as const,
+      framework: 'react' as const,
+      assistant: 'claude' as const,
+      polarity: 'light-only' as const,
+      brandName: 'Greenfield App',
+      visitorAction: 'Sign up',
+      primaryHex: '#2563EB',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+      directionResult,
+      componentsInventory: inventory,
+    };
+
+    const greenfieldSnap = createApprovedBriefSnapshot(
+      greenfieldInput,
+      computeBriefFingerprint({
+        scenarioId: scenario.id,
+        scope: 'greenfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'light-only',
+        brandName: 'Greenfield App',
+        visitorAction: 'Sign up',
+        primaryHex: '#2563EB',
+        guards: greenfieldInput.guards,
+        componentsInventory: inventory,
+      })
+    );
+    expect(greenfieldSnap.approvedPrompt).not.toContain('Existing UI Components Inventory');
+    expect(greenfieldSnap.designMd).not.toContain('Existing UI Components Inventory');
+    expect(greenfieldSnap.persistentRule.content).not.toContain('Existing UI Components Inventory');
+
+    const brownfieldSnap = createApprovedBriefSnapshot(
+      { ...greenfieldInput, scope: 'brownfield' },
+      computeBriefFingerprint({
+        scenarioId: scenario.id,
+        scope: 'brownfield',
+        framework: 'react',
+        assistant: 'claude',
+        polarity: 'light-only',
+        brandName: 'Greenfield App',
+        visitorAction: 'Sign up',
+        primaryHex: '#2563EB',
+        guards: greenfieldInput.guards,
+        componentsInventory: inventory,
+      })
+    );
+    expect(brownfieldSnap.approvedPrompt).toContain('Existing UI Components Inventory');
+    expect(brownfieldSnap.designMd).toContain('Existing UI Components Inventory');
+    expect(brownfieldSnap.persistentRule.content).toContain('Existing UI Components Inventory');
+  });
+
+  it('preserves Vue and Svelte framework choices for non-React components.json and across brownfield -> greenfield -> brownfield', () => {
+    const vueComponentsJson = JSON.stringify({
+      style: 'new-york',
+      tsx: false,
+      tailwind: { baseColor: 'zinc' },
+      aliases: { components: '@/components', utils: '@/lib/utils', ui: '@/components/ui' },
+    });
+    const svelteComponentsJson = JSON.stringify({
+      style: 'default',
+      tailwind: { baseColor: 'slate' },
+      aliases: { components: '$lib/components', utils: '$lib/utils' },
+    });
+    const reactComponentsJson = JSON.stringify({
+      style: 'new-york',
+      rsc: true,
+      tsx: true,
+      tailwind: { baseColor: 'neutral' },
+      aliases: { components: '@/components', utils: '@/lib/utils' },
+    });
+
+    const vueExtracted = extractBrownfieldFromComponentsJson(vueComponentsJson);
+    expect(vueExtracted.componentsInventory?.valid).toBe(true);
+    expect(vueExtracted.frameworkHint).toBeUndefined();
+
+    const svelteExtracted = extractBrownfieldFromComponentsJson(svelteComponentsJson);
+    expect(svelteExtracted.componentsInventory?.valid).toBe(true);
+    expect(svelteExtracted.frameworkHint).toBeUndefined();
+
+    const reactExtracted = extractBrownfieldFromComponentsJson(reactComponentsJson);
+    expect(reactExtracted.componentsInventory?.valid).toBe(true);
+    expect(reactExtracted.frameworkHint).toBe('react');
+
+    // Simulate user choosing 'vue' in brownfield mode, extracting vue components.json,
+    // toggling brownfield -> greenfield -> brownfield, and verifying framework + inventory survive.
+    const scenario = BRIEF_SCENARIO_MAP['saas-pricing'];
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Vue SaaS',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'light-only',
+      primaryHex: '#2563EB',
+    });
+
+    const baseDraft = {
+      scenario,
+      scope: 'brownfield' as const,
+      framework: vueExtracted.frameworkHint ?? ('vue' as const),
+      assistant: 'claude' as const,
+      polarity: 'light-only' as const,
+      brandName: 'Vue SaaS',
+      visitorAction: 'Start trial',
+      primaryHex: '#2563EB',
+      guards: {
+        noEmoji: true,
+        strictContrast: true,
+        mobileTouchAndZoom: true,
+        respectReducedMotion: true,
+      },
+      directionResult,
+      componentsInventory: vueExtracted.componentsInventory,
+    };
+
+    const greenfieldDraft = { ...baseDraft, scope: 'greenfield' as const };
+    const roundTrippedBrownfield = { ...greenfieldDraft, scope: 'brownfield' as const };
+
+    expect(roundTrippedBrownfield.framework).toBe('vue');
+    expect(roundTrippedBrownfield.componentsInventory).toEqual(vueExtracted.componentsInventory);
+
+    const fp = computeBriefFingerprint({
+      scenarioId: scenario.id,
+      scope: roundTrippedBrownfield.scope,
+      framework: roundTrippedBrownfield.framework,
+      assistant: roundTrippedBrownfield.assistant,
+      polarity: roundTrippedBrownfield.polarity,
+      brandName: roundTrippedBrownfield.brandName,
+      visitorAction: roundTrippedBrownfield.visitorAction,
+      primaryHex: roundTrippedBrownfield.primaryHex,
+      guards: roundTrippedBrownfield.guards,
+      componentsInventory: roundTrippedBrownfield.componentsInventory,
+    });
+    const snap = createApprovedBriefSnapshot(roundTrippedBrownfield, fp);
+    expect(snap.approvedPrompt).toContain('- Target Framework: Vue');
+    expect(snap.approvedPrompt).toContain('?framework=vue');
+    expect(snap.approvedPrompt).toContain('Existing UI Components Inventory');
+  });
+
+  it('uses imported components.json tailwind.css in brownfield CLI snippet and rejects unsafe paths', () => {
+    const scenario = BRIEF_SCENARIO_MAP['brownfield-polish'];
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'App Router Co',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'dual-polarity',
+    });
+
+    const validImported = extractBrownfieldFromComponentsJson(
+      JSON.stringify({
+        style: 'new-york',
+        tailwind: { css: 'app/globals.css' },
+        aliases: { ui: '@/components/ui' },
+      })
+    );
+    const validSnippet = buildCliBootstrapSnippet({
+      scenario,
+      scope: 'brownfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'App Router Co',
+      visitorAction: 'Sign in',
+      guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+      directionResult,
+      componentsInventory: validImported.componentsInventory,
+    });
+    expect(validSnippet).toContain("--input './app/globals.css'");
+
+    const unsafeImported = extractBrownfieldFromComponentsJson(
+      JSON.stringify({
+        style: 'new-york',
+        tailwind: { css: '../outside/secret.css' },
+        aliases: { ui: '@/components/ui' },
+      })
+    );
+    const unsafeSnippet = buildCliBootstrapSnippet({
+      scenario,
+      scope: 'brownfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'App Router Co',
+      visitorAction: 'Sign in',
+      guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+      directionResult,
+      componentsInventory: unsafeImported.componentsInventory,
+    });
+    expect(unsafeSnippet).toContain('--input ./src/globals.css');
+    expect(unsafeSnippet).not.toContain('outside/secret.css');
   });
 });

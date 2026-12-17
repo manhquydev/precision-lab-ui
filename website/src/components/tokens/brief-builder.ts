@@ -231,7 +231,10 @@ export function computeBriefFingerprint(draft: BriefDraftInput): string {
       mobileTouchAndZoom: Boolean(draft.guards.mobileTouchAndZoom),
       respectReducedMotion: Boolean(draft.guards.respectReducedMotion),
     },
-    componentsGuardrail: draft.componentsInventory?.valid ? draft.componentsInventory.guardrailBlock : '',
+    componentsGuardrail:
+      draft.scope !== 'greenfield' && draft.componentsInventory?.valid
+        ? draft.componentsInventory.guardrailBlock
+        : '',
   });
 }
 
@@ -337,7 +340,9 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
     cssTokens,
     `\`\`\``,
     ``,
-    ...(input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+    ...(input.scope !== 'greenfield' &&
+    input.componentsInventory?.valid &&
+    input.componentsInventory.guardrailBlock
       ? [input.componentsInventory.guardrailBlock, ``]
       : []),
     `## 5. Verification Before Reporting Done`,
@@ -395,7 +400,9 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
     cssTokens,
     `\`\`\``,
     ``,
-    ...(input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+    ...(input.scope !== 'greenfield' &&
+    input.componentsInventory?.valid &&
+    input.componentsInventory.guardrailBlock
       ? [input.componentsInventory.guardrailBlock, ``]
       : []),
     `### Mandatory Verification`,
@@ -457,9 +464,20 @@ export function buildCliBootstrapSnippet(input: BuildApprovedPromptInput): strin
       ? ` --secondary ${quotePosixShellArg(input.secondaryHex.trim().toUpperCase())}`
       : '';
 
+  let brownfieldInputArg = './src/globals.css';
+  if (input.scope === 'brownfield' && input.componentsInventory?.valid && input.componentsInventory.cssPath) {
+    const rawCss = input.componentsInventory.cssPath.trim().replace(/\\/g, '/');
+    const hasControlChars = /[\x00-\x1F\x7F]/.test(rawCss);
+    const hasTraversal = rawCss.split('/').some((seg) => seg === '..');
+    if (rawCss && !hasControlChars && !hasTraversal && !rawCss.startsWith('-')) {
+      const normalizedCss = rawCss.startsWith('./') || rawCss.startsWith('/') ? rawCss : `./${rawCss}`;
+      brownfieldInputArg = quotePosixShellArg(normalizedCss);
+    }
+  }
+
   const tokenBootstrapCmd =
     input.scope === 'brownfield'
-      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ./src/globals.css --out ./src/styles/tokens.css --brand ${quotedBrand} --shadcn-compat`
+      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ${brownfieldInputArg} --out ./src/styles/tokens.css --brand ${quotedBrand} --shadcn-compat`
       : `node .agents/skills/precision-lab-ui/scripts/init-tokens.mjs --brand ${quotedBrand} --polarity ${toInitTokensPolarity(input.polarity)}${primaryFlag}${secondaryFlag} --out ./src/styles --design-doc ./DESIGN.md`;
 
   return [
@@ -484,7 +502,9 @@ export function createApprovedBriefSnapshot(
   const approvedPrompt = buildApprovedAiPrompt(input);
   const baseDesignMd = input.directionResult.designMd;
   const designMd =
-    input.componentsInventory?.valid && input.componentsInventory.guardrailBlock
+    input.scope !== 'greenfield' &&
+    input.componentsInventory?.valid &&
+    input.componentsInventory.guardrailBlock
       ? `${baseDesignMd.trimEnd()}\n\n${input.componentsInventory.guardrailBlock}\n`
       : baseDesignMd;
   const persistentRule = Object.freeze(buildPersistentAgentRules(input));
@@ -613,7 +633,7 @@ export function extractBrownfieldFromComponentsJson(source: string): BrownfieldE
     polarity: 'dual-polarity',
     tokenCount: inventory.components.length,
     extractedColors: {},
-    frameworkHint: 'react',
+    frameworkHint: inventory.rsc === true || inventory.tsx === true ? 'react' : undefined,
     componentsInventory: inventory,
   };
 }

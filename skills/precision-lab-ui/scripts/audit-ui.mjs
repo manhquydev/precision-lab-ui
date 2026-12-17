@@ -1457,7 +1457,7 @@ Options:
   --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
   --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
   --baseline <file>            Suppress findings matching baseline JSON counts
-  --ux                         Include 16 UX/A11y heuristic rules, uxScore, and patches
+  --ux                         Include 19 UX/A11y heuristic rules, uxScore, and patches
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold
   --repair-prompt              Generate surgical AI repair prompt when findings > 0
   --agent <name>               Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)

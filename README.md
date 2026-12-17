@@ -64,6 +64,8 @@ Static checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-i
 | `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |
 | `oklch-apca-palette-contrast` | Static (`warn`) | CSS selector blocks failing WCAG AA (`4.5:1`) or APCA Lc contrast in hex or `oklch()` |
 | `theme-inline-var` | Static (`warn`) | Tailwind v4 `@theme` blocks referencing `var(--...)` without `@theme inline` |
+| `tailwind-v4-color-wrap` | Static (`error`) | Tailwind v4 `@theme` color variables wrapped in `hsl()`/`rgb()` instead of raw color values |
+| `tailwind-mixed-v3-v4` | Static (`error`) | Mixed Tailwind v3 (`@tailwind` / `tailwind.config.*`) and v4 (`@import "tailwindcss"` / `@theme`) syntax |
 | `img-alt-required` | Static (`error`) | `<img>` elements missing `alt` attributes |
 | `focus-visible-ring` | Static (`warn`) | `outline-none` / `outline: none` without a `focus-visible` ring replacement |
 | `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient/OKLCH/`color(srgb)` fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |
@@ -134,10 +136,11 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 ```
 
 - `init-tokens.mjs` flags: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--polarity <dual|dark-only|light-only>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
-- `audit-ui.mjs` flags: `[targets...]` (multi-path), `--changed`, `--since <ref>`, `--baseline <file>`, `--write-baseline <file>`, `--ux`, `--repair-prompt`, `--format <text|json|github>`, `--strict`, `--fail-under <score>`, `--ignore <glob/dir>` (repeatable), `--help`. The auditor scans `.mjs` and `.cjs` modules. A path with no supported files fails even without `--strict` (whereas `--changed` / `--since` with 0 changed files exits `0`); to audit a generated site, point directly to its `dist` directory.
-- `dtcg-compiler.mjs` flags: `--input <path>`, `--format <auto|dtcg|css|design-md|resolver|tailwind-config>`, `--out <path>`, `--shadcn-compat` (CLI flag for shadcn/ui & Radix variable bridge), `--brand <name>`, `--help`.
+- `audit-ui.mjs` flags: `[targets...]` (multi-path), `--changed`, `--since <ref>`, `--baseline <file>`, `--write-baseline <file>`, `--ux`, `--repair-prompt`, `--fix`, `--fix-dry-run`, `--emit-hook <claude|cursor|git-pre-commit>`, `--format <text|json|github|markdown>`, `--strict`, `--fail-under <score>`, `--ignore <glob/dir>` (repeatable), `--help`. The auditor scans `.mjs` and `.cjs` modules. A path with no supported files fails even without `--strict` (whereas `--changed` / `--since` with 0 changed files exits `0`); to audit a generated site, point directly to its `dist` directory.
+- `scan-project.mjs` flags: `[dir]`, `--format <text|json|markdown>`, `--emit-rules <design-md|claude|cursor|agents>`, `--pilot-report`, `--pilot-stage <pre-approval|post-session>`, `--pilot-session <id>`, `--pre-approval-snapshot <path>`, `--out <path>`, `--help`.
+- `dtcg-compiler.mjs` flags: `--input <path>`, `--input-format <auto|dtcg|css|design-md|resolver|tailwind-config|web-source>`, `--output-format <css|dtcg|design-md|all>`, `--diff <before> <after>`, `--format <text|json>`, `--out <path>`, `--shadcn-compat` (CLI flag for shadcn/ui & Radix variable bridge), `--legacy-theme`, `--brand <name>`, `--help`.
 - `audit-live.mjs` flags: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (exit codes: `0` pass, `1` fail, `2` Playwright unavailable).
-- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--help`.
+- `creative-engine.mjs` flags: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--primary-hex <#RRGGBB>`, `--secondary-hex <#RRGGBB>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--out <path>`, `--help`.
 
 ### Built-in & Remote MCP Server
 

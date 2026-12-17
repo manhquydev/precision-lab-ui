@@ -64,6 +64,8 @@ Kiểm tra tĩnh (`audit-ui.mjs`, hỗ trợ nhận diện thẻ JSX nhiều dò
 | `hardcoded-accent-foreground` | Tĩnh (`error`) | Bề mặt nhấn/gradient ghép cặp cứng với `text-white`/`text-black`/`text-[#fff\|#000]` |
 | `oklch-apca-palette-contrast` | Tĩnh (`warn`) | Khối CSS thất bại chuẩn tương phản WCAG AA (`4.5:1`) hoặc APCA Lc với mã hex hay `oklch()` |
 | `theme-inline-var` | Tĩnh (`warn`) | Khối Tailwind v4 `@theme` tham chiếu `var(--...)` nhưng thiếu `@theme inline` |
+| `tailwind-v4-color-wrap` | Tĩnh (`error`) | Biến màu Tailwind v4 `@theme` bị bọc `hsl()`/`rgb()` thay vì giá trị màu trực tiếp |
+| `tailwind-mixed-v3-v4` | Tĩnh (`error`) | Trộn lẫn cú pháp Tailwind v3 (`@tailwind` / `tailwind.config.*`) và v4 (`@import "tailwindcss"` / `@theme`) |
 | `img-alt-required` | Tĩnh (`error`) | Thẻ `<img>` thiếu thuộc tính `alt` |
 | `focus-visible-ring` | Tĩnh (`warn`) | Dùng `outline-none` / `outline: none` mà không có vòng tiêu điểm `focus-visible` thay thế |
 | `accent-contrast-aa` | Trực tiếp (`audit-live`) | Độ tương phản chữ trên nền đơn/gradient/OKLCH/`color(srgb)` thấp hơn chuẩn WCAG AA (`4.5:1` / `3.0:1` chữ lớn) |
@@ -134,10 +136,11 @@ node skills/precision-lab-ui/scripts/audit-live.mjs http://localhost:3000 \
 ```
 
 - Tham số `init-tokens.mjs`: `--brand <name>`, `--preset <a4-duo|indigo-cyan|amber-rose|monochrome-ink>`, `--polarity <dual|dark-only|light-only>`, `--primary <#hex>`, `--secondary <#hex>`, `--out <dir>`, `--design-doc <path>`, `--dry-run`, `--help`.
-- Tham số `audit-ui.mjs`: `[targets...]` (đa đường dẫn), `--changed`, `--since <ref>`, `--baseline <file>`, `--write-baseline <file>`, `--ux`, `--repair-prompt`, `--format <text|json|github>`, `--strict`, `--fail-under <score>`, `--ignore <glob/dir>` (lặp lại được), `--help`. Auditor quét cả module `.mjs` và `.cjs`. Nếu không quét được tệp hỗ trợ nào, lệnh báo thất bại kể cả khi không dùng `--strict` (riêng `--changed` / `--since` khi có 0 tệp thay đổi sẽ thoát `0`); với bản build, hãy chỉ định trực tiếp thư mục `dist`.
-- Tham số `dtcg-compiler.mjs`: `--input <path>`, `--format <auto|dtcg|css|design-md|resolver|tailwind-config>`, `--out <path>`, `--shadcn-compat` (cờ CLI tạo biến tương thích shadcn/ui & Radix), `--brand <name>`, `--help`.
+- Tham số `audit-ui.mjs`: `[targets...]` (đa đường dẫn), `--changed`, `--since <ref>`, `--baseline <file>`, `--write-baseline <file>`, `--ux`, `--repair-prompt`, `--fix`, `--fix-dry-run`, `--emit-hook <claude|cursor|git-pre-commit>`, `--format <text|json|github|markdown>`, `--strict`, `--fail-under <score>`, `--ignore <glob/dir>` (lặp lại được), `--help`. Auditor quét cả module `.mjs` và `.cjs`. Nếu không quét được tệp hỗ trợ nào, lệnh báo thất bại kể cả khi không dùng `--strict` (riêng `--changed` / `--since` khi có 0 tệp thay đổi sẽ thoát `0`); với bản build, hãy chỉ định trực tiếp thư mục `dist`.
+- Tham số `scan-project.mjs`: `[dir]`, `--format <text|json|markdown>`, `--emit-rules <design-md|claude|cursor|agents>`, `--pilot-report`, `--pilot-stage <pre-approval|post-session>`, `--pilot-session <id>`, `--pre-approval-snapshot <path>`, `--out <path>`, `--help`.
+- Tham số `dtcg-compiler.mjs`: `--input <path>`, `--input-format <auto|dtcg|css|design-md|resolver|tailwind-config|web-source>`, `--output-format <css|dtcg|design-md|all>`, `--diff <before> <after>`, `--format <text|json>`, `--out <path>`, `--shadcn-compat` (cờ CLI tạo biến tương thích shadcn/ui & Radix), `--legacy-theme`, `--brand <name>`, `--help`.
 - Tham số `audit-live.mjs`: `<url>`, `--theme <dark|light|both>`, `--viewports <mobile|desktop|both>`, `--devices <csv>`, `--routes <csv>`, `--presets <csv>`, `--baseline-dir <dir>`, `--update-baselines`, `--diff-threshold <n>`, `--mask-selectors <csv>`, `--playwright-from <dir>`, `--screenshot-dir <dir>`, `--timeout <ms>`, `--format <text|json>`, `--strict`, `--help` (mã thoát: `0` đạt, `1` lỗi, `2` chưa cài Playwright).
-- Tham số `creative-engine.mjs`: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--help`.
+- Tham số `creative-engine.mjs`: `--brand <name>`, `--domain <domain>`, `--aesthetic <id>`, `--hue <0-360>`, `--secondary-hue <0-360>`, `--primary-hex <#RRGGBB>`, `--secondary-hex <#RRGGBB>`, `--polarity <dark-first|light-first|dual-polarity|dark-only|light-only>`, `--layout <id>`, `--motion <id>`, `--out <path>`, `--help`.
 
 ### Máy Chủ MCP Tích Hợp & Từ Xa
 

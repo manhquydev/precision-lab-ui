@@ -557,10 +557,399 @@ test('CLI: --pilot-report supports default markdown/text, --format json, --help,
     });
     assert.equal(mdRes.status, 0, mdRes.stderr);
     assert.equal(mdRes.stdout.includes('do_not_leak_123'), false);
-    assert.match(mdRes.stdout, /Precision Lab UI — Post-Session Pilot Evidence/);
+    assert.match(mdRes.stdout, /Precision Lab UI — Pilot Evidence/);
     assert.match(mdRes.stdout, /sha256:/);
     assert.match(mdRes.stdout, /framework=`vue`/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('generatePilotEvidenceReport is metadata-only, enforces root containment, and detects global plugin + shadow copies', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-containment-'));
+  const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-outside-'));
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-home-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'ui'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'src', 'app'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'contained-app', dependencies: { react: '^19.0.0', tailwindcss: '^3.4.0' } }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(dir, 'components.json'),
+      JSON.stringify({ aliases: { ui: path.relative(dir, outsideDir) } }),
+      'utf8'
+    );
+    fs.writeFileSync(path.join(dir, '.env'), 'SECRET=never_read\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'src', 'components', 'ui', 'Button.tsx'), 'export function Button() { return null; }\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'src', 'app', 'globals.css'), ':root { --primary: #000; }\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'tailwind.config.ts'), 'export default {};\n', 'utf8');
+    fs.writeFileSync(path.join(outsideDir, 'Leak.tsx'), 'export function Leak() { return null; }\n', 'utf8');
+
+    const pluginSkillDir = path.join(fakeHome, '.gemini', 'config', 'plugins', 'precision-lab-ui', 'skills', 'precision-lab-ui');
+    fs.mkdirSync(pluginSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(pluginSkillDir, 'SKILL.md'), '---\nname: precision-lab-ui\nmetadata:\n  version: "6.3.0"\n---\n# Global\n', 'utf8');
+
+    const localSkillDir = path.join(dir, '.agents', 'skills', 'precision-lab-ui');
+    fs.mkdirSync(localSkillDir, { recursive: true });
+    fs.writeFileSync(path.join(localSkillDir, 'SKILL.md'), '---\nname: precision-lab-ui\nmetadata:\n  version: "6.2.0"\n---\n# Local Shadow\n', 'utf8');
+
+    const readPaths = [];
+    const origRead = fs.readFileSync;
+    fs.readFileSync = function (p, ...args) {
+      readPaths.push(String(p));
+      return origRead.call(this, p, ...args);
+    };
+
+    let report;
+    try {
+      report = generatePilotEvidenceReport(dir, { homeDir: fakeHome });
+    } finally {
+      fs.readFileSync = origRead;
+    }
+
+    assert.equal(readPaths.some((p) => p.endsWith('.tsx') || p.endsWith('.css') || p.includes('tailwind.config') || p.includes('.env')), false);
+    assert.equal(readPaths.some((p) => path.resolve(p).startsWith(outsideDir)), false);
+    assert.equal(report.projectStack.uiComponentCount, 1);
+    assert.equal(report.projectStack.tailwindVersion, 'v3');
+    assert.deepEqual(Object.keys(report.installedSkill).sort(), ['found', 'path', 'sha256', 'version']);
+    assert.equal(report.installedSkillCopies.length, 2);
+    assert.ok(report.skillShadowWarning && report.skillShadowWarning.includes('2 distinct sha256'));
+    assert.equal(report.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(report.preApprovalWrites.count, null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(outsideDir, { recursive: true, force: true });
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test('generatePilotEvidenceReport tracks pre-approval vs post-session snapshot writes accurately with repo/session/HEAD binding', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-pilot-stage-'));
+  const snapFile = path.join(os.tmpdir(), `precision-pre-snap-${Date.now()}.json`);
+  try {
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'stage-app' }), 'utf8');
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'pilot@example.com'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Pilot'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['add', '.'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
+
+    const preRes = spawnSync(
+      process.execPath,
+      [
+        CLI_PATH,
+        dir,
+        '--pilot-report',
+        '--pilot-stage',
+        'pre-approval',
+        '--pilot-session',
+        'sess-123',
+        '--format',
+        'json',
+        '--out',
+        snapFile,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.equal(preRes.status, 0, preRes.stderr);
+    const preReport = JSON.parse(fs.readFileSync(snapFile, 'utf8'));
+    assert.equal(preReport.preApprovalWrites.status, 'POINT_IN_TIME_GIT_CLEAN');
+    assert.equal(preReport.preApprovalWrites.count, null);
+    assert.equal(preReport.preApprovalWrites.gitTreeStatus, 'CLEAN_AT_CHECKPOINT');
+    assert.equal(preReport.preApprovalWrites.dirtyFilesAtCheckpoint, 0);
+    assert.equal(preReport.snapshotContext.sessionId, 'sess-123');
+    assert.match(preReport.snapshotContext.repoFingerprint, /^[0-9a-f]{64}$/);
+    assert.match(preReport.snapshotContext.headOid, /^[0-9a-f]{40}$/);
+    assert.deepEqual(Object.keys(preReport.workingTree).sort(), [
+      'clean',
+      'headSha',
+      'isGitRepo',
+      'modifiedCount',
+      'untrackedCount',
+    ]);
+    assert.deepEqual(Object.keys(preReport.projectStack).sort(), [
+      'framework',
+      'iconLibrary',
+      'primitiveBase',
+      'tailwindVersion',
+      'uiComponentCount',
+    ]);
+
+    // Post-session without snapshot is UNKNOWN
+    const noSnapReport = generatePilotEvidenceReport(dir, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-123',
+    });
+    assert.equal(noSnapReport.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(noSnapReport.preApprovalWrites.count, null);
+    assert.equal(noSnapReport.preApprovalWrites.gitTreeStatus, 'UNOBSERVED');
+
+    // Post-session with clean matching snapshot is POINT_IN_TIME_GIT_CLEAN (never OBSERVED_ZERO)
+    const withSnapReport = generatePilotEvidenceReport(dir, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-123',
+      preApprovalSnapshot: snapFile,
+    });
+    assert.equal(withSnapReport.preApprovalWrites.status, 'POINT_IN_TIME_GIT_CLEAN');
+    assert.equal(withSnapReport.preApprovalWrites.count, null);
+    assert.equal(withSnapReport.preApprovalWrites.gitTreeStatus, 'CLEAN_AT_CHECKPOINT');
+    assert.equal(withSnapReport.preApprovalWrites.dirtyFilesAtCheckpoint, 0);
+
+    // Markdown output prints UNKNOWN observed write count and 0 git dirty files at checkpoint
+    const mdRes = spawnSync(
+      process.execPath,
+      [
+        CLI_PATH,
+        dir,
+        '--pilot-report',
+        '--pilot-stage',
+        'post-session',
+        '--pilot-session',
+        'sess-123',
+        '--pre-approval-snapshot',
+        snapFile,
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.equal(mdRes.status, 0, mdRes.stderr);
+    assert.match(mdRes.stdout, /POINT_IN_TIME_GIT_CLEAN/);
+    assert.match(mdRes.stdout, /observed write count: UNKNOWN/);
+    assert.match(mdRes.stdout, /git dirty files at checkpoint: 0/);
+
+    // Dirty repo at pre-approval is DIRTY_AT_APPROVAL and stays DIRTY_AT_APPROVAL at post-session
+    fs.writeFileSync(path.join(dir, 'dirty.txt'), 'dirty\n', 'utf8');
+    const dirtyPre = generatePilotEvidenceReport(dir, {
+      pilotStage: 'pre-approval',
+      pilotSession: 'sess-dirty',
+    });
+    assert.equal(dirtyPre.preApprovalWrites.status, 'DIRTY_AT_APPROVAL');
+    assert.equal(dirtyPre.preApprovalWrites.count, 1);
+    assert.equal(dirtyPre.preApprovalWrites.gitTreeStatus, 'DIRTY_AT_CHECKPOINT');
+    assert.equal(dirtyPre.preApprovalWrites.dirtyFilesAtCheckpoint, 1);
+    const dirtySnapFile = path.join(os.tmpdir(), `precision-dirty-snap-${Date.now()}.json`);
+    fs.writeFileSync(dirtySnapFile, JSON.stringify(dirtyPre, null, 2), 'utf8');
+    try {
+      const dirtyPost = generatePilotEvidenceReport(dir, {
+        pilotStage: 'post-session',
+        pilotSession: 'sess-dirty',
+        preApprovalSnapshot: dirtySnapFile,
+      });
+      assert.equal(dirtyPost.preApprovalWrites.status, 'DIRTY_AT_APPROVAL');
+      assert.equal(dirtyPost.preApprovalWrites.count, 1);
+    } finally {
+      fs.rmSync(dirtySnapFile, { force: true });
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(snapFile, { force: true });
+  }
+});
+
+test('pilot snapshot verification rejects wrong repo, wrong monorepo subdir, wrong/missing session, future timestamp, different revision, unborn->committed, tampered snapshot, and .env path', () => {
+  const repoA = makeTempProject('pilot-bind-a');
+  const repoB = makeTempProject('pilot-bind-b');
+  const monoRepo = makeTempProject('pilot-bind-mono');
+  const unbornRepo = makeTempProject('pilot-bind-unborn');
+  const snapDir = makeTempProject('pilot-bind-snaps');
+
+  const initGit = (dir, files = { 'package.json': '{"name":"app"}' }) => {
+    for (const [rel, content] of Object.entries(files)) {
+      const full = path.join(dir, rel);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, content, 'utf8');
+    }
+    execFileSync('git', ['init'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'pilot@example.com'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Pilot'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['add', '.'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
+  };
+
+  try {
+    initGit(repoA, { 'package.json': '{"name":"repo-a"}' });
+    initGit(repoB, { 'package.json': '{"name":"repo-b"}' });
+    initGit(monoRepo, {
+      'apps/web/package.json': '{"name":"web"}',
+      'apps/admin/package.json': '{"name":"admin"}',
+    });
+
+    const snapA = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'pre-approval',
+      pilotSession: 'sess-a',
+    });
+    const snapAPath = path.join(snapDir, 'snap-a.json');
+    fs.writeFileSync(snapAPath, JSON.stringify(snapA, null, 2), 'utf8');
+
+    // 1. Wrong repo
+    const wrongRepo = generatePilotEvidenceReport(repoB, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-a',
+      preApprovalSnapshot: snapAPath,
+    });
+    assert.equal(wrongRepo.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(wrongRepo.preApprovalWrites.count, null);
+    assert.match(wrongRepo.preApprovalWrites.reason, /fingerprint/i);
+
+    // 2. Wrong monorepo subdir
+    const webDir = path.join(monoRepo, 'apps', 'web');
+    const adminDir = path.join(monoRepo, 'apps', 'admin');
+    const snapWeb = generatePilotEvidenceReport(webDir, {
+      pilotStage: 'pre-approval',
+      pilotSession: 'sess-mono',
+    });
+    const snapWebPath = path.join(snapDir, 'snap-web.json');
+    fs.writeFileSync(snapWebPath, JSON.stringify(snapWeb, null, 2), 'utf8');
+    const wrongSubdir = generatePilotEvidenceReport(adminDir, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-mono',
+      preApprovalSnapshot: snapWebPath,
+    });
+    assert.equal(wrongSubdir.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(wrongSubdir.preApprovalWrites.count, null);
+
+    // 3. Wrong or missing session
+    const wrongSess = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-other',
+      preApprovalSnapshot: snapAPath,
+    });
+    assert.equal(wrongSess.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(wrongSess.preApprovalWrites.count, null);
+
+    const missingPostSess = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      preApprovalSnapshot: snapAPath,
+    });
+    assert.equal(missingPostSess.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(missingPostSess.preApprovalWrites.count, null);
+
+    const snapNoSess = generatePilotEvidenceReport(repoA, { pilotStage: 'pre-approval' });
+    const snapNoSessPath = path.join(snapDir, 'snap-nosess.json');
+    fs.writeFileSync(snapNoSessPath, JSON.stringify(snapNoSess, null, 2), 'utf8');
+    const missingSnapSess = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-a',
+      preApprovalSnapshot: snapNoSessPath,
+    });
+    assert.equal(missingSnapSess.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(missingSnapSess.preApprovalWrites.count, null);
+
+    // 4. Future timestamp
+    const futureSnapPath = path.join(snapDir, 'snap-future.json');
+    fs.writeFileSync(
+      futureSnapPath,
+      JSON.stringify({ ...snapA, generatedAt: new Date(Date.now() + 3600_000).toISOString() }, null, 2),
+      'utf8'
+    );
+    const futureRes = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-a',
+      preApprovalSnapshot: futureSnapPath,
+    });
+    assert.equal(futureRes.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(futureRes.preApprovalWrites.count, null);
+    assert.match(futureRes.preApprovalWrites.reason, /future|timestamp/i);
+
+    // 5. Different revision (commit2 after commit1)
+    fs.writeFileSync(path.join(repoA, 'next.txt'), 'v2\n', 'utf8');
+    execFileSync('git', ['add', '.'], { cwd: repoA, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'commit2'], { cwd: repoA, stdio: 'ignore' });
+    const diffRev = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-a',
+      preApprovalSnapshot: snapAPath,
+    });
+    assert.equal(diffRev.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(diffRev.preApprovalWrites.count, null);
+    assert.match(diffRev.preApprovalWrites.reason, /HEAD/i);
+
+    // 6. Unborn -> committed
+    execFileSync('git', ['init'], { cwd: unbornRepo, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.email', 'pilot@example.com'], { cwd: unbornRepo, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Pilot'], { cwd: unbornRepo, stdio: 'ignore' });
+    const unbornPre = generatePilotEvidenceReport(unbornRepo, {
+      pilotStage: 'pre-approval',
+      pilotSession: 'sess-unborn',
+    });
+    assert.match(unbornPre.snapshotContext.headOid, /^UNBORN:/);
+    const unbornSnapPath = path.join(snapDir, 'snap-unborn.json');
+    fs.writeFileSync(unbornSnapPath, JSON.stringify(unbornPre, null, 2), 'utf8');
+    fs.writeFileSync(path.join(unbornRepo, 'package.json'), '{"name":"born"}', 'utf8');
+    execFileSync('git', ['add', '.'], { cwd: unbornRepo, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'first'], { cwd: unbornRepo, stdio: 'ignore' });
+    const bornPost = generatePilotEvidenceReport(unbornRepo, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-unborn',
+      preApprovalSnapshot: unbornSnapPath,
+    });
+    assert.equal(bornPost.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(bornPost.preApprovalWrites.count, null);
+
+    // 7. Tampered snapshot (clean=true but modifiedCount=1)
+    const tamperedSnapPath = path.join(snapDir, 'snap-tampered.json');
+    fs.writeFileSync(
+      tamperedSnapPath,
+      JSON.stringify({
+        ...snapWeb,
+        workingTree: { ...snapWeb.workingTree, clean: true, modifiedCount: 1 },
+      }),
+      'utf8'
+    );
+    const tamperedRes = generatePilotEvidenceReport(webDir, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-mono',
+      preApprovalSnapshot: tamperedSnapPath,
+    });
+    assert.equal(tamperedRes.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(tamperedRes.preApprovalWrites.count, null);
+
+    // 8. .env path rejection without reading
+    const envSnapPath = path.join(snapDir, '.env.local');
+    fs.writeFileSync(envSnapPath, 'SECRET=should_never_be_read\n', 'utf8');
+    const envRes = generatePilotEvidenceReport(webDir, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-mono',
+      preApprovalSnapshot: envSnapPath,
+    });
+    assert.equal(envRes.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(envRes.preApprovalWrites.count, null);
+    assert.match(envRes.preApprovalWrites.reason, /\.env/i);
+
+    // 9. CLI --pilot-session validation
+    const helpRes = spawnSync(process.execPath, [CLI_PATH, '--help'], { encoding: 'utf8' });
+    assert.equal(helpRes.status, 0);
+    assert.match(helpRes.stdout, /--pilot-session/);
+
+    for (const badArgs of [
+      [CLI_PATH, webDir, '--pilot-report', '--pilot-session'],
+      [CLI_PATH, webDir, '--pilot-report', '--pilot-session', '--format'],
+      [CLI_PATH, webDir, '--pilot-report', '--pilot-session', '   '],
+    ]) {
+      const badRes = spawnSync(process.execPath, badArgs, { encoding: 'utf8' });
+      assert.equal(badRes.status, 1);
+    }
+
+    // 10. Symlink pointing to .env* must also be refused before reading
+    const envTarget = path.join(snapDir, '.env.local');
+    const envLink = path.join(snapDir, 'linked-snap.json');
+    fs.writeFileSync(envTarget, 'SECRET=must_not_read\n', 'utf8');
+    fs.symlinkSync(envTarget, envLink);
+    const symEnvReport = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-a',
+      preApprovalSnapshot: envLink,
+    });
+    assert.equal(symEnvReport.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(symEnvReport.preApprovalWrites.count, null);
+    assert.match(symEnvReport.preApprovalWrites.reason, /Refused to read symlink targeting \.env/);
+  } finally {
+    fs.rmSync(repoA, { recursive: true, force: true });
+    fs.rmSync(repoB, { recursive: true, force: true });
+    fs.rmSync(monoRepo, { recursive: true, force: true });
+    fs.rmSync(unbornRepo, { recursive: true, force: true });
+    fs.rmSync(snapDir, { recursive: true, force: true });
   }
 });

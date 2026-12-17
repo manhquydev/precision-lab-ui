@@ -118,6 +118,46 @@ try {
   assert.match(bin('precision-lab-scan', ['--help']), /Usage:\s*scan-project\.mjs/i);
   const scanOut = JSON.parse(bin('precision-lab-scan', ['.', '--format', 'json']));
   assert.equal(typeof scanOut.framework, 'string');
+  const pilotOut = JSON.parse(bin('precision-lab-scan', ['.', '--pilot-report', '--format', 'json']));
+  assert.equal(pilotOut.installedSkill.found, true);
+  assert.equal(pilotOut.preApprovalWrites.status, 'UNKNOWN');
+  assert.equal(pilotOut.preApprovalWrites.count, null);
+
+  // Smoke dtcg-compiler.mjs & creative-engine.mjs from installed package
+  const dtcgHelp = run(process.execPath, ['node_modules/precision-lab-ui/skills/precision-lab-ui/scripts/dtcg-compiler.mjs', '--help']);
+  assert.match(dtcgHelp, /--input-format/);
+  writeFileSync(join(consumer, 'sample.html'), '<style>:root{--primary:#1D4ED8;}</style><main><h1>Smoke</h1></main>');
+  const dtcgCss = run(process.execPath, [
+    'node_modules/precision-lab-ui/skills/precision-lab-ui/scripts/dtcg-compiler.mjs',
+    '--input', 'sample.html', '--input-format', 'auto', '--output-format', 'css',
+  ]);
+  assert.match(dtcgCss, /--brand-primary/);
+  const creativeHelp = run(process.execPath, ['node_modules/precision-lab-ui/skills/precision-lab-ui/scripts/creative-engine.mjs', '--help']);
+  assert.match(creativeHelp, /Usage:\s*creative-engine\.mjs/i);
+  const creativeOutPath = join(consumer, 'creative-dir.json');
+  run(process.execPath, [
+    'node_modules/precision-lab-ui/skills/precision-lab-ui/scripts/creative-engine.mjs',
+    '--brand', 'Smoke Co', '--polarity', 'light-only', '--out', creativeOutPath,
+  ]);
+  const creativeParsed = JSON.parse(readFileSync(creativeOutPath, 'utf8'));
+  assert.equal(creativeParsed.direction.brand, 'Smoke Co');
+  assert.equal(creativeParsed.direction.polarity, 'light-only');
+
+  // Smoke --pilot-session snapshot binding in an initialized git consumer repo
+  run('git', ['init']);
+  run('git', ['config', 'user.email', 'smoke@example.com']);
+  run('git', ['config', 'user.name', 'Smoke']);
+  run('git', ['add', '.']);
+  run('git', ['commit', '-m', 'init']);
+  const preSnap = join(temp, 'pre-smoke.json');
+  bin('precision-lab-scan', ['.', '--pilot-report', '--pilot-stage', 'pre-approval', '--pilot-session', 'smoke-1', '--format', 'json', '--out', preSnap]);
+  const postMatch = JSON.parse(bin('precision-lab-scan', ['.', '--pilot-report', '--pilot-stage', 'post-session', '--pilot-session', 'smoke-1', '--pre-approval-snapshot', preSnap, '--format', 'json']));
+  assert.equal(postMatch.preApprovalWrites.status, 'POINT_IN_TIME_GIT_CLEAN');
+  assert.equal(postMatch.preApprovalWrites.count, null);
+  assert.equal(postMatch.preApprovalWrites.dirtyFilesAtCheckpoint, 0);
+  const postMismatch = JSON.parse(bin('precision-lab-scan', ['.', '--pilot-report', '--pilot-stage', 'post-session', '--pilot-session', 'smoke-other', '--pre-approval-snapshot', preSnap, '--format', 'json']));
+  assert.equal(postMismatch.preApprovalWrites.status, 'UNKNOWN');
+  assert.equal(postMismatch.preApprovalWrites.count, null);
 
   const uri = 'precision-lab://references/core-interactive-primitives';
   const requests = [
