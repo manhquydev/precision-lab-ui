@@ -33,7 +33,9 @@ export type RecipeSlug =
   | 'billing-and-quota-plans'
   | 'split-pane-triage-inspector'
   | 'async-lifecycle-data-view'
-  | 'progressive-booking-and-form-flow';
+  | 'progressive-booking-and-form-flow'
+  | 'accessible-chart-and-telemetry'
+  | 'accessible-kanban-and-board';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -525,6 +527,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           '3-step progressive booking & onboarding stepper with >=44px touch targets, text-base md:text-sm IME-safe inputs, autoComplete, aria-invalid validation, and double-submit confirmation guard.',
       },
+      'accessible-chart-and-telemetry': {
+        index: '34',
+        tabLabel: 'Accessible Chart',
+        title: 'Accessible Chart & Telemetry',
+        summary:
+          'Multi-series SVG time-series chart with role="img", <title>, timeframe and series toggles, keyboard point navigation (ArrowLeft/ArrowRight), non-clipping readout bar, and toggleable overflow-x-auto data table.',
+      },
+      'accessible-kanban-and-board': {
+        index: '35',
+        tabLabel: 'Accessible Kanban',
+        title: 'Accessible Kanban & Board',
+        summary:
+          'Mobile-first responsive Kanban board with Space/Enter grab-drop, Arrow key movement, >=44px touch Move buttons, IME-safe quick-add, and optimistic rollback on simulated API failure.',
+      },
     },
     blocksSection: {
       eyebrow: 'Full-Page Blueprints (5 registry:block)',
@@ -974,6 +990,20 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Stepper đặt lịch 3 bước với vùng chạm >=44px, ô nhập text-base md:text-sm an toàn IME, autoComplete, xác thực aria-invalid và khóa gửi trùng lặp.',
       },
+      'accessible-chart-and-telemetry': {
+        index: '34',
+        tabLabel: 'Biểu Đồ Telemetry',
+        title: 'Biểu Đồ & Telemetry Tiếp Cận Được',
+        summary:
+          'Biểu đồ chuỗi thời gian SVG đa chuỗi với role="img", <title>, chuyển đổi khung thời gian, điều hướng điểm bằng bàn phím (ArrowLeft/ArrowRight), thanh đọc không cắt chữ và bảng dữ liệu chuyển đổi được.',
+      },
+      'accessible-kanban-and-board': {
+        index: '35',
+        tabLabel: 'Bảng Kanban',
+        title: 'Bảng Kanban Tiếp Cận Được',
+        summary:
+          'Bảng Kanban đáp ứng đa thiết bị với Space/Enter nhấc-thả, điều hướng phím mũi tên, nút di chuyển chạm >=44px, thêm nhanh an toàn IME và hoàn tác lạc quan khi giả lập lỗi API.',
+      },
     },
     blocksSection: {
       eyebrow: 'Bản Thiết Kế Toàn Trang (5 registry:block)',
@@ -1390,6 +1420,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '渐进式预约与引导流程',
         summary: '3 步渐进式预约引导步进器：>=44px 触控目标、text-base md:text-sm IME 安全输入、autoComplete、aria-invalid 校验与防重复提交确认。',
       },
+      'accessible-chart-and-telemetry': {
+        index: '34',
+        tabLabel: '无障碍遥测图表',
+        title: '无障碍时序图表与遥测',
+        summary: '多序列 SVG 时序图表：支持 role="img"、<title>、时间范围与指标切换、键盘数据点导航（ArrowLeft/ArrowRight）、防裁切读数栏及可切换数据表格。',
+      },
+      'accessible-kanban-and-board': {
+        index: '35',
+        tabLabel: '无障碍看板',
+        title: '无障碍任务看板',
+        summary: '移动优先响应式看板：支持 Space/Enter 抓取放置、方向键移动、>=44px 触控移动按钮、IME 安全快速添加及模拟 API 失败时的乐观回滚。',
+      },
     },
     blocksSection: {
       eyebrow: '整页蓝图 (5 registry:block)',
@@ -1792,6 +1834,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: '段階的予約フロー',
         title: '段階的予約 & オンボーディングフロー',
         summary: '3ステップの段階的予約ステッパー：44px以上のタップ領域、IME対応 text-base md:text-sm 入力、autoComplete、aria-invalid 検証、二重送信防止。',
+      },
+      'accessible-chart-and-telemetry': {
+        index: '34',
+        tabLabel: 'アクセシブルチャート',
+        title: 'アクセシブル時系列チャート & テレメトリ',
+        summary: 'role="img" と <title> を備えたマルチ系列 SVG 時系列チャート：期間・系列切替、キーボード点移動（ArrowLeft/ArrowRight）、非クリップ表示バー、データ表切替に対応。',
+      },
+      'accessible-kanban-and-board': {
+        index: '35',
+        tabLabel: 'アクセシブルカンバン',
+        title: 'アクセシブルカンバンボード',
+        summary: 'モバイル優先のレスポンシブカンバン：Space/Enter での掴み・配置、矢印キー移動、44px以上の移動ボタン、IME対応クイック追加、API失敗時の楽観的ロールバック。',
       },
     },
     blocksSection: {
@@ -2196,6 +2250,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '단계별 예약 및 온보딩 흐름',
         summary: '3단계 예약 스텝퍼: 44px 이상 터치 타겟, IME 안전 text-base md:text-sm 입력, autoComplete, aria-invalid 검증 및 중복 제출 방지.',
       },
+      'accessible-chart-and-telemetry': {
+        index: '34',
+        tabLabel: '접근성 차트',
+        title: '접근성 시계열 차트 & 텔레메트리',
+        summary: 'role="img" 및 <title>을 갖춘 다중 시리즈 SVG 시계열 차트: 기간·시리즈 전환, 키보드 포인트 탐색(ArrowLeft/ArrowRight), 비클리핑 수치 바 및 데이터 테이블 전환.',
+      },
+      'accessible-kanban-and-board': {
+        index: '35',
+        tabLabel: '접근성 칸반',
+        title: '접근성 칸반 보드',
+        summary: '모바일 우선 반응형 칸반 보드: Space/Enter 잡기·놓기, 방향키 이동, 44px 이상 터치 이동 버튼, IME 안전 빠른 추가 및 API 실패 시 낙관적 롤백.',
+      },
     },
     blocksSection: {
       eyebrow: '전체 페이지 청사진 (5 registry:block)',
@@ -2598,6 +2664,18 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Reserva Progresiva',
         title: 'Flujo Progresivo de Reserva y Formulario',
         summary: 'Stepper de 3 pasos para reservas y onboarding con objetivos táctiles >=44px, entradas text-base md:text-sm seguras para IME, autoComplete, validación aria-invalid y bloqueo de doble envío.',
+      },
+      'accessible-chart-and-telemetry': {
+        index: '34',
+        tabLabel: 'Gráfico Accesible',
+        title: 'Gráfico Temporal y Telemetría Accesible',
+        summary: 'Gráfico SVG multiserie con role="img", <title>, conmutadores de periodo y serie, navegación por teclado (ArrowLeft/ArrowRight), barra de lectura sin recortes y tabla semántica alternable.',
+      },
+      'accessible-kanban-and-board': {
+        index: '35',
+        tabLabel: 'Tablero Kanban',
+        title: 'Tablero Kanban Accesible',
+        summary: 'Tablero Kanban adaptable móvil primero con Space/Enter para agarrar y soltar, movimiento con flechas, botones táctiles >=44px, alta rápida segura para IME y reversión optimista ante fallos simulados.',
       },
     },
     blocksSection: {

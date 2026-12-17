@@ -38,6 +38,8 @@ import { BillingAndQuotaPlansDemo } from '@/components/recipes/BillingAndQuotaPl
 import { SplitPaneTriageInspectorDemo } from '@/components/recipes/SplitPaneTriageInspectorDemo';
 import { AsyncLifecycleDataViewDemo } from '@/components/recipes/AsyncLifecycleDataViewDemo';
 import { ProgressiveBookingAndFormFlowDemo } from '@/components/recipes/ProgressiveBookingAndFormFlowDemo';
+import { AccessibleChartAndTelemetryDemo } from '@/components/recipes/AccessibleChartAndTelemetryDemo';
+import { AccessibleKanbanAndBoardDemo } from '@/components/recipes/AccessibleKanbanAndBoardDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -260,6 +262,18 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Controls',
     fallbackTags: ['booking', 'onboarding', 'stepper', 'validation', 'form'],
     renderDemo: () => <ProgressiveBookingAndFormFlowDemo />,
+  },
+  {
+    slug: 'accessible-chart-and-telemetry',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['chart', 'telemetry', 'svg', 'keyboard', 'table'],
+    renderDemo: () => <AccessibleChartAndTelemetryDemo />,
+  },
+  {
+    slug: 'accessible-kanban-and-board',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['kanban', 'board', 'keyboard', 'drag-drop', 'optimistic'],
+    renderDemo: () => <AccessibleKanbanAndBoardDemo />,
   },
 ];
 
