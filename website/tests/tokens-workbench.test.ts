@@ -14,7 +14,9 @@ import {
   buildPersistentAgentRules,
   computeBriefFingerprint,
   createApprovedBriefSnapshot,
+  decodeBriefFromSearchParams,
   detectBrownfieldSourceFormat,
+  encodeBriefToSearchParams,
   extractBrownfieldFromCompiledDtcg,
   extractBrownfieldFromComponentsJson,
   extractBrownfieldFromTailwindConfig,
@@ -519,7 +521,9 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
       'Approval Status: User-approved brief snapshot (complete; apply directly without re-asking locked decisions)'
     );
     expect(snapshot.approvedPrompt).toContain('Snapshot Studio');
-    expect(snapshot.designMd).toBe(directionResult.designMd);
+    expect(snapshot.approvedPrompt).toContain('Primary Domain Artifact:');
+    expect(snapshot.designMd).toContain(directionResult.designMd);
+    expect(snapshot.designMd).toContain('Primary Domain Artifact:');
     expect(snapshot.persistentRule.filename).toBe('CLAUDE.md');
     expect(snapshot.cliSnippet).toContain("--brand 'Snapshot Studio'");
     expect(isApprovedSnapshotCurrent(snapshot, baseDraft)).toBe(true);
@@ -535,6 +539,7 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
       { ...baseDraft, polarity: 'dark-only' },
       { ...baseDraft, brandName: 'Other Studio' },
       { ...baseDraft, visitorAction: 'Book demo' },
+      { ...baseDraft, primaryArtifact: 'Custom interactive queue inspector' },
       { ...baseDraft, primaryHex: '#0F172A' },
       { ...baseDraft, secondaryHex: '#334155' },
       { ...baseDraft, guards: { ...baseDraft.guards, noEmoji: false } },
@@ -1037,5 +1042,73 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     });
     expect(unsafeSnippet).toContain('--input ./src/globals.css');
     expect(unsafeSnippet).not.toContain('outside/secret.css');
+  });
+
+  it('grounds Domain-Artifact in BRIEF_SCENARIOS, URL search params (da max 120 chars), and exported artifacts', () => {
+    for (const spec of BRIEF_SCENARIOS) {
+      expect(typeof spec.defaultArtifact).toBe('string');
+      expect(spec.defaultArtifact.trim().length).toBeGreaterThan(10);
+    }
+
+    const overlong = '  Split-pane\n\tinspector   ' + 'x'.repeat(140);
+    const params = encodeBriefToSearchParams({
+      scenarioId: 'admin-ops',
+      scope: 'greenfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dark-only',
+      brandName: 'Ops Co',
+      visitorAction: 'Triage urgent queue',
+      primaryArtifact: overlong,
+      guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+    });
+    const rawDa = params.get('da') ?? '';
+    expect(rawDa.length).toBe(120);
+    expect(rawDa).not.toMatch(/[\n\t]/);
+
+    const decoded = decodeBriefFromSearchParams(params);
+    expect(decoded.scenarioId).toBe('admin-ops');
+    expect(decoded.primaryArtifact).toBe(rawDa);
+
+    const scenario = BRIEF_SCENARIO_MAP['admin-ops'];
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'Ops Co',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'dark-only',
+    });
+    const draft: BriefDraftInput = {
+      scenarioId: 'admin-ops',
+      scope: 'greenfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dark-only',
+      brandName: 'Ops Co',
+      visitorAction: 'Triage urgent queue',
+      primaryArtifact: 'Split-pane operational triage queue',
+      guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+    };
+    const snap = createApprovedBriefSnapshot(
+      {
+        scenario,
+        scope: draft.scope,
+        framework: draft.framework,
+        assistant: draft.assistant,
+        polarity: draft.polarity,
+        brandName: draft.brandName,
+        visitorAction: draft.visitorAction,
+        primaryArtifact: draft.primaryArtifact,
+        guards: draft.guards,
+        directionResult,
+      },
+      computeBriefFingerprint(draft)
+    );
+    expect(snap.approvedPrompt).toContain('Primary Domain Artifact: Split-pane operational triage queue');
+    expect(snap.approvedPrompt).toContain('generic 3-column SaaS feature card grids');
+    expect(snap.designMd).toContain('Primary Domain Artifact: Split-pane operational triage queue');
+    expect(isApprovedSnapshotCurrent(snap, draft)).toBe(true);
+    expect(isApprovedSnapshotCurrent(snap, { ...draft, primaryArtifact: 'Another artifact' })).toBe(false);
   });
 });

@@ -35,6 +35,7 @@ import { AiApprovalAndDiffReviewDemo } from '@/components/recipes/AiApprovalAndD
 import { FacetedFilterAndWizardDemo } from '@/components/recipes/FacetedFilterAndWizardDemo';
 import { AiPromptComposerDemo } from '@/components/recipes/AiPromptComposerDemo';
 import { BillingAndQuotaPlansDemo } from '@/components/recipes/BillingAndQuotaPlansDemo';
+import { SplitPaneTriageInspectorDemo } from '@/components/recipes/SplitPaneTriageInspectorDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -239,6 +240,12 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Controls',
     fallbackTags: ['billing', 'quota', 'plans', 'invoices', 'dialog'],
     renderDemo: () => <BillingAndQuotaPlansDemo />,
+  },
+  {
+    slug: 'split-pane-triage-inspector',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['triage', 'inspector', 'split-pane', 'keyboard', 'dialog'],
+    renderDemo: () => <SplitPaneTriageInspectorDemo />,
   },
 ];
 

@@ -501,6 +501,178 @@ const saved = ref(false);
       </main>`
     ),
   },
+  'block-ops-triage-workbench': {
+    react: (n) => `import * as React from 'react';
+
+export function ${n}() {
+  const [filter, setFilter] = React.useState<'all' | 'urgent' | 'needs-review'>('all');
+  const [selectedId, setSelectedId] = React.useState('TRG-4018');
+  const [statusNote, setStatusNote] = React.useState('Ready');
+  const items = [
+    { id: 'TRG-4018', title: 'Checkout VAT exemption mismatch', priority: 'urgent', timestamp: '2026-12-17 09:42' },
+    { id: 'TRG-4017', title: 'Role permission boundary review', priority: 'needs-review', timestamp: '2026-12-17 09:15' },
+  ];
+  const visible = items.filter((item) => filter === 'all' || item.priority === filter);
+  const active = visible.find((item) => item.id === selectedId) ?? visible[0];
+
+  return (
+    <div data-block="block-ops-triage-workbench" className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:min-h-11 focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-[var(--brand-foreground)]">
+        Skip to content
+      </a>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3">
+        <span className="text-sm font-semibold">Operations Triage Workbench</span>
+        <span role="status" aria-live="polite" className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+          {statusNote}
+        </span>
+      </header>
+      <main id="main-content" className="mx-auto grid max-w-6xl min-w-0 grid-cols-1 gap-4 overflow-x-clip p-4 lg:grid-cols-12">
+        <section className="min-w-0 space-y-3 lg:col-span-7">
+          <div role="tablist" aria-label="Queue filter" className="inline-flex flex-wrap gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-1">
+            {(['all', 'urgent', 'needs-review'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                aria-selected={filter === f}
+                onClick={() => setFilter(f)}
+                className="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+          <div role="listbox" aria-label="Triage queue" className="space-y-2">
+            {visible.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="option"
+                aria-selected={active?.id === item.id}
+                onClick={() => setSelectedId(item.id)}
+                className="flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+              >
+                <div className="flex w-full justify-between font-mono text-xs tabular-nums">
+                  <span>{item.id}</span>
+                  <span>{item.timestamp}</span>
+                </div>
+                <span className="text-sm font-medium">{item.title}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+        <aside className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:sticky lg:top-6 lg:col-span-5">
+          <h1 className="font-mono text-xs tabular-nums text-[var(--brand-primary)]">{active?.id}</h1>
+          <p className="mt-1 text-base font-semibold">{active?.title}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setStatusNote('Approved ' + (active?.id ?? ''))}
+              className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              onClick={() => setStatusNote('Assigned ' + (active?.id ?? ''))}
+              className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+            >
+              Assign
+            </button>
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed, ref } from 'vue';
+const items = [
+  { id: 'TRG-4018', title: 'Checkout VAT exemption mismatch', priority: 'urgent', timestamp: '2026-12-17 09:42' },
+  { id: 'TRG-4017', title: 'Role permission boundary review', priority: 'needs-review', timestamp: '2026-12-17 09:15' },
+];
+const filter = ref<'all' | 'urgent' | 'needs-review'>('all');
+const selectedId = ref(items[0].id);
+const statusNote = ref('Ready');
+const visible = computed(() => items.filter((i) => filter.value === 'all' || i.priority === filter.value));
+const active = computed(() => visible.value.find((i) => i.id === selectedId.value) ?? visible.value[0]);
+</script>
+<template>
+  <div data-block="block-ops-triage-workbench" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+    <main id="main-content" class="mx-auto grid max-w-6xl min-w-0 grid-cols-1 gap-4 overflow-x-clip p-4 lg:grid-cols-12">
+      <section class="min-w-0 space-y-3 lg:col-span-7">
+        <div role="tablist" aria-label="Queue filter" class="inline-flex gap-1">
+          <button v-for="f in ['all', 'urgent', 'needs-review']" :key="f" type="button" role="tab" :aria-selected="filter === f" @click="filter = f as any" class="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{{ f }}</button>
+        </div>
+        <div role="listbox" aria-label="Triage queue" class="space-y-2">
+          <button v-for="item in visible" :key="item.id" type="button" role="option" :aria-selected="active?.id === item.id" @click="selectedId = item.id" class="flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+            <span class="font-mono text-xs tabular-nums">{{ item.id }}</span>
+            <span class="text-sm font-medium">{{ item.title }}</span>
+          </button>
+        </div>
+      </section>
+      <aside class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-5">
+        <h1 class="font-mono text-xs tabular-nums">{{ active?.id }}</h1>
+        <p class="mt-1 text-base font-semibold">{{ active?.title }}</p>
+        <p role="status" aria-live="polite" class="mt-2 text-xs text-[var(--text-muted)]">{{ statusNote }}</p>
+        <button type="button" @click="statusNote = 'Approved'" class="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Approve</button>
+      </aside>
+    </main>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  const items = [
+    { id: 'TRG-4018', title: 'Checkout VAT exemption mismatch', priority: 'urgent', timestamp: '2026-12-17 09:42' },
+    { id: 'TRG-4017', title: 'Role permission boundary review', priority: 'needs-review', timestamp: '2026-12-17 09:15' },
+  ];
+  let filter = $state<'all' | 'urgent' | 'needs-review'>('all');
+  let selectedId = $state(items[0].id);
+  let statusNote = $state('Ready');
+  let visible = $derived(items.filter((i) => filter === 'all' || i.priority === filter));
+  let active = $derived(visible.find((i) => i.id === selectedId) ?? visible[0]);
+</script>
+<div data-block="block-ops-triage-workbench" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+  <main id="main-content" class="mx-auto grid max-w-6xl min-w-0 grid-cols-1 gap-4 overflow-x-clip p-4 lg:grid-cols-12">
+    <section class="min-w-0 space-y-3 lg:col-span-7">
+      <div role="tablist" aria-label="Queue filter" class="inline-flex gap-1">
+        {#each ['all', 'urgent', 'needs-review'] as f}
+          <button type="button" role="tab" aria-selected={filter === f} onclick={() => (filter = f as any)} class="min-h-11 touch-manipulation rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{f}</button>
+        {/each}
+      </div>
+      <div role="listbox" aria-label="Triage queue" class="space-y-2">
+        {#each visible as item (item.id)}
+          <button type="button" role="option" aria-selected={active?.id === item.id} onclick={() => (selectedId = item.id)} class="flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+            <span class="font-mono text-xs tabular-nums">{item.id}</span>
+            <span class="text-sm font-medium">{item.title}</span>
+          </button>
+        {/each}
+      </div>
+    </section>
+    <aside class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-5">
+      <h1 class="font-mono text-xs tabular-nums">{active?.id}</h1>
+      <p class="mt-1 text-base font-semibold">{active?.title}</p>
+      <p role="status" aria-live="polite" class="mt-2 text-xs text-[var(--text-muted)]">{statusNote}</p>
+      <button type="button" onclick={() => (statusNote = 'Approved')} class="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Approve</button>
+    </aside>
+  </main>
+</div>`,
+    wc: (tag, cls) => wcBlockShell(
+      tag,
+      cls,
+      `@media (min-width: 960px) { main { grid-template-columns: 7fr 5fr; } }`,
+      `<main id="main-content" data-block="block-ops-triage-workbench">
+        <section class="panel">
+          <div role="tablist" aria-label="Queue filter"><button type="button" class="btn" role="tab" aria-selected="true">All</button> <button type="button" class="btn-ghost" role="tab" aria-selected="false">Urgent</button></div>
+          <div role="listbox" aria-label="Triage queue" style="margin-top:0.75rem;"><button type="button" class="btn-ghost" role="option" aria-selected="true" style="width:100%;text-align:left;font-variant-numeric:tabular-nums;">TRG-4018 Checkout VAT exemption mismatch</button></div>
+        </section>
+        <aside class="panel">
+          <h1>TRG-4018</h1>
+          <p>Reverse-charge tax ID validation mismatch.</p>
+          <button type="button" class="btn">Approve</button>
+        </aside>
+      </main>`
+    ),
+  },
 };
 
 export const PAGE_BLOCKS = [
@@ -586,6 +758,26 @@ export const PAGE_BLOCKS = [
     ],
     agentPrompt:
       'Compose the Settings & Billing block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire responsive-app-shell, auth-and-settings-flow, billing-and-quota-plans, form-validation-kit, and feedback-primitives.',
+  },
+  {
+    slug: 'block-ops-triage-workbench',
+    name: 'Operations Triage Workbench Block',
+    type: 'registry:block',
+    category: 'editorial-ops',
+    tags: ['ops', 'triage', 'inspector', 'queue', 'combobox'],
+    aesthetics: ['Obsidian Dark', 'Crisp Light', 'Precision Telemetry'],
+    motionLevel: 'minimal',
+    description:
+      'Full-page operations triage workbench composing responsive app shell, split-pane triage inspector, accessible combobox, and feedback primitives.',
+    dependencies: ['lucide-react'],
+    registryDependencies: [
+      'responsive-app-shell',
+      'split-pane-triage-inspector',
+      'accessible-combobox',
+      'feedback-primitives',
+    ],
+    agentPrompt:
+      'Compose the Operations Triage Workbench block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire responsive-app-shell, split-pane-triage-inspector, accessible-combobox, and feedback-primitives with tabular-nums IDs and >= 44px touch targets.',
   },
 ];
 

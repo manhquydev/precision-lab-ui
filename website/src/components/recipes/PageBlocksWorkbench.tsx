@@ -514,6 +514,121 @@ function SettingsAndBillingPreview() {
   );
 }
 
+function OpsTriageWorkbenchPreview() {
+  const [filter, setFilter] = useState<'all' | 'urgent' | 'needs-review'>('all');
+  const [selectedId, setSelectedId] = useState('TRG-4018');
+  const [approvedIds, setApprovedIds] = useState<string[]>([]);
+
+  const items = [
+    {
+      id: 'TRG-4018',
+      title: 'Checkout VAT exemption mismatch',
+      priority: 'urgent' as const,
+      requester: 'Linh Nguyen',
+      timestamp: '09:42 UTC',
+    },
+    {
+      id: 'TRG-4017',
+      title: 'Role permission boundary review',
+      priority: 'needs-review' as const,
+      requester: 'Kenji Sato',
+      timestamp: '09:15 UTC',
+    },
+    {
+      id: 'TRG-4015',
+      title: 'Catalog rate-limit burst threshold',
+      priority: 'urgent' as const,
+      requester: 'Elena Vance',
+      timestamp: '08:30 UTC',
+    },
+  ];
+
+  const visible = items.filter((item) => filter === 'all' || item.priority === filter);
+  const active = visible.find((item) => item.id === selectedId) ?? visible[0];
+
+  return (
+    <div className="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+          Operations Triage Workbench
+        </span>
+        <div role="tablist" aria-label="Queue filter" className="inline-flex flex-wrap gap-1">
+          {(['all', 'urgent', 'needs-review'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              role="tab"
+              aria-selected={filter === f}
+              onClick={() => setFilter(f)}
+              className={`min-h-11 touch-manipulation rounded-lg border px-2.5 text-xs font-medium transition-colors ${
+                filter === f
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)]'
+              }`}
+            >
+              {f === 'needs-review' ? 'Needs Review' : f === 'urgent' ? 'Urgent' : 'All'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+        <div role="listbox" aria-label="Triage queue" className="min-w-0 space-y-2 lg:col-span-7">
+          {visible.map((item) => {
+            const isSelected = active?.id === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => setSelectedId(item.id)}
+                className={`flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
+                  isSelected
+                    ? 'border-[var(--brand-primary)] bg-[var(--surface-elevated)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--surface-canvas)]'
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                  <span className="font-semibold text-[var(--brand-primary)]">{item.id}</span>
+                  <span>{item.timestamp}</span>
+                </div>
+                <div className="line-clamp-1 text-xs font-medium text-[var(--text-primary)]">
+                  {item.title}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {active ? (
+          <aside className="min-w-0 space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3.5 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-semibold tabular-nums text-[var(--brand-primary)]">
+                {active.id}
+              </span>
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {approvedIds.includes(active.id) ? 'Approved' : 'Open'}
+              </span>
+            </div>
+            <div className="text-sm font-semibold text-[var(--text-primary)]">{active.title}</div>
+            <div className="text-xs text-[var(--text-muted)]">Requester: {active.requester}</div>
+            <button
+              type="button"
+              onClick={() =>
+                setApprovedIds((prev) => (prev.includes(active.id) ? prev : [...prev, active.id]))
+              }
+              className="min-h-11 w-full touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90"
+            >
+              {approvedIds.includes(active.id) ? 'Approved' : 'Approve Item'}
+            </button>
+          </aside>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWorkbenchProps) {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].blocksSection;
@@ -558,6 +673,8 @@ export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWor
         return <AdminOpsConsolePreview />;
       case 'block-settings-and-billing':
         return <SettingsAndBillingPreview />;
+      case 'block-ops-triage-workbench':
+        return <OpsTriageWorkbenchPreview />;
       default:
         return <AiChatStudioPreview />;
     }

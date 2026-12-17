@@ -33,10 +33,13 @@ import {
   BRIEF_SCENARIO_MAP,
   SAMPLE_COMPONENTS_JSON,
   SAMPLE_GLOBALS_CSS,
+  MAX_PRIMARY_ARTIFACT_LENGTH,
   SAMPLE_TAILWIND_CONFIG,
   computeBriefFingerprint,
   createApprovedBriefSnapshot,
+  decodeBriefFromSearchParams,
   detectBrownfieldSourceFormat,
+  encodeBriefToSearchParams,
   extractBrownfieldFromCompiledDtcg,
   extractBrownfieldFromComponentsJson,
   extractBrownfieldFromTailwindConfig,
@@ -286,6 +289,7 @@ export function TokensWorkbench({
   const [briefPolarity, setBriefPolarity] = useState<BriefPolarity>('dual-polarity');
   const [briefBrandName, setBriefBrandName] = useState<string>('Acme Studio');
   const [briefVisitorAction, setBriefVisitorAction] = useState<string>('');
+  const [briefPrimaryArtifact, setBriefPrimaryArtifact] = useState<string>('');
   const [briefGuards, setBriefGuards] = useState<BriefGuards>({
     noEmoji: true,
     strictContrast: true,
@@ -379,6 +383,7 @@ export function TokensWorkbench({
     let initBriefPrimaryHex = '';
     let initBriefSecondaryHex = '';
     let initBriefVisitorAction = '';
+    let initBriefPrimaryArtifact = '';
     let initBriefGuards: BriefGuards = {
       noEmoji: true,
       strictContrast: true,
@@ -492,6 +497,11 @@ export function TokensWorkbench({
         initBriefVisitorAction = qAction;
         setBriefVisitorAction(qAction);
       }
+      const decodedBrief = decodeBriefFromSearchParams(params);
+      if (decodedBrief.primaryArtifact) {
+        initBriefPrimaryArtifact = decodedBrief.primaryArtifact;
+        setBriefPrimaryArtifact(decodedBrief.primaryArtifact);
+      }
     }
     didHydrateUrlRef.current = true;
 
@@ -562,6 +572,7 @@ export function TokensWorkbench({
               polarity: initBriefPolarity,
               brandName: initBriefBrandName,
               visitorAction: initBriefVisitorAction,
+              primaryArtifact: initBriefPrimaryArtifact,
               primaryHex: initBriefPrimaryHex || undefined,
               secondaryHex: initBriefSecondaryHex || undefined,
               guards: initBriefGuards,
@@ -584,26 +595,24 @@ export function TokensWorkbench({
   // Sync workbench state to URL query string via replaceState
   useEffect(() => {
     if (!didHydrateUrlRef.current || typeof window === 'undefined') return;
-    const params = new URLSearchParams();
+    let params = new URLSearchParams();
     params.set('tab', activeTab);
     if (activeTab === 'brief') {
-      params.set('scenario', briefScenario);
-      if (briefScenario === 'custom') {
-        params.set('cAes', customAesthetic);
-        params.set('cLay', customLayoutGrammar);
-      }
-      params.set('scope', briefScope);
-      params.set('fw', briefFramework);
-      params.set('agent', briefAssistant);
-      params.set('bPol', briefPolarity);
-      params.set('brand', briefBrandName.trim() || 'Acme Studio');
-      if (briefPrimaryHex.trim()) params.set('pHex', briefPrimaryHex.trim());
-      if (briefSecondaryHex.trim()) params.set('sHex', briefSecondaryHex.trim());
-      if (briefVisitorAction.trim()) params.set('action', briefVisitorAction.trim());
-      const guardsBitstring = `${briefGuards.noEmoji ? '1' : '0'}${briefGuards.strictContrast ? '1' : '0'}${briefGuards.mobileTouchAndZoom ? '1' : '0'}${briefGuards.respectReducedMotion ? '1' : '0'}`;
-      if (guardsBitstring !== '1111') {
-        params.set('guards', guardsBitstring);
-      }
+      params = encodeBriefToSearchParams({
+        scenarioId: briefScenario,
+        customAesthetic,
+        customLayoutGrammar,
+        scope: briefScope,
+        framework: briefFramework,
+        assistant: briefAssistant,
+        polarity: briefPolarity,
+        brandName: briefBrandName,
+        primaryHex: briefPrimaryHex,
+        secondaryHex: briefSecondaryHex,
+        visitorAction: briefVisitorAction,
+        primaryArtifact: briefPrimaryArtifact,
+        guards: briefGuards,
+      });
     } else {
       params.set('aesthetic', aesthetic);
       params.set('polarity', polarity);
@@ -633,6 +642,7 @@ export function TokensWorkbench({
     briefPrimaryHex,
     briefSecondaryHex,
     briefVisitorAction,
+    briefPrimaryArtifact,
     briefGuards,
   ]);
 
@@ -646,6 +656,7 @@ export function TokensWorkbench({
     polarity: briefPolarity,
     brandName: briefBrandName,
     visitorAction: briefVisitorAction,
+    primaryArtifact: briefPrimaryArtifact,
     primaryHex: briefPrimaryHex.trim() || undefined,
     secondaryHex: briefSecondaryHex.trim() || undefined,
     guards: briefGuards,
@@ -826,6 +837,7 @@ export function TokensWorkbench({
           polarity: briefPolarity,
           brandName: briefBrandName,
           visitorAction: briefVisitorAction,
+          primaryArtifact: briefPrimaryArtifact,
           primaryHex: pHex || undefined,
           secondaryHex: sHex || undefined,
           guards: briefGuards,
@@ -1603,6 +1615,24 @@ export function TokensWorkbench({
                     className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
                   />
                 </div>
+              </div>
+              <div className="min-w-0">
+                <label
+                  htmlFor="brief-primary-artifact"
+                  className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                >
+                  {copy.brief.primaryArtifactLabel}
+                </label>
+                <input
+                  id="brief-primary-artifact"
+                  type="text"
+                  maxLength={MAX_PRIMARY_ARTIFACT_LENGTH}
+                  value={briefPrimaryArtifact}
+                  onChange={(e) => setBriefPrimaryArtifact(e.target.value.slice(0, MAX_PRIMARY_ARTIFACT_LENGTH))}
+                  placeholder={BRIEF_SCENARIO_MAP[briefScenario].defaultArtifact || copy.brief.primaryArtifactPlaceholder}
+                  className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-base text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+                />
+                <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.brief.primaryArtifactHint}</p>
               </div>
               <div className="space-y-1.5">
                 <div className="font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]">

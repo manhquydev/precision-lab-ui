@@ -30,7 +30,8 @@ export type RecipeSlug =
   | 'ai-approval-and-diff-review'
   | 'faceted-filter-and-wizard'
   | 'ai-prompt-composer'
-  | 'billing-and-quota-plans';
+  | 'billing-and-quota-plans'
+  | 'split-pane-triage-inspector';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -501,9 +502,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Monthly/annual billing cycle switcher, role="meter" usage quota bars, 3 plan tier cards, native <dialog> confirmation, and overflow-x-auto invoice table.',
       },
+      'split-pane-triage-inspector': {
+        index: '31',
+        tabLabel: 'Triage Inspector',
+        title: 'Split-Pane Triage Inspector',
+        summary:
+          'Filterable operational queue with roving keyboard selection, sticky desktop inspector, ready/loading/empty/error states, and mobile native <dialog> detail sheet.',
+      },
     },
     blocksSection: {
-      eyebrow: 'Full-Page Blueprints (4 registry:block)',
+      eyebrow: 'Full-Page Blueprints (5 registry:block)',
       title: 'Full-Page Registry Blocks',
       subtitle: 'Install multi-recipe page architectures in one shadcn CLI command with resolved registryDependencies and framework variants.',
       depsLabel: 'Composed recipes',
@@ -929,9 +937,16 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Bộ chuyển chu kỳ tháng/năm, thanh đo hạn mức role="meter", 3 thẻ gói cước, hộp thoại <dialog> xác nhận đổi gói và bảng hóa đơn overflow-x-auto.',
       },
+      'split-pane-triage-inspector': {
+        index: '31',
+        tabLabel: 'Kiểm Tra Phân Loại',
+        title: 'Trình Kiểm Tra Phân Loại Hai Khung',
+        summary:
+          'Hàng đợi lọc theo mức độ với điều hướng bàn phím, khung chi tiết cố định trên desktop, 4 trạng thái và hộp thoại <dialog> trên mobile.',
+      },
     },
     blocksSection: {
-      eyebrow: 'Bản Thiết Kế Toàn Trang (4 registry:block)',
+      eyebrow: 'Bản Thiết Kế Toàn Trang (5 registry:block)',
       title: 'Khối Giao Diện Toàn Trang (Registry Blocks)',
       subtitle: 'Cài đặt kiến trúc toàn trang kết hợp nhiều mẫu chỉ với một lệnh shadcn CLI kèm registryDependencies đã phân giải.',
       depsLabel: 'Thành phần kết hợp',
@@ -1327,9 +1342,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '计费方案与用量配额',
         summary: '月付/年付切换、role="meter" 用量配额条、三档方案卡片、原生 <dialog> 变更确认弹窗与可横向滚动账单表。',
       },
+      'split-pane-triage-inspector': {
+        index: '31',
+        tabLabel: '分诊检查器',
+        title: '双栏分诊检查器',
+        summary: '可筛选运营队列、方向键导航、桌面端吸顶检查器、四态切换以及移动端原生 <dialog> 详情抽屉。',
+      },
     },
     blocksSection: {
-      eyebrow: '整页蓝图 (4 registry:block)',
+      eyebrow: '整页蓝图 (5 registry:block)',
       title: '整页注册表区块 (Registry Blocks)',
       subtitle: '通过一条 shadcn CLI 命令安装组合多个配方的整页架构，自动解析 registryDependencies 与多框架变体。',
       depsLabel: '组合配方',
@@ -1712,9 +1733,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '課金プランと使用量クォータ',
         summary: '月額/年額切替、role="meter" 使用量バー、3プランカード、ネイティブ <dialog> 変更確認モーダル、請求履歴テーブルを搭載。',
       },
+      'split-pane-triage-inspector': {
+        index: '31',
+        tabLabel: 'トリアージ検査',
+        title: '2ペイン トリアージ インスペクタ',
+        summary: 'フィルタ可能なキュー一覧、キーボード選択、固定デスクトップインスペクタ、状態切替、モバイル <dialog> 詳細シート。',
+      },
     },
     blocksSection: {
-      eyebrow: 'フルページ設計図 (4 registry:block)',
+      eyebrow: 'フルページ設計図 (5 registry:block)',
       title: 'フルページ Registry Blocks',
       subtitle: '複数レシピを組み合わせたページ構成を1つの shadcn CLI コマンドで導入。registryDependencies と各フレームワーク版を自動解決。',
       depsLabel: '構成レシピ',
@@ -2097,9 +2124,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '결제 플랜 및 사용량 할당량',
         summary: '월간/연간 주기 전환, role="meter" 사용량 바, 3개 플랜 카드, 네이티브 <dialog> 변경 확인 및 청구 내역 테이블을 포함.',
       },
+      'split-pane-triage-inspector': {
+        index: '31',
+        tabLabel: '트리아지 인스펙터',
+        title: '분할 창 트리아지 인스펙터',
+        summary: '필터링 가능한 운영 큐, 키보드 탐색, 고정형 데스크톱 인스펙터, 4가지 상태 전환 및 모바일 네이티브 <dialog> 상세 시트.',
+      },
     },
     blocksSection: {
-      eyebrow: '전체 페이지 청사진 (4 registry:block)',
+      eyebrow: '전체 페이지 청사진 (5 registry:block)',
       title: '전체 페이지 Registry Blocks',
       subtitle: '여러 레시피를 조합한 전체 페이지 아키텍처를 단일 shadcn CLI 명령으로 설치하고 registryDependencies를 자동 해석합니다.',
       depsLabel: '구성 레시피',
@@ -2482,9 +2515,15 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: 'Planes de Facturación y Cuota de Uso',
         summary: 'Selector mensual/anual, barras de cuota role="meter", 3 planes, confirmación en <dialog> nativo y tabla de facturas con scroll horizontal.',
       },
+      'split-pane-triage-inspector': {
+        index: '31',
+        tabLabel: 'Inspector de Triaje',
+        title: 'Inspector de Triaje de Panel Dividido',
+        summary: 'Cola operativa filtrable con navegación por teclado, inspector fijo en escritorio, 4 estados y hoja <dialog> nativa en móvil.',
+      },
     },
     blocksSection: {
-      eyebrow: 'Planos de Página Completa (4 registry:block)',
+      eyebrow: 'Planos de Página Completa (5 registry:block)',
       title: 'Bloques de Página Completa (Registry Blocks)',
       subtitle: 'Instala arquitecturas de página completa con un solo comando shadcn CLI y dependencias registryDependencies resueltas.',
       depsLabel: 'Recetas compuestas',

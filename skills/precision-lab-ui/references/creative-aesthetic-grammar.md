@@ -73,6 +73,7 @@ Every motion archetype MUST animate compositor-only properties (`transform`, `op
 Apply these Precision Lab examples only where they fit the approved direction. Do not substitute the example colors, layout or exports for the user's choices.
 
 1. **Reject Uniform 3-Column SaaS Card Grids:** Vary composition rhythm using `2x2` / `2x1` / `1x1` Bento spans (`adaptive-bento-grid.tsx`) or `42/58` asymmetric splits.
+2. **Domain-Artifact Grounding:** Anchor the hero and primary canvas around one concrete interactive **Primary Domain Artifact** (e.g., live tier comparator, split-pane triage inspector, slot picker, or prompt composer) rather than generic 3-card feature filler.
 2. **Surface Contrast Over Drop Shadows:** Express elevation through luminance steps (`#09090B` -> `#111115` -> `#1C1C22`) and `1px` hairline borders before reaching for blurred drop shadows.
 3. **Zero Mobile `backdrop-blur`:** Protect `iOS WKWebView` VRAM budgets by keeping frosted-glass blur off mobile sheets and stacked cards.
 4. **Single Source of Truth (`registry.json`):** Query `search_pattern_registry` or `precision-lab://registry/json` to pull stack-agnostic behavior prompts and verified TSX recipes aligned with your chosen archetype.
