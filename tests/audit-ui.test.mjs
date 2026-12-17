@@ -20,6 +20,7 @@ import {
   SAFE_FIX_RULES,
 } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
 import {
+  collectCrossRouteDrift,
   collectUxHeuristics,
   computeSlopStack,
   parseDesignContract,
@@ -1318,4 +1319,105 @@ test('CLI --hook-stdin & --design-doc auto-discover DESIGN.md + components/ui an
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('3 new UX heuristics (26 total): rigid-desktop-grid, unhandled-async-triad, multi-route-layout-drift', () => {
+  // 1. rigid-desktop-grid
+  const badGrid = [
+    'export function BadGrid() {',
+    '  return (',
+    '    <section>',
+    '      <div className="grid grid-cols-4 gap-4">A</div>',
+    '      <div className="grid grid-cols-[240px_1fr] gap-4">B</div>',
+    '      <div className="w-[420px] p-4">C</div>',
+    '    </section>',
+    '  );',
+    '}',
+  ].join('\n');
+  const gridFindings = collectUxHeuristics('BadGrid.tsx', badGrid).filter(
+    (f) => f.rule === 'rigid-desktop-grid'
+  );
+  assert.equal(gridFindings.length, 3);
+  assert.deepEqual(gridFindings.map((f) => f.line), [4, 5, 6]);
+
+  const goodGrid = [
+    'export function GoodGrid() {',
+    '  return (',
+    '    <section>',
+    '      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">A</div>',
+    '      <div className="grid grid-cols-1 gap-4 md:grid-cols-[240px_1fr]">B</div>',
+    '      <div className="grid grid-cols-3 gap-1">Segmented</div>',
+    '      <div className="w-[420px] max-w-full p-4">C</div>',
+    '      <div className="overflow-x-auto"><div className="min-w-[420px]">D</div><table className="min-w-[600px]" /></div>',
+    '    </section>',
+    '  );',
+    '}',
+  ].join('\n');
+  const goodGridFindings = collectUxHeuristics('GoodGrid.tsx', goodGrid).filter(
+    (f) => f.rule === 'rigid-desktop-grid'
+  );
+  assert.deepEqual(goodGridFindings, []);
+
+  // 2. unhandled-async-triad
+  const badAsync = [
+    'export function DeployList() {',
+    '  const { data = [], isLoading } = useQuery({ queryKey: ["deploys"] });',
+    '  if (isLoading) return <div aria-busy="true">Loading</div>;',
+    '  return <ul>{data.map((d: any) => <li key={d.id}>{d.name}</li>)}</ul>;',
+    '}',
+  ].join('\n');
+  const asyncFindings = collectUxHeuristics('DeployList.tsx', badAsync).filter(
+    (f) => f.rule === 'unhandled-async-triad'
+  );
+  assert.equal(asyncFindings.length, 1);
+  assert.match(asyncFindings[0].message, /error, empty/);
+
+  const goodAsync = [
+    'export function GoodDeployList() {',
+    '  const { data = [], isLoading, isError } = useQuery({ queryKey: ["deploys"] });',
+    '  if (isLoading) return <div aria-busy="true">Loading</div>;',
+    '  if (isError) return <div role="alert">Error</div>;',
+    '  if (data.length === 0) return <div>Empty</div>;',
+    '  return <ul>{data.map((d: any) => <li key={d.id}>{d.name}</li>)}</ul>;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    collectUxHeuristics('GoodDeployList.tsx', goodAsync).filter(
+      (f) => f.rule === 'unhandled-async-triad'
+    ),
+    []
+  );
+  assert.deepEqual(
+    collectUxHeuristics('DeployList.test.tsx', badAsync).filter(
+      (f) => f.rule === 'unhandled-async-triad'
+    ),
+    []
+  );
+
+  // 3. multi-route-layout-drift (single-file contract + cross-route consensus)
+  const routeContract = parseDesignContract(
+    'Preset: a4-duo\nPage Max-Width: `max-w-7xl`\nPage Shell: `<PageShell>`\n'
+  );
+  assert.equal(routeContract.pageMaxWidth, 'max-w-7xl');
+  assert.equal(routeContract.pageShell, 'PageShell');
+
+  const driftedRoute = [
+    'export function BillingRoute() {',
+    '  return <main className="mx-auto max-w-4xl px-6">Billing</main>;',
+    '}',
+  ].join('\n');
+  const contractDrift = collectUxHeuristics('src/routes/billing.tsx', driftedRoute, {
+    designContract: routeContract,
+  }).filter((f) => f.rule === 'multi-route-layout-drift');
+  assert.equal(contractDrift.length, 1);
+
+  const crossDrift = collectCrossRouteDrift([
+    { file: 'src/routes/overview.tsx', content: 'export function A() { return <main className="mx-auto max-w-7xl">A</main>; }' },
+    { file: 'src/routes/deploys.tsx', content: 'export function B() { return <main className="mx-auto max-w-7xl">B</main>; }' },
+    { file: 'src/routes/billing.tsx', content: driftedRoute },
+    { file: 'src/routes/__root.tsx', content: 'export function Root() { return <div className="mx-auto max-w-2xl">Root</div>; }' },
+  ]);
+  assert.equal(crossDrift.length, 1);
+  assert.equal(crossDrift[0].file, 'src/routes/billing.tsx');
+  assert.equal(crossDrift[0].rule, 'multi-route-layout-drift');
 });
