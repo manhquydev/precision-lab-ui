@@ -17,6 +17,8 @@ import {
 import {
   auditContent,
   collectUxHeuristics,
+  computeSlopStack,
+  parseDesignContract,
   applySafeUiFixes,
   generateAgentHookConfig,
   type AgentHookTarget,
@@ -30,6 +32,7 @@ import {
   VALID_RULE_TARGETS,
   scanProjectPayloads,
   formatAntiReinventionRules,
+  diagnoseProjectUiReadiness,
   type RuleTarget,
 } from '@/lib/project-scanner';
 
@@ -413,7 +416,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 30 recipes, 4 blocks, or 14 refs.',
+    description: 'List or fetch 31 recipes, 5 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -453,7 +456,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 19 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 23 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -466,6 +469,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         fixDryRun: { type: 'boolean', default: false },
         emitHook: { type: 'string', enum: ['claude', 'cursor', 'git-pre-commit'] },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
+        designDoc: { type: 'string', description: 'Optional DESIGN.md text or path.' },
       },
     },
     outputSchema: { type: 'object', required: ['uxScore', 'findings', 'repairPrompt'] },
@@ -533,7 +537,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 30 recipes & 4 blocks; compact=true default.',
+    description: 'Search 31 recipes & 5 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -620,6 +624,7 @@ export const EDGE_TOOL_DEFINITIONS = [
           },
         },
         emitRules: { type: 'string', enum: [...VALID_RULE_TARGETS] },
+        doctor: { type: 'boolean', description: 'Include brownfield UI readiness diagnosis.' },
       },
     },
     outputSchema: { type: 'object', required: ['framework', 'inventory', 'tokens'] },
@@ -2099,6 +2104,13 @@ function handleAuditUiCode(rawArgs: unknown) {
     );
   }
   const targetAgent = rawTargetAgent as RepairTargetAgent;
+  if (args.designDoc !== undefined && typeof args.designDoc !== 'string') {
+    return toolError('Invalid parameter "designDoc": expected string.');
+  }
+  const designContract =
+    typeof args.designDoc === 'string' && args.designDoc.trim()
+      ? parseDesignContract(args.designDoc)
+      : undefined;
 
   const hasTarget = args.targetPath !== undefined;
   const hasContent = args.content !== undefined;
@@ -2157,6 +2169,13 @@ function handleAuditUxSurface(rawArgs: unknown) {
     );
   }
   const targetAgent = rawTargetAgent as RepairTargetAgent;
+  if (args.designDoc !== undefined && typeof args.designDoc !== 'string') {
+    return toolError('Invalid parameter "designDoc": expected string.');
+  }
+  const designContract =
+    typeof args.designDoc === 'string' && args.designDoc.trim()
+      ? parseDesignContract(args.designDoc)
+      : undefined;
 
   const hasTarget = args.targetPath !== undefined;
   const hasContent = args.content !== undefined;
@@ -2177,13 +2196,15 @@ function handleAuditUxSurface(rawArgs: unknown) {
   }
 
   const baseInline = auditContent(args.content, filename);
-  const findings = [...baseInline.findings, ...collectUxHeuristics(filename, args.content)].sort(
-    (a, b) => a.line - b.line
-  );
+  const findings = [
+    ...baseInline.findings,
+    ...collectUxHeuristics(filename, args.content, { designContract }),
+  ].sort((a, b) => a.line - b.line);
   const errors = findings.filter((f) => f.severity === 'error').length;
   const warnings = findings.filter((f) => f.severity === 'warn').length;
   const passed = strict ? errors === 0 && warnings === 0 : errors === 0;
   const uxScore = Math.max(0, 100 - errors * 15 - warnings * 5);
+  const { slopStack, templateSlopRisk } = computeSlopStack(findings);
   const remediation = Array.from(new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean)));
   const suggestedPatches: SuggestedPatch[] = findings.map((f) => {
     const patchMeta = UX_PATCH_EXAMPLES[f.rule] ?? {
@@ -2225,6 +2246,8 @@ function handleAuditUxSurface(rawArgs: unknown) {
     uxScore,
     errors,
     warnings,
+    slopStack,
+    templateSlopRisk,
     passed,
     strict,
     findings,
@@ -4522,6 +4545,9 @@ function handleScanProjectUi(rawArgs: unknown) {
   if (args.emitRules !== undefined && (typeof args.emitRules !== 'string' || !VALID_RULE_TARGETS.includes(args.emitRules as RuleTarget))) {
     return toolError(`Invalid parameter "emitRules": expected one of ${VALID_RULE_TARGETS.join(', ')}.`);
   }
+  if (args.doctor !== undefined && typeof args.doctor !== 'boolean') {
+    return toolError('Invalid parameter "doctor": expected boolean.');
+  }
   const hasInlinePayloads =
     args.packageJson !== undefined ||
     args.componentsJson !== undefined ||
@@ -4549,6 +4575,9 @@ function handleScanProjectUi(rawArgs: unknown) {
   if (args.emitRules) {
     payload.emitRules = args.emitRules;
     payload.rulesMarkdown = formatAntiReinventionRules(scanResult, args.emitRules as RuleTarget);
+  }
+  if (args.doctor === true) {
+    payload.readiness = diagnoseProjectUiReadiness(scanResult);
   }
   const summary =
     `Scanned UI (${scanResult.framework}, tailwind=${scanResult.tailwindVersion}, ` +
@@ -4599,7 +4628,7 @@ const TERMINOLOGY_RESOURCE_META = {
   name: 'terminology.json',
   title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (65 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (67 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
   mimeType: 'application/json',
 };
 

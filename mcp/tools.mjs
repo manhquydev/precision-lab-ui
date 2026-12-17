@@ -27,6 +27,8 @@ import * as auditUiModule from '../skills/precision-lab-ui/scripts/audit-ui.mjs'
 import {
   UX_REMEDIATION,
   REPAIR_AGENT_HEADERS,
+  computeSlopStack,
+  parseDesignContract,
   collectUxHeuristics,
   buildSuggestedPatches,
   computeUxScore,
@@ -37,6 +39,7 @@ import {
   scanProjectPayloads,
   scanProjectUi,
   formatAntiReinventionRules,
+  diagnoseProjectUiReadiness,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 import {
   PAGE_BLOCKS,
@@ -207,7 +210,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 30 recipes, 4 blocks, or 14 refs.',
+    description: 'List or fetch 31 recipes, 5 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -247,7 +250,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 19 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 23 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -260,6 +263,7 @@ export const TOOL_DEFINITIONS = [
         fixDryRun: { type: 'boolean', default: false },
         emitHook: { type: 'string', enum: ['claude', 'cursor', 'git-pre-commit'] },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
+        designDoc: { type: 'string', description: 'Optional DESIGN.md text or path.' },
       },
     },
     outputSchema: { type: 'object', required: ['uxScore', 'findings', 'repairPrompt'] },
@@ -323,7 +327,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 30 recipes & 4 blocks; compact=true default.',
+    description: 'Search 31 recipes & 5 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -411,6 +415,7 @@ export const TOOL_DEFINITIONS = [
           },
         },
         emitRules: { type: 'string', enum: VALID_RULE_TARGETS },
+        doctor: { type: 'boolean', description: 'Include brownfield UI readiness diagnosis.' },
       },
     },
     outputSchema: { type: 'object', required: ['framework', 'inventory', 'tokens'] },
@@ -928,6 +933,26 @@ function handleAuditUxSurface(rawArgs, context = {}) {
       'Invalid parameter "targetAgent": expected generic, claude, cursor, codex, or antigravity.'
     );
   }
+  if (args.designDoc !== undefined && typeof args.designDoc !== 'string') {
+    return toolError('Invalid parameter "designDoc": expected string.');
+  }
+
+  let designContract;
+  if (typeof args.designDoc === 'string' && args.designDoc.trim()) {
+    let designMdText = args.designDoc;
+    if (!designMdText.includes('\n') && !designMdText.trimStart().startsWith('#')) {
+      let resolvedDoc;
+      try {
+        resolvedDoc = resolveSafePath(designMdText, 'designDoc', context);
+      } catch (err) {
+        return toolError(err.message);
+      }
+      if (fs.existsSync(resolvedDoc) && fs.statSync(resolvedDoc).isFile()) {
+        designMdText = fs.readFileSync(resolvedDoc, 'utf8');
+      }
+    }
+    designContract = parseDesignContract(designMdText);
+  }
 
   const hasTarget = args.targetPath !== undefined;
   const hasPaths = args.paths !== undefined;
@@ -957,7 +982,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     }
 
     try {
-      const report = auditUiModule.auditPaths(resolvedTargets, { ux: true });
+      const report = auditUiModule.auditPaths(resolvedTargets, { ux: true, designContract });
       scannedFiles = report.scannedFiles;
       if (scannedFiles === 0) return toolError(auditUiModule.NO_AUDIT_INPUT);
       findings.push(...report.findings);
@@ -984,7 +1009,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
       for (const file of files) {
         const fileContent = fs.readFileSync(file, 'utf8');
         const rel = baseDir ? path.relative(baseDir, file) || file : file;
-        findings.push(...collectUxHeuristics(rel, fileContent));
+        findings.push(...collectUxHeuristics(rel, fileContent, { designContract }));
       }
     } catch (err) {
       return toolError(err.message);
@@ -999,7 +1024,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     }
     targetLabel = filename;
     const baseInline = auditUiModule.auditContent(args.content, filename);
-    findings.push(...baseInline.findings, ...collectUxHeuristics(filename, args.content));
+    findings.push(...baseInline.findings, ...collectUxHeuristics(filename, args.content, { designContract }));
   }
 
   findings.sort((a, b) => a.line - b.line);
@@ -1007,6 +1032,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   const warnings = findings.filter((f) => f.severity === 'warn').length;
   const passed = strict ? errors === 0 && warnings === 0 : errors === 0;
   const uxScore = computeUxScore(errors, warnings);
+  const { slopStack, templateSlopRisk } = computeSlopStack(findings);
   const remediation = Array.from(
     new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
   );
@@ -1067,6 +1093,8 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     uxScore,
     errors,
     warnings,
+    slopStack,
+    templateSlopRisk,
     passed,
     strict,
     findings,
@@ -1753,7 +1781,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
     }));
     const items = [...compactRecipes, ...compactBlocks];
     return {
-      version: registryData?.version ?? '6.3.0',
+      version: registryData?.version ?? '6.4.0',
       targetAgent,
       framework,
       kind,
@@ -1810,7 +1838,7 @@ export function searchPatternRegistry(registryData, rawArgs = {}, recipesDir = R
 
   const items = [...recipeItems, ...blockItems];
   return {
-    version: registryData?.version ?? '6.3.0',
+    version: registryData?.version ?? '6.4.0',
     targetAgent,
     framework,
     kind,
@@ -2313,6 +2341,9 @@ function handleScanProjectUi(rawArgs, context = {}) {
   if (args.emitRules !== undefined && (typeof args.emitRules !== 'string' || !VALID_RULE_TARGETS.includes(args.emitRules))) {
     return toolError(`Invalid parameter "emitRules": expected one of ${VALID_RULE_TARGETS.join(', ')}.`);
   }
+  if (args.doctor !== undefined && typeof args.doctor !== 'boolean') {
+    return toolError('Invalid parameter "doctor": expected boolean.');
+  }
   const hasInlinePayloads =
     args.packageJson !== undefined ||
     args.componentsJson !== undefined ||
@@ -2321,6 +2352,7 @@ function handleScanProjectUi(rawArgs, context = {}) {
     args.componentFiles !== undefined;
 
   let scanResult;
+  let resolvedDir;
   try {
     if (hasInlinePayloads) {
       scanResult = scanProjectPayloads({
@@ -2331,8 +2363,8 @@ function handleScanProjectUi(rawArgs, context = {}) {
         componentFiles: Array.isArray(args.componentFiles) ? args.componentFiles : undefined,
       });
     } else {
-      const safeDir = resolveSafePath(args.targetDir ?? '.', 'targetDir', context);
-      scanResult = scanProjectUi(safeDir);
+      resolvedDir = resolveSafePath(args.targetDir ?? '.', 'targetDir', context);
+      scanResult = scanProjectUi(resolvedDir);
     }
   } catch (err) {
     return toolError(err.message);
@@ -2342,6 +2374,12 @@ function handleScanProjectUi(rawArgs, context = {}) {
   if (args.emitRules) {
     payload.emitRules = args.emitRules;
     payload.rulesMarkdown = formatAntiReinventionRules(scanResult, args.emitRules);
+  }
+  if (args.doctor === true) {
+    payload.readiness = diagnoseProjectUiReadiness(
+      scanResult,
+      resolvedDir ? { projectDir: resolvedDir } : {}
+    );
   }
   const summary =
     `Scanned UI (${scanResult.framework}, tailwind=${scanResult.tailwindVersion}, ` +

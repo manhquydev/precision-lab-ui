@@ -33,6 +33,9 @@ export interface TokensCopy {
     brandNamePlaceholder: string;
     visitorActionLabel: string;
     visitorActionPlaceholder: string;
+    primaryArtifactLabel: string;
+    primaryArtifactPlaceholder: string;
+    primaryArtifactHint: string;
     guardsLabel: string;
     guards: {
       noEmoji: string;
@@ -257,6 +260,9 @@ const EN_COPY: TokensCopy = {
     brandNamePlaceholder: 'Acme Studio',
     visitorActionLabel: 'Primary Visitor Action',
     visitorActionPlaceholder: 'Book a 15-minute diagnostic consultation',
+    primaryArtifactLabel: 'Primary Domain Artifact',
+    primaryArtifactPlaceholder: 'Split-pane operational triage queue with inline inspector',
+    primaryArtifactHint: 'Anchors the hero & primary canvas around a concrete domain surface instead of generic 3-card grids.',
     guardsLabel: 'Anti-Slop & Accessibility Guards',
     guards: {
       noEmoji: 'No UI emojis (1.6-2px stroke Lucide/SVG icons only)',
@@ -491,6 +497,9 @@ const VI_COPY: TokensCopy = {
     brandNamePlaceholder: 'Acme Studio',
     visitorActionLabel: 'Hành Động Chính Của Người Dùng',
     visitorActionPlaceholder: 'Đặt lịch tư vấn chẩn đoán 15 phút',
+    primaryArtifactLabel: 'Thành Phần Miền Chính (Domain Artifact)',
+    primaryArtifactPlaceholder: 'Hàng đợi phân loại hai khung kèm trình kiểm tra chi tiết',
+    primaryArtifactHint: 'Neo hero và vùng làm việc chính quanh giao diện đặc thù thay vì lưới 3 thẻ chung chung.',
     guardsLabel: 'Hàng Rào Chất Lượng & Khả Năng Tiếp Cận',
     guards: {
       noEmoji: 'Không dùng emoji UI (chỉ dùng icon Lucide/SVG nét 1.6-2px)',
@@ -725,6 +734,9 @@ const ZH_COPY: TokensCopy = {
     brandNamePlaceholder: 'Acme Studio',
     visitorActionLabel: '访客核心操作',
     visitorActionPlaceholder: '预约 15 分钟诊断咨询',
+    primaryArtifactLabel: '核心领域组件 (Domain Artifact)',
+    primaryArtifactPlaceholder: '带内联检查器的双栏运营分诊队列',
+    primaryArtifactHint: '将首屏与主画布锚定在具体业务交互工件上，避免泛化的三栏卡片网格。',
     guardsLabel: '反模板与无障碍护栏',
     guards: {
       noEmoji: '禁用 UI 表情符号（仅使用 1.6-2px 描边 Lucide/SVG 图标）',
@@ -958,6 +970,9 @@ const JA_COPY: TokensCopy = {
     brandNamePlaceholder: 'Acme Studio',
     visitorActionLabel: '主なユーザーアクション',
     visitorActionPlaceholder: '15分の診断コンサルテーションを予約する',
+    primaryArtifactLabel: '主要ドメインアーティファクト',
+    primaryArtifactPlaceholder: 'インラインインスペクタ付き2ペイン運用トリアージキュー',
+    primaryArtifactHint: '汎用的な3カード構成ではなく、業務固有のインタラクティブ要素を主軸に据えます。',
     guardsLabel: '品質・アクセシビリティガード',
     guards: {
       noEmoji: 'UI 絵文字禁止（1.6-2px ストロークの Lucide/SVG アイコンのみ）',
@@ -1192,6 +1207,9 @@ const KO_COPY: TokensCopy = {
     brandNamePlaceholder: 'Acme Studio',
     visitorActionLabel: '주요 방문자 행동',
     visitorActionPlaceholder: '15분 진단 상담 예약하기',
+    primaryArtifactLabel: '핵심 도메인 아티팩트',
+    primaryArtifactPlaceholder: '인라인 인스펙터가 포함된 분할 창 운영 트리아지 큐',
+    primaryArtifactHint: '범용 3열 카드 그리드 대신 도메인에 맞는 인터랙티브 작업 화면을 중심으로 배치합니다.',
     guardsLabel: '안티-슬롭 & 접근성 가드',
     guards: {
       noEmoji: 'UI 이모지 금지 (1.6-2px 스트로크 Lucide/SVG 아이콘만 사용)',
@@ -1426,6 +1444,9 @@ const ES_COPY: TokensCopy = {
     brandNamePlaceholder: 'Acme Studio',
     visitorActionLabel: 'Acción Principal del Visitante',
     visitorActionPlaceholder: 'Reservar una consulta de diagnóstico de 15 minutos',
+    primaryArtifactLabel: 'Artefacto Principal del Dominio',
+    primaryArtifactPlaceholder: 'Cola de triaje operativa de panel dividido con inspector en línea',
+    primaryArtifactHint: 'Ancla el hero y el lienzo principal en un artefacto concreto en lugar de cuadrículas genéricas de 3 tarjetas.',
     guardsLabel: 'Guardias Anti-Slop y Accesibilidad',
     guards: {
       noEmoji: 'Sin emojis en UI (solo iconos Lucide/SVG de trazo 1.6-2px)',

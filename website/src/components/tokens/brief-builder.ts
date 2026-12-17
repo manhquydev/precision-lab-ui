@@ -43,6 +43,7 @@ export interface BriefScenarioSpec {
   layoutGrammar: string;
   motionArchetype: string;
   defaultPolarity: BriefPolarity;
+  defaultArtifact: string;
   recommendedRecipes: readonly string[];
 }
 
@@ -54,6 +55,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'asymmetric-split',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
+    defaultArtifact: 'Interactive billing tier comparator with annual/monthly toggle and live seat calculator',
     recommendedRecipes: ['pricing-and-booking-trust', 'adaptive-bento-grid', 'navigation-chrome', 'footer-architectures'],
   },
   {
@@ -63,6 +65,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'narrative-scroll',
     motionArchetype: 'parallax-depth-2_5d',
     defaultPolarity: 'light-only',
+    defaultArtifact: 'Live availability slot picker with instant appointment summary and transparent pricing',
     recommendedRecipes: ['pricing-and-booking-trust', 'form-validation-kit', 'bottom-sheet', 'footer-architectures'],
   },
   {
@@ -72,6 +75,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'dashboard-workbench',
     motionArchetype: 'tactical-canvas-2d',
     defaultPolarity: 'dark-only',
+    defaultArtifact: 'Split-pane operational triage queue with keyboard navigation and inline detail inspector',
     recommendedRecipes: ['admin-data-table', 'admin-surface-patterns', 'accessible-combobox', 'command-palette', 'onboarding-and-async-states'],
   },
   {
@@ -81,6 +85,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'bento-modular',
     motionArchetype: 'tactical-canvas-2d',
     defaultPolarity: 'dark-only',
+    defaultArtifact: 'Multi-step agent prompt composer with streaming diff review and approval controls',
     recommendedRecipes: ['ai-agent-surface', 'command-palette', 'loading-system', 'feedback-primitives', 'upload-and-media-dropzone'],
   },
   {
@@ -90,6 +95,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'editorial-monograph',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
+    defaultArtifact: 'Two-column security and session management ledger with instant key revocation',
     recommendedRecipes: ['auth-and-settings-flow', 'form-validation-kit', 'tabs-and-accordion', 'feedback-primitives'],
   },
   {
@@ -99,6 +105,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'editorial-monograph',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
+    defaultArtifact: 'Sticky section-indexed specification reader with runnable code tabs and keyboard search',
     recommendedRecipes: ['navigation-chrome', 'tabs-and-accordion', 'command-palette', 'footer-architectures'],
   },
   {
@@ -108,6 +115,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'dashboard-workbench',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
+    defaultArtifact: 'Existing primary workflow preserved with upgraded contrast, focus rings, and 44px targets',
     recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'loading-system', 'onboarding-and-async-states', 'upload-and-media-dropzone'],
   },
   {
@@ -117,6 +125,7 @@ export const BRIEF_SCENARIOS: readonly BriefScenarioSpec[] = [
     layoutGrammar: 'asymmetric-split',
     motionArchetype: 'calm-zero-motion',
     defaultPolarity: 'dual-polarity',
+    defaultArtifact: 'Primary domain workbench artifact tailored to the user workflow',
     recommendedRecipes: ['navigation-chrome', 'form-validation-kit', 'feedback-primitives', 'footer-architectures'],
   },
 ] as const;
@@ -160,6 +169,33 @@ export function toInitTokensPolarity(polarity: BriefPolarity): 'dual' | 'dark-on
   return polarity;
 }
 
+export const MAX_PRIMARY_ARTIFACT_LENGTH = 120;
+
+export function sanitizePrimaryArtifact(raw: string | null | undefined): string {
+  if (!raw) return '';
+  return raw
+    .replace(/[\x00-\x1F\x7F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_PRIMARY_ARTIFACT_LENGTH);
+}
+
+export interface DesignBriefState {
+  scenarioId: BriefScenarioId;
+  customAesthetic?: string;
+  customLayoutGrammar?: string;
+  scope: BriefScope;
+  framework: BriefFramework;
+  assistant: BriefAssistant;
+  polarity: BriefPolarity;
+  brandName: string;
+  visitorAction: string;
+  primaryArtifact: string;
+  primaryHex?: string;
+  secondaryHex?: string;
+  guards: BriefGuards;
+}
+
 export interface BriefDraftInput {
   scenarioId: BriefScenarioId;
   customAesthetic?: string;
@@ -170,6 +206,7 @@ export interface BriefDraftInput {
   polarity: BriefPolarity;
   brandName: string;
   visitorAction: string;
+  primaryArtifact?: string;
   primaryHex?: string;
   secondaryHex?: string;
   guards: BriefGuards;
@@ -186,11 +223,91 @@ export interface BuildApprovedPromptInput {
   polarity: BriefPolarity;
   brandName: string;
   visitorAction: string;
+  primaryArtifact?: string;
   primaryHex?: string;
   secondaryHex?: string;
   guards: BriefGuards;
   directionResult: SynthesizedDesignDirection;
   componentsInventory?: ComponentsJsonInventory | null;
+}
+
+export function encodeBriefToSearchParams(state: Partial<DesignBriefState>): URLSearchParams {
+  const params = new URLSearchParams();
+  params.set('tab', 'brief');
+  if (state.scenarioId) {
+    params.set('scenario', state.scenarioId);
+  }
+  if (state.scenarioId === 'custom') {
+    if (state.customAesthetic) params.set('cAes', state.customAesthetic);
+    if (state.customLayoutGrammar) params.set('cLay', state.customLayoutGrammar);
+  }
+  if (state.scope) params.set('scope', state.scope);
+  if (state.framework) params.set('fw', state.framework);
+  if (state.assistant) params.set('agent', state.assistant);
+  if (state.polarity) params.set('bPol', state.polarity);
+  if (state.brandName !== undefined) {
+    params.set('brand', state.brandName.trim() || 'Acme Studio');
+  }
+  if (state.primaryHex?.trim()) params.set('pHex', state.primaryHex.trim());
+  if (state.secondaryHex?.trim()) params.set('sHex', state.secondaryHex.trim());
+  if (state.visitorAction?.trim()) params.set('action', state.visitorAction.trim());
+  const sanitizedArtifact = sanitizePrimaryArtifact(state.primaryArtifact);
+  if (sanitizedArtifact) {
+    params.set('da', sanitizedArtifact);
+  }
+  if (state.guards) {
+    const guardsBitstring = `${state.guards.noEmoji ? '1' : '0'}${state.guards.strictContrast ? '1' : '0'}${state.guards.mobileTouchAndZoom ? '1' : '0'}${state.guards.respectReducedMotion ? '1' : '0'}`;
+    if (guardsBitstring !== '1111') {
+      params.set('guards', guardsBitstring);
+    }
+  }
+  return params;
+}
+
+export function decodeBriefFromSearchParams(params: URLSearchParams): Partial<DesignBriefState> {
+  const decoded: Partial<DesignBriefState> = {};
+  const qScenario = params.get('scenario');
+  if (qScenario && Object.prototype.hasOwnProperty.call(BRIEF_SCENARIO_MAP, qScenario)) {
+    decoded.scenarioId = qScenario as BriefScenarioId;
+  }
+  const qCustomAes = params.get('cAes')?.trim();
+  if (qCustomAes) decoded.customAesthetic = qCustomAes;
+  const qCustomLay = params.get('cLay')?.trim();
+  if (qCustomLay) decoded.customLayoutGrammar = qCustomLay;
+  const qScope = params.get('scope');
+  if (qScope === 'brownfield' || qScope === 'greenfield') decoded.scope = qScope;
+  const qFw = params.get('fw');
+  if (qFw === 'react' || qFw === 'vue' || qFw === 'svelte' || qFw === 'web-components') {
+    decoded.framework = qFw;
+  }
+  const qAgent = params.get('agent');
+  if (qAgent === 'claude' || qAgent === 'cursor' || qAgent === 'codex' || qAgent === 'antigravity') {
+    decoded.assistant = qAgent;
+  }
+  const qBriefPol = params.get('bPol');
+  if (qBriefPol === 'light-only' || qBriefPol === 'dark-only' || qBriefPol === 'dual-polarity') {
+    decoded.polarity = qBriefPol;
+  }
+  const qBrand = params.get('brand')?.trim();
+  if (qBrand) decoded.brandName = qBrand;
+  const qPHex = params.get('pHex')?.trim();
+  if (qPHex && isValidHexColor(qPHex)) decoded.primaryHex = qPHex.toUpperCase();
+  const qSHex = params.get('sHex')?.trim();
+  if (qSHex && isValidHexColor(qSHex)) decoded.secondaryHex = qSHex.toUpperCase();
+  const qAction = params.get('action')?.trim();
+  if (qAction) decoded.visitorAction = qAction;
+  const qArtifact = sanitizePrimaryArtifact(params.get('da'));
+  if (qArtifact) decoded.primaryArtifact = qArtifact;
+  const qGuards = params.get('guards');
+  if (qGuards && /^[01]{4}$/.test(qGuards)) {
+    decoded.guards = {
+      noEmoji: qGuards[0] === '1',
+      strictContrast: qGuards[1] === '1',
+      mobileTouchAndZoom: qGuards[2] === '1',
+      respectReducedMotion: qGuards[3] === '1',
+    };
+  }
+  return decoded;
 }
 
 export interface PersistentAgentRuleArtifact {
@@ -223,6 +340,7 @@ export function computeBriefFingerprint(draft: BriefDraftInput): string {
     polarity: draft.polarity,
     brandName: draft.brandName.trim(),
     visitorAction: draft.visitorAction.trim(),
+    primaryArtifact: sanitizePrimaryArtifact(draft.primaryArtifact),
     primaryHex: draft.primaryHex?.trim().toUpperCase() || '',
     secondaryHex: draft.secondaryHex?.trim().toUpperCase() || '',
     guards: {
@@ -258,6 +376,8 @@ function buildGuardLines(guards: BriefGuards): string[] {
 function resolveBriefContext(input: BuildApprovedPromptInput) {
   const brand = input.brandName.trim() || input.directionResult.direction.brand;
   const action = input.visitorAction.trim() || 'Complete primary onboarding or core workflow';
+  const primaryArtifact =
+    sanitizePrimaryArtifact(input.primaryArtifact) || input.scenario.defaultArtifact;
   const assistantName = ASSISTANT_LABELS[input.assistant];
   const frameworkName = FRAMEWORK_LABELS[input.framework];
   const { direction, palette, cssTokens, antiCookieCutterNotes } = input.directionResult;
@@ -279,6 +399,7 @@ function resolveBriefContext(input: BuildApprovedPromptInput) {
   return {
     brand,
     action,
+    primaryArtifact,
     assistantName,
     frameworkName,
     direction,
@@ -297,6 +418,7 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
   const {
     brand,
     action,
+    primaryArtifact,
     assistantName,
     frameworkName,
     direction,
@@ -315,6 +437,7 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
     `- Brand / Project: ${brand}`,
     `- Scenario: ${input.scenario.id} (domain: ${direction.domain})`,
     `- Primary Visitor Action: ${action}`,
+    `- Primary Domain Artifact: ${primaryArtifact}`,
     `- Target Framework: ${frameworkName}`,
     `- Delivery Scope: ${scopeDirective}`,
     ``,
@@ -333,6 +456,7 @@ export function buildApprovedAiPrompt(input: BuildApprovedPromptInput): string {
     ``,
     `## 3. Anti-Slop & Accessibility Guards`,
     ...(guardLines.length > 0 ? guardLines : ['- Follow Precision Lab Layer 1 invariant laws and WCAG 2.2 AA contrast.']),
+    `- Domain-Artifact Grounding: Anchor the hero and primary canvas around "${primaryArtifact}". Never replace domain-specific interactive artifacts with generic 3-column SaaS feature card grids.`,
     ...antiCookieCutterNotes.map((note) => `- ${note}`),
     ``,
     `## 4. Approved CSS Tokens`,
@@ -361,6 +485,7 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
   const {
     brand,
     action,
+    primaryArtifact,
     assistantName,
     frameworkName,
     direction,
@@ -376,6 +501,7 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
     ``,
     `- Scenario: \`${input.scenario.id}\` (domain: \`${direction.domain}\`)`,
     `- Primary Visitor Action: ${action}`,
+    `- Primary Domain Artifact: ${primaryArtifact}`,
     `- Target Framework: ${frameworkName}`,
     `- Delivery Scope: ${scopeDirective}`,
     ``,
@@ -393,6 +519,7 @@ export function buildPersistentAgentRules(input: BuildApprovedPromptInput): Pers
     ``,
     `### Accessibility & Anti-Slop Guards`,
     ...(guardLines.length > 0 ? guardLines : ['- Follow Precision Lab Layer 1 invariant laws and WCAG 2.2 AA contrast.']),
+    `- Domain-Artifact Grounding: Anchor the primary canvas around "${primaryArtifact}" and reject generic 3-column feature card grids.`,
     ...antiCookieCutterNotes.map((note) => `- ${note}`),
     ``,
     `### Approved CSS Tokens`,
@@ -500,13 +627,20 @@ export function createApprovedBriefSnapshot(
   fingerprint: string
 ): ApprovedBriefSnapshot {
   const approvedPrompt = buildApprovedAiPrompt(input);
+  const { primaryArtifact } = resolveBriefContext(input);
   const baseDesignMd = input.directionResult.designMd;
+  const artifactSection = [
+    `## Domain-Artifact Grounding`,
+    `- Primary Domain Artifact: ${primaryArtifact}`,
+    `- Anti-3-Card Grounding Rule: Anchor the primary canvas around "${primaryArtifact}" rather than generic 3-column SaaS feature card grids.`,
+  ].join('\n');
+  const designMdWithArtifact = `${baseDesignMd.trimEnd()}\n\n${artifactSection}\n`;
   const designMd =
     input.scope !== 'greenfield' &&
     input.componentsInventory?.valid &&
     input.componentsInventory.guardrailBlock
-      ? `${baseDesignMd.trimEnd()}\n\n${input.componentsInventory.guardrailBlock}\n`
-      : baseDesignMd;
+      ? `${designMdWithArtifact.trimEnd()}\n\n${input.componentsInventory.guardrailBlock}\n`
+      : designMdWithArtifact;
   const persistentRule = Object.freeze(buildPersistentAgentRules(input));
   const cliSnippet = buildCliBootstrapSnippet(input);
 

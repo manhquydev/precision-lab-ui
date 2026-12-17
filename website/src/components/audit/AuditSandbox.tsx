@@ -30,6 +30,7 @@ import {
   auditUxSurfaceContent,
   buildAiRepairPrompt,
   generateAgentHookConfig,
+  parseDesignContract,
   type AgentHookTarget,
   type BatchFileInput,
   type BatchUxAuditResult,
@@ -191,6 +192,10 @@ export function AuditSandbox() {
   const [batchError, setBatchError] = useState<string | null>(null);
   const [isDraggingBatch, setIsDraggingBatch] = useState<boolean>(false);
   const [batchResult, setBatchResult] = useState<BatchUxAuditResult | null>(null);
+  const [showDesignContract, setShowDesignContract] = useState<boolean>(false);
+  const [designContractText, setDesignContractText] = useState<string>('');
+  const [ownedPrimitives, setOwnedPrimitives] = useState<string[]>([]);
+  const [primitiveInput, setPrimitiveInput] = useState<string>('');
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const batchInputRef = useRef<HTMLInputElement | null>(null);
   const requestIdRef = useRef<number>(0);
@@ -290,12 +295,27 @@ export function AuditSandbox() {
     nextCode: string,
     nextExt: string,
     nextStrict: boolean,
-    nextAgent: RepairTargetAgent = targetAgent
+    nextAgent: RepairTargetAgent = targetAgent,
+    nextContractText: string = designContractText,
+    nextOwned: string[] = ownedPrimitives
   ) {
     const requestId = ++requestIdRef.current;
     setRunning(true);
     setErrorMsg(null);
     try {
+      const parsedContract = parseDesignContract(nextContractText, nextOwned);
+      if (parsedContract.hasContract) {
+        const localResponse = auditUxSurfaceContent(
+          nextCode,
+          filenameForExt(nextExt),
+          nextStrict,
+          nextAgent,
+          { designContract: parsedContract }
+        );
+        if (requestId !== requestIdRef.current) return;
+        setResult({ ...localResponse, strict: nextStrict });
+        return;
+      }
       const response = await auditCodeServerFn({
         data: {
           code: nextCode,
@@ -784,13 +804,137 @@ export function AuditSandbox() {
                 if (batchResult !== null) clearBatchState();
                 setSelectedFixtureId('');
                 setCode(nextCode);
-                const liveUpdated = auditUxSurfaceContent(nextCode, filenameForExt(ext), strict, targetAgent);
+                const liveUpdated = auditUxSurfaceContent(nextCode, filenameForExt(ext), strict, targetAgent, {
+                  designContract: parseDesignContract(designContractText, ownedPrimitives),
+                });
                 setResult({ ...liveUpdated, strict });
               }}
               rows={18}
               spellCheck={false}
               className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 font-mono text-base md:text-sm leading-relaxed text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)]"
             />
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+            <button
+              type="button"
+              onClick={() => setShowDesignContract((prev) => !prev)}
+              aria-expanded={showDesignContract}
+              className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-left font-mono text-xs uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <span>{copy.designContractToggleLabel}</span>
+              {showDesignContract ? (
+                <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+            </button>
+            {showDesignContract && (
+              <div className="space-y-3 border-t border-[var(--border-hairline)] p-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="audit-design-contract-textarea"
+                    className="block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.designContractTextareaLabel}
+                  </label>
+                  <textarea
+                    id="audit-design-contract-textarea"
+                    value={designContractText}
+                    onChange={(e) => {
+                      const nextContract = e.target.value;
+                      setDesignContractText(nextContract);
+                      const liveUpdated = auditUxSurfaceContent(code, filenameForExt(ext), strict, targetAgent, {
+                        designContract: parseDesignContract(nextContract, ownedPrimitives),
+                      });
+                      setResult({ ...liveUpdated, strict });
+                    }}
+                    placeholder={copy.designContractPlaceholder}
+                    rows={4}
+                    spellCheck={false}
+                    className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 font-mono text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="audit-owned-primitives-input"
+                    className="block font-mono text-xs uppercase tracking-wider text-[var(--text-muted)]"
+                  >
+                    {copy.ownedPrimitivesLabel}
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      id="audit-owned-primitives-input"
+                      type="text"
+                      value={primitiveInput}
+                      onChange={(e) => setPrimitiveInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          const nextItems = primitiveInput
+                            .split(/[\s,]+/)
+                            .map((s) => s.trim().toLowerCase())
+                            .filter(Boolean);
+                          if (nextItems.length === 0) return;
+                          const merged = Array.from(new Set([...ownedPrimitives, ...nextItems]));
+                          setOwnedPrimitives(merged);
+                          setPrimitiveInput('');
+                          const liveUpdated = auditUxSurfaceContent(code, filenameForExt(ext), strict, targetAgent, {
+                            designContract: parseDesignContract(designContractText, merged),
+                          });
+                          setResult({ ...liveUpdated, strict });
+                        }
+                      }}
+                      placeholder={copy.ownedPrimitivesPlaceholder}
+                      className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextItems = primitiveInput
+                          .split(/[\s,]+/)
+                          .map((s) => s.trim().toLowerCase())
+                          .filter(Boolean);
+                        if (nextItems.length === 0) return;
+                        const merged = Array.from(new Set([...ownedPrimitives, ...nextItems]));
+                        setOwnedPrimitives(merged);
+                        setPrimitiveInput('');
+                        const liveUpdated = auditUxSurfaceContent(code, filenameForExt(ext), strict, targetAgent, {
+                          designContract: parseDesignContract(designContractText, merged),
+                        });
+                        setResult({ ...liveUpdated, strict });
+                      }}
+                      className="min-h-11 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    >
+                      {copy.ownedPrimitivesAdd}
+                    </button>
+                  </div>
+                  {ownedPrimitives.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {ownedPrimitives.map((prim) => (
+                        <button
+                          key={prim}
+                          type="button"
+                          onClick={() => {
+                            const remaining = ownedPrimitives.filter((p) => p !== prim);
+                            setOwnedPrimitives(remaining);
+                            const liveUpdated = auditUxSurfaceContent(code, filenameForExt(ext), strict, targetAgent, {
+                              designContract: parseDesignContract(designContractText, remaining),
+                            });
+                            setResult({ ...liveUpdated, strict });
+                          }}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)] hover:border-red-500/60"
+                        >
+                          <span>{prim}</span>
+                          <span aria-hidden="true">x</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {errorMsg && (
@@ -809,9 +953,27 @@ export function AuditSandbox() {
               data-testid="audit-ux-score-card"
               className="col-span-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 sm:col-span-4 lg:col-span-2"
             >
-              <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                {copy.uxScoreLabel}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                  {copy.uxScoreLabel}
+                </p>
+                <div className="flex items-center gap-2">
+                  <span
+                    data-testid="audit-slop-stack-badge"
+                    className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-muted)]"
+                  >
+                    {copy.slopStackLabel}: {activeResult.slopStack}
+                  </span>
+                  {activeResult.templateSlopRisk && (
+                    <span
+                      data-testid="audit-template-slop-risk-badge"
+                      className="rounded-md border border-red-500/40 bg-red-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-red-600 dark:text-red-400"
+                    >
+                      {copy.templateSlopRiskBadge}
+                    </span>
+                  )}
+                </div>
+              </div>
               <p
                 data-testid="audit-ux-score-value"
                 className="mt-1 font-mono text-2xl font-semibold tabular-nums"

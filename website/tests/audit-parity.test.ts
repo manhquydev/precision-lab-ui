@@ -9,8 +9,10 @@ import {
   auditUxBatchFiles as webAuditUxBatchFiles,
   auditUxSurfaceContent as webAuditUxSurfaceContent,
   collectUxHeuristics as webCollectUxHeuristics,
+  computeSlopStack as webComputeSlopStack,
   extractOpeningTags as webExtractOpeningTags,
   generateAgentHookConfig as webGenerateAgentHookConfig,
+  parseDesignContract as webParseDesignContract,
   RULE_SEVERITY as WEB_RULE_SEVERITY,
   SAFE_FIX_RULES as WEB_SAFE_FIX_RULES,
 } from '../src/lib/audit-engine';
@@ -26,7 +28,11 @@ import {
   RULE_SEVERITY as CLI_RULE_SEVERITY,
   SAFE_FIX_RULES as CLI_SAFE_FIX_RULES,
 } from '../../skills/precision-lab-ui/scripts/audit-ui.mjs';
-import { collectUxHeuristics as cliCollectUxHeuristics } from '../../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
+import {
+  collectUxHeuristics as cliCollectUxHeuristics,
+  computeSlopStack as cliComputeSlopStack,
+  parseDesignContract as cliParseDesignContract,
+} from '../../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 import { callTool } from '../../mcp/tools.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -687,5 +693,67 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
     const cliGood = cliCollectUxHeuristics('SafeList.tsx', goodHooks);
     expect(webGood).toEqual(cliGood);
     expect(webGood.some((f) => f.rule === 'react-hook-in-callback')).toBe(false);
+  });
+
+  it('matches 1-to-1 across wave11 suppression directives, 4 new heuristics (23 total), slopStack, designContract, and 6-locale copy', () => {
+    const designMd = 'Preset: a4-duo\nPolarity: light-only\n';
+    const webContract = webParseDesignContract(designMd, ['data-table', 'dialog']);
+    const cliContract = cliParseDesignContract(designMd, ['data-table', 'dialog']);
+    expect(webContract).toEqual(cliContract);
+
+    const slopSample = [
+      'export function SlopCard() {',
+      '  return (',
+      '    <div className="dark:bg-zinc-900 bg-indigo-500">',
+      '      <div className="pointer-events-none absolute blur-3xl rounded-full" />',
+      '      <div className="fixed blur-[90px] rounded-full" />',
+      '      <h2 className="bg-clip-text text-transparent">Supercharge your workflow</h2>',
+      '      <p>Lorem ipsum — John Doe at Acme Corp</p>',
+      '      <table className="shadow-2xl"><tbody><tr><td>1</td></tr></tbody></table>',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n');
+
+    const webFindings = webCollectUxHeuristics('src/pages/SlopCard.tsx', slopSample, {
+      designContract: webContract,
+    });
+    const cliFindings = cliCollectUxHeuristics('src/pages/SlopCard.tsx', slopSample, {
+      designContract: cliContract,
+    });
+    expect(webFindings).toEqual(cliFindings);
+
+    const webSlop = webComputeSlopStack([...webAuditContent(slopSample, 'src/pages/SlopCard.tsx').findings, ...webFindings]);
+    const cliSlop = cliComputeSlopStack([...cliAuditContent(slopSample, 'src/pages/SlopCard.tsx').findings, ...cliFindings]);
+    expect(webSlop).toEqual(cliSlop);
+    expect(webSlop.slopStack).toBeGreaterThanOrEqual(4);
+    expect(webSlop.templateSlopRisk).toBe(true);
+
+    const ignoredSample = [
+      '// precision-lab-ignore-file: all',
+      slopSample,
+    ].join('\n');
+    expect(webAuditContent(ignoredSample, 'src/pages/SlopCard.tsx').findings).toEqual([]);
+    expect(webCollectUxHeuristics('src/pages/SlopCard.tsx', ignoredSample, { designContract: webContract })).toEqual([]);
+
+    const newRules = [
+      'ai-placeholder-copy-leak',
+      'decorative-blur-orb-spam',
+      'gradient-heading-clip',
+      'design-contract-drift',
+    ] as const;
+    const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
+    for (const locale of SUPPORTED_LOCALES) {
+      const copy = getAuditCopy(locale);
+      expect(copy.slopStackLabel.trim().length).toBeGreaterThan(0);
+      expect(copy.templateSlopRiskBadge.trim().length).toBeGreaterThan(0);
+      expect(copy.designContractToggleLabel.trim().length).toBeGreaterThan(0);
+      expect(emojiRe.test(copy.templateSlopRiskBadge)).toBe(false);
+      for (const rule of newRules) {
+        const hint = getRemediationHint(locale, rule);
+        expect(hint.trim().length).toBeGreaterThan(0);
+        expect(emojiRe.test(hint)).toBe(false);
+      }
+    }
   });
 });

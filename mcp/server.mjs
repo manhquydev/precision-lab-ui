@@ -15,11 +15,11 @@ import {
 const SERVER_INFO = {
   name: 'precision-lab-ui',
   title: 'Precision Lab UI',
-  version: '6.3.0',
+  version: '6.4.0',
 };
 
 const SERVER_INSTRUCTIONS =
-  'Precision Lab UI v6.3.0 MCP server (13 tools): recommended workflow: scan_project_ui -> lookup_ui_terminology -> synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> scaffold_design_system / get_design_tokens -> get_interaction_blueprint -> get_component_recipe -> scaffold_mobile_qa -> audit_ui_code / audit_ux_surface / audit_live_ui.';
+  'Precision Lab UI v6.4.0 MCP server (13 tools): recommended workflow: scan_project_ui -> lookup_ui_terminology -> synthesize_design_direction -> compile_dtcg_tokens -> search_pattern_registry -> scaffold_design_system / get_design_tokens -> get_interaction_blueprint -> get_component_recipe -> scaffold_mobile_qa -> audit_ui_code / audit_ux_surface / audit_live_ui.';
 
 function writeResponse(payload) {
   process.stdout.write(`${JSON.stringify(payload)}\n`);

@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.3.0` — Rules-of-Hooks Guard, `<10.8KB` MCP Diet & Interactive `PageBlocksWorkbench` (Current)
+## `v6.4.0` — Context-Aware Anti-Slop Critic, `--hook-stdin`, `--doctor` & Split-Pane Triage Workbench (Current)
+
+- **Wave 11 (`v6.4.0`):** Added 4 context-aware anti-slop & `DESIGN.md` drift heuristics (`19 -> 23` UX heuristics) with `precision-lab-ignore` directives and `slopStack` scoring, sub-50ms `--hook-stdin` PostToolUse gate, `scan-project.mjs --doctor` brownfield readiness diagnosis, `primaryArtifact` (`da`) brief grounding, Recipe #31 `split-pane-triage-inspector` + Page Block #5 `block-ops-triage-workbench` (`65 -> 67` EN/VI terms), and `<11.5KB` 1-to-1 local/Edge MCP parity.
+
+## `v6.3.0` — Rules-of-Hooks Guard, `<10.8KB` MCP Diet & Interactive `PageBlocksWorkbench`
 
 - **Wave 10 (`v6.3.0`):** Fixed `website/src/routes/recipes.tsx` Rules-of-Hooks crash (`<RecipeCard>` extraction), added UX Heuristic #19 `react-hook-in-callback` + `--format markdown` in `audit-ui.mjs` (`19` UX heuristics), compressed MCP tool definitions to `<10.8KB` headroom (`10,489` bytes with 1-to-1 Edge parity), shipped interactive `PageBlocksWorkbench` on `/recipes`, and added `validate-skill.mjs --pilot-report` evidence generation.
 

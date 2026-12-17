@@ -82,18 +82,18 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "6.3.0";
+export const SKILL_VERSION = "6.4.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 30,
-  "blocks": 4,
+  "recipes": 31,
+  "blocks": 5,
   "references": 14,
   "mcpTools": 13,
   "mcpResources": 19,
   "mcpPrompts": 6,
   "staticRules": 20,
   "liveChecks": 13,
-  "terminologyTerms": 65,
+  "terminologyTerms": 67,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -524,6 +524,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "sticky",
       "drawer",
       "workspace"
+    ]
+  },
+  {
+    "slug": "split-pane-triage-inspector",
+    "name": "Split Pane Triage Inspector",
+    "filename": "split-pane-triage-inspector.tsx",
+    "description": "Precision Lab Recipe: Split-Pane Triage Inspector",
+    "category": "editorial-ops",
+    "tags": [
+      "triage",
+      "split-pane",
+      "inspector",
+      "queue",
+      "master-detail"
     ]
   },
   {

@@ -5,6 +5,21 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.0] - 2026-12-17
+
+### Added
+
+- **Context-Aware Anti-Slop Critic & `DESIGN.md` Drift (`19 -> 23` UX Heuristics):**
+  - Added `ai-placeholder-copy-leak`, `decorative-blur-orb-spam`, `gradient-heading-clip`, and `design-contract-drift` in `skills/precision-lab-ui/scripts/ux-heuristics.mjs` and `website/src/lib/audit-engine.ts`.
+  - Added `parseIgnoreDirectives` (`precision-lab-ignore-file` / `precision-lab-ignore`), `parseDesignContract`, and `computeSlopStack` (`slopStack`, `templateSlopRisk`), plus `designDoc` support on `audit_ux_surface`.
+- **Sub-50ms PostToolUse `--hook-stdin` Mode:**
+  - Added `--hook-stdin` to `skills/precision-lab-ui/scripts/audit-ui.mjs` to read Claude/Cursor PostToolUse JSON from `stdin` and exit `2` on strict slop/drift violations.
+- **Brownfield UI Readiness Doctor (`--doctor`):**
+  - Added `diagnoseProjectUiReadiness` (`--doctor` CLI flag and `doctor` boolean on `scan_project_ui`) scoring `DESIGN.md`, agent guardrails, realtime hooks, token architecture, and primitive inventory.
+- **Domain-Artifact Grounding & Split-Pane Triage Pattern:**
+  - Added `primaryArtifact` (`da` URL param) in `website/src/components/tokens/brief-builder.ts` and `TokensWorkbench.tsx`.
+  - Added Recipe #31 `split-pane-triage-inspector` (`SplitPaneTriageInspectorDemo`), Page Block #5 `block-ops-triage-workbench`, and 2 EN/VI terms (`split-pane-inspector`, `triage-queue`; `65 -> 67` terms).
+
 ## [6.3.0] - 2026-12-16
 
 ### Added

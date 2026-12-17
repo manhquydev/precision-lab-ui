@@ -546,7 +546,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   let extraStats = standalone ? { mode: 'standalone' } : {};
 
   if (!standalone && absRoot === DEFAULT_REPO_ROOT && TOOL_DEFINITIONS && listResources) {
-    const expectedVersion = '6.3.0';
+    const expectedVersion = '6.4.0';
     const pkgPath = path.join(absRoot, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
     if (pkg.version !== expectedVersion) {
@@ -580,7 +580,7 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     const resourceCount = listResources().length;
     const toolDefsBytes = Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8');
 
-    if (recipeFiles.length !== 30) errors.push(`Expected 30 recipes (got ${recipeFiles.length}).`);
+    if (recipeFiles.length !== 31) errors.push(`Expected 31 recipes (got ${recipeFiles.length}).`);
     if (refFiles.length !== 14) errors.push(`Expected 14 references (got ${refFiles.length}).`);
     if (staticRuleCount !== 20) errors.push(`Expected 20 static rules (got ${staticRuleCount}).`);
     if (resourceCount !== 19) errors.push(`Expected 19 MCP resources (got ${resourceCount}).`);
@@ -593,8 +593,8 @@ export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
     if (termData.version !== expectedVersion) errors.push(`terminology.json version must be ${expectedVersion}.`);
 
     const recipeSlugs = new Set((regData.items || []).map((i) => i.slug));
-    if (!Array.isArray(regData.blocks) || regData.blocks.length !== 4) {
-      errors.push(`Expected 4 blocks in registry.json (got ${Array.isArray(regData.blocks) ? regData.blocks.length : 'non-array'}).`);
+    if (!Array.isArray(regData.blocks) || regData.blocks.length !== 5) {
+      errors.push(`Expected 5 blocks in registry.json (got ${Array.isArray(regData.blocks) ? regData.blocks.length : 'non-array'}).`);
     } else {
       if (EMOJI_RE.test(JSON.stringify(regData.blocks))) {
         errors.push('registry.json blocks must contain zero UI emojis.');

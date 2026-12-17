@@ -952,6 +952,547 @@ export function formatAntiReinventionRules(scanResult, target = 'design-md') {
   return `${body}\n`;
 }
 
+function safeReadContainedText(rootDir, relPath) {
+  const contained = resolveContainedPath(rootDir, path.join(rootDir, relPath));
+  if (!contained) return null;
+  try {
+    const stat = fs.statSync(contained);
+    if (!stat.isFile()) return null;
+    return fs.readFileSync(contained, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+function hasContainedCursorRules(rootDir) {
+  const cursorRulesPath = resolveContainedPath(rootDir, path.join(rootDir, '.cursor', 'rules'));
+  if (cursorRulesPath) {
+    try {
+      const stat = fs.statSync(cursorRulesPath);
+      if (stat.isFile()) return true;
+      if (stat.isDirectory()) {
+        const entries = fs.readdirSync(cursorRulesPath);
+        if (entries.length > 0) return true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const legacyCursorRules = resolveContainedPath(rootDir, path.join(rootDir, '.cursorrules'));
+  if (legacyCursorRules) {
+    try {
+      return fs.statSync(legacyCursorRules).isFile();
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+function readDoctorContextFromDisk(rootDir, scanResult) {
+  const designMdContent = safeReadContainedText(rootDir, 'DESIGN.md');
+  const claudeMdPresent = Boolean(resolveContainedPath(rootDir, path.join(rootDir, 'CLAUDE.md')));
+  const agentsMdPresent = Boolean(resolveContainedPath(rootDir, path.join(rootDir, 'AGENTS.md')));
+  const cursorRulesPresent = hasContainedCursorRules(rootDir);
+
+  const guardrailFiles = [];
+  if (claudeMdPresent) guardrailFiles.push('CLAUDE.md');
+  if (agentsMdPresent) guardrailFiles.push('AGENTS.md');
+  if (cursorRulesPresent) {
+    guardrailFiles.push(
+      resolveContainedPath(rootDir, path.join(rootDir, '.cursor', 'rules')) ? '.cursor/rules' : '.cursorrules'
+    );
+  }
+
+  const claudeSettingsContent =
+    safeReadContainedText(rootDir, '.claude/settings.json') ??
+    safeReadContainedText(rootDir, '.claude/settings.local.json');
+  const cursorHooksContent = safeReadContainedText(rootDir, '.cursor/hooks.json');
+  const preCommitHookContent = safeReadContainedText(rootDir, '.git/hooks/pre-commit');
+
+  let cssContent = null;
+  if (scanResult?.tokens?.cssFile) {
+    cssContent = safeReadContainedText(rootDir, scanResult.tokens.cssFile);
+  }
+  let tailwindConfig = null;
+  if (scanResult?.tokens?.tailwindConfigFile) {
+    tailwindConfig = safeReadContainedText(rootDir, scanResult.tokens.tailwindConfigFile);
+  }
+  if (cssContent === null || tailwindConfig === null) {
+    const tokenAssets = readFirstTokenAssets(rootDir, scanResult?.componentsJson);
+    if (cssContent === null) cssContent = tokenAssets.cssContent;
+    if (tailwindConfig === null) tailwindConfig = tokenAssets.tailwindConfig;
+  }
+
+  return {
+    projectDir: rootDir,
+    designMdPresent: designMdContent !== null,
+    designMdContent,
+    claudeMdPresent,
+    agentsMdPresent,
+    cursorRulesPresent,
+    guardrailFiles,
+    claudeSettingsContent,
+    cursorHooksContent,
+    preCommitHookContent,
+    cssContent,
+    tailwindConfig,
+  };
+}
+
+function computeDoctorGrade(score) {
+  if (score >= 90) return 'A';
+  if (score >= 80) return 'B';
+  if (score >= 65) return 'C';
+  if (score >= 50) return 'D';
+  return 'F';
+}
+
+function evaluateDesignContract(designMdPresent, designMdContent) {
+  const maxScore = 25;
+  const content = typeof designMdContent === 'string' ? designMdContent : '';
+  const present = Boolean(designMdPresent || content.trim().length > 0);
+  if (!present) {
+    return {
+      id: 'design-contract',
+      label: 'Design Contract (DESIGN.md)',
+      status: 'fail',
+      score: 0,
+      maxScore,
+      summary: 'DESIGN.md is missing; AI agents lack an authoritative polarity and token contract.',
+      evidence: [],
+    };
+  }
+
+  const hasPolarity = /\b(light|dark|dual|polarity|color-scheme)\b/i.test(content);
+  const hasTokens =
+    /#[0-9a-fA-F]{3,8}\b|--[a-z0-9-]+|\b(?:oklch|hsl|rgb)\s*\(|\b(?:tokens?|surface|foreground|primary|accent)\b/i.test(
+      content
+    );
+  const evidence = ['DESIGN.md'];
+  if (hasPolarity) evidence.push('polarity specified');
+  if (hasTokens) evidence.push('tokens specified');
+
+  if (hasPolarity && hasTokens) {
+    return {
+      id: 'design-contract',
+      label: 'Design Contract (DESIGN.md)',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: 'DESIGN.md is present and defines polarity and color/design tokens.',
+      evidence,
+    };
+  }
+
+  return {
+    id: 'design-contract',
+    label: 'Design Contract (DESIGN.md)',
+    status: 'warn',
+    score: 12,
+    maxScore,
+    summary: `DESIGN.md is present but incomplete (missing ${!hasPolarity && !hasTokens ? 'polarity and tokens' : !hasPolarity ? 'polarity' : 'tokens'}).`,
+    evidence,
+  };
+}
+
+function evaluateAgentGuardrails(ctx) {
+  const maxScore = 20;
+  const files = Array.isArray(ctx.guardrailFiles) ? [...ctx.guardrailFiles] : [];
+  if (ctx.claudeMdPresent && !files.includes('CLAUDE.md')) files.push('CLAUDE.md');
+  if (ctx.agentsMdPresent && !files.includes('AGENTS.md')) files.push('AGENTS.md');
+  if (ctx.cursorRulesPresent && !files.includes('.cursor/rules')) files.push('.cursor/rules');
+
+  if (files.length > 0) {
+    return {
+      id: 'agent-guardrails',
+      label: 'Agent Guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: `Agent guardrail file(s) present: ${files.join(', ')}.`,
+      evidence: files,
+    };
+  }
+
+  return {
+    id: 'agent-guardrails',
+    label: 'Agent Guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
+    status: 'fail',
+    score: 0,
+    maxScore,
+    summary: 'No CLAUDE.md, AGENTS.md, or .cursor/rules found to enforce anti-reinvention rules.',
+    evidence: [],
+  };
+}
+
+function evaluateRealtimeHook(ctx) {
+  const maxScore = 20;
+  const hookSources = [
+    { name: '.claude/settings.json', content: ctx.claudeSettingsContent },
+    { name: '.cursor/hooks.json', content: ctx.cursorHooksContent },
+    { name: '.git/hooks/pre-commit', content: ctx.preCommitHookContent },
+  ];
+
+  const wiredFull = [];
+  const wiredPartial = [];
+
+  for (const src of hookSources) {
+    if (typeof src.content !== 'string' || !src.content.trim()) continue;
+    const mentionsAudit = /precision-lab-audit|audit-ui\.mjs/i.test(src.content);
+    const hasHookStdin = /--hook-stdin\b/.test(src.content);
+    if (mentionsAudit && (hasHookStdin || src.name === '.git/hooks/pre-commit')) {
+      wiredFull.push(hasHookStdin ? `${src.name} (--hook-stdin)` : src.name);
+    } else if (mentionsAudit) {
+      wiredPartial.push(src.name);
+    }
+  }
+
+  if (wiredFull.length > 0) {
+    return {
+      id: 'realtime-hook',
+      label: 'Realtime Audit Hook (--hook-stdin)',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: `Realtime precision-lab-audit hook wired in ${wiredFull.join(', ')}.`,
+      evidence: wiredFull,
+    };
+  }
+
+  if (wiredPartial.length > 0) {
+    return {
+      id: 'realtime-hook',
+      label: 'Realtime Audit Hook (--hook-stdin)',
+      status: 'warn',
+      score: 10,
+      maxScore,
+      summary: `Audit reference found in ${wiredPartial.join(', ')}, but missing --hook-stdin for realtime PostToolUse enforcement.`,
+      evidence: wiredPartial,
+    };
+  }
+
+  return {
+    id: 'realtime-hook',
+    label: 'Realtime Audit Hook (--hook-stdin)',
+    status: 'fail',
+    score: 0,
+    maxScore,
+    summary: 'No .claude/settings.json, .cursor/hooks.json, or .git/hooks/pre-commit wired to precision-lab-audit (--hook-stdin).',
+    evidence: [],
+  };
+}
+
+function evaluateTokenArchitecture(scanResult, ctx) {
+  const maxScore = 20;
+  const cssContent = typeof ctx.cssContent === 'string' ? ctx.cssContent : '';
+  const tailwindVersion = scanResult?.tailwindVersion ?? 'none';
+  const tokens = scanResult?.tokens ?? { found: false, tokenCount: 0, cssFile: null, tailwindConfigFile: null };
+
+  const hasV4ImportOrTheme =
+    /@import\s+["']tailwindcss["']/.test(cssContent) || /@theme(?:\s+inline)?\s*\{/.test(cssContent);
+  const hasThemeInline = /@theme\s+inline\s*\{/.test(cssContent);
+  const hasV3Directives = /@tailwind\s+(?:utilities|base|components)\b/.test(cssContent);
+  const hasCssVars =
+    Boolean(tokens.cssFile && tokens.tokenCount > 0) ||
+    /--(?:background|foreground|primary|surface|accent|border)\s*:/.test(cssContent);
+
+  const hasMixedDrift =
+    (hasV4ImportOrTheme && hasV3Directives) ||
+    (tailwindVersion === 'v4' &&
+      Boolean(tokens.tailwindConfigFile) &&
+      !/@config\s+/.test(cssContent));
+
+  const evidence = [];
+  if (tailwindVersion !== 'none') evidence.push(`tailwind:${tailwindVersion}`);
+  if (hasThemeInline) evidence.push('@theme inline');
+  if (tokens.cssFile) evidence.push(tokens.cssFile);
+  if (tokens.tailwindConfigFile) evidence.push(tokens.tailwindConfigFile);
+  if (tokens.tokenCount > 0) evidence.push(`${tokens.tokenCount} tokens`);
+
+  if (hasMixedDrift) {
+    return {
+      id: 'token-architecture',
+      label: 'Token Architecture',
+      status: 'warn',
+      score: 10,
+      maxScore,
+      summary: 'Mixed Tailwind v3/v4 token configuration detected; consolidate on Tailwind v4 @theme inline or clean v3 config.',
+      evidence,
+    };
+  }
+
+  if (hasThemeInline || hasCssVars) {
+    return {
+      id: 'token-architecture',
+      label: 'Token Architecture',
+      status: 'pass',
+      score: maxScore,
+      maxScore,
+      summary: hasThemeInline
+        ? 'Tailwind v4 @theme inline and semantic CSS variables configured cleanly.'
+        : 'Semantic CSS variables configured without mixed v3/v4 drift.',
+      evidence,
+    };
+  }
+
+  if (tokens.found) {
+    return {
+      id: 'token-architecture',
+      label: 'Token Architecture',
+      status: 'warn',
+      score: 10,
+      maxScore,
+      summary: 'Token config detected, but no semantic CSS variables or Tailwind v4 @theme inline block found.',
+      evidence,
+    };
+  }
+
+  return {
+    id: 'token-architecture',
+    label: 'Token Architecture',
+    status: 'fail',
+    score: 0,
+    maxScore,
+    summary: 'No Tailwind v4 @theme inline or semantic CSS variables detected.',
+    evidence,
+  };
+}
+
+function evaluatePrimitiveInventory(scanResult, hasGovernanceContract) {
+  const maxScore = 15;
+  const ownedPrimitives = Array.isArray(scanResult?.inventory?.components)
+    ? [...new Set(scanResult.inventory.components)].sort()
+    : [];
+  const uiDirs = Array.isArray(scanResult?.inventory?.uiDirectories)
+    ? scanResult.inventory.uiDirectories
+    : [];
+
+  const evidence = [...uiDirs, ...(ownedPrimitives.length ? [`${ownedPrimitives.length} primitives`] : [])];
+
+  if (ownedPrimitives.length === 0) {
+    return {
+      ownedPrimitives,
+      check: {
+        id: 'primitive-inventory',
+        label: 'Primitive Inventory (components/ui/*)',
+        status: 'fail',
+        score: 0,
+        maxScore,
+        summary: 'No UI primitives discovered in components/ui/*; agents may invent ad-hoc components.',
+        evidence,
+      },
+    };
+  }
+
+  if (hasGovernanceContract) {
+    return {
+      ownedPrimitives,
+      check: {
+        id: 'primitive-inventory',
+        label: 'Primitive Inventory (components/ui/*)',
+        status: 'pass',
+        score: maxScore,
+        maxScore,
+        summary: `${ownedPrimitives.length} UI primitive(s) inventoried and protected against AI reinvention.`,
+        evidence,
+      },
+    };
+  }
+
+  return {
+    ownedPrimitives,
+    check: {
+      id: 'primitive-inventory',
+      label: 'Primitive Inventory (components/ui/*)',
+      status: 'warn',
+      score: 8,
+      maxScore,
+      summary: `${ownedPrimitives.length} UI primitive(s) discovered, but no DESIGN.md or agent guardrails protect them from reinvention.`,
+      evidence,
+    },
+  };
+}
+
+function buildDoctorActionPlan(checks, scanResult) {
+  const actions = [];
+  const targetDir = scanResult?.projectDir ? '.' : '.';
+  const checkMap = Object.fromEntries(checks.map((c) => [c.id, c]));
+
+  if (checkMap['design-contract']?.status !== 'pass') {
+    actions.push({
+      checkId: 'design-contract',
+      title:
+        checkMap['design-contract']?.status === 'fail'
+          ? 'Create DESIGN.md polarity and token contract'
+          : 'Complete DESIGN.md with explicit polarity and tokens',
+      reason: checkMap['design-contract'].summary,
+      command: `node skills/precision-lab-ui/scripts/scan-project.mjs ${targetDir} --emit-rules design-md`,
+    });
+  }
+
+  if (checkMap['agent-guardrails']?.status !== 'pass') {
+    actions.push({
+      checkId: 'agent-guardrails',
+      title: 'Add agent anti-reinvention guardrails (CLAUDE.md / AGENTS.md / .cursor/rules)',
+      reason: checkMap['agent-guardrails'].summary,
+      command: `node skills/precision-lab-ui/scripts/scan-project.mjs ${targetDir} --emit-rules claude`,
+    });
+  }
+
+  if (checkMap['realtime-hook']?.status !== 'pass') {
+    actions.push({
+      checkId: 'realtime-hook',
+      title: 'Wire realtime precision-lab-audit --hook-stdin enforcement',
+      reason: checkMap['realtime-hook'].summary,
+      command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux',
+    });
+  }
+
+  if (checkMap['token-architecture']?.status !== 'pass') {
+    actions.push({
+      checkId: 'token-architecture',
+      title: 'Inspect and align CSS token architecture (Tailwind v4 @theme inline / semantic CSS vars)',
+      reason: checkMap['token-architecture'].summary,
+      command: `node skills/precision-lab-ui/scripts/scan-project.mjs ${targetDir} --format json`,
+    });
+  }
+
+  if (checkMap['primitive-inventory']?.status !== 'pass') {
+    actions.push({
+      checkId: 'primitive-inventory',
+      title: 'Inventory and protect components/ui/* primitives against AI reinvention',
+      reason: checkMap['primitive-inventory'].summary,
+      command: `node skills/precision-lab-ui/scripts/scan-project.mjs ${targetDir} --emit-rules agents`,
+    });
+  }
+
+  return actions.map((item, idx) => ({
+    priority: idx + 1,
+    ...item,
+  }));
+}
+
+/**
+ * Diagnose brownfield UI governance readiness from a scanProjectUi/scanProjectPayloads result
+ * and optional context (read from disk automatically when projectDir is available and context omits fields).
+ */
+export function diagnoseProjectUiReadiness(scanResult, context = {}) {
+  const safeScan = scanResult || {};
+  const projectDir = context?.projectDir ?? safeScan.projectDir ?? null;
+  let diskCtx = null;
+
+  if (projectDir && typeof projectDir === 'string') {
+    try {
+      if (fs.existsSync(projectDir) && fs.statSync(projectDir).isDirectory()) {
+        diskCtx = readDoctorContextFromDisk(projectDir, safeScan);
+      }
+    } catch {
+      diskCtx = null;
+    }
+  }
+
+  const mergedCtx = {
+    ...(diskCtx || {}),
+    ...(context || {}),
+  };
+
+  const designCheck = evaluateDesignContract(mergedCtx.designMdPresent, mergedCtx.designMdContent);
+  const guardrailsCheck = evaluateAgentGuardrails(mergedCtx);
+  const hookCheck = evaluateRealtimeHook(mergedCtx);
+  const tokenCheck = evaluateTokenArchitecture(safeScan, mergedCtx);
+  const hasGovernanceContract =
+    designCheck.status !== 'fail' || guardrailsCheck.status === 'pass';
+  const { ownedPrimitives, check: primitiveCheck } = evaluatePrimitiveInventory(
+    safeScan,
+    hasGovernanceContract
+  );
+
+  const checks = [designCheck, guardrailsCheck, hookCheck, tokenCheck, primitiveCheck];
+  const readinessScore = checks.reduce((sum, c) => sum + c.score, 0);
+  const maxScore = checks.reduce((sum, c) => sum + c.maxScore, 0);
+  const grade = computeDoctorGrade(readinessScore);
+  const actionPlan = buildDoctorActionPlan(checks, safeScan);
+
+  return {
+    projectDir,
+    readinessScore,
+    maxScore,
+    grade,
+    framework: safeScan.framework ?? 'unknown',
+    tailwindVersion: safeScan.tailwindVersion ?? 'none',
+    checks,
+    ownedPrimitives,
+    customWrappers: Array.isArray(safeScan.customWrappers) ? safeScan.customWrappers : [],
+    actionPlan,
+  };
+}
+
+export function formatDoctorTextReport(report) {
+  const lines = [
+    `Precision Lab UI Doctor: ${report.projectDir ?? 'in-memory'}`,
+    `Readiness Score: ${report.readinessScore}/${report.maxScore} (Grade ${report.grade})`,
+    `Stack: ${report.framework} | Tailwind: ${report.tailwindVersion}`,
+    '',
+    'Checks:',
+    ...report.checks.map(
+      (c) => `  [${c.status.toUpperCase()}] ${c.id} (${c.score}/${c.maxScore}): ${c.summary}`
+    ),
+    '',
+    `Owned Primitives (${report.ownedPrimitives.length}): ${report.ownedPrimitives.length ? report.ownedPrimitives.join(', ') : 'none'}`,
+  ];
+
+  if (report.actionPlan.length > 0) {
+    lines.push('', 'Action Plan:');
+    for (const step of report.actionPlan) {
+      lines.push(`  ${step.priority}. ${step.title}`);
+      lines.push(`     Command: ${step.command}`);
+    }
+  } else {
+    lines.push('', 'Action Plan: None — project UI governance is fully configured.');
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
+export function formatDoctorMarkdownReport(report) {
+  const lines = [
+    `# Precision Lab UI Doctor`,
+    ``,
+    `- **Project:** \`${report.projectDir ?? 'in-memory'}\``,
+    `- **Readiness Score:** \`${report.readinessScore}/${report.maxScore}\` (Grade **${report.grade}**)`,
+    `- **Stack:** \`${report.framework}\` | **Tailwind:** \`${report.tailwindVersion}\``,
+    ``,
+    `## Governance Checks`,
+    ``,
+    `| Check | Status | Score | Summary |`,
+    `| --- | --- | --- | --- |`,
+    ...report.checks.map(
+      (c) => `| \`${c.id}\` | ${c.status.toUpperCase()} | ${c.score}/${c.maxScore} | ${c.summary} |`
+    ),
+    ``,
+    `## Owned Primitives (${report.ownedPrimitives.length})`,
+    ``,
+    report.ownedPrimitives.length
+      ? report.ownedPrimitives.map((p) => `- \`${p}\``).join('\n')
+      : `- None detected`,
+    ``,
+    `## Action Plan`,
+    ``,
+  ];
+
+  if (report.actionPlan.length > 0) {
+    for (const step of report.actionPlan) {
+      lines.push(`${step.priority}. **${step.title}** — ${step.reason}`);
+      lines.push(`   \`\`\`sh\n   ${step.command}\n   \`\`\``);
+    }
+  } else {
+    lines.push(`All governance checks pass. No actions required.`);
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
 function inspectWorkingTree(rootDir) {
   let statusOut;
   try {
@@ -1531,6 +2072,7 @@ Scan a brownfield project for UI framework, components.json, UI primitives, and 
 Options:
   --format <text|json|markdown>         Output format (default: text)
   --emit-rules <design-md|claude|cursor|agents>  Emit anti-reinvention rules for target
+  --doctor                              Diagnose brownfield UI governance readiness
   --pilot-report                        Emit non-sensitive pilot evidence report (metadata-only)
   --pilot-stage <pre-approval|post-session>  Pilot checkpoint stage (default: post-session)
   --pilot-session <id>                  Pilot session ID bound to pre-approval/post-session snapshots
@@ -1545,6 +2087,7 @@ export function parseArgs(argv) {
     dir: '.',
     format: 'text',
     emitRules: null,
+    doctor: false,
     pilotReport: false,
     pilotStage: 'post-session',
     pilotSession: null,
@@ -1558,6 +2101,8 @@ export function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       opts.help = true;
+    } else if (arg === '--doctor') {
+      opts.doctor = true;
     } else if (arg === '--pilot-report') {
       opts.pilotReport = true;
     } else if (
@@ -1681,6 +2226,27 @@ export function runScanProjectCli(argv = process.argv.slice(2)) {
   }
 
   let output;
+  if (opts.doctor) {
+    const doctor = diagnoseProjectUiReadiness(scan);
+    if (opts.format === 'json') {
+      output = `${JSON.stringify(doctor, null, 2)}\n`;
+    } else if (opts.format === 'markdown') {
+      output = formatDoctorMarkdownReport(doctor);
+    } else {
+      output = formatDoctorTextReport(doctor);
+    }
+
+    if (opts.out) {
+      const outPath = path.resolve(process.cwd(), opts.out);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, output, 'utf8');
+    } else {
+      process.stdout.write(output);
+    }
+
+    return { exitCode: 0, scan, doctor, output };
+  }
+
   if (opts.emitRules) {
     output = formatAntiReinventionRules(scan, opts.emitRules);
   } else if (opts.format === 'json') {

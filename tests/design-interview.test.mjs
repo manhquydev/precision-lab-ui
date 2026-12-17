@@ -56,3 +56,10 @@ test('positive routing fixtures distinguish design choices from audit scope', ()
     assert.match(row.rationale, rationale, id);
   }
 });
+
+test('creative-aesthetic-grammar includes Domain-Artifact Grounding within 300 lines', () => {
+  const lines = grammar.split(/\r?\n/);
+  assert.ok(lines.length <= 300, `Expected <= 300 lines, got ${lines.length}`);
+  assert.match(grammar, /Domain-Artifact Grounding/i);
+  assert.match(grammar, /Primary Domain Artifact/i);
+});

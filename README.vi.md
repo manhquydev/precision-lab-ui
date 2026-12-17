@@ -166,16 +166,16 @@ Từ thư mục gốc của bản clone Precision Lab UI, khởi chạy MCP cụ
 | `get_design_tokens` | Trả về CSS tokens & biến giao diện gồm `--brand-foreground`, `--on-brand-gradient`, `--spot-rgb`, `--beam-c1`, `--beam-c2` (`preset`, `primary`, `secondary`, `brand`) |
 | `synthesize_design_direction` | Tổng hợp định hướng thẩm mỹ/bố cục/chuyển động, bảng màu OKLCH 2 cực, báo cáo WCAG/APCA, CSS, W3C DTCG JSON và `designMd` (`brand`, `domain`, `aesthetic`, `hue`, `polarity`) |
 | `compile_dtcg_tokens` | Biên dịch hai chiều token đơn cực hoặc hai cực giữa W3C DTCG 2025.10 JSON (hỗ trợ resolver sets/modifiers và phát hiện vòng lặp alias), Tailwind v4 `@theme inline` + `light-dark()` CSS, trích xuất `tailwind.config.js/ts`, trích xuất thương hiệu `web-source` HTML/CSS/computed-styles và `DESIGN.md` kèm kiểm tra WCAG AA, APCA Lc và đối chiếu tương phản `diffBefore` (`inputFormat`, `content`, `brand`, `outputFormats`, `diffBefore`) |
-| `search_pattern_registry` | Tìm kiếm toàn bộ 30 recipe & 4 khối trang `registry:block` trong `registry.json` theo `query`, `kind`, `category`, hoặc `aesthetic` kèm `agentPrompt` và mã khởi tạo theo framework (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
+| `search_pattern_registry` | Tìm kiếm toàn bộ 31 recipe & 5 khối trang `registry:block` trong `registry.json` theo `query`, `kind`, `category`, hoặc `aesthetic` kèm `agentPrompt` và mã khởi tạo theo framework (`targetAgent`, `framework`: `react \| vue \| svelte \| web-components`, `includeCode`) |
 | `scaffold_design_system` | Sinh `precision-tokens.css`, `precision-modern-ui.css` và `DESIGN.md` (`brand`, `preset`, `primary`, `secondary`, `outDir`, `designDocPath`, `dryRun`) |
 | `audit_ui_code` | Kiểm tra tĩnh 20 quy tắc trên thư mục (`targetPath`), nhiều đường dẫn (`paths`) hoặc đoạn mã trực tiếp (`content` + `filename`, `strict`) |
-| `get_component_recipe` | Lấy 1 trong 30 recipe React, 4 khối trang `registry:block` hoặc 14 tài liệu tham khảo (`kind`: `"recipe" \| "block" \| "reference"`, `name`) |
+| `get_component_recipe` | Lấy 1 trong 31 recipe React, 5 khối trang `registry:block` hoặc 14 tài liệu tham khảo (`kind`: `"recipe" \| "block" \| "reference"`, `name`) |
 | `audit_live_ui` | Kiểm tra DOM, CLS và visual regression đa thiết bị/route/preset qua Playwright tùy chọn (`url`, `theme`, `viewports`, `devices`, `routes`, `presets`, `baselineDir`, `updateBaselines`, `diffThreshold`, `maskSelectors`, `playwrightFrom`, `screenshotDir`, `timeout`) |
-| `audit_ux_surface` | Kiểm tra 20 quy tắc tĩnh + 19 heuristic UX/3D/tương tác chuyên sâu (`targetPath`, `paths`, hoặc `content` + `filename`, `strict`, `fixDryRun`, `emitHook`), trả về điểm UX, `remediation` và `suggestedPatches` |
+| `audit_ux_surface` | Kiểm tra 20 quy tắc tĩnh + 23 heuristic UX/3D/tương tác chuyên sâu (`targetPath`, `paths`, hoặc `content` + `filename`, `designDoc`, `strict`, `fixDryRun`, `emitHook`), trả về điểm UX, `slopStack`, `remediation` và `suggestedPatches` |
 | `scaffold_mobile_qa` | Sinh `playwright.mobile.config.ts` và `e2e/mobile-ux-audit.spec.ts` tham số hóa (`baseUrl`, `routes`, `outDir`, `dryRun`) |
 | `get_interaction_blueprint` | Trả về bản thiết kế kiến trúc UX/3D/Baseline/Footer cho 10 bề mặt gồm `sticky-docs-shell`, `navigation-chrome` và `feedback-primitives` (`surface`) |
-| `lookup_ui_terminology` | Tra cứu ngược 65 thuật ngữ UI chuẩn, 15 ma trận phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
-| `scan_project_ui` | Kiểm kê thành phần UI, token, `components.json` và cấu hình Tailwind từ `targetDir` hoặc payload trực tiếp, xuất quy tắc `DESIGN.md`/CLAUDE/Cursor/AGENTS (`emitRules`) |
+| `lookup_ui_terminology` | Tra cứu ngược 67 thuật ngữ UI chuẩn, 15 ma trận phân biệt và 13 bộ môn thiết kế theo mô tả tiếng Việt hoặc tiếng Anh (`query`, `category`, `discipline`, `comparePair`, `slug`, `limit`) |
+| `scan_project_ui` | Kiểm kê thành phần UI, token, `components.json` và cấu hình Tailwind từ `targetDir` hoặc payload trực tiếp, xuất quy tắc `DESIGN.md`/CLAUDE/Cursor/AGENTS (`doctor`, `emitRules`) |
 
 Máy chủ cũng cung cấp 19 tài nguyên (`precision-lab://tokens/css`, `precision-lab://modern-ui/css`, `precision-lab://design-template/md`, `precision-lab://registry/json`, `precision-lab://terminology`, và 14 tài liệu `precision-lab://references/<slug>`) và 6 prompt (`init-precision-ui`, `audit-ui-surface`, `build-admin-ops-view`, `build-tactical-3d-hero`, `run-mobile-ux-audit`, `synthesize-creative-direction`).
 
@@ -192,7 +192,7 @@ Máy chủ cũng cung cấp 19 tài nguyên (`precision-lab://tokens/css`, `prec
 | `amber-rose` | `#D97706` -> `#E11D48` | `#F59E0B` -> `#FB7185` | Studio sáng tạo & trang biên tập tương phản cao |
 | `monochrome-ink` | `#18181B` -> `#52525B` | `#FAFAFA` -> `#A1A1AA` | Tài liệu kỹ thuật & giao diện đơn sắc Swiss |
 
-### 30 Recipe React + Tailwind v4 & 4 Khối Trang Toàn Phần (`registry:block`)
+### 31 Recipe React + Tailwind v4 & 5 Khối Trang Toàn Phần (`registry:block`)
 
 Nằm trong [`skills/precision-lab-ui/assets/recipes/`](skills/precision-lab-ui/assets/recipes/), lập chỉ mục trong [`registry.json`](skills/precision-lab-ui/assets/registry.json), và phân phối qua **Public shadcn-compatible Registry** (`/r/registry.json` và `/r/{slug}.json?framework=react|vue|svelte|web-components`):
 - `accessible-combobox.tsx`, `admin-data-table.tsx`, `tabs-and-accordion.tsx`, `bottom-sheet.tsx`, `form-validation-kit.tsx` — Bộ 5 thành phần tương tác cốt lõi thuần token với hook `data-slot`/`data-state`, chuẩn WAI-ARIA 1.2, tính toán bàn phím `visualViewport` và an toàn chạm 44px/IME.

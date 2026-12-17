@@ -1,9 +1,9 @@
 {
-  "version": "6.3.0",
+  "version": "6.4.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 30,
-    "blocks": 4,
+    "recipes": 31,
+    "blocks": 5,
     "references": 14,
     "mcpTools": 13,
     "mcpResources": 19,
@@ -612,6 +612,30 @@
       "agentPrompt": "Build ResponsiveAppShell using overflow-x-clip (never overflow-hidden) so md:sticky md:top-0 md:h-dvh rails work without double scrollbars.\nInclude a collapsible desktop left rail (aria-expanded, >= 44px buttons), a native <dialog closedby='any' className='overscroll-contain'> mobile drawer, sticky breadcrumb/search header (text-base md:text-sm, IME-safe Enter), min-w-0 main canvas with 4-state switcher (loading/empty/error/populated), and collapsible right inspector.\nUse explicit type='button', zero UI emojis, and semantic CSS variables."
     },
     {
+      "slug": "split-pane-triage-inspector",
+      "name": "Split-Pane Triage Inspector",
+      "filename": "split-pane-triage-inspector.tsx",
+      "category": "editorial-ops",
+      "tags": [
+        "triage",
+        "split-pane",
+        "inspector",
+        "queue",
+        "master-detail"
+      ],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Master-detail triage queue with roving keyboard selection, sticky inspector, and mobile dialog sheet.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "agentPrompt": "Build SplitPaneTriageInspector with a filterable queue (All / Urgent / Needs Review), roving ArrowUp/ArrowDown/Home/End keyboard selection, IME-safe Enter, sticky desktop inspector (<= 6 visible fields, approve/assign actions), and a mobile <lg native <dialog closedby='any' className='overscroll-contain'> detail sheet with >= 44px touch targets."
+    },
+    {
       "slug": "tabs-and-accordion",
       "name": "Tabs & Accordion",
       "filename": "tabs-and-accordion.tsx",
@@ -851,6 +875,36 @@
         "feedback-primitives"
       ],
       "agentPrompt": "Compose the Settings & Billing block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire responsive-app-shell, auth-and-settings-flow, billing-and-quota-plans, form-validation-kit, and feedback-primitives."
+    },
+    {
+      "slug": "block-ops-triage-workbench",
+      "name": "Ops Triage Workbench Block",
+      "type": "registry:block",
+      "category": "editorial-ops",
+      "tags": [
+        "triage",
+        "ops",
+        "inspector",
+        "queue",
+        "workbench"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Precision Telemetry"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Full-page ops triage workbench composing responsive app shell, split-pane triage inspector, accessible combobox, and feedback primitives.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "responsive-app-shell",
+        "split-pane-triage-inspector",
+        "accessible-combobox",
+        "feedback-primitives"
+      ],
+      "agentPrompt": "Compose the Ops Triage Workbench block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire responsive-app-shell, split-pane-triage-inspector, accessible-combobox, and feedback-primitives."
     }
   ]
 }
