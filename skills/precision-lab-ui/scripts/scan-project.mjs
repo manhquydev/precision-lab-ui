@@ -1204,74 +1204,226 @@ export function inspectProjectStackMetadata(resolvedRoot, options = {}) {
   };
 }
 
-function evaluatePreApprovalWrites(stage, workingTree, preApprovalSnapshotPath = null) {
+function runGit(rootDir, args) {
+  return execFileSync('git', args, {
+    cwd: rootDir,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+}
+
+function inspectSnapshotContext(resolvedRoot, workingTree, pilotSession = null, generatedAt = new Date().toISOString()) {
+  const normalizedSessionId =
+    typeof pilotSession === 'string' && pilotSession.trim() ? pilotSession.trim() : null;
+
+  if (!workingTree.isGitRepo) {
+    return {
+      schemaVersion: 1,
+      isGitRepo: false,
+      repoFingerprint: null,
+      headOid: null,
+      sessionId: normalizedSessionId,
+      capturedAt: generatedAt,
+    };
+  }
+
+  let repoFingerprint = null;
+  try {
+    const rawTopLevel = runGit(resolvedRoot, ['rev-parse', '--show-toplevel']);
+    const rawCommonDir = runGit(resolvedRoot, ['rev-parse', '--git-common-dir']);
+    const realTopLevel = fs.realpathSync(path.resolve(resolvedRoot, rawTopLevel));
+    const realCommonDir = fs.realpathSync(path.resolve(resolvedRoot, rawCommonDir));
+    const realRoot = fs.realpathSync(resolvedRoot);
+    repoFingerprint = createHash('sha256')
+      .update(`${realCommonDir}\0${realTopLevel}\0${realRoot}`)
+      .digest('hex');
+  } catch {
+    repoFingerprint = null;
+  }
+
+  let headOid = null;
+  try {
+    const oid = runGit(resolvedRoot, ['rev-parse', '--verify', 'HEAD']);
+    headOid = oid || null;
+  } catch {
+    try {
+      const count = runGit(resolvedRoot, ['rev-list', '--all', '--count']);
+      headOid = `UNBORN:${count.trim()}`;
+    } catch {
+      headOid = 'UNBORN';
+    }
+  }
+
+  return {
+    schemaVersion: 1,
+    isGitRepo: true,
+    repoFingerprint,
+    headOid,
+    sessionId: normalizedSessionId,
+    capturedAt: generatedAt,
+  };
+}
+
+function evaluatePreApprovalWrites(stage, workingTree, snapshotContext, preApprovalSnapshotPath = null) {
+  const sessionId = snapshotContext?.sessionId ?? null;
+
   if (stage === 'pre-approval') {
     if (!workingTree.isGitRepo) {
       return {
         status: 'UNKNOWN',
         count: null,
+        gitTreeStatus: 'UNKNOWN',
+        dirtyFilesAtCheckpoint: null,
         stage,
         snapshotPath: null,
+        sessionId,
         reason: 'Not a git repository; pre-approval writes cannot be observed.',
       };
     }
     if (workingTree.clean) {
       return {
-        status: 'OBSERVED_ZERO',
-        count: 0,
+        status: 'POINT_IN_TIME_GIT_CLEAN',
+        count: null,
+        gitTreeStatus: 'CLEAN_AT_CHECKPOINT',
+        dirtyFilesAtCheckpoint: 0,
         stage,
         snapshotPath: null,
-        reason: 'Clean git working tree observed at pre-approval.',
+        sessionId,
+        reason: 'Point-in-time git working tree was clean at pre-approval; git status alone cannot prove zero prior writes.',
       };
     }
+    const dirty = workingTree.modifiedCount + workingTree.untrackedCount;
     return {
       status: 'DIRTY_AT_APPROVAL',
-      count: workingTree.modifiedCount + workingTree.untrackedCount,
+      count: dirty,
+      gitTreeStatus: 'DIRTY_AT_CHECKPOINT',
+      dirtyFilesAtCheckpoint: dirty,
       stage,
       snapshotPath: null,
+      sessionId,
       reason: 'Git working tree was already dirty at pre-approval.',
     };
   }
 
-  if (preApprovalSnapshotPath) {
-    const resolvedSnap = path.resolve(preApprovalSnapshotPath);
-    const snapshot = safeReadJson(resolvedSnap);
-    const snapStage = snapshot?.pilotStage ?? snapshot?.preApprovalWrites?.stage;
-    if (snapshot && snapStage === 'pre-approval' && snapshot.workingTree?.isGitRepo === true) {
-      if (snapshot.workingTree.clean === true && snapshot.preApprovalWrites?.status === 'OBSERVED_ZERO') {
-        return {
-          status: 'OBSERVED_ZERO',
-          count: 0,
-          stage,
-          snapshotPath: preApprovalSnapshotPath,
-          reason: 'Verified clean pre-approval snapshot.',
-        };
-      }
-      const dirtyCount =
-        (snapshot.workingTree.modifiedCount || 0) + (snapshot.workingTree.untrackedCount || 0);
-      return {
-        status: 'DIRTY_AT_APPROVAL',
-        count: dirtyCount,
-        stage,
-        snapshotPath: preApprovalSnapshotPath,
-        reason: 'Pre-approval snapshot recorded a dirty git working tree.',
-      };
-    }
+  if (!preApprovalSnapshotPath) {
     return {
       status: 'UNKNOWN',
       count: null,
+      gitTreeStatus: 'UNOBSERVED',
+      dirtyFilesAtCheckpoint: null,
       stage,
-      snapshotPath: preApprovalSnapshotPath,
-      reason: 'Pre-approval snapshot was missing, invalid, or from a non-git directory.',
+      snapshotPath: null,
+      sessionId,
+      reason: 'No pre-approval snapshot provided; post-session alone cannot prove pre-approval state.',
     };
   }
 
-  return {
+  const unknownResult = (reason) => ({
     status: 'UNKNOWN',
     count: null,
+    gitTreeStatus: 'UNKNOWN',
+    dirtyFilesAtCheckpoint: null,
     stage,
-    snapshotPath: null,
-    reason: 'No pre-approval snapshot provided; post-session alone cannot prove zero pre-approval writes.',
+    snapshotPath: preApprovalSnapshotPath,
+    sessionId,
+    reason,
+  });
+
+  if (!workingTree.isGitRepo) {
+    return unknownResult('Current directory is not a git repository; pre-approval snapshot cannot be verified.');
+  }
+
+  if (/^\.env(\.|$)/i.test(path.basename(preApprovalSnapshotPath))) {
+    return unknownResult('Refused to read .env* path as pre-approval snapshot.');
+  }
+
+  const resolvedSnap = path.resolve(preApprovalSnapshotPath);
+  const snapshot = safeReadJson(resolvedSnap);
+  if (!snapshot) {
+    return unknownResult('Pre-approval snapshot was missing or contained invalid JSON.');
+  }
+
+  const snapStage = snapshot.pilotStage ?? snapshot.preApprovalWrites?.stage;
+  const snapWt = snapshot.workingTree;
+  const validSchema =
+    snapStage === 'pre-approval' &&
+    snapWt?.isGitRepo === true &&
+    typeof snapWt.clean === 'boolean' &&
+    Number.isInteger(snapWt.modifiedCount) &&
+    snapWt.modifiedCount >= 0 &&
+    Number.isInteger(snapWt.untrackedCount) &&
+    snapWt.untrackedCount >= 0 &&
+    (snapWt.modifiedCount + snapWt.untrackedCount === 0) === snapWt.clean;
+
+  if (!validSchema) {
+    return unknownResult('Pre-approval snapshot failed schema or workingTree consistency validation.');
+  }
+
+  const snapCtx = snapshot.snapshotContext;
+  const snapFp = snapCtx?.repoFingerprint;
+  const curFp = snapshotContext?.repoFingerprint;
+  if (
+    typeof snapFp !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(snapFp) ||
+    typeof curFp !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(curFp) ||
+    snapFp.toLowerCase() !== curFp.toLowerCase()
+  ) {
+    return unknownResult('Pre-approval snapshot repository fingerprint does not match current repository.');
+  }
+
+  const snapSession = snapCtx?.sessionId;
+  if (
+    typeof snapSession !== 'string' ||
+    !snapSession.trim() ||
+    typeof sessionId !== 'string' ||
+    !sessionId.trim() ||
+    snapSession.trim() !== sessionId.trim()
+  ) {
+    return unknownResult('Pre-approval snapshot sessionId is missing or does not match current --pilot-session.');
+  }
+
+  const snapTs = Date.parse(snapshot.generatedAt);
+  const curTs = Date.parse(snapshotContext.capturedAt);
+  if (!Number.isFinite(snapTs) || !Number.isFinite(curTs) || snapTs > curTs) {
+    return unknownResult('Pre-approval snapshot timestamp is invalid or in the future relative to post-session.');
+  }
+
+  const snapOid = snapCtx?.headOid;
+  const curOid = snapshotContext?.headOid;
+  if (
+    typeof snapOid !== 'string' ||
+    !snapOid.trim() ||
+    typeof curOid !== 'string' ||
+    !curOid.trim() ||
+    snapOid !== curOid
+  ) {
+    return unknownResult('Pre-approval snapshot HEAD revision does not match current HEAD.');
+  }
+
+  if (snapWt.clean === true) {
+    return {
+      status: 'POINT_IN_TIME_GIT_CLEAN',
+      count: null,
+      gitTreeStatus: 'CLEAN_AT_CHECKPOINT',
+      dirtyFilesAtCheckpoint: 0,
+      stage,
+      snapshotPath: preApprovalSnapshotPath,
+      sessionId,
+      reason: 'Verified clean pre-approval snapshot for matching repo, session, and HEAD; git status alone cannot prove zero prior writes.',
+    };
+  }
+
+  const dirtyCount = snapWt.modifiedCount + snapWt.untrackedCount;
+  return {
+    status: 'DIRTY_AT_APPROVAL',
+    count: dirtyCount,
+    gitTreeStatus: 'DIRTY_AT_CHECKPOINT',
+    dirtyFilesAtCheckpoint: dirtyCount,
+    stage,
+    snapshotPath: preApprovalSnapshotPath,
+    sessionId,
+    reason: 'Pre-approval snapshot recorded a dirty git working tree.',
   };
 }
 
@@ -1290,9 +1442,16 @@ export function generatePilotEvidenceReport(rootDir = '.', options = {}) {
     throw new Error(`Invalid pilotStage "${pilotStage}". Expected: ${VALID_PILOT_STAGES.join(', ')}`);
   }
 
+  const generatedAt = new Date().toISOString();
   const homeDir = options.homeDir || os.homedir();
   const projectStack = inspectProjectStackMetadata(resolvedRoot, options);
   const workingTree = inspectWorkingTree(resolvedRoot);
+  const snapshotContext = inspectSnapshotContext(
+    resolvedRoot,
+    workingTree,
+    options.pilotSession ?? null,
+    generatedAt
+  );
   const { installedSkill, installedSkillCopies, skillShadowWarning } = inspectInstalledSkill(
     resolvedRoot,
     homeDir
@@ -1300,15 +1459,17 @@ export function generatePilotEvidenceReport(rootDir = '.', options = {}) {
   const preApprovalWrites = evaluatePreApprovalWrites(
     pilotStage,
     workingTree,
+    snapshotContext,
     options.preApprovalSnapshot || null
   );
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     pilotStage,
     nodeVersion: process.version,
     platform: `${process.platform}-${process.arch}`,
     workingTree,
+    snapshotContext,
     preApprovalWrites,
     installedSkill,
     installedSkillCopies,
@@ -1329,15 +1490,20 @@ export function formatPilotEvidenceReport(report) {
   const stack = report.projectStack;
   const paw = report.preApprovalWrites;
   const pawCountLabel = paw?.count === null || paw?.count === undefined ? 'UNKNOWN' : String(paw.count);
+  const dirtyAtCheckpointLabel =
+    paw?.dirtyFilesAtCheckpoint === null || paw?.dirtyFilesAtCheckpoint === undefined
+      ? 'UNKNOWN'
+      : String(paw.dirtyFilesAtCheckpoint);
 
   const lines = [
     '### Precision Lab UI — Pilot Evidence',
     '',
     `- **Generated:** ${report.generatedAt}`,
     `- **Pilot Stage:** \`${report.pilotStage ?? 'post-session'}\``,
+    ...(report.snapshotContext?.sessionId ? [`- **Pilot Session:** \`${report.snapshotContext.sessionId}\``] : []),
     `- **Node / Platform:** \`${report.nodeVersion}\` / \`${report.platform}\``,
     `- **Working Tree:** ${wtSummary}`,
-    `- **Pre-Approval Writes:** ${paw?.status ?? 'UNKNOWN'} (count: ${pawCountLabel}) — ${paw?.reason ?? 'unobserved'}`,
+    `- **Pre-Approval Writes:** ${paw?.status ?? 'UNKNOWN'} (observed write count: ${pawCountLabel}, git dirty files at checkpoint: ${dirtyAtCheckpointLabel}) — ${paw?.reason ?? 'unobserved'}`,
     `- **Installed Skill:** ${skillSummary}`,
     ...(report.skillShadowWarning ? [`- **Skill Shadow Warning:** ${report.skillShadowWarning}`] : []),
     `- **Project Stack:** framework=\`${stack.framework}\`, tailwind=\`${stack.tailwindVersion}\`, primitiveBase=\`${stack.primitiveBase}\`, iconLibrary=\`${stack.iconLibrary}\`, uiComponentCount=\`${stack.uiComponentCount}\``,
@@ -1358,6 +1524,7 @@ Options:
   --emit-rules <design-md|claude|cursor|agents>  Emit anti-reinvention rules for target
   --pilot-report                        Emit non-sensitive pilot evidence report (metadata-only)
   --pilot-stage <pre-approval|post-session>  Pilot checkpoint stage (default: post-session)
+  --pilot-session <id>                  Pilot session ID bound to pre-approval/post-session snapshots
   --pre-approval-snapshot <path>        Path to pre-approval JSON snapshot for post-session verification
   --out <path>                          Write output to file path instead of stdout
   -h, --help                            Show this help message
@@ -1371,6 +1538,7 @@ export function parseArgs(argv) {
     emitRules: null,
     pilotReport: false,
     pilotStage: 'post-session',
+    pilotSession: null,
     preApprovalSnapshot: null,
     out: null,
     help: false,
@@ -1388,10 +1556,11 @@ export function parseArgs(argv) {
       arg === '--emit-rules' ||
       arg === '--out' ||
       arg === '--pilot-stage' ||
+      arg === '--pilot-session' ||
       arg === '--pre-approval-snapshot'
     ) {
       const val = argv[i + 1];
-      if (!val || val.startsWith('--')) {
+      if (!val || val.startsWith('--') || !val.trim()) {
         throw new Error(`Missing value for ${arg}`);
       }
       if (arg === '--format') {
@@ -1413,6 +1582,8 @@ export function parseArgs(argv) {
           );
         }
         opts.pilotStage = val;
+      } else if (arg === '--pilot-session') {
+        opts.pilotSession = val.trim();
       } else if (arg === '--pre-approval-snapshot') {
         opts.preApprovalSnapshot = val;
       } else if (arg === '--out') {
@@ -1468,6 +1639,7 @@ export function runScanProjectCli(argv = process.argv.slice(2)) {
     try {
       report = generatePilotEvidenceReport(opts.dir, {
         pilotStage: opts.pilotStage,
+        pilotSession: opts.pilotSession,
         preApprovalSnapshot: opts.preApprovalSnapshot,
       });
     } catch (err) {

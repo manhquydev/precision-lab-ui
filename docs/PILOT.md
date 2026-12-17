@@ -79,16 +79,16 @@ Cam on ban nhieu!
 
 ### 3.3 Pre-Approval & Post-Session Evidence Commands (< 2 Minutes)
 
-Capture a pre-approval snapshot **outside the repository** (e.g. `/tmp/plui-pre.json`) before approving edits, then pass it to the post-session report so `preApprovalWrites` is verified as `OBSERVED_ZERO` (`0`) rather than `UNKNOWN`:
+Capture a pre-approval snapshot **outside the repository** (e.g. `/tmp/plui-pre.json`) with a `--pilot-session <id>` before approving edits, then pass it to the post-session report with the same `--pilot-session <id>` so `preApprovalWrites` is verified as `POINT_IN_TIME_GIT_CLEAN` (`count: null`, `dirtyFilesAtCheckpoint: 0`) rather than `UNKNOWN`:
 
 ```text
 Option A — 1-command metadata-only report (recommended; reads ONLY package.json, components.json, and SKILL.md metadata — never reads .env*, CSS, tailwind.config.*, or source files):
-  # 1. Before approving edits (save snapshot outside the repo):
-  node .agents/skills/precision-lab-ui/scripts/scan-project.mjs . --pilot-report --pilot-stage pre-approval --format json --out /tmp/plui-pre.json
+  # 1. Before approving edits (save snapshot outside the repo, bound to repo + session + HEAD):
+  node .agents/skills/precision-lab-ui/scripts/scan-project.mjs . --pilot-report --pilot-stage pre-approval --pilot-session <id> --format json --out /tmp/plui-pre.json
   # 2. After the session finishes:
-  node .agents/skills/precision-lab-ui/scripts/scan-project.mjs . --pilot-report --pilot-stage post-session --pre-approval-snapshot /tmp/plui-pre.json
+  node .agents/skills/precision-lab-ui/scripts/scan-project.mjs . --pilot-report --pilot-stage post-session --pilot-session <id> --pre-approval-snapshot /tmp/plui-pre.json
 
-  (If installed as a local npm tarball consumer, use ./node_modules/.bin/precision-lab-scan instead of node .agents/.../scan-project.mjs. If no pre-approval snapshot was captured, preApprovalWrites is reported as UNKNOWN — never assumed 0.)
+  (If installed as a local npm tarball consumer, use ./node_modules/.bin/precision-lab-scan instead of node .agents/.../scan-project.mjs. Snapshots are bound to repository fingerprint, --pilot-session, timestamp order, and HEAD revision; if missing or mismatched, preApprovalWrites is reported as UNKNOWN with count: null.)
 
 Option B — Manual read-only fallback commands:
 1. Host & version: <ASSISTANT_NAME> <ASSISTANT_VERSION>

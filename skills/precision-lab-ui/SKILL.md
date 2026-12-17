@@ -89,8 +89,8 @@ Load only the reference or asset that matches the current task:
 4. **Validate Skill Integrity & Pilot Evidence:**
    ```bash
    node <skill-dir>/scripts/validate-skill.mjs
-   node <skill-dir>/scripts/scan-project.mjs . --pilot-report --pilot-stage pre-approval --format json --out /tmp/plui-pre.json
-   node <skill-dir>/scripts/scan-project.mjs . --pilot-report --pilot-stage post-session --pre-approval-snapshot /tmp/plui-pre.json
+   node <skill-dir>/scripts/scan-project.mjs . --pilot-report --pilot-stage pre-approval --pilot-session <id> --format json --out /tmp/plui-pre.json
+   node <skill-dir>/scripts/scan-project.mjs . --pilot-report --pilot-stage post-session --pilot-session <id> --pre-approval-snapshot /tmp/plui-pre.json
    ```
 
 ---
