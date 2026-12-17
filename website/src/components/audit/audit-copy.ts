@@ -65,11 +65,19 @@ export interface AuditCopy {
   hookTargetLabel: string;
   copyAgentHook: string;
   copiedAgentHook: string;
+  slopStackLabel: string;
+  templateSlopRiskBadge: string;
+  designContractToggleLabel: string;
+  designContractTextareaLabel: string;
+  designContractPlaceholder: string;
+  ownedPrimitivesLabel: string;
+  ownedPrimitivesPlaceholder: string;
+  ownedPrimitivesAdd: string;
 }
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '20 Static Rules + 19 Deep UX Heuristics',
+    eyebrow: '20 Static Rules + 23 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -95,7 +103,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 20 static guardrails and 19 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 20 static guardrails and 23 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -133,9 +141,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     hookTargetLabel: 'Hook Target',
     copyAgentHook: 'Copy Agent Hook',
     copiedAgentHook: 'Hook Copied',
+    slopStackLabel: 'Slop Stack',
+    templateSlopRiskBadge: 'Template Slop Risk',
+    designContractToggleLabel: 'DESIGN.md Contract & Owned Primitives (Optional)',
+    designContractTextareaLabel: 'DESIGN.md Contract',
+    designContractPlaceholder: 'Preset: a4-duo\nPolarity: light-only',
+    ownedPrimitivesLabel: 'Owned UI Primitives (components/ui)',
+    ownedPrimitivesPlaceholder: 'e.g. data-table, dialog',
+    ownedPrimitivesAdd: 'Add',
   },
   vi: {
-    eyebrow: '20 quy tắc tĩnh + 19 heuristic UX chuyên sâu',
+    eyebrow: '20 quy tắc tĩnh + 23 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -161,7 +177,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 19 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 23 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -199,9 +215,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     hookTargetLabel: 'Loại Hook',
     copyAgentHook: 'Sao chép Hook Agent',
     copiedAgentHook: 'Đã chép Hook',
+    slopStackLabel: 'Slop Stack',
+    templateSlopRiskBadge: 'Rủi ro Template Slop',
+    designContractToggleLabel: 'Hợp đồng DESIGN.md & Primitives sẵn có (Tùy chọn)',
+    designContractTextareaLabel: 'Nội dung DESIGN.md',
+    designContractPlaceholder: 'Preset: a4-duo\nPolarity: light-only',
+    ownedPrimitivesLabel: 'Primitives UI sẵn có (components/ui)',
+    ownedPrimitivesPlaceholder: 'vd: data-table, dialog',
+    ownedPrimitivesAdd: 'Thêm',
   },
   zh: {
-    eyebrow: '20 条静态规则 + 19 项深度 UX 启发式检查',
+    eyebrow: '20 条静态规则 + 23 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -227,7 +251,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 19 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 23 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -265,9 +289,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     hookTargetLabel: '钩子目标',
     copyAgentHook: '复制 Agent 钩子',
     copiedAgentHook: '已复制钩子',
+    slopStackLabel: 'Slop 堆叠',
+    templateSlopRiskBadge: '模板 Slop 高风险',
+    designContractToggleLabel: 'DESIGN.md 契约与已有原语（可选）',
+    designContractTextareaLabel: 'DESIGN.md 契约内容',
+    designContractPlaceholder: 'Preset: a4-duo\nPolarity: light-only',
+    ownedPrimitivesLabel: '已有 UI 原语 (components/ui)',
+    ownedPrimitivesPlaceholder: '例如 data-table, dialog',
+    ownedPrimitivesAdd: '添加',
   },
   ja: {
-    eyebrow: '20 静的ルール + 19 深度 UX ヒューリスティック',
+    eyebrow: '20 静的ルール + 23 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -293,7 +325,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 19 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 23 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -331,9 +363,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     hookTargetLabel: 'フック対象',
     copyAgentHook: 'Agent フックをコピー',
     copiedAgentHook: 'フックをコピー済み',
+    slopStackLabel: 'Slop スタック',
+    templateSlopRiskBadge: 'テンプレート Slop リスク',
+    designContractToggleLabel: 'DESIGN.md 契約と既存プリミティブ（任意）',
+    designContractTextareaLabel: 'DESIGN.md 契約',
+    designContractPlaceholder: 'Preset: a4-duo\nPolarity: light-only',
+    ownedPrimitivesLabel: '既存の UI プリミティブ (components/ui)',
+    ownedPrimitivesPlaceholder: '例: data-table, dialog',
+    ownedPrimitivesAdd: '追加',
   },
   ko: {
-    eyebrow: '20개 정적 규칙 + 19개 심층 UX 휴리스틱',
+    eyebrow: '20개 정적 규칙 + 23개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -359,7 +399,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 20개 정적 가드레일과 19개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 20개 정적 가드레일과 23개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -397,9 +437,17 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     hookTargetLabel: '훅 대상',
     copyAgentHook: 'Agent 훅 복사',
     copiedAgentHook: '훅 복사됨',
+    slopStackLabel: 'Slop 스택',
+    templateSlopRiskBadge: '템플릿 Slop 위험',
+    designContractToggleLabel: 'DESIGN.md 계약 및 보유 프리미티브(선택)',
+    designContractTextareaLabel: 'DESIGN.md 계약',
+    designContractPlaceholder: 'Preset: a4-duo\nPolarity: light-only',
+    ownedPrimitivesLabel: '보유 UI 프리미티브 (components/ui)',
+    ownedPrimitivesPlaceholder: '예: data-table, dialog',
+    ownedPrimitivesAdd: '추가',
   },
   es: {
-    eyebrow: '20 reglas estáticas + 19 heurísticas UX profundas',
+    eyebrow: '20 reglas estáticas + 23 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -425,7 +473,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 19 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 23 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -463,6 +511,14 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     hookTargetLabel: 'Destino del Hook',
     copyAgentHook: 'Copiar Hook de Agente',
     copiedAgentHook: 'Hook copiado',
+    slopStackLabel: 'Slop Stack',
+    templateSlopRiskBadge: 'Riesgo de Template Slop',
+    designContractToggleLabel: 'Contrato DESIGN.md y Primitivas propias (Opcional)',
+    designContractTextareaLabel: 'Contrato DESIGN.md',
+    designContractPlaceholder: 'Preset: a4-duo\nPolarity: light-only',
+    ownedPrimitivesLabel: 'Primitivas UI propias (components/ui)',
+    ownedPrimitivesPlaceholder: 'ej. data-table, dialog',
+    ownedPrimitivesAdd: 'Agregar',
   },
 };
 
@@ -542,6 +598,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
     'react-hook-in-callback':
       'Never call React hooks (`useState`, `useEffect`, `useMemo`, etc.) inside `.map()`, `.filter()`, or `.forEach()` callbacks; extract a child component and call the hook at its top level.',
+    'ai-placeholder-copy-leak':
+      'Replace unreplaced AI placeholder copy/data ("Lorem ipsum", "m@example.com", "Acme Inc", "Elevate your workflow", "+20.1% from last month", "John Doe", "Oops! Something went wrong") with domain-authentic copy.',
+    'decorative-blur-orb-spam':
+      'Remove stacked decorative `blur-3xl` / `blur-[80px+]` `rounded-full` glow orbs and replace with 1px hairlines or subtle coordinate grids.',
+    'gradient-heading-clip':
+      'Use crisp solid typography (`text-[var(--text-primary)]`) on `<h1>`–`<h3>` headings instead of `bg-clip-text text-transparent` gradients.',
+    'design-contract-drift':
+      'Align polarity (`dark:` vs `bg-white`), palette tokens (avoid unmapped `indigo`/`violet`/`purple` utilities), and reuse existing `components/ui/` primitives instead of raw `<table>`/`<dialog>`.',
   },
   vi: {
     'no-ui-emoji':
@@ -618,6 +682,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Thêm `pb-[env(safe-area-inset-bottom)]` hoặc `pb-safe` cho thanh `fixed bottom-0` để tránh thanh điều hướng dưới cùng trên mobile.',
     'react-hook-in-callback':
       'Không gọi React hook (`useState`, `useEffect`, `useMemo`, v.v.) bên trong callback `.map()`, `.filter()`, `.forEach()`; hãy tách thành component con và gọi hook ở cấp cao nhất của nó.',
+    'ai-placeholder-copy-leak':
+      'Thay thế văn bản/dữ liệu mẫu AI chưa chỉnh sửa ("Lorem ipsum", "m@example.com", "Acme Inc", "Elevate your workflow", "+20.1% from last month", "John Doe", "Oops! Something went wrong") bằng nội dung đúng miền nghiệp vụ.',
+    'decorative-blur-orb-spam':
+      'Loại bỏ các khối cầu phát sáng `blur-3xl` / `blur-[80px+]` `rounded-full` xếp chồng trang trí; thay bằng viền mảnh 1px hoặc lưới tọa độ tinh tế.',
+    'gradient-heading-clip':
+      'Dùng kiểu chữ đơn sắc sắc nét (`text-[var(--text-primary)]`) cho tiêu đề `<h1>`–`<h3>` thay vì hiệu ứng `bg-clip-text text-transparent`.',
+    'design-contract-drift':
+      'Tuân thủ cực tính giao diện (`dark:` hoặc `bg-white`), bảng màu của DESIGN.md (tránh `indigo`/`violet`/`purple` mặc định) và tái sử dụng primitive trong `components/ui/` thay vì viết lại `<table>`/`<dialog>`.',
   },
   zh: {
     'no-ui-emoji':
@@ -694,6 +766,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '为 `fixed bottom-0` 底栏添加 `pb-[env(safe-area-inset-bottom)]` 或 `pb-safe`，避开移动端底部手势条。',
     'react-hook-in-callback':
       '切勿在 `.map()`、`.filter()` 或 `.forEach()` 回调中调用 React Hook（`useState`、`useEffect`、`useMemo` 等）；请提取子组件并在其顶层调用 Hook。',
+    'ai-placeholder-copy-leak':
+      '将未替换的 AI 占位文案与数据（如 "Lorem ipsum"、"m@example.com"、"Acme Inc"、"Elevate your workflow"、"+20.1% from last month"、"John Doe"、"Oops! Something went wrong"）替换为真实业务文案。',
+    'decorative-blur-orb-spam':
+      '移除堆叠的装饰性 `blur-3xl` / `blur-[80px+]` `rounded-full` 光晕球，改用 1px 细线边框或细腻坐标网格。',
+    'gradient-heading-clip':
+      '在 `<h1>`–`<h3>` 标题中使用高对比度纯色排版（`text-[var(--text-primary)]`），避免 `bg-clip-text text-transparent` 渐变裁剪。',
+    'design-contract-drift':
+      '与 DESIGN.md 的明暗极性（`dark:` 与 `bg-white`）、配色令牌（避免未映射的 `indigo`/`violet`/`purple` 类名）保持一致，并复用 `components/ui/` 已有原语而非手写 `<table>`/`<dialog>`。',
   },
   ja: {
     'no-ui-emoji':
@@ -770,6 +850,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '`fixed bottom-0` バーに `pb-[env(safe-area-inset-bottom)]` または `pb-safe` を追加し、モバイルのホームインジケーターと重ならないようにしてください。',
     'react-hook-in-callback':
       '`.map()`、`.filter()`、`.forEach()` のコールバック内で React フック（`useState`、`useEffect`、`useMemo` など）を呼び出さないでください。子コンポーネントを切り出し、そのトップレベルでフックを呼び出してください。',
+    'ai-placeholder-copy-leak':
+      '未置換の AI プレースホルダー文言やダミーデータ（"Lorem ipsum"、"m@example.com"、"Acme Inc"、"Elevate your workflow"、"+20.1% from last month"、"John Doe"、"Oops! Something went wrong"）を実ドメインの文言に置き換えてください。',
+    'decorative-blur-orb-spam':
+      '装飾用の `blur-3xl` / `blur-[80px+]` `rounded-full` グローオーブの多重配置を削除し、1px ヘアライン境界線や座標グリッドに置き換えてください。',
+    'gradient-heading-clip':
+      '`<h1>`–`<h3>` の見出しには `bg-clip-text text-transparent` グラデーションではなく、視認性の高い単色テキスト（`text-[var(--text-primary)]`）を使用してください。',
+    'design-contract-drift':
+      'DESIGN.md の極性（`dark:` と `bg-white`）やカラーパレット（未定義の `indigo`/`violet`/`purple` を回避）に合わせ、生の `<table>`/`<dialog>` ではなく `components/ui/` の既存プリミティブを再利用してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -846,6 +934,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '모바일 홈 인디케이터와 겹치지 않도록 `fixed bottom-0` 바에 `pb-[env(safe-area-inset-bottom)]` 또는 `pb-safe`를 추가하세요.',
     'react-hook-in-callback':
       '`.map()`, `.filter()`, `.forEach()` 콜백 내부에서 React 훅(`useState`, `useEffect`, `useMemo` 등)을 호출하지 마세요. 자식 컴포넌트로 분리한 뒤 최상위에서 훅을 호출하세요.',
+    'ai-placeholder-copy-leak':
+      '교체되지 않은 AI 자리 표시자 문구/데이터("Lorem ipsum", "m@example.com", "Acme Inc", "Elevate your workflow", "+20.1% from last month", "John Doe", "Oops! Something went wrong")를 실제 도메인 문구로 교체하세요.',
+    'decorative-blur-orb-spam':
+      '장식용 `blur-3xl` / `blur-[80px+]` `rounded-full` 발광 오브의 중복 배치를 제거하고 1px 헤어라인 테두리나 좌표 그리드로 교체하세요.',
+    'gradient-heading-clip':
+      '`<h1>`–`<h3>` 제목에는 `bg-clip-text text-transparent` 그라데이션 대신 선명한 단색 타이포그래피(`text-[var(--text-primary)]`)를 사용하세요.',
+    'design-contract-drift':
+      'DESIGN.md의 극성(`dark:` vs `bg-white`)과 팔레트 토큰(매핑되지 않은 `indigo`/`violet`/`purple` 유틸리티 지양)을 따르고, 원시 `<table>`/`<dialog>` 대신 `components/ui/`의 기존 프리미티브를 재사용하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -922,6 +1018,14 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Agrega `pb-[env(safe-area-inset-bottom)]` o `pb-safe` en barras `fixed bottom-0` para respetar la zona segura inferior en móviles.',
     'react-hook-in-callback':
       'Nunca llames hooks de React (`useState`, `useEffect`, `useMemo`, etc.) dentro de callbacks `.map()`, `.filter()` o `.forEach()`; extrae un componente hijo y llama el hook en su nivel superior.',
+    'ai-placeholder-copy-leak':
+      'Reemplaza textos/datos genéricos de IA sin editar ("Lorem ipsum", "m@example.com", "Acme Inc", "Elevate your workflow", "+20.1% from last month", "John Doe", "Oops! Something went wrong") por contenido real del dominio.',
+    'decorative-blur-orb-spam':
+      'Elimina múltiples orbes decorativos con `blur-3xl` / `blur-[80px+]` y `rounded-full`; reemplázalos por bordes finos de 1px o cuadrículas sutiles.',
+    'gradient-heading-clip':
+      'Usa tipografía sólida de alto contraste (`text-[var(--text-primary)]`) en encabezados `<h1>`–`<h3>` en lugar de degradados `bg-clip-text text-transparent`.',
+    'design-contract-drift':
+      'Alinea la polaridad (`dark:` frente a `bg-white`), los tokens de paleta (evita utilidades `indigo`/`violet`/`purple` sin mapear) y reutiliza las primitivas existentes en `components/ui/` en lugar de `<table>`/`<dialog>` crudos.',
   },
 };
 

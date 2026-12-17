@@ -15,10 +15,15 @@ import {
   formatMarkdownReport,
   generateAgentHookConfig,
   parseArgs,
+  parseIgnoreDirectives,
   RULE_SEVERITY,
   SAFE_FIX_RULES,
 } from '../skills/precision-lab-ui/scripts/audit-ui.mjs';
-import { collectUxHeuristics } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
+import {
+  collectUxHeuristics,
+  computeSlopStack,
+  parseDesignContract,
+} from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 
 const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/audit-ui.mjs');
 const CLEAN_DIR = path.resolve('tests/fixtures/clean');
@@ -929,9 +934,9 @@ test('applySafeUiFixes is deterministic, idempotent, and CLI --fix / --fix-dry-r
 
   // Hook generation
   const claudeHook = JSON.parse(generateAgentHookConfig('claude'));
-  assert.ok(claudeHook.hooks.PostToolUse[0].hooks[0].command.includes('--changed --ux --strict'));
+  assert.equal(claudeHook.hooks.PostToolUse[0].hooks[0].command, 'precision-lab-audit --hook-stdin --ux --strict');
   const cursorHook = JSON.parse(generateAgentHookConfig('cursor'));
-  assert.ok(cursorHook.hooks.afterFileEdit[0].command.includes('--changed --ux --strict'));
+  assert.equal(cursorHook.hooks.afterFileEdit[0].command, 'precision-lab-audit --hook-stdin --ux --strict');
   const gitHook = generateAgentHookConfig('git-pre-commit');
   assert.match(gitHook, /^#!\/usr\/bin\/env sh/);
 
@@ -1156,4 +1161,161 @@ test('parseArgs and formatMarkdownReport support --format markdown without UI em
   assert.match(res.stdout, /## Precision Lab UI Audit/);
   assert.match(res.stdout, /\*\*Status:\*\* PASS/);
   assert.doesNotMatch(res.stdout, /\| File:Line \|/);
+});
+
+test('parseIgnoreDirectives suppresses file-level and line/prev-line findings across static and UX rules', () => {
+  const fileIgnored = [
+    '// precision-lab-ignore-file: no-ui-emoji, implicit-button-type',
+    'export function Demo() {',
+    '  return <button onClick={() => {}}>Launch 🚀</button>;',
+    '}',
+  ].join('\n');
+  const staticRes = auditContent(fileIgnored, 'Demo.tsx');
+  assert.equal(staticRes.findings.some((f) => f.rule === 'no-ui-emoji'), false);
+  const uxRes = collectUxHeuristics('Demo.tsx', fileIgnored);
+  assert.equal(uxRes.some((f) => f.rule === 'implicit-button-type'), false);
+
+  const lineIgnored = [
+    'export function LineDemo() {',
+    '  return (',
+    '    <div>',
+    '      {/* precision-lab-ignore: implicit-button-type */}',
+    '      <button onClick={() => {}}>Save</button>',
+    '      <button onClick={() => {}}>Delete</button>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const lineUx = collectUxHeuristics('LineDemo.tsx', lineIgnored);
+  const implicitButtons = lineUx.filter((f) => f.rule === 'implicit-button-type');
+  assert.equal(implicitButtons.length, 1);
+  assert.equal(implicitButtons[0].line, 6);
+
+  const allIgnored = [
+    '/* precision-lab-ignore-file: all */',
+    'export function AllDemo() { return <button onClick={() => {}}>🔥 Lorem ipsum</button>; }',
+  ].join('\n');
+  assert.equal(auditContent(allIgnored, 'AllDemo.tsx').findings.length, 0);
+  assert.equal(collectUxHeuristics('AllDemo.tsx', allIgnored).length, 0);
+  assert.equal(parseIgnoreDirectives(allIgnored).fileAll, true);
+});
+
+test('4 new anti-slop UX heuristics (23 total) and slopStack/templateSlopRisk work with precision', () => {
+  const aiSlopFile = [
+    'export function SlopLanding() {',
+    '  return (',
+    '    <div className="relative">',
+    '      <div className="pointer-events-none absolute -top-10 blur-3xl rounded-full bg-indigo-500/20" />',
+    '      <div className="fixed bottom-0 blur-[96px] rounded-full bg-purple-600/20" />',
+    '      <h1 className="bg-clip-text text-transparent text-4xl">Elevate your workflow</h1>',
+    '      <p>Lorem ipsum dolor sit amet — +20.1% from last month by Sarah K. at Acme Inc</p>',
+    '      <a href="mailto:m@example.com">Oops! Something went wrong</a>',
+    '      <table className="w-full shadow-2xl"><tbody><tr><td>Row</td></tr></tbody></table>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+
+  const contract = parseDesignContract('Preset: a4-duo\nPolarity: light-only\n', ['data-table', 'dialog']);
+  assert.equal(contract.hasContract, true);
+  assert.equal(contract.polarity, 'light-only');
+  assert.equal(contract.allowIndigoPalette, false);
+
+  const uxFindings = collectUxHeuristics('src/pages/SlopLanding.tsx', aiSlopFile, { designContract: contract });
+  const rules = new Set(uxFindings.map((f) => f.rule));
+  assert.ok(rules.has('ai-placeholder-copy-leak'));
+  assert.ok(rules.has('decorative-blur-orb-spam'));
+  assert.ok(rules.has('gradient-heading-clip'));
+  assert.ok(rules.has('design-contract-drift'));
+
+  const staticFindings = auditContent(aiSlopFile, 'src/pages/SlopLanding.tsx').findings;
+  const { slopStack, templateSlopRisk } = computeSlopStack([...staticFindings, ...uxFindings]);
+  assert.ok(slopStack >= 4);
+  assert.equal(templateSlopRisk, true);
+
+  // Negative cases: Acme Lab, test files, allowGradientHeadings, indigo-cyan preset, components/ui/
+  const cleanCode = [
+    '// Lorem ipsum in comment should not trigger',
+    'export function CleanTable() {',
+    '  return (',
+    '    <div>',
+    '      <h1 className="bg-clip-text text-transparent">Allowed</h1>',
+    '      <p className="text-indigo-500">Acme Lab telemetry</p>',
+    '      <table><tbody><tr><td>Data</td></tr></tbody></table>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const permissiveContract = parseDesignContract(
+    'Preset: indigo-cyan\nallowGradientHeadings: true\n',
+    ['data-table']
+  );
+  assert.equal(
+    collectUxHeuristics('src/components/ui/data-table.tsx', cleanCode, { designContract: permissiveContract }).some(
+      (f) =>
+        f.rule === 'ai-placeholder-copy-leak' ||
+        f.rule === 'gradient-heading-clip' ||
+        f.rule === 'design-contract-drift'
+    ),
+    false
+  );
+  assert.equal(
+    collectUxHeuristics('src/SlopLanding.test.tsx', aiSlopFile).some(
+      (f) => f.rule === 'ai-placeholder-copy-leak'
+    ),
+    false
+  );
+});
+
+test('CLI --hook-stdin & --design-doc auto-discover DESIGN.md + components/ui and exit 2 on violations', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-hook-stdin-'));
+  try {
+    fs.writeFileSync(path.join(tmp, 'DESIGN.md'), 'Preset: a4-duo\nPolarity: light-only\n', 'utf8');
+    fs.mkdirSync(path.join(tmp, 'src', 'components', 'ui'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'src', 'components', 'ui', 'data-table.tsx'), 'export function DataTable() { return <table />; }\n', 'utf8');
+    fs.mkdirSync(path.join(tmp, 'src', 'pages'), { recursive: true });
+
+    const badPage = path.join(tmp, 'src', 'pages', 'Dashboard.tsx');
+    fs.writeFileSync(
+      badPage,
+      'export function Dashboard() {\n  return <div className="dark:bg-zinc-950 bg-indigo-500"><table><tbody><tr><td>X</td></tr></tbody></table></div>;\n}\n',
+      'utf8'
+    );
+
+    const goodPage = path.join(tmp, 'src', 'pages', 'Clean.tsx');
+    fs.writeFileSync(
+      goodPage,
+      'export function Clean() {\n  return <main className="bg-[var(--bg-surface)]"><h1>Clean</h1></main>;\n}\n',
+      'utf8'
+    );
+
+    // Empty / non-JSON / ignored / non-existent -> exit 0 silently
+    for (const input of ['', 'not-json', JSON.stringify({ tool_input: { file_path: path.join(tmp, 'node_modules', 'a.tsx') } }), JSON.stringify({ tool_input: { file_path: path.join(tmp, 'README.md') } })]) {
+      const res = spawnSync(process.execPath, [SCRIPT_PATH, '--hook-stdin', '--ux', '--strict'], {
+        input,
+        encoding: 'utf8',
+      });
+      assert.equal(res.status, 0, res.stderr);
+      assert.equal(res.stderr, '');
+    }
+
+    // Clean file -> exit 0 silently
+    const cleanRes = spawnSync(process.execPath, [SCRIPT_PATH, '--hook-stdin', '--ux', '--strict'], {
+      input: JSON.stringify({ tool_input: { file_path: goodPage } }),
+      encoding: 'utf8',
+    });
+    assert.equal(cleanRes.status, 0, cleanRes.stderr);
+    assert.equal(cleanRes.stderr, '');
+
+    // Violating file -> exit 2 with concise stderr mentioning design-contract-drift
+    const badRes = spawnSync(process.execPath, [SCRIPT_PATH, '--hook-stdin', '--ux', '--strict'], {
+      input: JSON.stringify({ tool_input: { file_path: badPage } }),
+      encoding: 'utf8',
+    });
+    assert.equal(badRes.status, 2);
+    assert.match(badRes.stderr, /design-contract-drift/);
+    assert.match(badRes.stderr, /slopStack=/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

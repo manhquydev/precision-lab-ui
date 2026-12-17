@@ -12,6 +12,8 @@ import {
   buildSuggestedPatches,
   computeUxScore,
   buildAiRepairPrompt,
+  parseDesignContract,
+  computeSlopStack,
 } from './ux-heuristics.mjs';
 
 const DEFAULT_IGNORES = new Set([
@@ -112,6 +114,65 @@ export function collectFiles(rootDir, ignorePatterns = []) {
 
   walk(absRoot);
   return results.sort();
+}
+
+function parseRuleList(rawList) {
+  return String(rawList || '')
+    .replace(/(?:\*\/\}|\*\/|-->).*$/, '')
+    .split(/[,\s]+/)
+    .map((r) => r.trim().toLowerCase())
+    .filter((r) => /^[a-z0-9_-]+$/.test(r));
+}
+
+export function parseIgnoreDirectives(content = '') {
+  const fileRules = new Set();
+  let fileAll = false;
+  const lineRules = new Map();
+  const lines = String(content || '').split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const lineNum = i + 1;
+    const commentMatch = line.match(/(?:\/\/|\/\*|\{\/\*|<!--)\s*(precision-lab-ignore(?:-file)?\s*:\s*[^\r\n]+)/i);
+    if (!commentMatch) continue;
+    const directive = commentMatch[1];
+    const fileMatch = directive.match(/^precision-lab-ignore-file\s*:\s*(.+)$/i);
+    if (fileMatch) {
+      for (const rule of parseRuleList(fileMatch[1])) {
+        if (rule === 'all') fileAll = true;
+        else fileRules.add(rule);
+      }
+      continue;
+    }
+    const lineMatch = directive.match(/^precision-lab-ignore\s*:\s*(.+)$/i);
+    if (lineMatch) {
+      const rules = parseRuleList(lineMatch[1]);
+      if (rules.length === 0) continue;
+      const isCommentOnly = /^\s*(?:\/\/|\/\*|\{\/\*|<!--)/.test(line);
+      const targetLines = isCommentOnly ? [lineNum, lineNum + 1] : [lineNum];
+      for (const targetLine of targetLines) {
+        if (!lineRules.has(targetLine)) lineRules.set(targetLine, new Set());
+        const set = lineRules.get(targetLine);
+        for (const r of rules) set.add(r);
+      }
+    }
+  }
+
+  return { fileAll, fileRules, lineRules };
+}
+
+export function isRuleIgnored(directives, rule, line) {
+  if (!directives) return false;
+  const normalizedRule = String(rule || '').toLowerCase();
+  if (directives.fileAll || directives.fileRules.has(normalizedRule)) return true;
+  const lineSet = directives.lineRules.get(line);
+  if (!lineSet) return false;
+  return lineSet.has('all') || lineSet.has(normalizedRule);
+}
+
+export function filterIgnoredFindings(findings, directives) {
+  if (!directives) return findings;
+  return findings.filter((f) => !isRuleIgnored(directives, f.rule, f.line));
 }
 
 function addFinding(findings, file, line, rule, message) {
@@ -876,8 +937,9 @@ export function auditFileContent(filePath, content) {
     }
   }
 
-  findings.sort((a, b) => a.line - b.line);
-  return findings;
+  const filtered = filterIgnoredFindings(findings, parseIgnoreDirectives(content));
+  filtered.sort((a, b) => a.line - b.line);
+  return filtered;
 }
 
 export function auditContent(content, filePath = 'inline.tsx') {
@@ -959,14 +1021,117 @@ function collectGitChangedFiles(targets, { since = null, ignore = [] } = {}) {
   return Array.from(matched).sort();
 }
 
+export function discoverDesignContext(startPath, explicitDesignDoc = null) {
+  let designMdText = '';
+  if (explicitDesignDoc) {
+    const absDoc = path.resolve(explicitDesignDoc);
+    if (!fs.existsSync(absDoc)) {
+      throw new Error(`Design contract file does not exist: ${explicitDesignDoc}`);
+    }
+    designMdText = fs.readFileSync(absDoc, 'utf8');
+  }
+
+  const ownedPrimitives = new Set();
+  let dir = path.resolve(startPath || '.');
+  if (fs.existsSync(dir) && fs.statSync(dir).isFile()) {
+    dir = path.dirname(dir);
+  }
+  while (true) {
+    if (!designMdText) {
+      const candidate = path.join(dir, 'DESIGN.md');
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        designMdText = fs.readFileSync(candidate, 'utf8');
+      }
+    }
+    for (const uiSubdir of [path.join(dir, 'src', 'components', 'ui'), path.join(dir, 'components', 'ui')]) {
+      if (fs.existsSync(uiSubdir) && fs.statSync(uiSubdir).isDirectory()) {
+        for (const entry of fs.readdirSync(uiSubdir, { withFileTypes: true })) {
+          if (!entry.isFile()) continue;
+          const ext = path.extname(entry.name).toLowerCase();
+          if (SCAN_EXTENSIONS.has(ext)) {
+            ownedPrimitives.add(path.basename(entry.name, ext).toLowerCase());
+          }
+        }
+      }
+    }
+    if (fs.existsSync(path.join(dir, '.git'))) break;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+
+  return parseDesignContract(designMdText, Array.from(ownedPrimitives));
+}
+
+export function parseHookStdinPayload(rawText) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) return [];
+  let payload;
+  try {
+    payload = JSON.parse(trimmed);
+  } catch {
+    return [];
+  }
+  if (!payload || typeof payload !== 'object') return [];
+  const candidates = [];
+  const pushIfStr = (v) => {
+    if (typeof v === 'string' && v.trim()) candidates.push(v.trim());
+  };
+  pushIfStr(payload.tool_input?.file_path);
+  pushIfStr(payload.tool_input?.path);
+  pushIfStr(payload.file_path);
+  pushIfStr(payload.path);
+  if (Array.isArray(payload.files)) {
+    for (const item of payload.files) {
+      if (typeof item === 'string') pushIfStr(item);
+      else if (item && typeof item === 'object') {
+        pushIfStr(item.file_path);
+        pushIfStr(item.path);
+      }
+    }
+  }
+  return Array.from(new Set(candidates));
+}
+
+function computeReportSlopSummary(findings) {
+  const byFile = new Map();
+  for (const f of findings) {
+    const key = f.file || '';
+    if (!byFile.has(key)) byFile.set(key, []);
+    byFile.get(key).push(f);
+  }
+  let maxSlopStack = 0;
+  for (const group of byFile.values()) {
+    const { slopStack } = computeSlopStack(group);
+    if (slopStack > maxSlopStack) maxSlopStack = slopStack;
+  }
+  return {
+    slopStack: maxSlopStack,
+    templateSlopRisk: maxSlopStack >= 4,
+  };
+}
+
 function scanFileList(files, opts = {}) {
   const findings = [];
   const seen = opts.ux ? new Set() : null;
+  const designCache = new Map();
+  const explicitContract =
+    opts.designContract ||
+    (opts.designDoc ? discoverDesignContext(process.cwd(), opts.designDoc) : null);
+
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf8');
     const rel = path.relative(process.cwd(), file) || file;
+    let designContract = explicitContract;
+    if (opts.ux && !designContract) {
+      const dirKey = path.dirname(path.resolve(file));
+      if (!designCache.has(dirKey)) {
+        designCache.set(dirKey, discoverDesignContext(dirKey));
+      }
+      designContract = designCache.get(dirKey);
+    }
     const fileFindings = opts.ux
-      ? [...auditFileContent(rel, content), ...collectUxHeuristics(rel, content)]
+      ? [...auditFileContent(rel, content), ...collectUxHeuristics(rel, content, { designContract })]
       : auditFileContent(rel, content);
     if (seen) {
       for (const f of fileFindings) {
@@ -1404,7 +1569,7 @@ export function generateAgentHookConfig(target) {
               hooks: [
                 {
                   type: 'command',
-                  command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+                  command: 'precision-lab-audit --hook-stdin --ux --strict',
                 },
               ],
             },
@@ -1422,7 +1587,7 @@ export function generateAgentHookConfig(target) {
         hooks: {
           afterFileEdit: [
             {
-              command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+              command: 'precision-lab-audit --hook-stdin --ux --strict',
             },
           ],
         },
@@ -1457,7 +1622,9 @@ Options:
   --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
   --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
   --baseline <file>            Suppress findings matching baseline JSON counts
-  --ux                         Include 19 UX/A11y heuristic rules, uxScore, and patches
+  --ux                         Include 23 UX/A11y heuristic rules, uxScore, slopStack, and patches
+  --design-doc <path>          Path to DESIGN.md contract (auto-discovered when omitted under --ux)
+  --hook-stdin                 PostToolUse/afterFileEdit stdin JSON mode (exits 2 on violations, 0 when clean/ignored)
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold
   --repair-prompt              Generate surgical AI repair prompt when findings > 0
   --agent <name>               Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
@@ -1505,6 +1672,11 @@ export function formatMarkdownReport(report) {
   if (typeof report?.uxScore === 'number') {
     lines.push(`- **UX Score:** ${report.uxScore}/100`);
   }
+  if (typeof report?.slopStack === 'number') {
+    lines.push(
+      `- **Slop Stack:** ${report.slopStack}${report.templateSlopRisk ? ' (Template Slop Risk)' : ''}`
+    );
+  }
   lines.push(`- **Status:** ${status}`);
 
   const findings = Array.isArray(report?.findings) ? report.findings : [];
@@ -1536,6 +1708,8 @@ export function parseArgs(argv) {
     baseline: null,
     writeBaseline: null,
     ux: false,
+    designDoc: null,
+    hookStdin: false,
     failUnder: null,
     repairPrompt: false,
     agent: 'generic',
@@ -1587,6 +1761,15 @@ export function parseArgs(argv) {
       i += 1;
     } else if (arg === '--ux') {
       opts.ux = true;
+    } else if (arg === '--hook-stdin') {
+      opts.hookStdin = true;
+    } else if (arg === '--design-doc') {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error('Missing value for --design-doc');
+      }
+      opts.designDoc = val;
+      i += 1;
     } else if (arg === '--repair-prompt') {
       opts.repairPrompt = true;
     } else if (arg === '--fail-under') {
@@ -1633,7 +1816,7 @@ export function parseArgs(argv) {
   return opts;
 }
 
-export function runAudit(argv = process.argv.slice(2)) {
+export function runAudit(argv = process.argv.slice(2), io = {}) {
   const opts = parseArgs(argv);
   if (opts.help) {
     printHelp();
@@ -1644,6 +1827,68 @@ export function runAudit(argv = process.argv.slice(2)) {
     const hookConfig = generateAgentHookConfig(opts.emitHook);
     process.stdout.write(hookConfig);
     return { exitCode: 0, hookTarget: opts.emitHook, hookConfig };
+  }
+
+  if (opts.hookStdin) {
+    let rawStdin = '';
+    if (typeof io.stdinText === 'string') {
+      rawStdin = io.stdinText;
+    } else {
+      try {
+        rawStdin = fs.readFileSync(0, 'utf8');
+      } catch {
+        rawStdin = '';
+      }
+    }
+    const candidatePaths = parseHookStdinPayload(rawStdin);
+    const validFiles = [];
+    for (const p of candidatePaths) {
+      const abs = path.resolve(p);
+      if (!fs.existsSync(abs)) continue;
+      let stat;
+      try {
+        stat = fs.statSync(abs);
+      } catch {
+        continue;
+      }
+      if (!stat.isFile()) continue;
+      if (!SCAN_EXTENSIONS.has(path.extname(abs).toLowerCase())) continue;
+      const rel = path.relative(process.cwd(), abs) || abs;
+      if (matchIgnore(rel, opts.ignore)) continue;
+      validFiles.push(abs);
+    }
+
+    if (validFiles.length === 0) {
+      return { exitCode: 0, hookStdin: true, scannedFiles: 0, findings: [], slopStack: 0, templateSlopRisk: false };
+    }
+
+    const hookReport = scanFileList(validFiles, {
+      ux: opts.ux,
+      designDoc: opts.designDoc,
+    });
+    const { slopStack, templateSlopRisk } = computeReportSlopSummary(hookReport.findings);
+    const uxScore = computeUxScore(hookReport.errors, hookReport.warnings);
+    const shouldBlock =
+      hookReport.errors > 0 ||
+      (opts.strict && hookReport.warnings > 0) ||
+      templateSlopRisk;
+
+    if (shouldBlock && hookReport.findings.length > 0) {
+      const lines = [
+        `[precision-lab-ui] ${validFiles.map((f) => path.relative(process.cwd(), f) || f).join(', ')}: ${hookReport.errors} error(s), ${hookReport.warnings} warning(s), UX Score ${uxScore}/100, slopStack=${slopStack}${templateSlopRisk ? ' [TEMPLATE SLOP RISK]' : ''}`,
+      ];
+      for (const f of hookReport.findings) {
+        const hint = UX_REMEDIATION[f.rule] || '';
+        lines.push(`  L${f.line} [${f.severity}] ${f.rule}: ${f.message}${hint ? ` -> ${hint}` : ''}`);
+      }
+      process.stderr.write(`${lines.join('\n')}\n`);
+    }
+
+    return {
+      exitCode: shouldBlock ? 2 : 0,
+      hookStdin: true,
+      report: { ...hookReport, uxScore, slopStack, templateSlopRisk },
+    };
   }
 
   const isIncremental = Boolean(opts.changed || opts.since);
@@ -1707,6 +1952,7 @@ export function runAudit(argv = process.argv.slice(2)) {
   const report = auditPaths(effectiveTargets, {
     ignore: opts.ignore,
     ux: opts.ux,
+    designDoc: opts.designDoc,
     changed: opts.changed,
     since: opts.since,
   });
@@ -1755,7 +2001,8 @@ export function runAudit(argv = process.argv.slice(2)) {
       new Set(report.findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean))
     );
     const suggestedPatches = buildSuggestedPatches(report.findings);
-    uxExtras = { uxScore, remediation, suggestedPatches };
+    const { slopStack, templateSlopRisk } = computeReportSlopSummary(report.findings);
+    uxExtras = { uxScore, slopStack, templateSlopRisk, remediation, suggestedPatches };
     if (hasFailUnder) {
       uxExtras.failUnder = opts.failUnder;
     }
@@ -1827,7 +2074,8 @@ export function runAudit(argv = process.argv.slice(2)) {
     }
     if (opts.ux || hasFailUnder) {
       const gateSuffix = hasFailUnder ? ` (fail-under: ${opts.failUnder})` : '';
-      process.stdout.write(`UX Score: ${uxExtras.uxScore}/100${gateSuffix}.\n`);
+      const slopSuffix = uxExtras.templateSlopRisk ? ' [Template Slop Risk]' : '';
+      process.stdout.write(`UX Score: ${uxExtras.uxScore}/100${gateSuffix}. Slop Stack: ${uxExtras.slopStack}${slopSuffix}.\n`);
     }
     if (opts.repairPrompt && report.findings.length > 0 && uxExtras.repairPrompt) {
       const agentLabel = REPAIR_AGENT_HEADERS[opts.agent].split(' — ')[0];

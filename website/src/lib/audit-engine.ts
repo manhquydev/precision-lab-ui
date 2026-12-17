@@ -44,7 +44,11 @@ export type UxHeuristicRuleId =
   | 'fixed-bottom-safe-area'
   | 'positive-tabindex'
   | 'ambiguous-link-text'
-  | 'react-hook-in-callback';
+  | 'react-hook-in-callback'
+  | 'ai-placeholder-copy-leak'
+  | 'decorative-blur-orb-spam'
+  | 'gradient-heading-clip'
+  | 'design-contract-drift';
 
 export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
 
@@ -114,6 +118,27 @@ export interface AuditResult {
   findings: AuditFinding[];
 }
 
+export interface DesignContract {
+  hasContract: boolean;
+  preset: string | null;
+  polarity: 'light-only' | 'dark-only' | 'dual' | null;
+  primaryHue: number | null;
+  secondaryHue: number | null;
+  allowIndigoPalette: boolean;
+  allowGradientHeadings: boolean;
+  ownedPrimitives: string[];
+}
+
+export interface CollectUxHeuristicsOptions {
+  designContract?: DesignContract | null;
+}
+
+export interface IgnoreDirectives {
+  fileAll: boolean;
+  fileRules: Set<string>;
+  lineRules: Map<number, Set<string>>;
+}
+
 export interface UxAuditResult {
   file: string;
   errors: number;
@@ -122,6 +147,8 @@ export interface UxAuditResult {
   strictPassed: boolean;
   effectivePassed: boolean;
   uxScore: number;
+  slopStack: number;
+  templateSlopRisk: boolean;
   findings: UxAuditFinding[];
   suggestedPatches: SuggestedPatch[];
   repairPrompt: string;
@@ -140,6 +167,8 @@ export interface BatchFileSummary {
   strictPassed: boolean;
   effectivePassed: boolean;
   uxScore: number;
+  slopStack: number;
+  templateSlopRisk: boolean;
   findingCount: number;
 }
 
@@ -153,6 +182,8 @@ export interface BatchUxAuditResult {
   strictPassed: boolean;
   effectivePassed: boolean;
   uxScore: number;
+  slopStack: number;
+  templateSlopRisk: boolean;
   findings: UxAuditFinding[];
   suggestedPatches: SuggestedPatch[];
   repairPrompt: string;
@@ -1103,8 +1134,9 @@ export function auditFileContent(filePath: string, content: string): AuditFindin
     }
   }
 
-  findings.sort((a, b) => a.line - b.line);
-  return findings;
+  const filtered = filterIgnoredFindings(findings, parseIgnoreDirectives(content));
+  filtered.sort((a, b) => a.line - b.line);
+  return filtered;
 }
 
 export function auditContent(content: string, filePath = 'inline.tsx'): AuditResult {
@@ -1281,7 +1313,190 @@ export const UX_PATCH_EXAMPLES: Record<
     replacementHint: 'Extract the callback body into a dedicated child component so React Hooks are called at the top level.',
     patchExample: 'function ItemRow({ item }) { const [open, setOpen] = useState(false); return <li>{item.name}</li>; }',
   },
+  'ai-placeholder-copy-leak': {
+    replacementHint: 'Replace generic AI template copy and placeholder emails/names with real product domain strings.',
+    patchExample: 'const supportEmail = "ops@northstar-lab.io";',
+  },
+  'decorative-blur-orb-spam': {
+    replacementHint: 'Replace multiple blurred glow orbs with a clean 1px hairline border or subtle grid.',
+    patchExample: '<div className="border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]" />',
+  },
+  'gradient-heading-clip': {
+    replacementHint: 'Render `<h1>`–`<h3>` with solid `text-[var(--text-primary)]` for crisp contrast and legibility.',
+    patchExample: '<h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">',
+  },
+  'design-contract-drift': {
+    replacementHint: 'Follow the project DESIGN.md polarity, palette tokens, and existing `components/ui/` primitives.',
+    patchExample: 'className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"',
+  },
 };
+
+export const SLOP_STACK_RULES: readonly UxRuleId[] = [
+  'no-ui-emoji',
+  'forbidden-surface-gradient',
+  'shadow-stacking',
+  'arbitrary-color-drift',
+  'ai-placeholder-copy-leak',
+  'decorative-blur-orb-spam',
+  'gradient-heading-clip',
+  'design-contract-drift',
+];
+
+const SLOP_STACK_RULE_SET = new Set<string>(SLOP_STACK_RULES);
+
+export function computeSlopStack(findings: ReadonlyArray<{ rule: string }> = []): {
+  slopStack: number;
+  templateSlopRisk: boolean;
+} {
+  const triggered = new Set<string>();
+  for (const f of findings) {
+    if (f && SLOP_STACK_RULE_SET.has(f.rule)) {
+      triggered.add(f.rule);
+    }
+  }
+  const slopStack = triggered.size;
+  return {
+    slopStack,
+    templateSlopRisk: slopStack >= 4,
+  };
+}
+
+function parseIgnoreRuleList(rawList: string): string[] {
+  return String(rawList || '')
+    .replace(/(?:\*\/\}|\*\/|-->).*$/, '')
+    .split(/[,\s]+/)
+    .map((r) => r.trim().toLowerCase())
+    .filter((r) => /^[a-z0-9_-]+$/.test(r));
+}
+
+export function parseIgnoreDirectives(content = ''): IgnoreDirectives {
+  const fileRules = new Set<string>();
+  let fileAll = false;
+  const lineRules = new Map<number, Set<string>>();
+  const lines = String(content || '').split(/\r?\n/);
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const lineNum = i + 1;
+    const commentMatch = line.match(
+      /(?:\/\/|\/\*|\{\/\*|<!--)\s*(precision-lab-ignore(?:-file)?\s*:\s*[^\r\n]+)/i
+    );
+    if (!commentMatch) continue;
+    const directive = commentMatch[1];
+    const fileMatch = directive.match(/^precision-lab-ignore-file\s*:\s*(.+)$/i);
+    if (fileMatch) {
+      for (const rule of parseIgnoreRuleList(fileMatch[1])) {
+        if (rule === 'all') fileAll = true;
+        else fileRules.add(rule);
+      }
+      continue;
+    }
+    const lineMatch = directive.match(/^precision-lab-ignore\s*:\s*(.+)$/i);
+    if (lineMatch) {
+      const rules = parseIgnoreRuleList(lineMatch[1]);
+      if (rules.length === 0) continue;
+      const isCommentOnly = /^\s*(?:\/\/|\/\*|\{\/\*|<!--)/.test(line);
+      const targetLines = isCommentOnly ? [lineNum, lineNum + 1] : [lineNum];
+      for (const targetLine of targetLines) {
+        if (!lineRules.has(targetLine)) lineRules.set(targetLine, new Set());
+        const set = lineRules.get(targetLine)!;
+        for (const r of rules) set.add(r);
+      }
+    }
+  }
+
+  return { fileAll, fileRules, lineRules };
+}
+
+export function isRuleIgnored(directives: IgnoreDirectives | null | undefined, rule: string, line: number): boolean {
+  if (!directives) return false;
+  const normalizedRule = String(rule || '').toLowerCase();
+  if (directives.fileAll || directives.fileRules.has(normalizedRule)) return true;
+  const lineSet = directives.lineRules.get(line);
+  if (!lineSet) return false;
+  return lineSet.has('all') || lineSet.has(normalizedRule);
+}
+
+export function filterIgnoredFindings<T extends { rule: string; line: number }>(
+  findings: T[],
+  directives: IgnoreDirectives | null | undefined
+): T[] {
+  if (!directives) return findings;
+  return findings.filter((f) => !isRuleIgnored(directives, f.rule, f.line));
+}
+
+export function parseDesignContract(designMdText = '', ownedPrimitives: string[] = []): DesignContract {
+  const text = typeof designMdText === 'string' ? designMdText : '';
+  const normalizedOwned = new Set(
+    (Array.isArray(ownedPrimitives) ? ownedPrimitives : [])
+      .map((p) => String(p || '').trim().toLowerCase().replace(/\.[a-z0-9]+$/i, ''))
+      .filter(Boolean)
+  );
+
+  const ownedMatch = text.match(/(?:owned\s+primitives|ui\s+primitives)\s*:\s*([^\r\n]+)/i);
+  if (ownedMatch) {
+    for (const part of ownedMatch[1].split(/[,`|\s]+/)) {
+      const cleaned = part.trim().toLowerCase();
+      if (cleaned) normalizedOwned.add(cleaned);
+    }
+  }
+
+  const presetMatch = text.match(/(?:\*\*)?Preset(?:\*\*)?\s*:\s*`?([a-z0-9-]+)`?/i);
+  const preset = presetMatch ? presetMatch[1].toLowerCase() : null;
+
+  let polarity: DesignContract['polarity'] = null;
+  const explicitLightOnly = /\b(?:polarity\s*:\s*light-only|light-only|light\s+mode\s+only)\b/i.test(text);
+  const explicitDarkOnly = /\b(?:polarity\s*:\s*dark-only|dark-only|dark\s+mode\s+only)\b/i.test(text);
+  if (explicitLightOnly && !explicitDarkOnly) {
+    polarity = 'light-only';
+  } else if (explicitDarkOnly && !explicitLightOnly) {
+    polarity = 'dark-only';
+  } else {
+    const hasDarkSection = /(?:###?\s*.*\bdark\b|obsidian\s+dark|polarity\s*:\s*dark)/i.test(text);
+    const hasLightSection = /(?:###?\s*.*\blight\b|crisp\s+light|polarity\s*:\s*light)/i.test(text);
+    if (hasDarkSection && hasLightSection) {
+      polarity = 'dual';
+    } else if (hasDarkSection) {
+      polarity = 'dark-only';
+    } else if (hasLightSection) {
+      polarity = 'light-only';
+    }
+  }
+
+  const hues: number[] = [];
+  const hueRe = /oklch\(\s*[\d.]+%?\s+[\d.]+\s+([\d.]+)(?:deg)?(?:\s*\/\s*[\d.]+%?)?\s*\)/gi;
+  let hm: RegExpExecArray | null;
+  while ((hm = hueRe.exec(text)) !== null) {
+    const h = Number(hm[1]);
+    if (Number.isFinite(h)) hues.push(h);
+  }
+  const namedHueRe = /(?:primary|secondary|brand)\s*[-_]?\s*hue\s*:\s*([\d.]+)/gi;
+  while ((hm = namedHueRe.exec(text)) !== null) {
+    const h = Number(hm[1]);
+    if (Number.isFinite(h)) hues.push(h);
+  }
+
+  const primaryHue = hues.length > 0 ? hues[0] : null;
+  const secondaryHue = hues.length > 1 ? hues[1] : null;
+  const hasIndigoHue = hues.some((h) => h >= 245 && h <= 305);
+  const allowIndigoPalette =
+    preset === 'indigo-cyan' ||
+    hasIndigoHue ||
+    /\b(?:indigo|violet|purple)\b/i.test(preset || '');
+
+  const allowGradientHeadings = /\ballowGradientHeadings\s*:\s*true\b|\ballow\s+gradient\s+headings\b/i.test(text);
+
+  return {
+    hasContract: text.trim().length > 0 || normalizedOwned.size > 0,
+    preset,
+    polarity,
+    primaryHue,
+    secondaryHue,
+    allowIndigoPalette,
+    allowGradientHeadings,
+    ownedPrimitives: Array.from(normalizedOwned).sort(),
+  };
+}
 
 const REPAIR_AGENT_HEADERS: Record<RepairTargetAgent, string> = {
   generic: 'AI Coding Assistant — Surgical UX/A11y Repair',
@@ -1438,12 +1653,73 @@ function findElementBlocks(
   return blocks;
 }
 
-export function collectUxHeuristics(filePath: string, content: string): UxAuditFinding[] {
+export function collectUxHeuristics(
+  filePath: string,
+  content: string,
+  options: CollectUxHeuristicsOptions = {}
+): UxAuditFinding[] {
   const findings: UxAuditFinding[] = [];
   const ext = getExtension(filePath);
-  if (ext === '.css') return findings;
-
   const lines = content.split(/\r?\n/);
+  const designContract = options?.designContract || null;
+  const uiMarkupExts = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.html']);
+  const isUiMarkup = uiMarkupExts.has(ext);
+  const normalizedPath = filePath.split('\\').join('/');
+
+  // 20. Design contract drift (polarity, unmapped stock AI indigo/violet/purple, owned primitive reinvention)
+  if (designContract && designContract.hasContract) {
+    const isCommentLine = (line: string) => /^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(line);
+    if (designContract.polarity === 'light-only') {
+      for (let i = 0; i < lines.length; i += 1) {
+        if (isCommentLine(lines[i])) continue;
+        if (/(?<![\w-])dark:[a-z0-9_-]+/i.test(lines[i])) {
+          findings.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'design-contract-drift',
+            severity: 'warn',
+            message: 'DESIGN.md specifies `light-only` polarity, but `dark:` utility classes are present.',
+          });
+          break;
+        }
+      }
+    } else if (designContract.polarity === 'dark-only') {
+      for (let i = 0; i < lines.length; i += 1) {
+        if (isCommentLine(lines[i])) continue;
+        if (/(?<![\w-])bg-white(?=\b|\/)/.test(lines[i])) {
+          findings.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'design-contract-drift',
+            severity: 'warn',
+            message: 'DESIGN.md specifies `dark-only` polarity, but raw `bg-white` canvas utility is present.',
+          });
+          break;
+        }
+      }
+    }
+
+    if (!designContract.allowIndigoPalette) {
+      const indigoRe = /(?:bg|text|border|from|to|via)-(?:indigo|violet|purple)-[4567]00\b/;
+      for (let i = 0; i < lines.length; i += 1) {
+        if (isCommentLine(lines[i])) continue;
+        if (indigoRe.test(lines[i])) {
+          findings.push({
+            file: filePath,
+            line: i + 1,
+            rule: 'design-contract-drift',
+            severity: 'warn',
+            message: 'Unmapped stock AI indigo/violet/purple utility conflicts with DESIGN.md palette.',
+          });
+          break;
+        }
+      }
+    }
+  }
+
+  if (ext === '.css') {
+    return filterIgnoredFindings(findings, parseIgnoreDirectives(content));
+  }
 
   // 1. rAF lifecycle guard (IntersectionObserver + visibilitychange + reduced-motion)
   if (/\brequestAnimationFrame\s*\(/.test(content)) {
@@ -1570,8 +1846,6 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
   }
 
   // 6, 7, 9, 10, 12. Opening-tag heuristics: non-semantic-click-handler, unlabeled-form-control, implicit-button-type, dead-interactive-link, unsized-img-cls
-  const uiMarkupExts = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.html']);
-  const isUiMarkup = uiMarkupExts.has(ext);
   const tags = extractOpeningTags(content);
   for (const tag of tags) {
     const lowerTag = tag.tagName.toLowerCase();
@@ -1865,17 +2139,122 @@ export function collectUxHeuristics(filePath: string, content: string): UxAuditF
     }
   }
 
-  return findings;
+  // 21. AI placeholder copy leak (.tsx/.jsx/.html/.vue/.svelte markup/strings, skip tests and comments)
+  const isTestFile = /\.(?:test|spec)\.[^.]+$/i.test(filePath);
+  if (isUiMarkup && !isTestFile) {
+    const aiCopyRe = /\blorem\s+ipsum\b|\b(?:m|user)@example\.com\b|\bacme\s+(?:inc|corp)\b\.?|\b(?:elevate|supercharge)\s+your\s+workflow\b|\+20\.1%\s+from\s+last\s+month\b|\b(?:sarah\s+k\.|john\s+doe\b|jane\s+doe\b)|oops!\s+something\s+went\s+wrong/i;
+    for (let i = 0; i < lines.length; i += 1) {
+      const lineText = lines[i];
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+      const m = lineText.match(aiCopyRe);
+      if (m) {
+        findings.push({
+          file: filePath,
+          line: i + 1,
+          rule: 'ai-placeholder-copy-leak',
+          severity: 'warn',
+          message: `Unreplaced AI placeholder copy/data ("${m[0]}") detected; replace with domain-authentic copy.`,
+        });
+      }
+    }
+  }
+
+  // 22. Decorative blur orb spam (>= 2 decorative blur-3xl / blur-[80px+] + rounded-full + pointer-events-none|absolute|fixed)
+  if (isUiMarkup) {
+    const orbTags: OpeningTag[] = [];
+    for (const tag of tags) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+      const hasHeavyBlur =
+        /\bblur-3xl\b/.test(tag.text) ||
+        (() => {
+          const m = tag.text.match(/\bblur-\[(\d+)px\]/);
+          return Boolean(m && Number(m[1]) >= 80);
+        })();
+      const hasRoundedFull = /\brounded-full\b/.test(tag.text);
+      const hasDecorativePos = /(?:^|[\s"'`])(?:pointer-events-none|absolute|fixed)(?=[\s"'`]|$)/.test(tag.text);
+      if (hasHeavyBlur && hasRoundedFull && hasDecorativePos) {
+        orbTags.push(tag);
+      }
+    }
+    if (orbTags.length >= 2) {
+      findings.push({
+        file: filePath,
+        line: orbTags[0].startLine,
+        rule: 'decorative-blur-orb-spam',
+        severity: 'warn',
+        message: `File renders ${orbTags.length} decorative blurred glow orbs (\`blur-3xl\` / \`blur-[80px+]\` + \`rounded-full\`); replace with 1px hairlines or subtle grids.`,
+      });
+    }
+  }
+
+  // 23. Gradient heading clip (<h1>-<h3> combining bg-clip-text + text-transparent unless allowed)
+  if (isUiMarkup && !designContract?.allowGradientHeadings) {
+    for (const tag of tags) {
+      if (/^h[123]$/i.test(tag.tagName)) {
+        const lineText = lines[tag.startLine - 1] || '';
+        if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+        if (/\bbg-clip-text\b/.test(tag.text) && /\btext-transparent\b/.test(tag.text)) {
+          findings.push({
+            file: filePath,
+            line: tag.startLine,
+            rule: 'gradient-heading-clip',
+            severity: 'warn',
+            message: `\`<${tag.tagName.toLowerCase()}>\` combines \`bg-clip-text\` and \`text-transparent\`; use crisp solid typography unless DESIGN.md allows gradient headings.`,
+          });
+        }
+      }
+    }
+  }
+
+  // 20b. Owned primitive reinvention (<table / <dialog outside components/ui/ and assets/recipes/)
+  if (
+    isUiMarkup &&
+    designContract &&
+    designContract.ownedPrimitives.length > 0 &&
+    !/(?:^|\/)(?:components\/ui|assets\/recipes)\//i.test(normalizedPath)
+  ) {
+    const ownedSet = new Set(designContract.ownedPrimitives);
+    const hasTablePrimitive = ownedSet.has('data-table') || ownedSet.has('table');
+    const hasDialogPrimitive = ownedSet.has('dialog') || ownedSet.has('modal');
+    const tablePrimitiveName = ownedSet.has('data-table') ? 'data-table' : 'table';
+    const dialogPrimitiveName = ownedSet.has('dialog') ? 'dialog' : 'modal';
+    for (const tag of tags) {
+      const lowerTag = tag.tagName.toLowerCase();
+      const lineText = lines[tag.startLine - 1] || '';
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(lineText)) continue;
+      if (lowerTag === 'table' && hasTablePrimitive) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'design-contract-drift',
+          severity: 'warn',
+          message: `Raw \`<table>\` reinvents existing \`${tablePrimitiveName}\` primitive in \`components/ui/\`; reuse the owned primitive instead.`,
+        });
+      } else if (lowerTag === 'dialog' && hasDialogPrimitive) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'design-contract-drift',
+          severity: 'warn',
+          message: `Raw \`<dialog>\` reinvents existing \`${dialogPrimitiveName}\` primitive in \`components/ui/\`; reuse the owned primitive instead.`,
+        });
+      }
+    }
+  }
+
+  return filterIgnoredFindings(findings, parseIgnoreDirectives(content));
 }
 
 export function auditUxSurfaceContent(
   content: string,
   filePath = 'component.tsx',
   strict = true,
-  targetAgent: RepairTargetAgent = 'generic'
+  targetAgent: RepairTargetAgent = 'generic',
+  options: CollectUxHeuristicsOptions = {}
 ): UxAuditResult {
   const base = auditContent(content, filePath);
-  const heuristicFindings = collectUxHeuristics(filePath, content);
+  const heuristicFindings = collectUxHeuristics(filePath, content, options);
   const findings: UxAuditFinding[] = [...base.findings, ...heuristicFindings].sort(
     (a, b) => a.line - b.line
   );
@@ -1885,6 +2264,7 @@ export function auditUxSurfaceContent(
   const strictPassed = errors === 0 && warnings === 0;
   const effectivePassed = strict ? strictPassed : passed;
   const uxScore = Math.max(0, 100 - errors * 15 - warnings * 5);
+  const { slopStack, templateSlopRisk } = computeSlopStack(findings);
   const suggestedPatches = buildSuggestedPatches(findings);
   const repairPrompt = buildAiRepairPrompt({
     file: filePath,
@@ -1902,6 +2282,8 @@ export function auditUxSurfaceContent(
     strictPassed,
     effectivePassed,
     uxScore,
+    slopStack,
+    templateSlopRisk,
     findings,
     suggestedPatches,
     repairPrompt,
@@ -1911,17 +2293,20 @@ export function auditUxSurfaceContent(
 export function auditUxBatchFiles(
   files: BatchFileInput[],
   strict = true,
-  targetAgent: RepairTargetAgent = 'generic'
+  targetAgent: RepairTargetAgent = 'generic',
+  options: CollectUxHeuristicsOptions = {}
 ): BatchUxAuditResult {
   const fileSummaries: BatchFileSummary[] = [];
   const findings: UxAuditFinding[] = [];
   let totalErrors = 0;
   let totalWarnings = 0;
+  let maxSlopStack = 0;
 
   for (const item of files) {
-    const res = auditUxSurfaceContent(item.code, item.filename, strict, targetAgent);
+    const res = auditUxSurfaceContent(item.code, item.filename, strict, targetAgent, options);
     totalErrors += res.errors;
     totalWarnings += res.warnings;
+    if (res.slopStack > maxSlopStack) maxSlopStack = res.slopStack;
     findings.push(...res.findings);
     fileSummaries.push({
       filename: item.filename,
@@ -1931,6 +2316,8 @@ export function auditUxBatchFiles(
       strictPassed: res.strictPassed,
       effectivePassed: res.effectivePassed,
       uxScore: res.uxScore,
+      slopStack: res.slopStack,
+      templateSlopRisk: res.templateSlopRisk,
       findingCount: res.findings.length,
     });
   }
@@ -1939,6 +2326,7 @@ export function auditUxBatchFiles(
   const strictPassed = totalErrors === 0 && totalWarnings === 0;
   const effectivePassed = strict ? strictPassed : passed;
   const uxScore = Math.max(0, 100 - totalErrors * 15 - totalWarnings * 5);
+  const templateSlopRisk = maxSlopStack >= 4;
   const suggestedPatches = buildSuggestedPatches(findings);
   const fileLabel = files.length === 1 ? files[0].filename : `${files.length} files`;
   const repairPrompt = buildAiRepairPrompt({
@@ -1959,6 +2347,8 @@ export function auditUxBatchFiles(
     strictPassed,
     effectivePassed,
     uxScore,
+    slopStack: maxSlopStack,
+    templateSlopRisk,
     findings,
     suggestedPatches,
     repairPrompt,
@@ -2205,7 +2595,7 @@ export function generateAgentHookConfig(target: AgentHookTarget): string {
                 hooks: [
                   {
                     type: 'command',
-                    command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+                    command: 'precision-lab-audit --hook-stdin --ux --strict',
                   },
                 ],
               },
@@ -2225,7 +2615,7 @@ export function generateAgentHookConfig(target: AgentHookTarget): string {
           hooks: {
             afterFileEdit: [
               {
-                command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --changed --ux --strict',
+                command: 'precision-lab-audit --hook-stdin --ux --strict',
               },
             ],
           },
