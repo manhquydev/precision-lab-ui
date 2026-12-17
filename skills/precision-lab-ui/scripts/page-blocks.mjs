@@ -979,6 +979,194 @@ const isSubmitting = ref(false);
       </main>`
     ),
   },
+  'block-product-analytics-and-kanban': {
+    react: (n) => `import * as React from 'react';
+
+export interface ${n}Props {
+  workspaceTitle?: string;
+}
+
+export function ${n}({ workspaceTitle = 'Product Analytics & Kanban Operations Workbench' }: ${n}Props) {
+  const [timeframe, setTimeframe] = React.useState<'24h' | '7d'>('24h');
+  const [showTable, setShowTable] = React.useState(false);
+  const [cards, setCards] = React.useState([
+    { id: 'c1', title: 'Investigate p95 spike', col: 0 },
+    { id: 'c2', title: 'Ship telemetry table', col: 1 },
+  ]);
+  const cols = ['Backlog', 'In Progress', 'Review', 'Done'];
+
+  function moveCard(id: string, delta: -1 | 1) {
+    setCards((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, col: Math.max(0, Math.min(cols.length - 1, c.col + delta)) } : c))
+    );
+  }
+
+  return (
+    <div data-block="block-product-analytics-and-kanban" className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3">
+        <span className="text-sm font-semibold">{workspaceTitle}</span>
+        <div className="flex gap-2">
+          <button type="button" aria-pressed={timeframe === '24h'} onClick={() => setTimeframe('24h')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums">24h</button>
+          <button type="button" aria-pressed={timeframe === '7d'} onClick={() => setTimeframe('7d')} className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums">7d</button>
+        </div>
+      </header>
+      <main id="main-content" className="mx-auto max-w-6xl min-w-0 space-y-6 overflow-x-clip p-4">
+        <section className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-base font-semibold">Telemetry Overview ({timeframe})</h1>
+            <button type="button" aria-expanded={showTable} onClick={() => setShowTable((v) => !v)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">
+              {showTable ? 'Hide table' : 'Data table'}
+            </button>
+          </div>
+          <svg role="img" aria-label="Product analytics time-series chart" viewBox="0 0 320 100" className="mt-3 h-36 w-full">
+            <title>Product analytics time-series</title>
+            <polyline fill="none" stroke="var(--brand-primary)" strokeWidth={2} points="20,70 110,45 200,30 290,50" />
+          </svg>
+          {showTable && (
+            <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+              <table className="w-full text-left text-xs">
+                <thead><tr className="border-b border-[var(--border-hairline)]"><th scope="col" className="px-3 py-2">Interval</th><th scope="col" className="px-3 py-2">Throughput</th></tr></thead>
+                <tbody><tr><th scope="row" className="px-3 py-2 font-mono tabular-nums">00:00</th><td className="px-3 py-2 font-mono tabular-nums">420 req/s</td></tr></tbody>
+              </table>
+            </div>
+          )}
+        </section>
+        <section className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+          <h2 className="text-base font-semibold">Operations Kanban</h2>
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {cols.map((colName, colIdx) => (
+              <div key={colName} className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider">{colName}</h3>
+                <ul className="mt-2 space-y-2">
+                  {cards.filter((c) => c.col === colIdx).map((card) => (
+                    <li key={card.id} className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 text-xs">
+                      <p className="font-medium">{card.title}</p>
+                      <div className="mt-2 flex gap-1">
+                        <button type="button" disabled={colIdx === 0} onClick={() => moveCard(card.id, -1)} className="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40">Left</button>
+                        <button type="button" disabled={colIdx === cols.length - 1} onClick={() => moveCard(card.id, 1)} className="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40">Right</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const timeframe = ref<'24h' | '7d'>('24h');
+const showTable = ref(false);
+const cols = ['Backlog', 'In Progress', 'Review', 'Done'];
+const cards = ref([
+  { id: 'c1', title: 'Investigate p95 spike', col: 0 },
+  { id: 'c2', title: 'Ship telemetry table', col: 1 },
+]);
+function moveCard(id: string, delta: -1 | 1) {
+  cards.value = cards.value.map((c) => (c.id === id ? { ...c, col: Math.max(0, Math.min(cols.length - 1, c.col + delta)) } : c));
+}
+</script>
+<template>
+  <div data-block="block-product-analytics-and-kanban" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3">
+      <span class="text-sm font-semibold">Product Analytics &amp; Kanban Operations Workbench</span>
+      <div class="flex gap-2">
+        <button type="button" :aria-pressed="timeframe === '24h'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" @click="timeframe = '24h'">24h</button>
+        <button type="button" :aria-pressed="timeframe === '7d'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" @click="timeframe = '7d'">7d</button>
+      </div>
+    </header>
+    <main id="main-content" class="mx-auto max-w-6xl min-w-0 space-y-6 overflow-x-clip p-4">
+      <section class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h1 class="text-base font-semibold">Telemetry Overview ({{ timeframe }})</h1>
+          <button type="button" :aria-expanded="showTable" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium" @click="showTable = !showTable">{{ showTable ? 'Hide table' : 'Data table' }}</button>
+        </div>
+        <svg role="img" aria-label="Product analytics time-series chart" viewBox="0 0 320 100" class="mt-3 h-36 w-full"><title>Product analytics time-series</title><polyline fill="none" stroke="var(--brand-primary)" stroke-width="2" points="20,70 110,45 200,30 290,50" /></svg>
+      </section>
+      <section class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <h2 class="text-base font-semibold">Operations Kanban</h2>
+        <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div v-for="(colName, colIdx) in cols" :key="colName" class="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider">{{ colName }}</h3>
+            <ul class="mt-2 space-y-2">
+              <li v-for="card in cards.filter((c) => c.col === colIdx)" :key="card.id" class="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 text-xs">
+                <p class="font-medium">{{ card.title }}</p>
+                <div class="mt-2 flex gap-1">
+                  <button type="button" :disabled="colIdx === 0" class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" @click="moveCard(card.id, -1)">Left</button>
+                  <button type="button" :disabled="colIdx === cols.length - 1" class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" @click="moveCard(card.id, 1)">Right</button>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  let timeframe = $state<'24h' | '7d'>('24h');
+  let showTable = $state(false);
+  const cols = ['Backlog', 'In Progress', 'Review', 'Done'];
+  let cards = $state([
+    { id: 'c1', title: 'Investigate p95 spike', col: 0 },
+    { id: 'c2', title: 'Ship telemetry table', col: 1 },
+  ]);
+  function moveCard(id: string, delta: -1 | 1) {
+    cards = cards.map((c) => (c.id === id ? { ...c, col: Math.max(0, Math.min(cols.length - 1, c.col + delta)) } : c));
+  }
+</script>
+<div data-block="block-product-analytics-and-kanban" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-3">
+    <span class="text-sm font-semibold">Product Analytics &amp; Kanban Operations Workbench</span>
+    <div class="flex gap-2">
+      <button type="button" aria-pressed={timeframe === '24h'} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" onclick={() => (timeframe = '24h')}>24h</button>
+      <button type="button" aria-pressed={timeframe === '7d'} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" onclick={() => (timeframe = '7d')}>7d</button>
+    </div>
+  </header>
+  <main id="main-content" class="mx-auto max-w-6xl min-w-0 space-y-6 overflow-x-clip p-4">
+    <section class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-base font-semibold">Telemetry Overview ({timeframe})</h1>
+        <button type="button" aria-expanded={showTable} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium" onclick={() => (showTable = !showTable)}>{showTable ? 'Hide table' : 'Data table'}</button>
+      </div>
+      <svg role="img" aria-label="Product analytics time-series chart" viewBox="0 0 320 100" class="mt-3 h-36 w-full"><title>Product analytics time-series</title><polyline fill="none" stroke="var(--brand-primary)" stroke-width="2" points="20,70 110,45 200,30 290,50" /></svg>
+    </section>
+    <section class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <h2 class="text-base font-semibold">Operations Kanban</h2>
+      <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {#each cols as colName, colIdx (colName)}
+          <div class="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+            <h3 class="text-xs font-semibold uppercase tracking-wider">{colName}</h3>
+            <ul class="mt-2 space-y-2">
+              {#each cards.filter((c) => c.col === colIdx) as card (card.id)}
+                <li class="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 text-xs">
+                  <p class="font-medium">{card.title}</p>
+                  <div class="mt-2 flex gap-1">
+                    <button type="button" disabled={colIdx === 0} class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" onclick={() => moveCard(card.id, -1)}>Left</button>
+                    <button type="button" disabled={colIdx === cols.length - 1} class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" onclick={() => moveCard(card.id, 1)}>Right</button>
+                  </div>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/each}
+      </div>
+    </section>
+  </main>
+</div>`,
+    wc: (tag, cls) => wcBlockShell(
+      tag,
+      cls,
+      `.board { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; } @media (min-width: 768px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (min-width: 1280px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } }`,
+      `<main id="main-content" data-block="block-product-analytics-and-kanban">
+        <section class="panel"><h1>Product Analytics &amp; Kanban Operations Workbench</h1><svg role="img" aria-label="Telemetry chart" viewBox="0 0 320 100" style="width:100%;height:8rem"><title>Telemetry chart</title><polyline fill="none" stroke="var(--brand-primary, #0069ff)" stroke-width="2" points="20,70 110,45 200,30 290,50" /></svg></section>
+        <section class="panel"><h2>Operations Kanban</h2><div class="board"><div><h3>Backlog</h3></div><div><h3>In Progress</h3></div><div><h3>Review</h3></div><div><h3>Done</h3></div></div></section>
+      </main>`
+    ),
+  },
 };
 
 export const PAGE_BLOCKS = [
@@ -1122,6 +1310,25 @@ export const PAGE_BLOCKS = [
     ],
     agentPrompt:
       'Compose the Booking & Onboarding Flow block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire progressive-booking-and-form-flow, pricing-and-booking-trust, and form-validation-kit with >= 44px touch targets, text-base md:text-sm inputs, IME-safe Enter, and double-submit guard.',
+  },
+  {
+    slug: 'block-product-analytics-and-kanban',
+    name: 'Product Analytics & Kanban Operations Workbench',
+    type: 'registry:block',
+    category: 'editorial-ops',
+    tags: ['analytics', 'chart', 'telemetry', 'kanban', 'board', 'operations'],
+    aesthetics: ['Obsidian Dark', 'Crisp Light', 'Precision Telemetry'],
+    motionLevel: 'minimal',
+    description:
+      'Full-page operations workbench composing accessible-chart-and-telemetry, accessible-kanban-and-board, and responsive-app-shell with keyboard navigation and optimistic rollback.',
+    dependencies: ['lucide-react'],
+    registryDependencies: [
+      'accessible-chart-and-telemetry',
+      'accessible-kanban-and-board',
+      'responsive-app-shell',
+    ],
+    agentPrompt:
+      'Compose the Product Analytics & Kanban Operations Workbench block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire accessible-chart-and-telemetry, accessible-kanban-and-board, and responsive-app-shell with keyboard point inspection, >= 44px touch move controls, and optimistic rollback.',
   },
 ];
 
