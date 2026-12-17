@@ -36,10 +36,14 @@ const EXPECTED_BLOCKS = {
     category: 'controls',
     deps: ['responsive-app-shell', 'auth-and-settings-flow', 'billing-and-quota-plans', 'form-validation-kit', 'feedback-primitives'],
   },
+  'block-ops-triage-workbench': {
+    category: 'editorial-ops',
+    deps: ['responsive-app-shell', 'split-pane-triage-inspector', 'accessible-combobox', 'feedback-primitives'],
+  },
 };
 
-test('PAGE_BLOCKS defines all 4 registry:block entries with expected categories, dependencies, and layout prompts', () => {
-  assert.equal(PAGE_BLOCKS.length, 4);
+test('PAGE_BLOCKS defines all 5 registry:block entries with expected categories, dependencies, and layout prompts', () => {
+  assert.equal(PAGE_BLOCKS.length, 5);
   for (const block of PAGE_BLOCKS) {
     const spec = EXPECTED_BLOCKS[block.slug];
     assert.ok(spec, `Unexpected block slug: ${block.slug}`);
@@ -55,7 +59,7 @@ test('PAGE_BLOCKS defines all 4 registry:block entries with expected categories,
   }
 });
 
-test('all 16 page block variants (4 blocks x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
+test('all 20 page block variants (5 blocks x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
   let count = 0;
   for (const block of PAGE_BLOCKS) {
     for (const fw of SUPPORTED_FRAMEWORKS) {
@@ -75,11 +79,11 @@ test('all 16 page block variants (4 blocks x 4 frameworks) pass auditContent and
       count += 1;
     }
   }
-  assert.equal(count, 16);
+  assert.equal(count, 20);
 });
 
-test('all 8 new recipe variants (2 recipes x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
-  const newRecipes = ['ai-prompt-composer', 'billing-and-quota-plans'];
+test('all 12 new recipe variants (3 recipes x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
+  const newRecipes = ['ai-prompt-composer', 'billing-and-quota-plans', 'split-pane-triage-inspector'];
   let count = 0;
   for (const slug of newRecipes) {
     for (const fw of SUPPORTED_FRAMEWORKS) {
@@ -97,7 +101,7 @@ test('all 8 new recipe variants (2 recipes x 4 frameworks) pass auditContent and
       count += 1;
     }
   }
-  assert.equal(count, 8);
+  assert.equal(count, 12);
 });
 
 test('new recipe source files satisfy key interaction and zero-jargon contracts', () => {
@@ -115,4 +119,13 @@ test('new recipe source files satisfy key interaction and zero-jargon contracts'
   assert.match(billingSrc, /<dialog[\s\S]*closedby="any"/);
   assert.match(billingSrc, /overscroll-contain/);
   assert.match(billingSrc, /<div className="overflow-x-auto">/);
+
+  const triagePath = path.join(REPO_ROOT, 'skills/precision-lab-ui/assets/recipes/split-pane-triage-inspector.tsx');
+  const triageSrc = fs.readFileSync(triagePath, 'utf8');
+  assert.match(triageSrc, /!e\.nativeEvent\.isComposing && e\.keyCode !== 229/);
+  assert.match(triageSrc, /tabular-nums/);
+  assert.match(triageSrc, /min-h-11/);
+  assert.match(triageSrc, /<dialog[\s\S]*closedby="any"/);
+  assert.match(triageSrc, /overscroll-contain/);
+  assert.equal(/\b(workflow|trigger|webhook|cron)\b/i.test(triageSrc), false);
 });

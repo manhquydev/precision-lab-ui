@@ -3143,6 +3143,194 @@ function openConfirm(name: string) {
        this.#root.querySelector('#close-plan-dlg')?.addEventListener('click', () => dlg?.close());`
     ),
   },
+  'split-pane-triage-inspector': {
+    addendum:
+      'Keep queue selection roving-keyboard accessible (ArrowUp/ArrowDown + IME-safe Enter), tabular-nums IDs/timestamps, min-h-11 touch targets, <= 6 inspector fields, and a native <dialog closedby="any" class="overscroll-contain"> detail sheet on mobile.',
+    react: (name) => `'use client';
+import { useRef, useState, type KeyboardEvent } from 'react';
+
+const ITEMS = [
+  { id: 'TRG-4018', title: 'Checkout VAT exemption mismatch', priority: 'urgent', status: 'Open', requester: 'Linh Nguyen', timestamp: '2026-12-17 09:42' },
+  { id: 'TRG-4017', title: 'Role permission boundary review', priority: 'needs-review', status: 'Open', requester: 'Kenji Sato', timestamp: '2026-12-17 09:15' },
+];
+
+export function ${name}() {
+  const [filter, setFilter] = useState<'all' | 'urgent' | 'needs-review'>('all');
+  const [viewState, setViewState] = useState<'ready' | 'loading' | 'empty' | 'error'>('ready');
+  const [selectedId, setSelectedId] = useState(ITEMS[0].id);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const visible = ITEMS.filter((item) => filter === 'all' || item.priority === filter);
+  const active = visible.find((item) => item.id === selectedId) ?? visible[0] ?? null;
+
+  const onRowKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      if (visible[idx]) setSelectedId(visible[idx].id);
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = (idx + (e.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length;
+      if (visible[next]) setSelectedId(visible[next].id);
+    }
+  };
+
+  return (
+    <section data-slot="split-pane-triage-inspector" className="min-w-0 overflow-x-clip rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+        <div role="tablist" aria-label="Queue filter" className="inline-flex gap-1">
+          {(['all', 'urgent', 'needs-review'] as const).map((f) => (
+            <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className="min-h-11 touch-manipulation rounded-lg px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{f}</button>
+          ))}
+        </div>
+        <div role="group" aria-label="Inspector state" className="inline-flex gap-1">
+          {(['ready', 'loading', 'empty', 'error'] as const).map((st) => (
+            <button key={st} type="button" aria-pressed={viewState === st} onClick={() => setViewState(st)} className="min-h-11 touch-manipulation rounded-lg px-2.5 font-mono text-[11px] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{st}</button>
+          ))}
+        </div>
+      </div>
+      {viewState === 'ready' && active ? (
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div role="listbox" aria-label="Triage queue" className="space-y-2 lg:col-span-7">
+            {visible.map((item, idx) => (
+              <button key={item.id} type="button" role="option" aria-selected={active.id === item.id} onClick={() => { setSelectedId(item.id); if (window.matchMedia('(max-width: 1023px)').matches) dialogRef.current?.showModal(); }} onKeyDown={(e) => onRowKeyDown(e, idx)} className="flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+                <div className="flex w-full justify-between font-mono text-xs tabular-nums"><span>{item.id}</span><span>{item.timestamp}</span></div>
+                <div className="text-sm font-medium">{item.title}</div>
+              </button>
+            ))}
+          </div>
+          <aside className="hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 lg:sticky lg:top-6 lg:col-span-5 lg:block">
+            <div className="font-mono text-xs tabular-nums">{active.id}</div>
+            <h3 className="mt-1 text-sm font-semibold">{active.title}</h3>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">{active.requester}</p>
+            <div className="mt-4 flex gap-2"><button type="button" className="min-h-11 flex-1 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Approve</button><button type="button" className="min-h-11 flex-1 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Assign</button></div>
+          </aside>
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl border border-[var(--border-hairline)] p-6 text-xs text-[var(--text-muted)]">State: {viewState}</div>
+      )}
+      <dialog ref={dialogRef} closedby="any" aria-label="Triage detail sheet" className="overscroll-contain m-auto w-[min(100%-1.5rem,28rem)] rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+        <p className="font-mono text-xs tabular-nums">{active?.id}</p>
+        <p className="mt-1 text-sm font-semibold">{active?.title}</p>
+        <button type="button" onClick={() => dialogRef.current?.close()} className="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Close</button>
+      </dialog>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed, ref } from 'vue';
+const items = [
+  { id: 'TRG-4018', title: 'Checkout VAT exemption mismatch', priority: 'urgent', requester: 'Linh Nguyen', timestamp: '2026-12-17 09:42' },
+  { id: 'TRG-4017', title: 'Role permission boundary review', priority: 'needs-review', requester: 'Kenji Sato', timestamp: '2026-12-17 09:15' },
+];
+const filter = ref<'all' | 'urgent' | 'needs-review'>('all');
+const viewState = ref<'ready' | 'loading' | 'empty' | 'error'>('ready');
+const selectedId = ref(items[0].id);
+const dialogRef = ref<HTMLDialogElement | null>(null);
+const visible = computed(() => items.filter((i) => filter.value === 'all' || i.priority === filter.value));
+const active = computed(() => visible.value.find((i) => i.id === selectedId.value) ?? visible.value[0]);
+const onRowKeyDown = (e: KeyboardEvent, idx: number) => {
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (visible.value[idx]) selectedId.value = visible.value[idx].id; return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = (idx + (e.key === 'ArrowDown' ? 1 : -1) + visible.value.length) % visible.value.length; if (visible.value[n]) selectedId.value = visible.value[n].id; }
+};
+</script>
+<template>
+  <section data-slot="split-pane-triage-inspector" class="min-w-0 overflow-x-clip rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+      <div role="tablist" aria-label="Queue filter" class="inline-flex gap-1">
+        <button v-for="f in ['all', 'urgent', 'needs-review']" :key="f" type="button" role="tab" :aria-selected="filter === f" @click="filter = f as any" class="min-h-11 touch-manipulation rounded-lg px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{{ f }}</button>
+      </div>
+      <div role="group" aria-label="Inspector state" class="inline-flex gap-1">
+        <button v-for="st in ['ready', 'loading', 'empty', 'error']" :key="st" type="button" :aria-pressed="viewState === st" @click="viewState = st as any" class="min-h-11 touch-manipulation rounded-lg px-2.5 font-mono text-[11px] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{{ st }}</button>
+      </div>
+    </div>
+    <div v-if="viewState === 'ready' && active" class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div role="listbox" aria-label="Triage queue" class="space-y-2 lg:col-span-7">
+        <button v-for="(item, idx) in visible" :key="item.id" type="button" role="option" :aria-selected="active.id === item.id" @click="selectedId = item.id" @keydown="onRowKeyDown($event, idx)" class="flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+          <div class="flex w-full justify-between font-mono text-xs tabular-nums"><span>{{ item.id }}</span><span>{{ item.timestamp }}</span></div>
+          <div class="text-sm font-medium">{{ item.title }}</div>
+        </button>
+      </div>
+      <aside class="hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 lg:sticky lg:top-6 lg:col-span-5 lg:block">
+        <div class="font-mono text-xs tabular-nums">{{ active.id }}</div>
+        <h3 class="mt-1 text-sm font-semibold">{{ active.title }}</h3>
+        <div class="mt-4 flex gap-2"><button type="button" class="min-h-11 flex-1 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Approve</button><button type="button" class="min-h-11 flex-1 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Assign</button></div>
+      </aside>
+    </div>
+    <dialog ref="dialogRef" closedby="any" aria-label="Triage detail sheet" class="overscroll-contain m-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <p class="font-mono text-xs tabular-nums">{{ active?.id }}</p>
+      <button type="button" @click="dialogRef?.close()" class="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Close</button>
+    </dialog>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  const items = [
+    { id: 'TRG-4018', title: 'Checkout VAT exemption mismatch', priority: 'urgent', requester: 'Linh Nguyen', timestamp: '2026-12-17 09:42' },
+    { id: 'TRG-4017', title: 'Role permission boundary review', priority: 'needs-review', requester: 'Kenji Sato', timestamp: '2026-12-17 09:15' },
+  ];
+  let filter = $state<'all' | 'urgent' | 'needs-review'>('all');
+  let viewState = $state<'ready' | 'loading' | 'empty' | 'error'>('ready');
+  let selectedId = $state(items[0].id);
+  let dialogEl: HTMLDialogElement | undefined = $state();
+  let visible = $derived(items.filter((i) => filter === 'all' || i.priority === filter));
+  let active = $derived(visible.find((i) => i.id === selectedId) ?? visible[0]);
+  function onRowKeyDown(e: KeyboardEvent, idx: number) {
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (visible[idx]) selectedId = visible[idx].id; return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = (idx + (e.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length; if (visible[n]) selectedId = visible[n].id; }
+  }
+</script>
+<section data-slot="split-pane-triage-inspector" class="min-w-0 overflow-x-clip rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+    <div role="tablist" aria-label="Queue filter" class="inline-flex gap-1">
+      {#each ['all', 'urgent', 'needs-review'] as f}
+        <button type="button" role="tab" aria-selected={filter === f} onclick={() => (filter = f as any)} class="min-h-11 touch-manipulation rounded-lg px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{f}</button>
+      {/each}
+    </div>
+    <div role="group" aria-label="Inspector state" class="inline-flex gap-1">
+      {#each ['ready', 'loading', 'empty', 'error'] as st}
+        <button type="button" aria-pressed={viewState === st} onclick={() => (viewState = st as any)} class="min-h-11 touch-manipulation rounded-lg px-2.5 font-mono text-[11px] uppercase focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{st}</button>
+      {/each}
+    </div>
+  </div>
+  {#if viewState === 'ready' && active}
+    <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div role="listbox" aria-label="Triage queue" class="space-y-2 lg:col-span-7">
+        {#each visible as item, idx (item.id)}
+          <button type="button" role="option" aria-selected={active.id === item.id} onclick={() => (selectedId = item.id)} onkeydown={(e) => onRowKeyDown(e, idx)} class="flex min-h-11 w-full touch-manipulation flex-col gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">
+            <div class="flex w-full justify-between font-mono text-xs tabular-nums"><span>{item.id}</span><span>{item.timestamp}</span></div>
+            <div class="text-sm font-medium">{item.title}</div>
+          </button>
+        {/each}
+      </div>
+      <aside class="hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 lg:sticky lg:top-6 lg:col-span-5 lg:block">
+        <div class="font-mono text-xs tabular-nums">{active.id}</div>
+        <h3 class="mt-1 text-sm font-semibold">{active.title}</h3>
+        <div class="mt-4 flex gap-2"><button type="button" class="min-h-11 flex-1 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Approve</button><button type="button" class="min-h-11 flex-1 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Assign</button></div>
+      </aside>
+    </div>
+  {/if}
+  <dialog bind:this={dialogEl} closedby="any" aria-label="Triage detail sheet" class="overscroll-contain m-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <p class="font-mono text-xs tabular-nums">{active?.id}</p>
+    <button type="button" onclick={() => dialogEl?.close()} class="mt-4 min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Close</button>
+  </dialog>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.split { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin-top: 0.75rem; } @media (min-width: 960px) { .split { grid-template-columns: 7fr 5fr; } } dialog { border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 1rem; padding: 1.25rem; overscroll-behavior: contain; }`,
+      `<section class="surface" data-slot="split-pane-triage-inspector">
+        <div role="tablist" aria-label="Queue filter"><button type="button" class="btn" role="tab" aria-selected="true">All</button> <button type="button" class="btn-ghost" role="tab" aria-selected="false">Urgent</button></div>
+        <div class="split">
+          <div role="listbox" aria-label="Triage queue"><button type="button" class="btn-ghost" role="option" aria-selected="true" id="open-triage-dlg" style="width:100%;text-align:left;"><span style="font-variant-numeric:tabular-nums;">TRG-4018</span> Checkout VAT exemption mismatch</button></div>
+          <aside class="surface"><strong>TRG-4018</strong><p>Reverse-charge tax ID validation mismatch.</p><button type="button" class="btn">Approve</button></aside>
+        </div>
+        <dialog id="triage-dlg" closedby="any" class="overscroll-contain"><p>TRG-4018 Inspector</p><button type="button" class="btn" id="close-triage-dlg">Close</button></dialog>
+      </section>`,
+      `const dlg = this.#root.querySelector('#triage-dlg');
+       this.#root.querySelector('#open-triage-dlg')?.addEventListener('click', () => { if (window.matchMedia('(max-width: 1023px)').matches) dlg?.showModal(); });
+       this.#root.querySelector('#close-triage-dlg')?.addEventListener('click', () => dlg?.close());`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {

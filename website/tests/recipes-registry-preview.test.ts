@@ -120,10 +120,11 @@ describe('recipes interactive registry preview', () => {
     }
   });
 
-  it('passes auditContent and collectUxHeuristics cleanly for recipes.tsx and PageBlocksWorkbench.tsx', () => {
+  it('passes auditContent and collectUxHeuristics cleanly for recipes.tsx, PageBlocksWorkbench.tsx, and SplitPaneTriageInspectorDemo.tsx', () => {
     const files = [
       path.resolve(__dirname, '../src/routes/recipes.tsx'),
       path.resolve(__dirname, '../src/components/recipes/PageBlocksWorkbench.tsx'),
+      path.resolve(__dirname, '../src/components/recipes/SplitPaneTriageInspectorDemo.tsx'),
     ];
     for (const filePath of files) {
       const content = fs.readFileSync(filePath, 'utf8');
@@ -133,6 +134,17 @@ describe('recipes interactive registry preview', () => {
       const warnings = [...auditRes.findings, ...uxFindings].filter((f) => f.severity === 'warning');
       expect(errors).toEqual([]);
       expect(warnings).toEqual([]);
+    }
+  });
+
+  it('maintains 6-locale parity for split-pane-triage-inspector recipe copy without emojis', () => {
+    for (const locale of LOCALES) {
+      const entry = RECIPES_COPY[locale].sections['split-pane-triage-inspector'];
+      expect(entry.index).toBe('31');
+      expect(entry.tabLabel.trim().length).toBeGreaterThan(0);
+      expect(entry.title.trim().length).toBeGreaterThan(0);
+      expect(entry.summary.trim().length).toBeGreaterThan(0);
+      expect(EMOJI_RE.test(entry.tabLabel + entry.title + entry.summary)).toBe(false);
     }
   });
 });
