@@ -30,6 +30,7 @@ import {
   auditUxSurfaceContent,
   buildAiRepairPrompt,
   generateAgentHookConfig,
+  migrateToSemanticTokens,
   parseDesignContract,
   type AgentHookTarget,
   type BatchFileInput,
@@ -191,6 +192,7 @@ export function AuditSandbox() {
   const [targetAgent, setTargetAgent] = useState<RepairTargetAgent>('claude');
   const [hookTarget, setHookTarget] = useState<AgentHookTarget>('claude');
   const [autoFixNotice, setAutoFixNotice] = useState<'applied' | 'nothing' | null>(null);
+  const [migrateNotice, setMigrateNotice] = useState<'applied' | 'nothing' | null>(null);
   const [showPromptPreview, setShowPromptPreview] = useState<boolean>(false);
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -778,6 +780,35 @@ export function AuditSandbox() {
                     : autoFixNotice === 'nothing'
                       ? copy.autoFixNothing
                       : copy.autoFixSafeRules}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="migrate-tokens-btn"
+                onClick={() => {
+                  clearBatchState();
+                  setAutoFixNotice(null);
+                  const migrated = migrateToSemanticTokens(code, filenameForExt(ext));
+                  if (migrated.changed) {
+                    setSelectedFixtureId('');
+                    setCode(migrated.content);
+                    const liveUpdated = auditUxSurfaceContent(migrated.content, filenameForExt(ext), strict, targetAgent);
+                    setResult({ ...liveUpdated, strict });
+                    setMigrateNotice('applied');
+                  } else {
+                    setMigrateNotice('nothing');
+                  }
+                }}
+                className="inline-flex min-h-11 min-w-11 touch-manipulation items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3.5 font-mono text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
+              >
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>
+                  {migrateNotice === 'applied'
+                    ? copy.migrateTokensApplied
+                    : migrateNotice === 'nothing'
+                      ? copy.migrateTokensNothing
+                      : copy.migrateTokens}
                 </span>
               </button>
 

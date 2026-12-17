@@ -60,6 +60,9 @@ export interface AuditCopy {
   autoFixSafeRules: string;
   autoFixApplied: string;
   autoFixNothing: string;
+  migrateTokens: string;
+  migrateTokensApplied: string;
+  migrateTokensNothing: string;
   hookHeading: string;
   hookDesc: string;
   hookTargetLabel: string;
@@ -77,7 +80,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '20 Static Rules + 29 Deep UX Heuristics',
+    eyebrow: '20 Static Rules + 32 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -103,7 +106,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 20 static guardrails and 29 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 20 static guardrails and 32 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -136,6 +139,9 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     autoFixSafeRules: 'Auto-Fix Safe Rules',
     autoFixApplied: 'Safe Fixes Applied',
     autoFixNothing: 'No Safe Fixes Needed',
+    migrateTokens: 'Migrate Hardcoded Colors to Tokens',
+    migrateTokensApplied: 'Tokens Migrated',
+    migrateTokensNothing: 'No Hardcoded Colors',
     hookHeading: 'Agent & Git Pre-Commit Hook',
     hookDesc: 'Enforce Precision Lab UI checks automatically after every agent edit or git commit.',
     hookTargetLabel: 'Hook Target',
@@ -151,7 +157,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: 'Add',
   },
   vi: {
-    eyebrow: '20 quy tắc tĩnh + 29 heuristic UX chuyên sâu',
+    eyebrow: '20 quy tắc tĩnh + 32 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -177,7 +183,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 29 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 32 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -210,6 +216,9 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     autoFixSafeRules: 'Tự sửa quy tắc an toàn',
     autoFixApplied: 'Đã áp dụng bản sửa an toàn',
     autoFixNothing: 'Không có lỗi cần tự sửa',
+    migrateTokens: 'Chuyển màu cứng sang Token',
+    migrateTokensApplied: 'Đã chuyển sang Token',
+    migrateTokensNothing: 'Không có màu cứng',
     hookHeading: 'Hook Agent & Git Pre-Commit',
     hookDesc: 'Tự động kiểm tra Precision Lab UI sau mỗi lần agent sửa tệp hoặc trước khi commit.',
     hookTargetLabel: 'Loại Hook',
@@ -225,7 +234,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: 'Thêm',
   },
   zh: {
-    eyebrow: '20 条静态规则 + 29 项深度 UX 启发式检查',
+    eyebrow: '20 条静态规则 + 32 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -251,7 +260,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 29 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 32 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -284,6 +293,9 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     autoFixSafeRules: '自动修复安全规则',
     autoFixApplied: '已应用安全修复',
     autoFixNothing: '无需安全修复',
+    migrateTokens: '将硬编码颜色迁移为 Token',
+    migrateTokensApplied: '已迁移为 Token',
+    migrateTokensNothing: '无硬编码颜色',
     hookHeading: 'Agent 与 Git Pre-Commit 钩子',
     hookDesc: '在每次 Agent 编辑或 Git 提交时自动执行 Precision Lab UI 静态检查。',
     hookTargetLabel: '钩子目标',
@@ -299,7 +311,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '添加',
   },
   ja: {
-    eyebrow: '20 静的ルール + 29 深度 UX ヒューリスティック',
+    eyebrow: '20 静的ルール + 32 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -325,7 +337,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 29 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 32 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -358,6 +370,9 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     autoFixSafeRules: '安全ルールを自動修正',
     autoFixApplied: '安全修正を適用済み',
     autoFixNothing: '自動修正対象なし',
+    migrateTokens: 'ハードコード色をトークンへ移行',
+    migrateTokensApplied: 'トークンへ移行完了',
+    migrateTokensNothing: 'ハードコード色なし',
     hookHeading: 'Agent & Git Pre-Commit フック',
     hookDesc: 'エージェントの編集後や Git コミット時に Precision Lab UI 監査を自動実行します。',
     hookTargetLabel: 'フック対象',
@@ -373,7 +388,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '追加',
   },
   ko: {
-    eyebrow: '20개 정적 규칙 + 29개 심층 UX 휴리스틱',
+    eyebrow: '20개 정적 규칙 + 32개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -399,7 +414,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 20개 정적 가드레일과 29개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 20개 정적 가드레일과 32개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -432,6 +447,9 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     autoFixSafeRules: '안전 규칙 자동 수정',
     autoFixApplied: '안전 수정 적용됨',
     autoFixNothing: '자동 수정 항목 없음',
+    migrateTokens: '하드코딩 색상을 토큰으로 마이그레이션',
+    migrateTokensApplied: '토큰 마이그레이션 완료',
+    migrateTokensNothing: '하드코딩 색상 없음',
     hookHeading: 'Agent & Git Pre-Commit 훅',
     hookDesc: '에이전트 편집 후 또는 Git 커밋 시 Precision Lab UI 감사를 자동으로 실행합니다.',
     hookTargetLabel: '훅 대상',
@@ -447,7 +465,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '추가',
   },
   es: {
-    eyebrow: '20 reglas estáticas + 29 heurísticas UX profundas',
+    eyebrow: '20 reglas estáticas + 32 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -473,7 +491,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 29 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 32 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -506,6 +524,9 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     autoFixSafeRules: 'Autocorregir reglas seguras',
     autoFixApplied: 'Correcciones seguras aplicadas',
     autoFixNothing: 'Sin correcciones seguras pendientes',
+    migrateTokens: 'Migrar colores fijos a Tokens',
+    migrateTokensApplied: 'Tokens migrados',
+    migrateTokensNothing: 'Sin colores fijos',
     hookHeading: 'Hook de Agente y Git Pre-Commit',
     hookDesc: 'Ejecuta las comprobaciones de Precision Lab UI tras cada edición del agente o commit de Git.',
     hookTargetLabel: 'Destino del Hook',
@@ -618,6 +639,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Defer browser-only (`localStorage`, `window`, `navigator`) and non-deterministic (`Date.now()`, `Math.random()`) reads to `useEffect` or client-only state.',
     'form-submit-hazard':
       'Wire `<form>` with `onSubmit` (or `action` / `method="dialog"`) and guard async submit buttons with `disabled` or `aria-disabled`.',
+    'touch-hover-only-disclosure':
+      'Pair `group-hover:` disclosure controls with `focus-visible:`, `group-focus-within:`, or mobile `max-md:` visibility so touch and keyboard users can reach them.',
+    'destructive-action-unguarded':
+      'Guard irreversible destructive buttons (delete account/project, revoke token/access, drop table) behind an `AlertDialog`/`ConfirmDialog` or explicit two-step confirmation state.',
+    'accessible-chart-and-svg':
+      'Add `aria-label`, `aria-labelledby`, or a `<title>` element to chart-scale `<svg>` elements, or mark decorative SVGs with `aria-hidden="true"`.',
   },
   vi: {
     'no-ui-emoji':
@@ -714,6 +741,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Chuyển các lời gọi chỉ có trên trình duyệt (`localStorage`, `window`, `navigator`) hoặc giá trị không tất định (`Date.now()`, `Math.random()`) vào `useEffect` để tránh lỗi hydration SSR.',
     'form-submit-hazard':
       'Gắn `onSubmit` (hoặc `action` / `method="dialog"`) cho `<form>` và thêm `disabled` hoặc `aria-disabled` cho nút `type="submit"` khi xử lý submit bất đồng bộ.',
+    'touch-hover-only-disclosure':
+      'Kết hợp điều khiển ẩn hiện theo `group-hover:` với `focus-visible:`, `group-focus-within:`, hoặc `max-md:` để người dùng cảm ứng và bàn phím vẫn thao tác được.',
+    'destructive-action-unguarded':
+      'Bảo vệ các nút hủy diệt không thể hoàn tác (xóa tài khoản/dự án, thu hồi token/quyền, drop table) bằng `AlertDialog`/`ConfirmDialog` hoặc bước xác nhận hai lần.',
+    'accessible-chart-and-svg':
+      'Thêm `aria-label`, `aria-labelledby`, hoặc thẻ `<title>` cho `<svg>` biểu đồ kích thước lớn, hoặc gắn `aria-hidden="true"` nếu chỉ mang tính trang trí.',
   },
   zh: {
     'no-ui-emoji':
@@ -810,6 +843,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '将仅浏览器可用的 API（`localStorage`、`window`、`navigator`）和非确定性值（`Date.now()`、`Math.random()`）延后至 `useEffect` 中读取，避免 SSR 水合不一致。',
     'form-submit-hazard':
       '为 `<form>` 绑定 `onSubmit`（或 `action` / `method="dialog"`），并在异步提交期间为 `type="submit"` 按钮添加 `disabled` 或 `aria-disabled`。',
+    'touch-hover-only-disclosure':
+      '为依赖 `group-hover:` 显隐的控件补充 `focus-visible:`、`group-focus-within:` 或移动端 `max-md:` 回退，确保触控和键盘用户可访问。',
+    'destructive-action-unguarded':
+      '将不可逆的高危操作按钮（删除账号/项目、吊销令牌、删表等）置于 `AlertDialog`/`ConfirmDialog` 或显式二次确认状态之后。',
+    'accessible-chart-and-svg':
+      '为图表尺寸的 `<svg>` 添加 `aria-label`、`aria-labelledby` 或 `<title>` 元素；若为纯装饰图形，请标记 `aria-hidden="true"`。',
   },
   ja: {
     'no-ui-emoji':
@@ -906,6 +945,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'ブラウザ専用 API（`localStorage`、`window`、`navigator`）や非決定的な値（`Date.now()`、`Math.random()`）の読み取りは `useEffect` に移し、SSR ハイドレーション不整合を防いでください。',
     'form-submit-hazard':
       '`<form>` に `onSubmit`（または `action` / `method="dialog"`）を設定し、非同期送信中は `type="submit"` ボタンに `disabled` または `aria-disabled` を付与してください。',
+    'touch-hover-only-disclosure':
+      '`group-hover:` で表示する操作要素には `focus-visible:`、`group-focus-within:`、または `max-md:` のフォールバックを併用し、タッチ・キーボード操作を可能にしてください。',
+    'destructive-action-unguarded':
+      '取り消せない破壊的操作ボタン（アカウント/プロジェクト削除、トークン失効など）は `AlertDialog`/`ConfirmDialog` または二段階確認で保護してください。',
+    'accessible-chart-and-svg':
+      'チャート規模の `<svg>` には `aria-label`、`aria-labelledby`、または `<title>` 要素を付与し、装飾用途の場合は `aria-hidden="true"` を指定してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -1002,6 +1047,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '브라우저 전용 API(`localStorage`, `window`, `navigator`) 및 비결정적 값(`Date.now()`, `Math.random()`) 읽기는 `useEffect`로 지연하여 SSR 하이드레이션 불일치를 방지하세요.',
     'form-submit-hazard':
       '`<form>`에 `onSubmit`(또는 `action` / `method="dialog"`)을 연결하고, 비동기 제출 중에는 `type="submit"` 버튼에 `disabled` 또는 `aria-disabled`를 적용하세요.',
+    'touch-hover-only-disclosure':
+      '`group-hover:`로만 표시되는 컨트롤에는 `focus-visible:`, `group-focus-within:` 또는 `max-md:` 폴백을 함께 지정해 터치와 키보드 사용자도 접근할 수 있게 하세요.',
+    'destructive-action-unguarded':
+      '되돌릴 수 없는 파괴적 작업 버튼(계정/프로젝트 삭제, 토큰 폐기, 테이블 삭제 등)은 `AlertDialog`/`ConfirmDialog` 또는 2단계 확인 상태로 보호하세요.',
+    'accessible-chart-and-svg':
+      '차트 크기의 `<svg>`에는 `aria-label`, `aria-labelledby` 또는 `<title>` 요소를 추가하고, 장식용인 경우 `aria-hidden="true"`를 지정하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -1098,6 +1149,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Difiere las lecturas exclusivas del navegador (`localStorage`, `window`, `navigator`) y valores no deterministas (`Date.now()`, `Math.random()`) a `useEffect` para evitar desajustes de hidratación SSR.',
     'form-submit-hazard':
       'Asocia `<form>` con `onSubmit` (o `action` / `method="dialog"`) y protege los botones `type="submit"` con `disabled` o `aria-disabled` durante envíos asíncronos.',
+    'touch-hover-only-disclosure':
+      'Combina controles ocultos con `group-hover:` junto a `focus-visible:`, `group-focus-within:` o `max-md:` para que usuarios táctiles y de teclado puedan acceder a ellos.',
+    'destructive-action-unguarded':
+      'Protege botones destructivos irreversibles (eliminar cuenta/proyecto, revocar token/acceso, borrar tabla) con `AlertDialog`/`ConfirmDialog` o confirmación en dos pasos.',
+    'accessible-chart-and-svg':
+      'Añade `aria-label`, `aria-labelledby` o un elemento `<title>` a los `<svg>` de tamaño gráfico, o marca los decorativos con `aria-hidden="true"`.',
   },
 };
 

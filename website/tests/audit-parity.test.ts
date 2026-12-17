@@ -13,6 +13,7 @@ import {
   computeSlopStack as webComputeSlopStack,
   extractOpeningTags as webExtractOpeningTags,
   generateAgentHookConfig as webGenerateAgentHookConfig,
+  migrateToSemanticTokens as webMigrateToSemanticTokens,
   parseDesignContract as webParseDesignContract,
   RULE_SEVERITY as WEB_RULE_SEVERITY,
   SAFE_FIX_RULES as WEB_SAFE_FIX_RULES,
@@ -26,6 +27,7 @@ import {
   collectFiles as cliCollectFiles,
   extractOpeningTags as cliExtractOpeningTags,
   generateAgentHookConfig as cliGenerateAgentHookConfig,
+  migrateToSemanticTokens as cliMigrateToSemanticTokens,
   RULE_SEVERITY as CLI_RULE_SEVERITY,
   SAFE_FIX_RULES as CLI_SAFE_FIX_RULES,
 } from '../../skills/precision-lab-ui/scripts/audit-ui.mjs';
@@ -814,8 +816,8 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
     const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
     for (const locale of SUPPORTED_LOCALES) {
       const copy = getAuditCopy(locale);
-      expect(copy.eyebrow).toContain('29');
-      expect(copy.noFindingsDesc).toContain('29');
+      expect(copy.eyebrow).toContain('32');
+      expect(copy.noFindingsDesc).toContain('32');
       for (const rule of w12Rules) {
         const hint = getRemediationHint(locale, rule);
         expect(hint.trim().length).toBeGreaterThan(0);
@@ -869,9 +871,76 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
     const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
     for (const locale of SUPPORTED_LOCALES) {
       const copy = getAuditCopy(locale);
-      expect(copy.eyebrow).toContain('29');
-      expect(copy.noFindingsDesc).toContain('29');
+      expect(copy.eyebrow).toContain('32');
+      expect(copy.noFindingsDesc).toContain('32');
       for (const rule of w13Rules) {
+        const hint = getRemediationHint(locale, rule);
+        expect(hint.trim().length).toBeGreaterThan(0);
+        expect(emojiRe.test(hint)).toBe(false);
+      }
+    }
+  });
+
+  it('matches 1-to-1 for tailwind-v4-color-wrap fix, migrateToSemanticTokens, and 3 new UX heuristics (32 total)', () => {
+    expect([...WEB_SAFE_FIX_RULES]).toEqual([...CLI_SAFE_FIX_RULES]);
+    expect(WEB_SAFE_FIX_RULES).toContain('tailwind-v4-color-wrap');
+
+    const v4Input = '@import "tailwindcss";\n@theme inline {\n  --color-primary: hsl(var(--primary));\n}\n';
+    expect(webApplySafeUiFixes(v4Input, 'app.css')).toEqual(cliApplySafeUiFixes(v4Input, 'app.css'));
+    expect(webApplySafeUiFixes(v4Input, 'app.css').content).toContain('--color-primary: var(--primary);');
+
+    const tokenInput = [
+      'export function Box({ isDark }: { isDark: boolean }) {',
+      '  return (',
+      '    <div className="bg-white border-gray-200 text-slate-900">',
+      '      <span className="bg-zinc-50 text-neutral-500">Meta</span>',
+      '      <span className="bg-white dark:bg-slate-950">Paired</span>',
+      '      <span className={isDark ? "bg-slate-900" : "bg-white"}>Guard</span>',
+      '    </div>',
+      '  );',
+      '}',
+    ].join('\n');
+    const webMigrated = webMigrateToSemanticTokens(tokenInput, 'Box.tsx');
+    const cliMigrated = cliMigrateToSemanticTokens(tokenInput, 'Box.tsx');
+    expect(webMigrated).toEqual(cliMigrated);
+    expect(webMigrated.changed).toBe(true);
+    expect(webMigrated.content).toContain('bg-[var(--surface-canvas)]');
+    expect(webMigrated.content).toContain('bg-[var(--surface-elevated)]');
+    expect(webMigrated.content).toContain('text-[var(--text-primary)]');
+    expect(webMigrated.content).toContain('text-[var(--text-muted)]');
+    expect(webMigrated.content).toContain('border-[var(--border-hairline)]');
+    expect(webMigrated.content).toContain('bg-white dark:bg-slate-950');
+    expect(webMigrated.content).toContain('isDark ? "bg-slate-900" : "bg-white"');
+
+    const w14Component = [
+      'export function DangerDashboard({ onDelete }: { onDelete: () => void }) {',
+      '  return (',
+      '    <section className="group">',
+      '      <button type="button" className="opacity-0 group-hover:opacity-100">Edit</button>',
+      '      <button type="button" onClick={onDelete}>Delete workspace</button>',
+      '      <svg viewBox="0 0 320 120"><path d="M0 0 L100 100" /></svg>',
+      '    </section>',
+      '  );',
+      '}',
+    ].join('\n');
+    const webFindings = webCollectUxHeuristics('src/components/DangerDashboard.tsx', w14Component);
+    const cliFindings = cliCollectUxHeuristics('src/components/DangerDashboard.tsx', w14Component);
+    expect(webFindings).toEqual(cliFindings);
+    expect(webFindings.some((f) => f.rule === 'touch-hover-only-disclosure')).toBe(true);
+    expect(webFindings.some((f) => f.rule === 'destructive-action-unguarded')).toBe(true);
+    expect(webFindings.some((f) => f.rule === 'accessible-chart-and-svg')).toBe(true);
+
+    const w14Rules = [
+      'touch-hover-only-disclosure',
+      'destructive-action-unguarded',
+      'accessible-chart-and-svg',
+    ] as const;
+    const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
+    for (const locale of SUPPORTED_LOCALES) {
+      const copy = getAuditCopy(locale);
+      expect(copy.migrateTokens.trim().length).toBeGreaterThan(0);
+      expect(emojiRe.test(copy.migrateTokens)).toBe(false);
+      for (const rule of w14Rules) {
         const hint = getRemediationHint(locale, rule);
         expect(hint.trim().length).toBeGreaterThan(0);
         expect(emojiRe.test(hint)).toBe(false);

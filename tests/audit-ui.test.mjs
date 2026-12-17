@@ -14,6 +14,7 @@ import {
   collectFiles,
   formatMarkdownReport,
   generateAgentHookConfig,
+  migrateToSemanticTokens,
   parseArgs,
   parseIgnoreDirectives,
   RULE_SEVERITY,
@@ -900,6 +901,7 @@ test('applySafeUiFixes is deterministic, idempotent, and CLI --fix / --fix-dry-r
     'ios-input-zoom',
     'sticky-ancestor-overflow',
     'positive-tabindex',
+    'tailwind-v4-color-wrap',
   ]);
 
   const dirty = [
@@ -1534,4 +1536,164 @@ test('3 new UX heuristics (29 total): unpaired-polarity-surface, ssr-hydration-h
   assert.equal(ignoredRules.has('unpaired-polarity-surface'), false);
   assert.equal(ignoredRules.has('ssr-hydration-hazard'), false);
   assert.equal(ignoredRules.has('form-submit-hazard'), false);
+});
+
+test('applySafeUiFixes unwraps tailwind-v4-color-wrap and migrateToSemanticTokens + --migrate-tokens work', () => {
+  assert.equal(SAFE_FIX_RULES.length, 6);
+  assert.ok(SAFE_FIX_RULES.includes('tailwind-v4-color-wrap'));
+
+  // 1a. Tailwind v4 CSS file
+  const v4Css = [
+    '@import "tailwindcss";',
+    '@theme inline {',
+    '  --color-primary: hsl(var(--primary));',
+    '  --color-accent: rgba( var(--accent) );',
+    '}',
+  ].join('\n');
+  const fixedCss = applySafeUiFixes(v4Css, 'globals.css');
+  assert.equal(fixedCss.changed, true);
+  assert.ok(fixedCss.content.includes('--color-primary: var(--primary);'));
+  assert.ok(fixedCss.content.includes('--color-accent: var(--accent);'));
+  assert.deepEqual(fixedCss.appliedFixes, [{ rule: 'tailwind-v4-color-wrap', count: 2 }]);
+  assert.equal(applySafeUiFixes(fixedCss.content, 'globals.css').changed, false);
+
+  // 1b. Arbitrary Tailwind color utility in TSX
+  const wrappedTsx = 'export function Pill() { return <div className="bg-[hsl(var(--surface-canvas))] text-[rgb(var(--text-primary))]" />; }\n';
+  const fixedTsx = applySafeUiFixes(wrappedTsx, 'Pill.tsx');
+  assert.equal(fixedTsx.changed, true);
+  assert.ok(fixedTsx.content.includes('bg-[var(--surface-canvas)] text-[var(--text-primary)]'));
+
+  // 1c. Plain Tailwind v3 CSS without @import "tailwindcss" or @theme is untouched
+  const v3Css = ':root { --primary: 220 90% 50%; } .btn { color: hsl(var(--primary)); }\n';
+  assert.equal(applySafeUiFixes(v3Css, 'legacy.css').changed, false);
+
+  // 2. migrateToSemanticTokens
+  const rawUi = [
+    'export function Panel({ isDark, isDarkPreview }: { isDark?: boolean; isDarkPreview?: boolean }) {',
+    '  return (',
+    '    <div className="bg-white border border-gray-200">',
+    '      <div className="bg-slate-50 text-zinc-900">Title</div>',
+    '      <p className="text-neutral-600 border-slate-300">Sub</p>',
+    '      <div className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white">Already paired</div>',
+    '      <div className={isDark ? "bg-slate-950" : "bg-white"}>Ternary</div>',
+    '      <div className={isDarkPreview ? "bg-slate-950" : "bg-gray-50"}>Preview</div>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const migrated = migrateToSemanticTokens(rawUi, 'Panel.tsx');
+  assert.equal(migrated.changed, true);
+  assert.ok(migrated.content.includes('className="bg-[var(--surface-canvas)] border border-[var(--border-hairline)]"'));
+  assert.ok(migrated.content.includes('className="bg-[var(--surface-elevated)] text-[var(--text-primary)]"'));
+  assert.ok(migrated.content.includes('className="text-[var(--text-muted)] border-[var(--border-hairline)]"'));
+  assert.ok(migrated.content.includes('className="bg-white dark:bg-slate-900 text-gray-900 dark:text-white"'));
+  assert.ok(migrated.content.includes('isDark ? "bg-slate-950" : "bg-white"'));
+  assert.ok(migrated.content.includes('isDarkPreview ? "bg-slate-950" : "bg-gray-50"'));
+  assert.equal(migrated.replacements.reduce((acc, r) => acc + r.count, 0), 6);
+
+  // CLI --migrate-tokens + --fix-dry-run and in-place write
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plab-migrate-'));
+  const targetFile = path.join(tmpDir, 'Card.tsx');
+  fs.writeFileSync(targetFile, 'export function Card() { return <div className="bg-white text-slate-900">Hi</div>; }\n', 'utf8');
+  try {
+    const dryRes = spawnSync('node', [SCRIPT_PATH, targetFile, '--migrate-tokens', '--fix-dry-run'], {
+      encoding: 'utf8',
+    });
+    assert.equal(dryRes.status, 0);
+    assert.ok(dryRes.stdout.includes('bg-[var(--surface-canvas)]'));
+    assert.ok(fs.readFileSync(targetFile, 'utf8').includes('bg-white'));
+
+    const writeRes = spawnSync('node', [SCRIPT_PATH, targetFile, '--migrate-tokens', '--ux', '--strict'], {
+      encoding: 'utf8',
+    });
+    assert.equal(writeRes.status, 0);
+    const afterContent = fs.readFileSync(targetFile, 'utf8');
+    assert.ok(afterContent.includes('bg-[var(--surface-canvas)]'));
+    assert.ok(afterContent.includes('text-[var(--text-primary)]'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('3 new UX heuristics (32 total): touch-hover-only-disclosure, destructive-action-unguarded, accessible-chart-and-svg', () => {
+  // 30. touch-hover-only-disclosure
+  const badDisclosure = [
+    'export function RowActions() {',
+    '  return (',
+    '    <div className="group">',
+    '      <button type="button" className="opacity-0 group-hover:opacity-100">Edit</button>',
+    '      <a href="/more" className="hidden group-hover:inline-flex">More</a>',
+    '      <button type="button" className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">Safe 1</button>',
+    '      <button type="button" className="opacity-0 group-hover:opacity-100 max-md:opacity-100">Safe 2</button>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const disclosureFindings = collectUxHeuristics('RowActions.tsx', badDisclosure).filter(
+    (f) => f.rule === 'touch-hover-only-disclosure'
+  );
+  assert.deepEqual(disclosureFindings.map((f) => f.line), [4, 5]);
+
+  // 31. destructive-action-unguarded
+  const badDestructive = [
+    'export function DangerZone({ onNuke }: { onNuke: () => void }) {',
+    '  return (',
+    '    <div>',
+    '      <button type="button" onClick={onNuke}>Delete account</button>',
+    '      <button type="button" onClick={onNuke} aria-label="Revoke all">Revoke</button>',
+    '      <button type="button" onClick={() => {}}>Rename project</button>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const destructiveFindings = collectUxHeuristics('DangerZone.tsx', badDestructive).filter(
+    (f) => f.rule === 'destructive-action-unguarded'
+  );
+  assert.deepEqual(destructiveFindings.map((f) => f.line), [4, 5]);
+
+  const guardedDestructive = [
+    'export function SafeDangerZone({ onNuke }: { onNuke: () => void }) {',
+    '  const [isConfirming, setIsConfirming] = useState(false);',
+    '  return <button type="button" onClick={() => setIsConfirming(true)}>Delete account</button>;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    collectUxHeuristics('SafeDangerZone.tsx', guardedDestructive).filter(
+      (f) => f.rule === 'destructive-action-unguarded'
+    ),
+    []
+  );
+
+  // 32. accessible-chart-and-svg
+  const badChart = [
+    'export function MetricsChart() {',
+    '  return (',
+    '    <div>',
+    '      <svg viewBox="0 0 320 120"><path d="M0 0 L100 100" /></svg>',
+    '      <svg width={200} height={80}><rect width="200" height="80" /></svg>',
+    '      <svg data-chart className="w-full h-32" />',
+    '      <svg viewBox="0 0 320 120" aria-label="Revenue"><path d="M0 0" /></svg>',
+    '      <svg viewBox="0 0 320 120"><title>Users</title><path d="M0 0" /></svg>',
+    '      <svg viewBox="0 0 320 120" aria-hidden="true"><path d="M0 0" /></svg>',
+    '      <svg viewBox="0 0 24 24"><path d="M0 0" /></svg>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const chartFindings = collectUxHeuristics('MetricsChart.tsx', badChart).filter(
+    (f) => f.rule === 'accessible-chart-and-svg'
+  );
+  assert.deepEqual(chartFindings.map((f) => f.line), [4, 5, 6]);
+
+  // Ignore directive support
+  const ignored = [
+    '// precision-lab-ignore-file: touch-hover-only-disclosure, destructive-action-unguarded, accessible-chart-and-svg',
+    badDisclosure,
+    badDestructive,
+    badChart,
+  ].join('\n');
+  const ignoredRules = new Set(collectUxHeuristics('Ignored32.tsx', ignored).map((f) => f.rule));
+  assert.equal(ignoredRules.has('touch-hover-only-disclosure'), false);
+  assert.equal(ignoredRules.has('destructive-action-unguarded'), false);
+  assert.equal(ignoredRules.has('accessible-chart-and-svg'), false);
 });

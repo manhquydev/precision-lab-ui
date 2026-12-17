@@ -54,7 +54,10 @@ export type UxHeuristicRuleId =
   | 'multi-route-layout-drift'
   | 'unpaired-polarity-surface'
   | 'ssr-hydration-hazard'
-  | 'form-submit-hazard';
+  | 'form-submit-hazard'
+  | 'touch-hover-only-disclosure'
+  | 'destructive-action-unguarded'
+  | 'accessible-chart-and-svg';
 
 export type UxRuleId = AuditRuleId | UxHeuristicRuleId;
 
@@ -65,7 +68,8 @@ export type SafeFixRuleId =
   | 'dvh-viewport'
   | 'ios-input-zoom'
   | 'sticky-ancestor-overflow'
-  | 'positive-tabindex';
+  | 'positive-tabindex'
+  | 'tailwind-v4-color-wrap';
 
 export type AgentHookTarget = 'claude' | 'cursor' | 'git-pre-commit';
 
@@ -78,6 +82,18 @@ export interface SafeFixResult {
   content: string;
   changed: boolean;
   appliedFixes: AppliedSafeFix[];
+}
+
+export interface TokenMigrationReplacement {
+  from: string;
+  to: string;
+  count: number;
+}
+
+export interface TokenMigrationResult {
+  content: string;
+  changed: boolean;
+  replacements: TokenMigrationReplacement[];
 }
 
 export interface BuildAiRepairPromptInput {
@@ -1361,6 +1377,18 @@ export const UX_PATCH_EXAMPLES: Record<
     replacementHint: 'Attach `onSubmit` to `<form>` and disable `type="submit"` buttons while an async submission is pending.',
     patchExample: '<form onSubmit={handleSubmit}><button type="submit" disabled={isSubmitting}>Save</button></form>',
   },
+  'touch-hover-only-disclosure': {
+    replacementHint: 'Keep hover-revealed controls reachable via `group-focus-within:`, `focus-visible:`, or `max-md:opacity-100` on touch devices.',
+    patchExample: 'className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 max-md:opacity-100"',
+  },
+  'destructive-action-unguarded': {
+    replacementHint: 'Open a confirmation `AlertDialog` or `ConfirmDialog` before executing irreversible destructive mutations.',
+    patchExample: '<button type="button" onClick={() => setConfirmOpen(true)}>Delete project</button>',
+  },
+  'accessible-chart-and-svg': {
+    replacementHint: 'Provide `aria-label` (or a `<title>` child) on informative chart `<svg>` elements, or `aria-hidden="true"` if decorative.',
+    patchExample: '<svg viewBox="0 0 320 120" role="img" aria-label="Monthly active users trend">...</svg>',
+  },
 };
 
 export const SLOP_STACK_RULES: readonly UxRuleId[] = [
@@ -2529,6 +2557,99 @@ export function collectUxHeuristics(
     }
   }
 
+  // 30. Touch/keyboard hover-only disclosure (<button> or <a> hidden until group-hover without focus/mobile fallback)
+  if (isUiMarkup) {
+    const hiddenControlRe = /(?:^|[\s"'`])(?:opacity-0|invisible|hidden)(?=[\s"'`]|$)/;
+    const groupHoverRevealRe = /\bgroup-hover:(?:opacity-100|visible|flex|inline-flex|block|inline-block)\b/;
+    const fallbackRevealRe = /(?:\bfocus-visible:|\bfocus:|\bgroup-focus-within:|\bmax-md:|\bmax-sm:)/;
+    for (const tag of tags) {
+      const tagName = tag.tagName.toLowerCase();
+      if (tagName !== 'button' && tagName !== 'a') continue;
+      if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+      if (!hiddenControlRe.test(tag.text) || !groupHoverRevealRe.test(tag.text)) continue;
+      if (fallbackRevealRe.test(tag.text)) continue;
+      findings.push({
+        file: filePath,
+        line: tag.startLine,
+        rule: 'touch-hover-only-disclosure',
+        severity: 'warn',
+        message: `\`<${tagName}>\` is hidden until \`group-hover:\` without a \`focus-visible:\`, \`group-focus-within:\`, or mobile (\`max-md:\`) fallback.`,
+      });
+    }
+  }
+
+  // 31. Unguarded destructive action (<button onClick> with destructive label and no confirmation dialog/state guard)
+  if (isUiMarkup && isNonTestComponent) {
+    const hasConfirmGuard =
+      /\b(?:dialog|alertdialog|AlertDialog|ConfirmDialog|ConfirmAlertDialog|window\.confirm|confirm\w*|isConfirming|pendingDelete|deleteTarget|aria-haspopup)\b/i.test(
+        content
+      );
+    if (!hasConfirmGuard) {
+      const destructiveActionRe =
+        /\b(?:Delete\s+(?:account|project|workspace|repository|database|organization|user|data)|Permanently\s+delete|Revoke\s+(?:all|token|api\s+key|access)|Destroy\s+(?:workspace|project|cluster)|Drop\s+table)\b/i;
+      for (const tag of tags) {
+        if (tag.tagName.toLowerCase() !== 'button') continue;
+        if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+        if (!/(?:\bonClick\b|@click\b|\bon:click\b)/i.test(tag.text)) continue;
+        const contextText = [
+          tag.text,
+          lines[tag.startLine - 1] || '',
+          lines[tag.startLine] || '',
+          lines[tag.endLine - 1] || '',
+          lines[tag.endLine] || '',
+        ].join(' ');
+        if (!destructiveActionRe.test(contextText)) continue;
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'destructive-action-unguarded',
+          severity: 'warn',
+          message: 'Destructive `<button>` triggers `onClick` without a confirmation dialog or two-step confirmation state.',
+        });
+      }
+    }
+  }
+
+  // 32. Accessible chart and SVG (chart-scale <svg> without aria-label, aria-labelledby, or <title>)
+  if (isUiMarkup) {
+    for (const tag of tags) {
+      if (tag.tagName.toLowerCase() !== 'svg') continue;
+      if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+      if (/\baria-hidden\s*=\s*(?:["']true["']|\{\s*true\s*\})/i.test(tag.text)) continue;
+      if (/\brole\s*=\s*["'](?:presentation|none)["']/i.test(tag.text)) continue;
+
+      const viewBoxMatch = tag.text.match(
+        /\bviewBox\s*=\s*["']\s*-?\d+(?:\.\d+)?[\s,]+-?\d+(?:\.\d+)?[\s,]+(\d+(?:\.\d+)?)/i
+      );
+      const widthMatch = tag.text.match(
+        /\bwidth\s*=\s*(?:["'](\d+(?:\.\d+)?)(?:px)?["']|\{\s*(\d+(?:\.\d+)?)\s*\})/i
+      );
+      const hasChartScaleWidth =
+        (viewBoxMatch && Number(viewBoxMatch[1]) >= 120) ||
+        (widthMatch && Number(widthMatch[1] || widthMatch[2]) >= 120) ||
+        /\bdata-chart\b/i.test(tag.text);
+      if (!hasChartScaleWidth) continue;
+
+      if (/\b(?:aria-label|aria-labelledby)\s*=/i.test(tag.text)) continue;
+
+      const isSelfClosing = /\/\s*>$/.test(tag.text);
+      if (!isSelfClosing) {
+        const fromSvgLine = lines.slice(tag.startLine - 1).join('\n');
+        const closeSvgIdx = fromSvgLine.search(/<\/svg\s*>/i);
+        const svgSlice = closeSvgIdx >= 0 ? fromSvgLine.slice(0, closeSvgIdx) : fromSvgLine.slice(0, 1200);
+        if (/<title(?:\s|>)/i.test(svgSlice)) continue;
+      }
+
+      findings.push({
+        file: filePath,
+        line: tag.startLine,
+        rule: 'accessible-chart-and-svg',
+        severity: 'warn',
+        message: 'Chart-scale `<svg>` lacks `aria-label`, `aria-labelledby`, or a `<title>` element (or `aria-hidden="true"` if decorative).',
+      });
+    }
+  }
+
   return filterIgnoredFindings(findings, parseIgnoreDirectives(content));
 }
 
@@ -2732,6 +2853,7 @@ export const SAFE_FIX_RULES: readonly SafeFixRuleId[] = [
   'ios-input-zoom',
   'sticky-ancestor-overflow',
   'positive-tabindex',
+  'tailwind-v4-color-wrap',
 ];
 
 const SAFE_FIX_SCAN_EXTS = new Set(['.css', '.html', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte']);
@@ -2867,6 +2989,7 @@ export function applySafeUiFixes(content: string, filename = 'component.tsx'): S
     'ios-input-zoom': 0,
     'sticky-ancestor-overflow': 0,
     'positive-tabindex': 0,
+    'tailwind-v4-color-wrap': 0,
   };
 
   let next = content;
@@ -2943,6 +3066,31 @@ export function applySafeUiFixes(content: string, filename = 'component.tsx'): S
     }
   }
 
+  // 6. tailwind-v4-color-wrap
+  const usesTailwindV4 = /@import\s+["']tailwindcss["']|@theme\b/.test(next);
+  const hasArbitraryWrappedUtility =
+    /(?:bg|text|border|ring|fill|stroke)-\[(?:hsl|rgb)a?\(\s*var\(--[a-zA-Z0-9_-]+\)\s*\)\]/.test(next);
+  if (usesTailwindV4 || hasArbitraryWrappedUtility) {
+    const wrapRe = /(?:hsl|rgb)a?\(\s*(var\(--[a-zA-Z0-9_-]+\))\s*\)/g;
+    const v4Lines = next.split(/\r?\n/);
+    let v4Changed = false;
+    for (let i = 0; i < v4Lines.length; i += 1) {
+      const line = v4Lines[i];
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(line)) continue;
+      const updated = line.replace(wrapRe, (_m, innerVar) => {
+        counts['tailwind-v4-color-wrap'] += 1;
+        return innerVar;
+      });
+      if (updated !== line) {
+        v4Lines[i] = updated;
+        v4Changed = true;
+      }
+    }
+    if (v4Changed) {
+      next = v4Lines.join('\n');
+    }
+  }
+
   const appliedFixes: AppliedSafeFix[] = SAFE_FIX_RULES
     .filter((rule) => counts[rule] > 0)
     .map((rule) => ({ rule, count: counts[rule] }));
@@ -2951,6 +3099,61 @@ export function applySafeUiFixes(content: string, filename = 'component.tsx'): S
     content: next,
     changed: next !== content,
     appliedFixes,
+  };
+}
+
+const SEMANTIC_TOKEN_MIGRATIONS: ReadonlyArray<{ pattern: RegExp; to: string }> = [
+  { pattern: /\bbg-white\b/g, to: 'bg-[var(--surface-canvas)]' },
+  { pattern: /\bbg-(?:gray|slate|zinc|neutral)-(?:50|100)\b/g, to: 'bg-[var(--surface-elevated)]' },
+  { pattern: /\btext-(?:gray|slate|zinc|neutral)-(?:900|950)\b/g, to: 'text-[var(--text-primary)]' },
+  { pattern: /\btext-(?:gray|slate|zinc|neutral)-(?:500|600)\b/g, to: 'text-[var(--text-muted)]' },
+  { pattern: /\bborder-(?:gray|slate|zinc|neutral)-(?:200|300)\b/g, to: 'border-[var(--border-hairline)]' },
+];
+
+export function migrateToSemanticTokens(
+  content: string,
+  filename = 'component.tsx'
+): TokenMigrationResult {
+  const ext = getExtension(filename);
+  if (!SAFE_FIX_UI_MARKUP_EXTS.has(ext)) {
+    return { content, changed: false, replacements: [] };
+  }
+
+  const replacementCounts = new Map<string, TokenMigrationReplacement>();
+  const lines = content.split(/\r?\n/);
+  let changed = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(line)) continue;
+    if (/\bdark:[a-z0-9-[\]]+/i.test(line)) continue;
+    if (/\b(?:isDark|isDarkPreview)\b/.test(line)) continue;
+
+    let updated = line;
+    for (const rule of SEMANTIC_TOKEN_MIGRATIONS) {
+      rule.pattern.lastIndex = 0;
+      updated = updated.replace(rule.pattern, (matched) => {
+        const key = `${matched}\0${rule.to}`;
+        const existing = replacementCounts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          replacementCounts.set(key, { from: matched, to: rule.to, count: 1 });
+        }
+        return rule.to;
+      });
+    }
+    if (updated !== line) {
+      lines[i] = updated;
+      changed = true;
+    }
+  }
+
+  const next = changed ? lines.join('\n') : content;
+  return {
+    content: next,
+    changed: next !== content,
+    replacements: Array.from(replacementCounts.values()),
   };
 }
 
