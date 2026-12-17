@@ -22,6 +22,7 @@ import {
   extractBrownfieldFromTailwindConfig,
   isApprovedSnapshotCurrent,
   quotePosixShellArg,
+  recommendBriefFromIntent,
   toInitTokensPolarity,
   type BriefDraftInput,
 } from '../src/components/tokens/brief-builder';
@@ -1110,5 +1111,27 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(snap.designMd).toContain('Primary Domain Artifact: Split-pane operational triage queue');
     expect(isApprovedSnapshotCurrent(snap, draft)).toBe(true);
     expect(isApprovedSnapshotCurrent(snap, { ...draft, primaryArtifact: 'Another artifact' })).toBe(false);
+  });
+
+  it('recommends brief presets from bilingual EN/VI plain-language intent and keeps all 6 locales complete', () => {
+    const ops = recommendBriefFromIntent('Linear-style dark ops triage queue');
+    expect(ops.scenarioId).toBe('admin-ops');
+    expect(ops.polarity).toBe('dark-only');
+    expect(ops.aesthetic).toBe('high-craft-monochrome');
+    expect(ops.confidence).toBeGreaterThan(0.5);
+
+    const viBooking = recommendBriefFromIntent('Đặt lịch phòng khám ấm áp');
+    expect(viBooking.scenarioId).toBe('local-booking');
+    expect(viBooking.polarity).toBe('light-only');
+    expect(viBooking.recommendedRecipes).toContain('pricing-and-booking-trust');
+
+    const fallback = recommendBriefFromIntent('');
+    expect(fallback.scenarioId).toBe('saas-pricing');
+    expect(fallback.confidence).toBe(0.35);
+
+    for (const loc of SUPPORTED_LOCALES) {
+      expect(TOKENS_COPY[loc].brief.intentTitle.length).toBeGreaterThan(3);
+      expect(TOKENS_COPY[loc].brief.intentSamples).toHaveLength(4);
+    }
   });
 });

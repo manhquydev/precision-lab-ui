@@ -673,6 +673,198 @@ const active = computed(() => visible.value.find((i) => i.id === selectedId.valu
       </main>`
     ),
   },
+  'block-async-analytics-workbench': {
+    react: (n) => `import * as React from 'react';
+
+export function ${n}() {
+  const [lifecycle, setLifecycle] = React.useState<'populated' | 'loading' | 'empty' | 'error'>('populated');
+  const [query, setQuery] = React.useState('');
+  const rows = [
+    { id: 'dep-901', service: 'edge-router-v4', region: 'iad-01', p95: 24 },
+    { id: 'dep-902', service: 'token-compiler-api', region: 'fra-02', p95: 31 },
+  ];
+  const visible = rows.filter((r) => !query.trim() || r.service.includes(query.trim().toLowerCase()));
+
+  return (
+    <div data-block="block-async-analytics-workbench" className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:min-h-11 focus:rounded-lg focus:bg-[var(--brand-primary)] focus:px-4 focus:py-2 focus:text-[var(--brand-foreground)]">
+        Skip to content
+      </a>
+      <main id="main-content" className="mx-auto max-w-6xl min-w-0 space-y-4 overflow-x-clip p-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+          <h1 className="text-base font-semibold">Async Analytics &amp; Lifecycle Workbench</h1>
+          <div role="tablist" aria-label="Lifecycle state" className="flex flex-wrap gap-1.5">
+            {(['populated', 'loading', 'empty', 'error'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                role="tab"
+                aria-selected={lifecycle === st}
+                onClick={() => setLifecycle(st)}
+                className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] motion-reduce:transition-none"
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </header>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <div className="font-mono text-xs text-[var(--text-muted)]">Mean p95</div>
+            <div className="mt-1 text-xl font-semibold tabular-nums">28 ms</div>
+          </div>
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <div className="font-mono text-xs text-[var(--text-muted)]">Nodes</div>
+            <div className="mt-1 text-xl font-semibold tabular-nums">{visible.length}</div>
+          </div>
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <label htmlFor="wb-search" className="sr-only">Filter services</label>
+            <input
+              id="wb-search"
+              type="search"
+              aria-label="Filter services"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (!e.nativeEvent.isComposing && e.keyCode !== 229 && e.key === 'Escape') setQuery('');
+              }}
+              placeholder="Filter services..."
+              className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+            />
+          </div>
+        </div>
+        {lifecycle === 'loading' ? (
+          <div aria-busy="true" className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <div className="h-10 animate-pulse rounded bg-[var(--surface-canvas)] motion-reduce:animate-none" />
+          </div>
+        ) : lifecycle === 'error' ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+            <span className="text-xs">Stream timeout (req_84f1c20a)</span>
+            <button type="button" onClick={() => setLifecycle('populated')} className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Retry</button>
+          </div>
+        ) : lifecycle === 'empty' || visible.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-center text-xs">
+            <p>No matching deployments</p>
+            <button type="button" onClick={() => { setQuery(''); setLifecycle('populated'); }} className="mt-3 min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Reset</button>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead><tr className="border-b border-[var(--border-hairline)]"><th className="px-3 py-2">Service</th><th className="px-3 py-2">Region</th><th className="px-3 py-2 text-right">p95</th></tr></thead>
+              <tbody>
+                {visible.map((r) => (
+                  <tr key={r.id} className="border-b border-[var(--border-hairline)] last:border-b-0">
+                    <td className="px-3 py-2 font-mono">{r.service}</td>
+                    <td className="px-3 py-2 font-mono">{r.region}</td>
+                    <td className="px-3 py-2 text-right font-mono tabular-nums">{r.p95} ms</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed, ref } from 'vue';
+const lifecycle = ref<'populated' | 'loading' | 'empty' | 'error'>('populated');
+const query = ref('');
+const rows = [
+  { id: 'dep-901', service: 'edge-router-v4', region: 'iad-01', p95: 24 },
+  { id: 'dep-902', service: 'token-compiler-api', region: 'fra-02', p95: 31 },
+];
+const visible = computed(() => rows.filter((r) => !query.value.trim() || r.service.includes(query.value.trim().toLowerCase())));
+</script>
+<template>
+  <div data-block="block-async-analytics-workbench" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+    <main id="main-content" class="mx-auto max-w-6xl min-w-0 space-y-4 overflow-x-clip p-4">
+      <header class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <h1 class="text-base font-semibold">Async Analytics Workbench</h1>
+        <div role="tablist" aria-label="Lifecycle state" class="flex flex-wrap gap-1.5">
+          <button v-for="st in ['populated', 'loading', 'empty', 'error']" :key="st" type="button" role="tab" :aria-selected="lifecycle === st" @click="lifecycle = st as any" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{{ st }}</button>
+        </div>
+      </header>
+      <div v-if="lifecycle === 'loading'" aria-busy="true" class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <div class="h-10 animate-pulse rounded bg-[var(--surface-canvas)] motion-reduce:animate-none" />
+      </div>
+      <div v-else-if="lifecycle === 'error'" role="alert" class="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <span class="text-xs">Stream timeout (req_84f1c20a)</span>
+        <button type="button" @click="lifecycle = 'populated'" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Retry</button>
+      </div>
+      <div v-else-if="lifecycle === 'empty' || visible.length === 0" class="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-center text-xs">
+        <button type="button" @click="query = ''; lifecycle = 'populated'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Reset</button>
+      </div>
+      <div v-else class="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+        <table class="w-full border-collapse text-left text-xs">
+          <thead><tr class="border-b border-[var(--border-hairline)]"><th class="px-3 py-2">Service</th><th class="px-3 py-2">Region</th><th class="px-3 py-2 text-right">p95</th></tr></thead>
+          <tbody>
+            <tr v-for="r in visible" :key="r.id" class="border-b border-[var(--border-hairline)] last:border-b-0">
+              <td class="px-3 py-2 font-mono">{{ r.service }}</td><td class="px-3 py-2 font-mono">{{ r.region }}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{{ r.p95 }} ms</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  const rows = [
+    { id: 'dep-901', service: 'edge-router-v4', region: 'iad-01', p95: 24 },
+    { id: 'dep-902', service: 'token-compiler-api', region: 'fra-02', p95: 31 },
+  ];
+  let lifecycle = $state<'populated' | 'loading' | 'empty' | 'error'>('populated');
+</script>
+<div data-block="block-async-analytics-workbench" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+  <main id="main-content" class="mx-auto max-w-6xl min-w-0 space-y-4 overflow-x-clip p-4">
+    <header class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <h1 class="text-base font-semibold">Async Analytics Workbench</h1>
+      <div role="tablist" aria-label="Lifecycle state" class="flex flex-wrap gap-1.5">
+        {#each ['populated', 'loading', 'empty', 'error'] as st}
+          <button type="button" role="tab" aria-selected={lifecycle === st} onclick={() => (lifecycle = st as any)} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">{st}</button>
+        {/each}
+      </div>
+    </header>
+    {#if lifecycle === 'loading'}
+      <div aria-busy="true" class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <div class="h-10 animate-pulse rounded bg-[var(--surface-canvas)] motion-reduce:animate-none"></div>
+      </div>
+    {:else if lifecycle === 'error'}
+      <div role="alert" class="flex items-center justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+        <span class="text-xs">Stream timeout (req_84f1c20a)</span>
+        <button type="button" onclick={() => (lifecycle = 'populated')} class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Retry</button>
+      </div>
+    {:else if lifecycle === 'empty'}
+      <div class="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 text-center text-xs">
+        <button type="button" onclick={() => (lifecycle = 'populated')} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]">Reset</button>
+      </div>
+    {:else}
+      <div class="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+        <table class="w-full border-collapse text-left text-xs">
+          <thead><tr class="border-b border-[var(--border-hairline)]"><th class="px-3 py-2">Service</th><th class="px-3 py-2">Region</th><th class="px-3 py-2 text-right">p95</th></tr></thead>
+          <tbody>
+            {#each rows as r (r.id)}
+              <tr class="border-b border-[var(--border-hairline)] last:border-b-0">
+                <td class="px-3 py-2 font-mono">{r.service}</td><td class="px-3 py-2 font-mono">{r.region}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{r.p95} ms</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+  </main>
+</div>`,
+    wc: (tag, cls) => wcBlockShell(
+      tag,
+      cls,
+      `.kpi-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; } @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }`,
+      `<main id="main-content" data-block="block-async-analytics-workbench">
+        <section class="panel"><h1>Async Analytics Workbench</h1><div role="tablist" aria-label="Lifecycle state"><button type="button" class="btn" role="tab" aria-selected="true">Populated</button> <button type="button" class="btn-ghost" role="tab" aria-selected="false">Error</button></div></section>
+        <section class="panel table-wrap"><table><thead><tr><th>Service</th><th>Region</th><th>p95</th></tr></thead><tbody><tr><td>edge-router-v4</td><td>iad-01</td><td style="font-variant-numeric:tabular-nums;">24 ms</td></tr></tbody></table></section>
+      </main>`
+    ),
+  },
 };
 
 export const PAGE_BLOCKS = [
@@ -778,6 +970,26 @@ export const PAGE_BLOCKS = [
     ],
     agentPrompt:
       'Compose the Operations Triage Workbench block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire responsive-app-shell, split-pane-triage-inspector, accessible-combobox, and feedback-primitives with tabular-nums IDs and >= 44px touch targets.',
+  },
+  {
+    slug: 'block-async-analytics-workbench',
+    name: 'Async Analytics & Lifecycle Workbench',
+    title: 'Async Analytics & Lifecycle Workbench',
+    type: 'registry:block',
+    category: 'editorial-ops',
+    tags: ['async', 'analytics', 'telemetry', 'lifecycle', 'skeleton', 'error-recovery'],
+    aesthetics: ['Obsidian Dark', 'Crisp Light', 'Precision Telemetry'],
+    motionLevel: 'minimal',
+    description:
+      'Full-page async analytics workbench composing async-lifecycle-data-view, kpi-and-sparkline-telemetry, and responsive-app-shell across loading, empty, error, and populated states.',
+    dependencies: ['lucide-react'],
+    registryDependencies: [
+      'async-lifecycle-data-view',
+      'kpi-and-sparkline-telemetry',
+      'responsive-app-shell',
+    ],
+    agentPrompt:
+      'Compose the Async Analytics & Lifecycle Workbench block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire async-lifecycle-data-view, kpi-and-sparkline-telemetry, and responsive-app-shell with all 4 async states (loading, empty, error, populated).',
   },
 ];
 

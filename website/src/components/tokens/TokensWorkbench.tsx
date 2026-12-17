@@ -46,6 +46,7 @@ import {
   extractBrownfieldFromWebSource,
   isApprovedSnapshotCurrent,
   isValidHexColor,
+  recommendBriefFromIntent,
   type ApprovedBriefSnapshot,
   type BriefAssistant,
   type BriefDraftInput,
@@ -310,6 +311,19 @@ export function TokensWorkbench({
   const [brownfieldExtracting, setBrownfieldExtracting] = useState<boolean>(false);
   const [brownfieldSummary, setBrownfieldSummary] = useState<BrownfieldExtractionResult | null>(null);
   const [componentsInventory, setComponentsInventory] = useState<ComponentsJsonInventory | null>(null);
+  const [intentQuery, setIntentQuery] = useState<string>('');
+  const intentRecommendation = intentQuery.trim() ? recommendBriefFromIntent(intentQuery) : null;
+
+  function applyIntentRecommendation(rec = intentRecommendation) {
+    if (!rec) return;
+    setBriefScenario(rec.scenarioId);
+    setBriefPolarity(rec.polarity);
+    if (rec.scenarioId === 'custom') {
+      setCustomAesthetic(rec.aesthetic);
+      setCustomLayoutGrammar(rec.layoutGrammar);
+    }
+    setBriefPrimaryArtifact(rec.primaryArtifact);
+  }
 
   // Tab 1: Direction & Polarity Studio state
   const [brand, setBrand] = useState('Precision Lab');
@@ -1190,6 +1204,62 @@ export function TokensWorkbench({
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={copy.tabs.brief}>
           {/* Left Column: Q1 - Q4 Guided Brief */}
           <div className="min-w-0 space-y-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-6">
+            {/* Plain-Language Intent Quick-Matcher */}
+            <div className="space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4">
+              <div>
+                <h2 className="font-site-display text-sm font-semibold text-[var(--text-primary)]">
+                  {copy.brief.intentTitle}
+                </h2>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">{copy.brief.intentHint}</p>
+              </div>
+              <input
+                type="text"
+                aria-label={copy.brief.intentTitle}
+                value={intentQuery}
+                onChange={(e) => setIntentQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  if (e.key === 'Enter' && intentRecommendation) {
+                    e.preventDefault();
+                    applyIntentRecommendation(intentRecommendation);
+                  }
+                }}
+                placeholder={copy.brief.intentPlaceholder}
+                className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] md:text-sm"
+              />
+              <div className="flex flex-wrap gap-2">
+                {copy.brief.intentSamples.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => setIntentQuery(sample.query)}
+                    className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] motion-reduce:transition-none"
+                  >
+                    {sample.label}
+                  </button>
+                ))}
+              </div>
+              {intentRecommendation ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3">
+                  <div className="min-w-0 space-y-1 text-xs">
+                    <div className="font-mono text-[var(--text-primary)]">
+                      {intentRecommendation.aesthetic} / {intentRecommendation.layoutGrammar} / {intentRecommendation.polarity}
+                    </div>
+                    <div className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                      {copy.brief.intentConfidenceLabel}: {Math.round(intentRecommendation.confidence * 100)}%
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => applyIntentRecommendation(intentRecommendation)}
+                    className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 py-2 text-xs font-semibold text-[var(--brand-foreground)] transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] motion-reduce:transition-none"
+                  >
+                    {copy.brief.intentApplyBtn}
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
             {/* Q1: Product Scenario */}
             <div className="space-y-3">
               <div>

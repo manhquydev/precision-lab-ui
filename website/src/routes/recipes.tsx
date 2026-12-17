@@ -36,6 +36,7 @@ import { FacetedFilterAndWizardDemo } from '@/components/recipes/FacetedFilterAn
 import { AiPromptComposerDemo } from '@/components/recipes/AiPromptComposerDemo';
 import { BillingAndQuotaPlansDemo } from '@/components/recipes/BillingAndQuotaPlansDemo';
 import { SplitPaneTriageInspectorDemo } from '@/components/recipes/SplitPaneTriageInspectorDemo';
+import { AsyncLifecycleDataViewDemo } from '@/components/recipes/AsyncLifecycleDataViewDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -246,6 +247,12 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Editorial & Ops',
     fallbackTags: ['triage', 'inspector', 'split-pane', 'keyboard', 'dialog'],
     renderDemo: () => <SplitPaneTriageInspectorDemo />,
+  },
+  {
+    slug: 'async-lifecycle-data-view',
+    fallbackCategory: 'Editorial & Ops',
+    fallbackTags: ['async', 'loading', 'empty', 'error', 'telemetry'],
+    renderDemo: () => <AsyncLifecycleDataViewDemo />,
   },
 ];
 

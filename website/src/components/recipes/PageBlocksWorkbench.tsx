@@ -629,6 +629,88 @@ function OpsTriageWorkbenchPreview() {
   );
 }
 
+function AsyncAnalyticsWorkbenchPreview() {
+  const [lifecycle, setLifecycle] = useState<'populated' | 'loading' | 'empty' | 'error'>('populated');
+  const rows = [
+    { id: 'dep-901', service: 'edge-router-v4', region: 'iad-01', p95: 24 },
+    { id: 'dep-902', service: 'token-compiler-api', region: 'fra-02', p95: 31 },
+  ];
+
+  return (
+    <div className="min-w-0 space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">Async Analytics &amp; Lifecycle Workbench</span>
+        <div role="tablist" aria-label="Block preview lifecycle" className="flex flex-wrap gap-1.5">
+          {(['populated', 'loading', 'empty', 'error'] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              role="tab"
+              aria-selected={lifecycle === st}
+              onClick={() => setLifecycle(st)}
+              className={`min-h-11 min-w-11 touch-manipulation rounded-lg border px-2.5 text-xs font-medium capitalize ${
+                lifecycle === st
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)]'
+              }`}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+      </div>
+      {lifecycle === 'loading' ? (
+        <div aria-busy="true" className="space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3">
+          <div className="h-8 animate-pulse rounded bg-[var(--surface-canvas)] motion-reduce:animate-none" />
+        </div>
+      ) : lifecycle === 'error' ? (
+        <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-3">
+          <span>Telemetry stream timed out (req_84f1c20a)</span>
+          <button
+            type="button"
+            onClick={() => setLifecycle('populated')}
+            className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-3 text-xs font-semibold text-[var(--brand-foreground)]"
+          >
+            Retry
+          </button>
+        </div>
+      ) : lifecycle === 'empty' ? (
+        <div className="rounded-lg border border-dashed border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4 text-center">
+          <p className="text-[var(--text-muted)]">No matching deployments</p>
+          <button
+            type="button"
+            onClick={() => setLifecycle('populated')}
+            className="mt-2 min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-semibold"
+          >
+            Reset
+          </button>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
+                <th className="px-3 py-2">Service</th>
+                <th className="px-3 py-2">Region</th>
+                <th className="px-3 py-2 text-right">p95</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-b border-[var(--border-hairline)] last:border-b-0">
+                  <td className="px-3 py-2 font-mono">{r.service}</td>
+                  <td className="px-3 py-2 font-mono">{r.region}</td>
+                  <td className="px-3 py-2 text-right font-mono tabular-nums">{r.p95} ms</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWorkbenchProps) {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].blocksSection;
@@ -675,6 +757,8 @@ export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWor
         return <SettingsAndBillingPreview />;
       case 'block-ops-triage-workbench':
         return <OpsTriageWorkbenchPreview />;
+      case 'block-async-analytics-workbench':
+        return <AsyncAnalyticsWorkbenchPreview />;
       default:
         return <AiChatStudioPreview />;
     }

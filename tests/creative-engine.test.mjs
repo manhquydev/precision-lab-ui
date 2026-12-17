@@ -4,10 +4,12 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   AESTHETIC_ARCHETYPES,
+  INTENT_ARCHETYPES,
   LAYOUT_GRAMMARS,
   MOTION_ARCHETYPES,
   oklchToHex,
   hexToOklch,
+  recommendDesignIntent,
   synthesizeDesignDirection,
 } from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
 import { contrastRatio } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
@@ -185,4 +187,56 @@ test('synthesizeDesignDirection preserves WCAG-passing primaryHex in target mode
   const cliParsed = JSON.parse(cliOut);
   assert.equal(cliParsed.direction.primaryHex, '#1B4332');
   assert.equal(cliParsed.palette.light.primary, '#1B4332');
+});
+
+test('recommendDesignIntent matches bilingual EN/VI queries and synthesizes --intent defaults with override precedence', () => {
+  assert.equal(INTENT_ARCHETYPES.length, 8);
+
+  const ops = recommendDesignIntent('Linear-style high-density ops triage queue');
+  assert.equal(ops.scenarioId, 'admin-ops');
+  assert.equal(ops.aesthetic, 'high-craft-monochrome');
+  assert.equal(ops.polarity, 'dark-only');
+  assert.ok(ops.confidence > 0.5);
+  assert.ok(ops.matchedKeywords.length > 0);
+
+  const viClinic = recommendDesignIntent('Website đặt lịch phòng khám ấm áp thân thiện');
+  assert.equal(viClinic.scenarioId, 'local-booking');
+  assert.equal(viClinic.aesthetic, 'warm-organic');
+  assert.equal(viClinic.polarity, 'light-only');
+  assert.ok(viClinic.recommendedRecipes.includes('pricing-and-booking-trust'));
+
+  const analytics = recommendDesignIntent('telemetry metrics dashboard with sparkline');
+  assert.equal(analytics.scenarioId, 'analytics-telemetry');
+  assert.ok(analytics.recommendedRecipes.includes('async-lifecycle-data-view'));
+
+  const fallback = recommendDesignIntent('');
+  assert.equal(fallback.scenarioId, 'saas-pricing');
+  assert.equal(fallback.confidence, 0.35);
+
+  const synthFromIntent = synthesizeDesignDirection({
+    brand: 'Warm Clinic',
+    intent: 'đặt lịch phòng khám ấm áp',
+  });
+  assert.equal(synthFromIntent.direction.aesthetic, 'warm-organic');
+  assert.equal(synthFromIntent.direction.polarity, 'light-only');
+
+  const synthOverridden = synthesizeDesignDirection({
+    brand: 'Override Studio',
+    intent: 'đặt lịch phòng khám ấm áp',
+    aesthetic: 'neo-brutalist',
+    polarity: 'dark-only',
+    hue: 35,
+  });
+  assert.equal(synthOverridden.direction.aesthetic, 'neo-brutalist');
+  assert.equal(synthOverridden.direction.polarity, 'dark-only');
+  assert.equal(synthOverridden.direction.hue, 35);
+
+  const cliIntentOut = execFileSync(
+    process.execPath,
+    [SCRIPT_PATH, '--brand', 'Intent CLI', '--intent', 'Stripe SaaS billing pricing'],
+    { encoding: 'utf8' }
+  );
+  const cliIntentParsed = JSON.parse(cliIntentOut);
+  assert.equal(cliIntentParsed.direction.domain, 'saas-platform');
+  assert.equal(cliIntentParsed.direction.aesthetic, 'swiss-editorial');
 });

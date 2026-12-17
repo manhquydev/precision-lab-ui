@@ -31,7 +31,8 @@ export type RecipeSlug =
   | 'faceted-filter-and-wizard'
   | 'ai-prompt-composer'
   | 'billing-and-quota-plans'
-  | 'split-pane-triage-inspector';
+  | 'split-pane-triage-inspector'
+  | 'async-lifecycle-data-view';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -509,6 +510,13 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Filterable operational queue with roving keyboard selection, sticky desktop inspector, ready/loading/empty/error states, and mobile native <dialog> detail sheet.',
       },
+      'async-lifecycle-data-view': {
+        index: '32',
+        tabLabel: 'Async Lifecycle',
+        title: 'Async Lifecycle Data View',
+        summary:
+          'Complete 4-state async telemetry view with aria-busy skeleton, first-run vs zero-match empty states, role="alert" retry with stale-snapshot toggle, and filterable table.',
+      },
     },
     blocksSection: {
       eyebrow: 'Full-Page Blueprints (5 registry:block)',
@@ -944,6 +952,13 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Hàng đợi lọc theo mức độ với điều hướng bàn phím, khung chi tiết cố định trên desktop, 4 trạng thái và hộp thoại <dialog> trên mobile.',
       },
+      'async-lifecycle-data-view': {
+        index: '32',
+        tabLabel: 'Vòng Đời Bất Đồng Bộ',
+        title: 'Bảng Dữ Liệu Vòng Đời Bất Đồng Bộ',
+        summary:
+          'Đầy đủ 4 trạng thái bất đồng bộ: khung xương aria-busy, rỗng lần đầu vs không khớp bộ lọc, cảnh báo lỗi role="alert" kèm bản lưu tạm và bảng lọc được.',
+      },
     },
     blocksSection: {
       eyebrow: 'Bản Thiết Kế Toàn Trang (5 registry:block)',
@@ -1348,6 +1363,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '双栏分诊检查器',
         summary: '可筛选运营队列、方向键导航、桌面端吸顶检查器、四态切换以及移动端原生 <dialog> 详情抽屉。',
       },
+      'async-lifecycle-data-view': {
+        index: '32',
+        tabLabel: '异步生命周期',
+        title: '异步生命周期数据视图',
+        summary: '完整涵盖四态异步数据视图：aria-busy 骨架屏、首次空态与零匹配重置、role="alert" 重试与缓存快照切换及可筛选表格。',
+      },
     },
     blocksSection: {
       eyebrow: '整页蓝图 (5 registry:block)',
@@ -1738,6 +1759,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'トリアージ検査',
         title: '2ペイン トリアージ インスペクタ',
         summary: 'フィルタ可能なキュー一覧、キーボード選択、固定デスクトップインスペクタ、状態切替、モバイル <dialog> 詳細シート。',
+      },
+      'async-lifecycle-data-view': {
+        index: '32',
+        tabLabel: '非同期ライフサイクル',
+        title: '非同期ライフサイクルデータビュー',
+        summary: 'aria-busy スケルトン、初回・ゼロ一致の空状態、role="alert" 再試行と古いスナップショット切替、検索テーブルを備えた4状態データビュー。',
       },
     },
     blocksSection: {
@@ -2130,6 +2157,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '분할 창 트리아지 인스펙터',
         summary: '필터링 가능한 운영 큐, 키보드 탐색, 고정형 데스크톱 인스펙터, 4가지 상태 전환 및 모바일 네이티브 <dialog> 상세 시트.',
       },
+      'async-lifecycle-data-view': {
+        index: '32',
+        tabLabel: '비동기 생명주기',
+        title: '비동기 생명주기 데이터 뷰',
+        summary: 'aria-busy 스켈레톤, 첫 실행 및 결과 없음 빈 상태, role="alert" 재시도와 이전 스냅샷 토글, 필터링 테이블을 갖춘 4상태 데이터 뷰.',
+      },
     },
     blocksSection: {
       eyebrow: '전체 페이지 청사진 (5 registry:block)',
@@ -2520,6 +2553,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Inspector de Triaje',
         title: 'Inspector de Triaje de Panel Dividido',
         summary: 'Cola operativa filtrable con navegación por teclado, inspector fijo en escritorio, 4 estados y hoja <dialog> nativa en móvil.',
+      },
+      'async-lifecycle-data-view': {
+        index: '32',
+        tabLabel: 'Ciclo Asíncrono',
+        title: 'Vista de Datos con Ciclo de Vida Asíncrono',
+        summary: 'Vista completa de 4 estados con esqueleto aria-busy, estados vacíos inicial y sin coincidencias, reintento role="alert" con instantánea en caché y tabla filtrable.',
       },
     },
     blocksSection: {

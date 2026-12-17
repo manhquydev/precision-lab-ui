@@ -399,6 +399,348 @@ export const VALID_POLARITIES = [
   'light-only',
 ];
 
+export const INTENT_ARCHETYPES = [
+  {
+    scenarioId: 'admin-ops',
+    domain: 'enterprise-operations',
+    aesthetic: 'high-craft-monochrome',
+    layoutGrammar: 'dashboard-workbench',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dark-only',
+    suggestedHue: 240,
+    primaryArtifact:
+      'Split-pane operational triage queue with keyboard navigation and inline detail inspector',
+    recommendedRecipes: [
+      'admin-data-table',
+      'admin-surface-patterns',
+      'accessible-combobox',
+      'command-palette',
+      'async-lifecycle-data-view',
+    ],
+    keywords: [
+      'linear',
+      'vercel',
+      'ops',
+      'triage',
+      'admin',
+      'queue',
+      'backlog',
+      'incident',
+      'workbench',
+      'high-density',
+      'quản trị',
+      'vận hành',
+      'hàng đợi',
+      'xử lý sự cố',
+      'bảng điều khiển',
+    ],
+  },
+  {
+    scenarioId: 'saas-pricing',
+    domain: 'saas-platform',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 215,
+    primaryArtifact:
+      'Interactive billing tier comparator with annual/monthly toggle and live seat calculator',
+    recommendedRecipes: [
+      'billing-and-quota-plans',
+      'pricing-and-booking-trust',
+      'adaptive-bento-grid',
+      'navigation-chrome',
+    ],
+    keywords: [
+      'stripe',
+      'saas',
+      'billing',
+      'pricing',
+      'subscription',
+      'checkout',
+      'invoice',
+      'plan',
+      'tier',
+      'quota',
+      'thanh toán',
+      'bảng giá',
+      'gói cước',
+      'hóa đơn',
+      'đăng ký',
+    ],
+  },
+  {
+    scenarioId: 'local-booking',
+    domain: 'hospitality-booking',
+    aesthetic: 'warm-organic',
+    layoutGrammar: 'narrative-scroll',
+    motionArchetype: 'parallax-depth-2_5d',
+    polarity: 'light-only',
+    suggestedHue: 28,
+    primaryArtifact:
+      'Live availability slot picker with instant appointment summary and transparent pricing',
+    recommendedRecipes: [
+      'pricing-and-booking-trust',
+      'form-validation-kit',
+      'bottom-sheet',
+      'footer-architectures',
+    ],
+    keywords: [
+      'clinic',
+      'bookshop',
+      'bookstore',
+      'hospitality',
+      'booking',
+      'reservation',
+      'appointment',
+      'salon',
+      'spa',
+      'cafe',
+      'restaurant',
+      'hotel',
+      'warm',
+      'phòng khám',
+      'nhà sách',
+      'đặt lịch',
+      'đặt bàn',
+      'khách sạn',
+      'lịch hẹn',
+      'ấm áp',
+    ],
+  },
+  {
+    scenarioId: 'ai-workspace',
+    domain: 'ai-workbench',
+    aesthetic: 'spatial-bento',
+    layoutGrammar: 'bento-modular',
+    motionArchetype: 'tactical-canvas-2d',
+    polarity: 'dark-only',
+    suggestedHue: 235,
+    primaryArtifact:
+      'Multi-step agent prompt composer with streaming diff review and approval controls',
+    recommendedRecipes: [
+      'ai-agent-surface',
+      'ai-prompt-composer',
+      'ai-approval-and-diff-review',
+      'command-palette',
+    ],
+    keywords: [
+      'ai',
+      'chat',
+      'agent',
+      'copilot',
+      'llm',
+      'prompt',
+      'diff',
+      'stream',
+      'assistant',
+      'trí tuệ nhân tạo',
+      'trợ lý',
+      'trò chuyện',
+      'so sánh mã',
+      'tác nhân',
+    ],
+  },
+  {
+    scenarioId: 'docs-editorial',
+    domain: 'developer-documentation',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'editorial-monograph',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 215,
+    primaryArtifact:
+      'Sticky section-indexed specification reader with runnable code tabs and keyboard search',
+    recommendedRecipes: [
+      'navigation-chrome',
+      'tabs-and-accordion',
+      'command-palette',
+      'footer-architectures',
+    ],
+    keywords: [
+      'docs',
+      'documentation',
+      'api',
+      'spec',
+      'reference',
+      'sdk',
+      'changelog',
+      'developer',
+      'tài liệu',
+      'đặc tả',
+      'hướng dẫn',
+      'lập trình viên',
+    ],
+  },
+  {
+    scenarioId: 'auth-settings',
+    domain: 'identity-security',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'editorial-monograph',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 220,
+    primaryArtifact:
+      'Two-column security and session management ledger with instant key revocation',
+    recommendedRecipes: [
+      'auth-and-settings-flow',
+      'form-validation-kit',
+      'tabs-and-accordion',
+      'feedback-primitives',
+    ],
+    keywords: [
+      'auth',
+      'login',
+      'security',
+      'settings',
+      'password',
+      'sso',
+      'mfa',
+      '2fa',
+      'rbac',
+      'session',
+      'đăng nhập',
+      'bảo mật',
+      'cài đặt',
+      'mật khẩu',
+      'phân quyền',
+      'xác thực',
+    ],
+  },
+  {
+    scenarioId: 'analytics-telemetry',
+    domain: 'telemetry-analytics',
+    aesthetic: 'spatial-bento',
+    layoutGrammar: 'dashboard-workbench',
+    motionArchetype: 'tactical-canvas-2d',
+    polarity: 'dark-only',
+    suggestedHue: 200,
+    primaryArtifact:
+      'Async telemetry KPI strip with sparkline trends and filterable deployment lifecycle table',
+    recommendedRecipes: [
+      'async-lifecycle-data-view',
+      'kpi-and-sparkline-telemetry',
+      'responsive-app-shell',
+      'faceted-filter-and-wizard',
+    ],
+    keywords: [
+      'analytics',
+      'telemetry',
+      'metrics',
+      'kpi',
+      'chart',
+      'sparkline',
+      'dashboard',
+      'observability',
+      'latency',
+      'throughput',
+      'phân tích',
+      'thống kê',
+      'biểu đồ',
+      'chỉ số',
+      'đo lường',
+      'giám sát',
+    ],
+  },
+  {
+    scenarioId: 'creative-launch',
+    domain: 'creative-studio',
+    aesthetic: 'neo-brutalist',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'kinetic-type-choreography',
+    polarity: 'light-only',
+    suggestedHue: 38,
+    primaryArtifact:
+      'High-contrast asymmetric launch showcase with hard ink borders and kinetic headline grid',
+    recommendedRecipes: [
+      'cinematic-wordmark',
+      'adaptive-bento-grid',
+      'motion-primitives',
+      'footer-architectures',
+    ],
+    keywords: [
+      'neo-brutalist',
+      'brutalist',
+      'launch',
+      'creative',
+      'studio',
+      'portfolio',
+      'agency',
+      'manifesto',
+      'campaign',
+      'poster',
+      'sáng tạo',
+      'ra mắt',
+      'chiến dịch',
+      'cá tính',
+      'phá cách',
+    ],
+  },
+];
+
+function normalizeIntentText(input) {
+  return String(input || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
+
+export function recommendDesignIntent(queryText = '') {
+  const rawLower = String(queryText || '').toLowerCase().trim();
+  const normalized = normalizeIntentText(queryText);
+
+  let best = null;
+  let bestScore = 0;
+  let bestMatched = [];
+
+  if (normalized) {
+    for (const arch of INTENT_ARCHETYPES) {
+      const matched = [];
+      let score = 0;
+      for (const kw of arch.keywords) {
+        const normKw = normalizeIntentText(kw);
+        const isShortAscii = /^[a-z0-9]{1,3}$/.test(normKw);
+        let hit = false;
+        if (isShortAscii) {
+          const re = new RegExp(`(?:^|[^a-z0-9])${normKw}(?:$|[^a-z0-9])`);
+          hit = re.test(normalized);
+        } else {
+          hit = rawLower.includes(kw.toLowerCase()) || normalized.includes(normKw);
+        }
+        if (hit) {
+          matched.push(kw);
+          score += kw.includes(' ') || kw.includes('-') ? 2 : 1;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = arch;
+        bestMatched = matched;
+      }
+    }
+  }
+
+  const chosen = best || INTENT_ARCHETYPES[1]; // default: saas-pricing
+  const confidence =
+    bestScore > 0 ? Math.min(0.98, Number((0.46 + bestScore * 0.13).toFixed(2))) : 0.35;
+
+  return {
+    scenarioId: chosen.scenarioId,
+    domain: chosen.domain,
+    aesthetic: chosen.aesthetic,
+    layoutGrammar: chosen.layoutGrammar,
+    motionArchetype: chosen.motionArchetype,
+    polarity: chosen.polarity,
+    suggestedHue: chosen.suggestedHue,
+    primaryArtifact: chosen.primaryArtifact,
+    confidence,
+    matchedKeywords: bestMatched,
+    recommendedRecipes: [...chosen.recommendedRecipes],
+  };
+}
+
 function buildContrastEntry(surface) {
   const minGrad = Math.min(
     contrastRatio(surface.onBrandGradient, surface.primary),
@@ -497,9 +839,13 @@ function resolveBrandAccent({
 }
 
 export function synthesizeDesignDirection(options = {}) {
+  const intentQuery = typeof options.intent === 'string' ? options.intent.trim() : '';
+  const intentRec = intentQuery ? recommendDesignIntent(intentQuery) : null;
+
   const brand = (options.brand || 'Precision Lab').trim() || 'Precision Lab';
-  const domain = (options.domain || 'developer-platform').trim() || 'developer-platform';
-  const aestheticKey = options.aesthetic || 'swiss-editorial';
+  const domain =
+    (options.domain || intentRec?.domain || 'developer-platform').trim() || 'developer-platform';
+  const aestheticKey = options.aesthetic || intentRec?.aesthetic || 'swiss-editorial';
   const archetype = AESTHETIC_ARCHETYPES[aestheticKey];
   if (!archetype) {
     throw new Error(
@@ -507,7 +853,9 @@ export function synthesizeDesignDirection(options = {}) {
     );
   }
 
-  const layoutKey = options.layoutGrammar || archetype.defaultLayout;
+  const layoutKey =
+    options.layoutGrammar ||
+    (options.aesthetic ? archetype.defaultLayout : intentRec?.layoutGrammar || archetype.defaultLayout);
   const layout = LAYOUT_GRAMMARS[layoutKey];
   if (!layout) {
     throw new Error(
@@ -515,7 +863,9 @@ export function synthesizeDesignDirection(options = {}) {
     );
   }
 
-  const motionKey = options.motionArchetype || archetype.defaultMotion;
+  const motionKey =
+    options.motionArchetype ||
+    (options.aesthetic ? archetype.defaultMotion : intentRec?.motionArchetype || archetype.defaultMotion);
   const motion = MOTION_ARCHETYPES[motionKey];
   if (!motion) {
     throw new Error(
@@ -523,7 +873,7 @@ export function synthesizeDesignDirection(options = {}) {
     );
   }
 
-  const polarity = options.polarity || 'dark-first';
+  const polarity = options.polarity || intentRec?.polarity || 'dark-first';
   if (!VALID_POLARITIES.includes(polarity)) {
     throw new Error(`Unknown polarity "${polarity}". Expected ${VALID_POLARITIES.join(', ')}.`);
   }
@@ -547,7 +897,9 @@ export function synthesizeDesignDirection(options = {}) {
       ? Number(options.hue)
       : primaryOklch
         ? primaryOklch.H
-        : archetype.defaultHue;
+        : intentRec
+          ? intentRec.suggestedHue
+          : archetype.defaultHue;
   const secondaryHue =
     options.secondaryHue !== undefined && options.secondaryHue !== null
       ? Number(options.secondaryHue)
@@ -846,6 +1198,7 @@ export function parseCreativeEngineArgs(argv = process.argv.slice(2)) {
   const valueFlags = new Map([
     ['--brand', 'brand'],
     ['--domain', 'domain'],
+    ['--intent', 'intent'],
     ['--aesthetic', 'aesthetic'],
     ['--hue', 'hue'],
     ['--secondary-hue', 'secondaryHue'],
@@ -881,7 +1234,7 @@ if (isMainModule(import.meta.url)) {
     const opts = parseCreativeEngineArgs(process.argv.slice(2));
     if (opts.help) {
       process.stdout.write(
-        `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--secondary-hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only] [--layout <id>] [--motion <id>] [--out <file>]\n`
+        `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--intent <text>] [--aesthetic <id>] [--hue <0-360>] [--secondary-hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only] [--layout <id>] [--motion <id>] [--out <file>]\n`
       );
       process.exit(0);
     }
