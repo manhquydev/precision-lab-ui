@@ -421,19 +421,24 @@ function validateRoutingCases(evalPath, errors) {
 
 export function validateSkillRepo(repoRoot = DEFAULT_REPO_ROOT) {
   const absRoot = path.resolve(repoRoot);
+  const hasRepoSkill = fs.existsSync(path.join(absRoot, 'skills', 'precision-lab-ui', 'SKILL.md'));
   const hasMcpServer = fs.existsSync(path.join(absRoot, 'mcp', 'server.mjs'));
-  const hasRepoMarkers =
-    fs.existsSync(path.join(absRoot, 'package.json')) ||
-    fs.existsSync(path.join(absRoot, '.claude-plugin', 'plugin.json'));
+  const hasPluginManifest = fs.existsSync(path.join(absRoot, '.claude-plugin', 'plugin.json'));
+  const isFullRepo = hasMcpServer || hasPluginManifest;
 
   let skillDir = path.join(absRoot, 'skills', 'precision-lab-ui');
   let standalone = false;
-  if (fs.existsSync(path.join(absRoot, 'SKILL.md')) && !hasMcpServer && !hasRepoMarkers) {
+  if (fs.existsSync(path.join(absRoot, 'SKILL.md')) && !isFullRepo) {
     skillDir = absRoot;
     standalone = true;
   } else if (
-    !hasMcpServer &&
-    !hasRepoMarkers &&
+    !isFullRepo &&
+    fs.existsSync(path.join(absRoot, '.agents', 'skills', 'precision-lab-ui', 'SKILL.md'))
+  ) {
+    skillDir = path.join(absRoot, '.agents', 'skills', 'precision-lab-ui');
+    standalone = true;
+  } else if (
+    !isFullRepo &&
     fs.existsSync(path.join(DEFAULT_SKILL_DIR, 'SKILL.md')) &&
     absRoot === DEFAULT_REPO_ROOT
   ) {

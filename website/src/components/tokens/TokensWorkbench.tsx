@@ -56,6 +56,7 @@ import {
 import type { ComponentsJsonInventory } from '@/lib/components-json-importer';
 
 type WorkbenchTab = 'brief' | 'studio' | 'compiler' | 'diff';
+const WORKBENCH_TABS: readonly WorkbenchTab[] = ['brief', 'studio', 'compiler', 'diff'];
 type StudioOutputTab = 'css' | 'dtcg' | 'designMd' | 'mcp';
 type CompilerOutputTab = 'css' | 'dtcg' | 'designMd';
 type PolarityOption = 'dual-polarity' | 'dark-first' | 'light-first' | 'dark-only' | 'light-only';
@@ -251,6 +252,27 @@ export function TokensWorkbench({
   const [activeTab, setActiveTab] = useState<WorkbenchTab>(initialTab ?? 'studio');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tabButtonRefs = useRef<Partial<Record<WorkbenchTab, HTMLButtonElement | null>>>({});
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, currentTab: WorkbenchTab) => {
+    const idx = WORKBENCH_TABS.indexOf(currentTab);
+    if (idx === -1) return;
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') {
+      nextIdx = (idx + 1) % WORKBENCH_TABS.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIdx = (idx - 1 + WORKBENCH_TABS.length) % WORKBENCH_TABS.length;
+    } else if (e.key === 'Home') {
+      nextIdx = 0;
+    } else if (e.key === 'End') {
+      nextIdx = WORKBENCH_TABS.length - 1;
+    }
+    if (nextIdx === null) return;
+    e.preventDefault();
+    const nextTab = WORKBENCH_TABS[nextIdx];
+    setActiveTab(nextTab);
+    tabButtonRefs.current[nextTab]?.focus();
+  };
 
   // Tab 0: Project Brief & AI Prompt Builder state
   const [briefScenario, setBriefScenario] = useState<BriefScenarioId>('saas-pricing');
@@ -357,6 +379,12 @@ export function TokensWorkbench({
     let initBriefPrimaryHex = '';
     let initBriefSecondaryHex = '';
     let initBriefVisitorAction = '';
+    let initBriefGuards: BriefGuards = {
+      noEmoji: true,
+      strictContrast: true,
+      mobileTouchAndZoom: true,
+      respectReducedMotion: true,
+    };
 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -430,6 +458,19 @@ export function TokensWorkbench({
       if (qBriefPol === 'light-only' || qBriefPol === 'dark-only' || qBriefPol === 'dual-polarity') {
         initBriefPolarity = qBriefPol;
         setBriefPolarity(qBriefPol);
+      } else if (qScenario && Object.prototype.hasOwnProperty.call(BRIEF_SCENARIO_MAP, qScenario)) {
+        initBriefPolarity = BRIEF_SCENARIO_MAP[initBriefScenario].defaultPolarity;
+        setBriefPolarity(initBriefPolarity);
+      }
+      const qGuards = params.get('guards');
+      if (qGuards && /^[01]{4}$/.test(qGuards)) {
+        initBriefGuards = {
+          noEmoji: qGuards[0] === '1',
+          strictContrast: qGuards[1] === '1',
+          mobileTouchAndZoom: qGuards[2] === '1',
+          respectReducedMotion: qGuards[3] === '1',
+        };
+        setBriefGuards(initBriefGuards);
       }
       const qBrand = params.get('brand')?.trim();
       if (qBrand) {
@@ -523,12 +564,7 @@ export function TokensWorkbench({
               visitorAction: initBriefVisitorAction,
               primaryHex: initBriefPrimaryHex || undefined,
               secondaryHex: initBriefSecondaryHex || undefined,
-              guards: {
-                noEmoji: true,
-                strictContrast: true,
-                mobileTouchAndZoom: true,
-                respectReducedMotion: true,
-              },
+              guards: initBriefGuards,
             });
             setDraftPreview({
               fingerprint: initFingerprint,
@@ -564,6 +600,10 @@ export function TokensWorkbench({
       if (briefPrimaryHex.trim()) params.set('pHex', briefPrimaryHex.trim());
       if (briefSecondaryHex.trim()) params.set('sHex', briefSecondaryHex.trim());
       if (briefVisitorAction.trim()) params.set('action', briefVisitorAction.trim());
+      const guardsBitstring = `${briefGuards.noEmoji ? '1' : '0'}${briefGuards.strictContrast ? '1' : '0'}${briefGuards.mobileTouchAndZoom ? '1' : '0'}${briefGuards.respectReducedMotion ? '1' : '0'}`;
+      if (guardsBitstring !== '1111') {
+        params.set('guards', guardsBitstring);
+      }
     } else {
       params.set('aesthetic', aesthetic);
       params.set('polarity', polarity);
@@ -593,6 +633,7 @@ export function TokensWorkbench({
     briefPrimaryHex,
     briefSecondaryHex,
     briefVisitorAction,
+    briefGuards,
   ]);
 
   const currentDraftInput: BriefDraftInput = {
@@ -1016,67 +1057,97 @@ export function TokensWorkbench({
         </p>
 
         {/* Object-first primary tabs */}
-        <div
-          className="mt-6 flex flex-wrap items-center gap-2"
-          role="tablist"
-          aria-label={copy.eyebrow}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'brief'}
-            onClick={() => setActiveTab('brief')}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
-              activeTab === 'brief'
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
-                : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
-            }`}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="tablist"
+            aria-label={copy.eyebrow}
           >
-            <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>{copy.tabs.brief}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'studio'}
-            onClick={() => setActiveTab('studio')}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
-              activeTab === 'studio'
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
-                : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
-            }`}
-          >
-            <Sliders className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>{copy.tabs.studio}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'compiler'}
-            onClick={() => setActiveTab('compiler')}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
-              activeTab === 'compiler'
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
-                : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
-            }`}
-          >
-            <Code2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>{copy.tabs.compiler}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'diff'}
-            onClick={() => setActiveTab('diff')}
-            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
-              activeTab === 'diff'
-                ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
-                : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
-            }`}
-          >
-            <GitCompareArrows className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>{copy.tabs.diff}</span>
-          </button>
+            <button
+              ref={(el) => {
+                tabButtonRefs.current.brief = el;
+              }}
+              id="tokens-tab-brief"
+              type="button"
+              role="tab"
+              tabIndex={activeTab === 'brief' ? 0 : -1}
+              aria-selected={activeTab === 'brief'}
+              aria-controls="tokens-panel-brief"
+              onClick={() => setActiveTab('brief')}
+              onKeyDown={(e) => handleTabKeyDown(e, 'brief')}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                activeTab === 'brief'
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+              }`}
+            >
+              <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.tabs.brief}</span>
+            </button>
+            <button
+              ref={(el) => {
+                tabButtonRefs.current.studio = el;
+              }}
+              id="tokens-tab-studio"
+              type="button"
+              role="tab"
+              tabIndex={activeTab === 'studio' ? 0 : -1}
+              aria-selected={activeTab === 'studio'}
+              aria-controls="tokens-panel-studio"
+              onClick={() => setActiveTab('studio')}
+              onKeyDown={(e) => handleTabKeyDown(e, 'studio')}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                activeTab === 'studio'
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+              }`}
+            >
+              <Sliders className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.tabs.studio}</span>
+            </button>
+            <button
+              ref={(el) => {
+                tabButtonRefs.current.compiler = el;
+              }}
+              id="tokens-tab-compiler"
+              type="button"
+              role="tab"
+              tabIndex={activeTab === 'compiler' ? 0 : -1}
+              aria-selected={activeTab === 'compiler'}
+              aria-controls="tokens-panel-compiler"
+              onClick={() => setActiveTab('compiler')}
+              onKeyDown={(e) => handleTabKeyDown(e, 'compiler')}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                activeTab === 'compiler'
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+              }`}
+            >
+              <Code2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.tabs.compiler}</span>
+            </button>
+            <button
+              ref={(el) => {
+                tabButtonRefs.current.diff = el;
+              }}
+              id="tokens-tab-diff"
+              type="button"
+              role="tab"
+              tabIndex={activeTab === 'diff' ? 0 : -1}
+              aria-selected={activeTab === 'diff'}
+              aria-controls="tokens-panel-diff"
+              onClick={() => setActiveTab('diff')}
+              onKeyDown={(e) => handleTabKeyDown(e, 'diff')}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${
+                activeTab === 'diff'
+                  ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-foreground)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] hover:border-[var(--brand-primary)]'
+              }`}
+            >
+              <GitCompareArrows className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{copy.tabs.diff}</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -1084,7 +1155,7 @@ export function TokensWorkbench({
                 void handleCopy('share-link', window.location.href);
               }
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] sm:ml-auto"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
           >
             {copiedKey === 'share-link' ? (
               <Check className="h-4 w-4 text-[#10B981]" strokeWidth={2} aria-hidden="true" />
@@ -1098,6 +1169,11 @@ export function TokensWorkbench({
         </div>
       </header>
 
+      <div
+        id={`tokens-panel-${activeTab}`}
+        role="tabpanel"
+        aria-labelledby={`tokens-tab-${activeTab}`}
+      >
       {activeTab === 'brief' ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={copy.tabs.brief}>
           {/* Left Column: Q1 - Q4 Guided Brief */}
@@ -2767,6 +2843,7 @@ export function TokensWorkbench({
           ) : null}
         </section>
       )}
+      </div>
     </div>
   );
 }

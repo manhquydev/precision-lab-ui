@@ -622,7 +622,7 @@ export function extractBrownfieldFromComponentsJson(source: string): BrownfieldE
     polarity: 'dual-polarity',
     tokenCount: inventory.components.length,
     extractedColors: {},
-    frameworkHint: 'react',
+    frameworkHint: inventory.rsc === true || inventory.tsx === true ? 'react' : undefined,
     componentsInventory: inventory,
   };
 }

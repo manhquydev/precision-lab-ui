@@ -317,3 +317,34 @@ test('validate-skill.mjs passes in standalone .agents/skills/precision-lab-ui di
     fs.rmSync(tmpProject, { recursive: true, force: true });
   }
 });
+
+test('validate-skill.mjs passes in standalone .agents/skills/precision-lab-ui inside a consumer project with package.json', () => {
+  const tmpProject = fs.mkdtempSync(path.join(os.tmpdir(), 'precision-consumer-app-'));
+  try {
+    fs.writeFileSync(
+      path.join(tmpProject, 'package.json'),
+      JSON.stringify({ name: 'consumer-nextjs-app' }, null, 2),
+      'utf8'
+    );
+    const standaloneDir = path.join(tmpProject, '.agents', 'skills', 'precision-lab-ui');
+    fs.cpSync(path.resolve(process.cwd(), 'skills', 'precision-lab-ui'), standaloneDir, {
+      recursive: true,
+    });
+
+    const outDefault = execFileSync(
+      process.execPath,
+      [path.join(standaloneDir, 'scripts', 'validate-skill.mjs')],
+      { cwd: tmpProject, encoding: 'utf8' }
+    );
+    assert.match(outDefault, /Skill validation passed/);
+
+    const outRootDot = execFileSync(
+      process.execPath,
+      [path.join(standaloneDir, 'scripts', 'validate-skill.mjs'), '--root', '.'],
+      { cwd: tmpProject, encoding: 'utf8' }
+    );
+    assert.match(outRootDot, /Skill validation passed/);
+  } finally {
+    fs.rmSync(tmpProject, { recursive: true, force: true });
+  }
+});

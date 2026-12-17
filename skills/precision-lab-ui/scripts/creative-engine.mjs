@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isMainModule } from './is-main-module.mjs';
 import {
   normalizeHex,
   hexToRgb,
@@ -837,29 +838,65 @@ export function synthesizeDesignDirection(options = {}) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2);
-  if (args.includes('--help') || args.includes('-h')) {
-    process.stdout.write(
-      `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only]\n`
-    );
-    process.exit(0);
-  }
-  const getFlag = (name) => {
-    const idx = args.indexOf(name);
-    return idx !== -1 ? args[idx + 1] : undefined;
+export function parseCreativeEngineArgs(argv = process.argv.slice(2)) {
+  const opts = {
+    help: false,
+    out: undefined,
   };
-  const result = synthesizeDesignDirection({
-    brand: getFlag('--brand'),
-    domain: getFlag('--domain'),
-    aesthetic: getFlag('--aesthetic'),
-    hue: getFlag('--hue') !== undefined ? Number(getFlag('--hue')) : undefined,
-    secondaryHue: getFlag('--secondary-hue') !== undefined ? Number(getFlag('--secondary-hue')) : undefined,
-    primaryHex: getFlag('--primary-hex'),
-    secondaryHex: getFlag('--secondary-hex'),
-    polarity: getFlag('--polarity'),
-    layoutGrammar: getFlag('--layout'),
-    motionArchetype: getFlag('--motion'),
-  });
-  process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+  const valueFlags = new Map([
+    ['--brand', 'brand'],
+    ['--domain', 'domain'],
+    ['--aesthetic', 'aesthetic'],
+    ['--hue', 'hue'],
+    ['--secondary-hue', 'secondaryHue'],
+    ['--primary-hex', 'primaryHex'],
+    ['--secondary-hex', 'secondaryHex'],
+    ['--polarity', 'polarity'],
+    ['--layout', 'layoutGrammar'],
+    ['--motion', 'motionArchetype'],
+    ['--out', 'out'],
+  ]);
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      opts.help = true;
+    } else if (valueFlags.has(arg)) {
+      const val = argv[i + 1];
+      if (!val || val.startsWith('--')) {
+        throw new Error(`Missing value for ${arg}`);
+      }
+      const key = valueFlags.get(arg);
+      opts[key] = key === 'hue' || key === 'secondaryHue' ? Number(val) : val;
+      i += 1;
+    } else {
+      throw new Error(`Unknown option: ${arg}`);
+    }
+  }
+  return opts;
+}
+
+if (isMainModule(import.meta.url)) {
+  try {
+    const opts = parseCreativeEngineArgs(process.argv.slice(2));
+    if (opts.help) {
+      process.stdout.write(
+        `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--aesthetic <id>] [--hue <0-360>] [--secondary-hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only] [--layout <id>] [--motion <id>] [--out <file>]\n`
+      );
+      process.exit(0);
+    }
+    const { help: _help, out, ...synthOpts } = opts;
+    const result = synthesizeDesignDirection(synthOpts);
+    const payload = JSON.stringify(result, null, 2) + '\n';
+    if (out) {
+      const outPath = path.resolve(process.cwd(), out);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, payload, 'utf8');
+    } else {
+      process.stdout.write(payload);
+    }
+  } catch (err) {
+    process.stderr.write(`Error: ${err.message}\n`);
+    process.exit(1);
+  }
 }
