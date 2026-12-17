@@ -1,5 +1,5 @@
 {
-  "version": "6.5.0",
+  "version": "6.6.0",
   "disciplines": [
     {
       "id": "ui",
@@ -2871,6 +2871,70 @@
       "aiPrompt": "Wrap sibling routes in ResponsiveAppShell from responsive-app-shell and record Page Max-Width and Page Shell in DESIGN.md.",
       "recipeSlug": "responsive-app-shell",
       "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "dual-viewport-preview",
+      "canonicalName": "Dual-Viewport Preview",
+      "category": "editorial-ops",
+      "disciplines": [
+        "ui",
+        "ux",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "mobile and desktop side by side preview",
+        "375px and 1440px visual stage",
+        "pre-approval html preview"
+      ],
+      "casualPhrasesVi": [
+        "xem truoc hai khung man hinh mobile va desktop",
+        "giai doan kiem duyet 375px va 1440px",
+        "xem truoc html truoc khi sua ma nguon"
+      ],
+      "summary": "A self-contained HTML preview rendering both 375px mobile and 1440px desktop viewports with polarity toggle and contrast badges before touching repository files.",
+      "summaryVi": "Tệp HTML xem trước độc lập hiển thị đồng thời khung 375px di động và 1440px máy tính kèm nút đổi chế độ sáng/tối và chỉ số tương phản trước khi sửa mã nguồn.",
+      "confusedWith": [
+        "responsive-app-shell",
+        "route-layout-shell"
+      ],
+      "whenToUse": "Before implementing a new design direction so stakeholders can verify layout, typography, and contrast in a browser.",
+      "avoidWhen": "Automated CI pipelines that only consume headless JSON token outputs.",
+      "a11yNotes": "Include >= 44px polarity toggle button, WCAG AA and APCA Lc badges, and escaped user strings.",
+      "aiPrompt": "Run creative-engine.mjs --intent \"...\" --emit-preview or synthesize_design_direction({ emitPreviewHtml: true }) to generate the 375px + 1440px HTML preview.",
+      "recipeSlug": "responsive-app-shell",
+      "blueprintSurface": "sticky-docs-shell"
+    },
+    {
+      "slug": "progressive-form-stepper",
+      "canonicalName": "Progressive Form Stepper",
+      "category": "controls",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "multi-step booking wizard",
+        "three-step onboarding form",
+        "progressive disclosure checkout flow"
+      ],
+      "casualPhrasesVi": [
+        "bieu mau dat lich nhieu buoc",
+        "quy trinh dang ky ba buoc",
+        "bieu mau chia buoc giam tai nhan thuc"
+      ],
+      "summary": "A multi-step form and booking flow that reveals one focused decision per step with inline validation, preserved state, and double-submit protection.",
+      "summaryVi": "Luồng biểu mẫu và đặt lịch nhiều bước chỉ hiển thị một quyết định trọng tâm mỗi bước kèm kiểm tra hợp lệ tại chỗ, giữ trạng thái và chống gửi trùng.",
+      "confusedWith": [
+        "faceted-filter-and-wizard",
+        "form-validation-kit"
+      ],
+      "whenToUse": "Booking, checkout, or onboarding flows where showing all inputs at once overwhelms mobile users.",
+      "avoidWhen": "Single-field search bars or quick inline filter toolbars.",
+      "a11yNotes": "Announce step progress, use text-base md:text-sm inputs with autoComplete, >= 44px controls, and disabled pending submit buttons.",
+      "aiPrompt": "Use ProgressiveBookingAndFormFlow from progressive-booking-and-form-flow for 3-step slot selection, validated details, and confirmation.",
+      "recipeSlug": "progressive-booking-and-form-flow",
+      "blueprintSurface": "bilingual-form"
     }
   ]
 }

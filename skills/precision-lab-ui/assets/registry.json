@@ -1,9 +1,9 @@
 {
-  "version": "6.5.0",
+  "version": "6.6.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 32,
-    "blocks": 6,
+    "recipes": 33,
+    "blocks": 7,
     "references": 14,
     "mcpTools": 13,
     "mcpResources": 19,
@@ -775,6 +775,30 @@
         "lucide-react"
       ],
       "agentPrompt": "Implement AsyncLifecycleDataView with explicit loading (aria-busy skeleton), error (role='alert' + >= 44px Retry button), and empty (EmptyState + reset/CTA) branches before mapping rows.\nKeep every numeric metric in tabular-nums, wrap wide tables in overflow-x-auto, and bind all surfaces to --surface-canvas, --surface-elevated, --border-hairline, and --text-primary."
+    },
+    {
+      "slug": "progressive-booking-and-form-flow",
+      "name": "Progressive Booking & Form Flow",
+      "filename": "progressive-booking-and-form-flow.tsx",
+      "category": "controls",
+      "tags": [
+        "booking",
+        "stepper",
+        "form",
+        "validation",
+        "onboarding"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Editorial Precision"
+      ],
+      "motionLevel": "minimal",
+      "description": "Three-step progressive booking and onboarding stepper with slot selection, inline validation, IME-safe input, and double-submit confirmation.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "agentPrompt": "Implement ProgressiveBookingAndFormFlow with three accessible steps (select slot, contact details, review and confirm), text-base md:text-sm inputs with autoComplete, >= 44px touch targets, and disabled pending submit button."
     }
   ],
   "blocks": [
@@ -958,6 +982,35 @@
         "responsive-app-shell"
       ],
       "agentPrompt": "Compose the Async Analytics Workbench block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire async-lifecycle-data-view, kpi-and-sparkline-telemetry, and responsive-app-shell."
+    },
+    {
+      "slug": "block-booking-and-onboarding-flow",
+      "name": "Booking & Onboarding Flow Block",
+      "type": "registry:block",
+      "category": "controls",
+      "tags": [
+        "booking",
+        "onboarding",
+        "stepper",
+        "validation",
+        "trust"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Editorial Precision"
+      ],
+      "motionLevel": "minimal",
+      "description": "Full-page 3-step progressive booking and onboarding block composing slot/tier selection, inline validation, double-submit confirmation, and trust SLA summary.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "progressive-booking-and-form-flow",
+        "pricing-and-booking-trust",
+        "form-validation-kit"
+      ],
+      "agentPrompt": "Compose the Booking & Onboarding Flow block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire progressive-booking-and-form-flow, pricing-and-booking-trust, and form-validation-kit with >= 44px touch targets, text-base md:text-sm inputs, IME-safe Enter, and double-submit guard."
     }
   ]
 }

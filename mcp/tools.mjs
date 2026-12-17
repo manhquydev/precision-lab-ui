@@ -12,6 +12,7 @@ import {
   LAYOUT_GRAMMARS,
   MOTION_ARCHETYPES,
   recommendDesignIntent,
+  renderDualViewportPreviewHtml,
   synthesizeDesignDirection,
 } from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
 import {
@@ -212,7 +213,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 32 recipes, 6 blocks, or 14 refs.',
+    description: 'List or fetch 33 recipes, 7 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -252,7 +253,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 26 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 29 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -322,6 +323,7 @@ export const TOOL_DEFINITIONS = [
         layoutGrammar: { type: 'string', enum: LAYOUT_NAMES },
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
         intent: { type: 'string', description: 'Plain-language product or reference vibe' },
+        emitPreviewHtml: { type: 'boolean', description: 'Include 375px+1440px HTML preview' },
       },
     },
     outputSchema: { type: 'object', required: ['direction', 'palette', 'cssTokens'] },
@@ -330,7 +332,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 32 recipes & 6 blocks; compact=true default.',
+    description: 'Search 33 recipes & 7 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -379,7 +381,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'lookup_ui_terminology',
     title: 'UI Terminology',
-    description: 'Lookup 69 EN/VI UI/UX/A11y terms; compact=true default.',
+    description: 'Lookup 71 EN/VI UI/UX/A11y terms; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -1643,6 +1645,9 @@ function handleSynthesizeDesignDirection(rawArgs) {
   if (args.intent !== undefined && typeof args.intent !== 'string') {
     return toolError('Invalid parameter "intent": expected string.');
   }
+  if (args.emitPreviewHtml !== undefined && typeof args.emitPreviewHtml !== 'boolean') {
+    return toolError('Invalid parameter "emitPreviewHtml": expected boolean.');
+  }
   try {
     const result = synthesizeDesignDirection({
       brand: args.brand,
@@ -1673,10 +1678,11 @@ function handleSynthesizeDesignDirection(rawArgs) {
     if (result.palette.dark) {
       summaryLines.push(`- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`);
     }
-    return toolSuccess(
-      summaryLines.join('\n'),
-      intentRecommendation ? { ...result, intentRecommendation } : result
-    );
+    const payload = intentRecommendation ? { ...result, intentRecommendation } : { ...result };
+    if (args.emitPreviewHtml === true) {
+      payload.previewHtml = renderDualViewportPreviewHtml(result);
+    }
+    return toolSuccess(summaryLines.join('\n'), payload);
   } catch (err) {
     return toolError(err.message);
   }

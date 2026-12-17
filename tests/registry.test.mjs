@@ -16,9 +16,9 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 
 const EMOJI_RE = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
 
-test('registry.json matches package.json/SKILL.md/manifests 6.5.0, all 32 recipes, 6 blocks, 14 refs, 13 tools, 19 resources, 20 static rules, and <11.5KB diet', () => {
+test('registry.json matches package.json/SKILL.md/manifests 6.6.0, all 33 recipes, 7 blocks, 14 refs, 13 tools, 19 resources, 20 static rules, and <11.5KB diet', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '6.5.0');
+  assert.equal(pkg.version, '6.6.0');
   const routing = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'skills/precision-lab-ui/evals/routing-cases.json'), 'utf8'));
   assert.equal(routing.version, pkg.version);
   assert.equal(pkg.dependencies, undefined);
@@ -32,24 +32,24 @@ test('registry.json matches package.json/SKILL.md/manifests 6.5.0, all 32 recipe
   ];
   for (const mf of manifestFiles) {
     const parsed = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, mf), 'utf8'));
-    assert.equal(parsed.version, '6.5.0', `Expected ${mf} version to be 6.5.0`);
+    assert.equal(parsed.version, '6.6.0', `Expected ${mf} version to be 6.6.0`);
   }
   const claudeMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.claude-plugin/marketplace.json'), 'utf8'));
-  assert.equal(claudeMkt.metadata.version, '6.5.0');
-  assert.equal(claudeMkt.plugins[0].version, '6.5.0');
+  assert.equal(claudeMkt.metadata.version, '6.6.0');
+  assert.equal(claudeMkt.plugins[0].version, '6.6.0');
   const agentsMkt = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, '.agents/plugins/marketplace.json'), 'utf8'));
-  assert.equal(agentsMkt.plugins[0].version, '6.5.0');
+  assert.equal(agentsMkt.plugins[0].version, '6.6.0');
 
   const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'SKILL.md'), 'utf8');
   const fm = parseFrontmatter(skillMd);
-  assert.equal(fm.data?.metadata?.version, '6.5.0');
+  assert.equal(fm.data?.metadata?.version, '6.6.0');
 
   const registryPath = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json');
   const registryRaw = fs.readFileSync(registryPath, 'utf8');
   assert.equal(EMOJI_RE.test(registryRaw), false, 'registry.json must contain zero UI emojis');
 
   const registry = JSON.parse(registryRaw);
-  assert.equal(registry.version, '6.5.0');
+  assert.equal(registry.version, '6.6.0');
   assert.equal(registry.schemaVersion, '1.0.0');
   assert.deepEqual(registry.categories, ['ai-agent', 'controls', 'motion-3d', 'editorial-ops']);
 
@@ -66,7 +66,7 @@ test('registry.json matches package.json/SKILL.md/manifests 6.5.0, all 32 recipe
     .filter((e) => e.isFile() && e.name.endsWith('.md'))
     .map((e) => e.name);
 
-  assert.equal(recipeFiles.length, 32);
+  assert.equal(recipeFiles.length, 33);
   assert.equal(refFiles.length, 14);
   assert.equal(TOOL_DEFINITIONS.length, 13);
   assert.ok(Buffer.byteLength(JSON.stringify(TOOL_DEFINITIONS), 'utf8') < 12000);
@@ -77,7 +77,7 @@ test('registry.json matches package.json/SKILL.md/manifests 6.5.0, all 32 recipe
 
   // Exact live counts anti-drift check
   assert.equal(registry.counts.recipes, recipeFiles.length);
-  assert.equal(registry.counts.blocks, 6);
+  assert.equal(registry.counts.blocks, 7);
   assert.equal(registry.counts.references, refFiles.length);
   assert.equal(registry.counts.mcpTools, TOOL_DEFINITIONS.length);
   assert.equal(registry.counts.mcpResources, listResources().length);
@@ -85,20 +85,20 @@ test('registry.json matches package.json/SKILL.md/manifests 6.5.0, all 32 recipe
   assert.equal(registry.counts.staticRules, Object.keys(RULE_SEVERITY).length);
   assert.equal(registry.counts.liveChecks, Object.keys(LIVE_RULE_SEVERITY).length);
 
-  // 1-to-1 match with all 32 .tsx files + 6 registry:block items
-  assert.equal(registry.items.length, 32);
-  assert.equal(registry.blocks.length, 6);
+  // 1-to-1 match with all 33 .tsx files + 7 registry:block items
+  assert.equal(registry.items.length, 33);
+  assert.equal(registry.blocks.length, 7);
   const compactSearch = searchPatternRegistry(registry, {});
   assert.equal(compactSearch.compact, true);
-  assert.equal(compactSearch.totalBlocks, 6);
-  assert.equal(compactSearch.items.length, 32);
+  assert.equal(compactSearch.totalBlocks, 7);
+  assert.equal(compactSearch.items.length, 33);
   assert.ok(Buffer.byteLength(JSON.stringify(compactSearch), 'utf8') < 5000);
   const blockSearch = searchPatternRegistry(registry, { kind: 'block' });
-  assert.equal(blockSearch.totalMatches, 6);
+  assert.equal(blockSearch.totalMatches, 7);
   assert.equal(blockSearch.items[0].type, 'registry:block');
   assert.ok(Array.isArray(blockSearch.items[0].registryDependencies));
   const allSearch = searchPatternRegistry(registry, { kind: 'all' });
-  assert.equal(allSearch.totalMatches, 38);
+  assert.equal(allSearch.totalMatches, 40);
   const registryFilenames = registry.items.map((item) => item.filename).sort();
   assert.deepEqual(registryFilenames, recipeFiles);
 
@@ -124,10 +124,10 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.equal(EMOJI_RE.test(termRaw), false, 'terminology.json must contain zero UI emojis');
 
   const terminology = JSON.parse(termRaw);
-  assert.equal(terminology.version, '6.5.0');
+  assert.equal(terminology.version, '6.6.0');
   assert.equal(terminology.disciplines.length, 13);
   assert.equal(terminology.disambiguations.length, 15);
-  assert.ok(terminology.terms.length >= 69);
+  assert.ok(terminology.terms.length >= 71);
 
   const termSlugs = new Set(terminology.terms.map((t) => t.slug));
   for (const disamb of terminology.disambiguations) {
@@ -166,11 +166,11 @@ test('lookupUiTerminology supports EN/VI diacritic-insensitive reverse lookup, d
   assert.ok(pairRes.matches.some((m) => m.slug === 'popover'));
 });
 
-test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 32 recipes across 4 frameworks', () => {
+test('adaptPatternForFramework generates genuine, audit-clean semantic code for all 33 recipes across 4 frameworks', () => {
   const registry = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
   );
-  assert.equal(registry.items.length, 32);
+  assert.equal(registry.items.length, 33);
 
   for (const fw of SUPPORTED_FRAMEWORKS) {
     const seen = new Set();
@@ -204,17 +204,17 @@ test('adaptPatternForFramework generates genuine, audit-clean semantic code for 
   assert.match(fb.starterCode, /popover="auto"/);
 });
 
-test('all 32 recipes and all 128 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
+test('all 33 recipes and all 132 framework-adapted variants pass strict static UI audit with 0 errors and 0 warnings', () => {
   const recipesDir = path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'recipes');
   const recipeAudit = auditDirectory(recipesDir);
-  assert.equal(recipeAudit.scannedFiles, 32);
+  assert.equal(recipeAudit.scannedFiles, 33);
   assert.equal(recipeAudit.errors, 0, `Recipe audit errors: ${JSON.stringify(recipeAudit.findings)}`);
   assert.equal(recipeAudit.warnings, 0, `Recipe audit warnings: ${JSON.stringify(recipeAudit.findings)}`);
 
   const registry = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, 'skills', 'precision-lab-ui', 'assets', 'registry.json'), 'utf8')
   );
-  assert.equal(registry.items.length, 32);
+  assert.equal(registry.items.length, 33);
 
   const targetFilenameByFramework = {
     react: 'Comp.tsx',
@@ -235,5 +235,5 @@ test('all 32 recipes and all 128 framework-adapted variants pass strict static U
       variantCount += 1;
     }
   }
-  assert.equal(variantCount, 128);
+  assert.equal(variantCount, 132);
 });

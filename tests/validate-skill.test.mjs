@@ -283,11 +283,11 @@ test('validateSkillRepo validates terminology.json and catches invalid recipeSlu
   }
 });
 
-test('validateSkillRepo passes on canonical v6.5.0 repo with 32 recipes, 6 blocks, 14 refs, 20 rules, 19 resources, and <11.5KB diet', () => {
+test('validateSkillRepo passes on canonical v6.6.0 repo with 33 recipes, 7 blocks, 14 refs, 20 rules, 19 resources, and <11.5KB diet', () => {
   const res = validateSkillRepo();
   assert.equal(res.valid, true, `Expected canonical repo valid, got: ${res.errors.join('; ')}`);
-  assert.equal(res.stats.recipeCount, 32);
-  assert.equal(res.stats.blockCount, 6);
+  assert.equal(res.stats.recipeCount, 33);
+  assert.equal(res.stats.blockCount, 7);
   assert.equal(res.stats.referenceCount, 14);
   assert.equal(res.stats.staticRuleCount, 20);
   assert.equal(res.stats.resourceCount, 19);

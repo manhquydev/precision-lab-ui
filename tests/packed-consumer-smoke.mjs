@@ -143,6 +143,16 @@ try {
   assert.equal(creativeParsed.direction.brand, 'Smoke Co');
   assert.equal(creativeParsed.direction.polarity, 'light-only');
 
+  const previewOutPath = join(consumer, 'preview.html');
+  run(process.execPath, [
+    'node_modules/precision-lab-ui/skills/precision-lab-ui/scripts/creative-engine.mjs',
+    '--intent', 'neighborhood bookshop', '--emit-preview', previewOutPath,
+  ]);
+  const previewHtmlOut = readFileSync(previewOutPath, 'utf8');
+  assert.match(previewHtmlOut, /<!doctype html>/i);
+  assert.match(previewHtmlOut, /375px/);
+  assert.match(previewHtmlOut, /1440px/);
+
   // Smoke --pilot-session snapshot binding in an initialized git consumer repo
   run('git', ['init']);
   run('git', ['config', 'user.email', 'smoke@example.com']);

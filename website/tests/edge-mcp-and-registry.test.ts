@@ -112,10 +112,10 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       'slug',
     ]);
     const recipeTool = listRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    expect(recipeTool?.description).toContain('32 recipes');
+    expect(recipeTool?.description).toContain('33 recipes');
     expect(recipeTool?.description).toContain('14 refs');
     const searchTool = listRes.result.tools.find((t) => t.name === 'search_pattern_registry');
-    expect(searchTool?.description).toContain('32 recipes');
+    expect(searchTool?.description).toContain('33 recipes');
     const toolDefsBytes = new TextEncoder().encode(JSON.stringify(listRes.result.tools)).length;
     expect(toolDefsBytes).toBeLessThan(11500);
 
@@ -370,7 +370,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       params: { uri: 'precision-lab://registry/json' },
     })) as { result: { contents: Array<{ mimeType: string; text: string }> } };
     expect(regRes.result.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(32);
+    expect(JSON.parse(regRes.result.contents[0].text).items).toHaveLength(33);
 
     const refRes = (await handleEdgeMcpMessage({
       jsonrpc: '2.0',
@@ -402,8 +402,8 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
 
     const index = buildShadcnRegistryIndex();
     expect(index.$schema).toBe('https://ui.shadcn.com/schema/registry.json');
-    expect(index.items).toHaveLength(38);
-    expect(index.items.filter((i) => i.type === 'registry:block')).toHaveLength(6);
+    expect(index.items).toHaveLength(40);
+    expect(index.items.filter((i) => i.type === 'registry:block')).toHaveLength(7);
 
     const item = buildShadcnRegistryItem('command-palette');
     expect(item).not.toBeNull();
@@ -649,7 +649,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
       }
     }
 
-    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(32);
+    expect(Object.keys(ADAPTED_RECIPES_DATA)).toHaveLength(33);
     for (const recipe of RECIPES) {
       for (const fw of ['react', 'vue', 'svelte', 'web-components'] as const) {
         const adapted = ADAPTED_RECIPES_DATA[recipe.slug]?.[fw];
@@ -751,7 +751,7 @@ describe('Edge MCP JSON-RPC 2.0 server', () => {
     expect(viRes.result.structuredContent.version).toBe(SKILL_VERSION);
     expect(viRes.result.structuredContent.compact).toBe(true);
     expect(viRes.result.structuredContent.nextAction).toBeTruthy();
-    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(69);
+    expect(viRes.result.structuredContent.totalTerms).toBeGreaterThanOrEqual(71);
     expect(viRes.result.structuredContent.totalMatches).toBeGreaterThanOrEqual(1);
     expect(viRes.result.structuredContent.matches.length).toBeLessThanOrEqual(8);
     expect(viRes.result.structuredContent.matches.some((m) => m.slug === 'back-to-top')).toBe(true);
