@@ -1919,7 +1919,7 @@ function emitDesignMd(model, contrastReport) {
     return [
       `# ${model.brand} — DESIGN.md`,
       ``,
-      `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v6.3.0\`)`,
+      `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v6.4.0\`)`,
       ``,
       `## Single-Polarity Token Matrix (${colLabel})`,
       ``,
@@ -1949,7 +1949,7 @@ function emitDesignMd(model, contrastReport) {
   return [
     `# ${model.brand} — DESIGN.md`,
     ``,
-    `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v6.3.0\`)`,
+    `> Compiled by Precision Lab UI W3C DTCG 2025.10 Compiler (\`v6.4.0\`)`,
     ``,
     `## Dual-Polarity Token Matrix`,
     ``,

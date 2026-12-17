@@ -1,5 +1,5 @@
 {
-  "version": "6.3.0",
+  "version": "6.4.0",
   "disciplines": [
     {
       "id": "ui",
@@ -2741,6 +2741,71 @@
       "a11yNotes": "Keep cycle toggles >= 44px, wrap the invoice table in overflow-x-auto, and use native <dialog closedby='any'> for confirmation.",
       "aiPrompt": "Use BillingAndQuotaPlans from billing-and-quota-plans with >= 44px cycle toggle, native <dialog> confirmation, and overflow-x-auto invoices.",
       "recipeSlug": "billing-and-quota-plans",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "split-pane-inspector",
+      "canonicalName": "Split-Pane Inspector",
+      "category": "layout",
+      "disciplines": [
+        "ui",
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "master-detail side inspector",
+        "inbox list with right detail pane",
+        "split view queue and inspector"
+      ],
+      "casualPhrasesVi": [
+        "giao diện hai cột danh sách và chi tiết",
+        "khung kiểm tra chi tiết bên phải",
+        "bố cục master-detail cho hàng đợi"
+      ],
+      "summary": "A master-detail workspace pairing a scrollable item list on the left with a sticky inspector on the right and a mobile dialog sheet.",
+      "summaryVi": "Không gian làm việc hai cột gồm danh sách bên trái, khung chi tiết cố định bên phải và hộp thoại chi tiết trên di động.",
+      "confusedWith": [
+        "responsive-app-shell",
+        "admin-data-table"
+      ],
+      "whenToUse": "Reviewing, approving, or inspecting records without losing list context.",
+      "avoidWhen": "Purely read-only bulk comparison across many columns; use admin-data-table instead.",
+      "a11yNotes": "Support ArrowUp/ArrowDown/Home/End roving selection, >= 44px row targets, and native <dialog closedby='any'> on mobile.",
+      "aiPrompt": "Use SplitPaneTriageInspector from split-pane-triage-inspector with sticky desktop inspector and mobile <dialog> sheet.",
+      "recipeSlug": "split-pane-triage-inspector",
+      "blueprintSurface": "admin-ops"
+    },
+    {
+      "slug": "triage-queue",
+      "canonicalName": "Triage Queue",
+      "category": "editorial-ops",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "priority review inbox",
+        "urgent approval queue",
+        "ops incident triage list"
+      ],
+      "casualPhrasesVi": [
+        "hàng đợi phân loại ưu tiên",
+        "danh sách xử lý yêu cầu khẩn cấp",
+        "hàng đợi duyệt sự cố vận hành"
+      ],
+      "summary": "A priority-filtered operational queue (All, Urgent, Needs Review) with keyboard navigation and explicit approve or assign actions.",
+      "summaryVi": "Hàng đợi vận hành lọc theo mức độ ưu tiên (Tất cả, Khẩn, Cần duyệt) với điều hướng bàn phím và thao tác duyệt hoặc giao việc rõ ràng.",
+      "confusedWith": [
+        "faceted-filter-and-wizard",
+        "ai-approval-and-diff-review"
+      ],
+      "whenToUse": "Operations, support, or moderation queues where operators process items sequentially.",
+      "avoidWhen": "Multi-step form onboarding; use faceted-filter-and-wizard instead.",
+      "a11yNotes": "Expose aria-pressed on priority filter pills, announce state transitions politely, and guard Enter with IME composition checks.",
+      "aiPrompt": "Use SplitPaneTriageInspector from split-pane-triage-inspector with All/Urgent/Needs Review filters and <= 6 inspector fields.",
+      "recipeSlug": "split-pane-triage-inspector",
       "blueprintSurface": "admin-ops"
     }
   ]
