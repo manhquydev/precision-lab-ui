@@ -814,9 +814,64 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
     const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
     for (const locale of SUPPORTED_LOCALES) {
       const copy = getAuditCopy(locale);
-      expect(copy.eyebrow).toContain('26');
-      expect(copy.noFindingsDesc).toContain('26');
+      expect(copy.eyebrow).toContain('29');
+      expect(copy.noFindingsDesc).toContain('29');
       for (const rule of w12Rules) {
+        const hint = getRemediationHint(locale, rule);
+        expect(hint.trim().length).toBeGreaterThan(0);
+        expect(emojiRe.test(hint)).toBe(false);
+      }
+    }
+  });
+
+  it('matches 1-to-1 across unpaired-polarity-surface, ssr-hydration-hazard, form-submit-hazard, and 6-locale copy', () => {
+    const sampleComponent = [
+      'export function CheckoutCard({ isDarkPreview }: { isDarkPreview: boolean }) {',
+      '  const [sessionId] = useState(() => localStorage.getItem("sid"));',
+      '  const handleCheckoutSubmit = async () => {};',
+      '  return (',
+      '    <section className="bg-white text-slate-900 border-zinc-200 p-6">',
+      '      <div className={isDarkPreview ? "bg-slate-900" : "bg-white"}>Preview</div>',
+      '      <span>{Date.now()}</span>',
+      '      <form className="mt-4"><input id="coupon" /></form>',
+      '      <form onSubmit={handleCheckoutSubmit}>',
+      '        <button type="submit">Pay {sessionId}</button>',
+      '      </form>',
+      '    </section>',
+      '  );',
+      '}',
+    ].join('\n');
+
+    const webFindings = webCollectUxHeuristics('src/components/CheckoutCard.tsx', sampleComponent);
+    const cliFindings = cliCollectUxHeuristics('src/components/CheckoutCard.tsx', sampleComponent);
+    expect(webFindings).toEqual(cliFindings);
+    expect(webFindings.some((f) => f.rule === 'unpaired-polarity-surface')).toBe(true);
+    expect(webFindings.some((f) => f.rule === 'ssr-hydration-hazard')).toBe(true);
+    expect(webFindings.some((f) => f.rule === 'form-submit-hazard')).toBe(true);
+
+    const lightContract = webParseDesignContract('Preset: a4-duo\nPolarity: light-only\n');
+    const cliLightContract = cliParseDesignContract('Preset: a4-duo\nPolarity: light-only\n');
+    expect(
+      webCollectUxHeuristics('src/components/CheckoutCard.tsx', sampleComponent, {
+        designContract: lightContract,
+      })
+    ).toEqual(
+      cliCollectUxHeuristics('src/components/CheckoutCard.tsx', sampleComponent, {
+        designContract: cliLightContract,
+      })
+    );
+
+    const w13Rules = [
+      'unpaired-polarity-surface',
+      'ssr-hydration-hazard',
+      'form-submit-hazard',
+    ] as const;
+    const emojiRe = /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}/u;
+    for (const locale of SUPPORTED_LOCALES) {
+      const copy = getAuditCopy(locale);
+      expect(copy.eyebrow).toContain('29');
+      expect(copy.noFindingsDesc).toContain('29');
+      for (const rule of w13Rules) {
         const hint = getRemediationHint(locale, rule);
         expect(hint.trim().length).toBeGreaterThan(0);
         expect(emojiRe.test(hint)).toBe(false);
