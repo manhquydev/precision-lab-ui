@@ -9,6 +9,8 @@ import {
 
 export const VALID_REGISTRY_PRESETS = Object.freeze(Object.keys(PRESETS));
 export const VALID_REGISTRY_POLARITIES = Object.freeze([...VALID_POLARITIES]);
+export const PRECISION_REGISTRY_ORIGIN = 'https://precision-lab-ui.manhquydev.workers.dev';
+export const PRECISION_REGISTRY_NAMESPACE_URL = `${PRECISION_REGISTRY_ORIGIN}/r/{name}.json`;
 
 /**
  * Normalize polarity string, accepting the `dual-polarity` alias for `dual`.
@@ -134,6 +136,33 @@ export function buildShadcnCssVars(options = {}) {
   return { theme, light, dark };
 }
 
+function buildRegistryMeta(tokens, preset, polarity) {
+  if (polarity === 'dark-only') {
+    return {
+      preset,
+      polarity,
+      primary: tokens.primaryDark.toLowerCase(),
+      secondary: tokens.secondaryDark.toLowerCase(),
+    };
+  }
+  if (polarity === 'light-only') {
+    return {
+      preset,
+      polarity,
+      primary: tokens.primary.toLowerCase(),
+      secondary: tokens.secondary.toLowerCase(),
+    };
+  }
+  return {
+    preset,
+    polarity,
+    primary: tokens.primary.toLowerCase(),
+    secondary: tokens.secondary.toLowerCase(),
+    primaryDark: tokens.primaryDark.toLowerCase(),
+    secondaryDark: tokens.secondaryDark.toLowerCase(),
+  };
+}
+
 /**
  * Build a complete shadcn `registry:theme` item JSON object.
  * @param {object} [options]
@@ -163,30 +192,6 @@ export function buildShadcnThemeRegistryItem(options = {}) {
 
   const name = preset === 'a4-duo' ? 'precision-theme' : `precision-theme-${preset}`;
 
-  const meta =
-    polarity === 'dark-only'
-      ? {
-          preset,
-          polarity,
-          primary: tokens.primaryDark.toLowerCase(),
-          secondary: tokens.secondaryDark.toLowerCase(),
-        }
-      : polarity === 'light-only'
-        ? {
-            preset,
-            polarity,
-            primary: tokens.primary.toLowerCase(),
-            secondary: tokens.secondary.toLowerCase(),
-          }
-        : {
-            preset,
-            polarity,
-            primary: tokens.primary.toLowerCase(),
-            secondary: tokens.secondary.toLowerCase(),
-            primaryDark: tokens.primaryDark.toLowerCase(),
-            secondaryDark: tokens.secondaryDark.toLowerCase(),
-          };
-
   return {
     $schema: 'https://ui.shadcn.com/schema/registry-item.json',
     name,
@@ -194,6 +199,52 @@ export function buildShadcnThemeRegistryItem(options = {}) {
     title: `Precision Lab UI Theme (${preset})`,
     description: `Precision Lab UI ${polarity} theme tokens for the ${preset} preset with WCAG AA readable foregrounds.`,
     cssVars,
-    meta,
+    meta: buildRegistryMeta(tokens, preset, polarity),
+  };
+}
+
+/**
+ * Build a complete shadcn/cli v4 `registry:base` item JSON object.
+ * @param {object} [options]
+ * @returns {object}
+ */
+export function buildShadcnBaseRegistryItem(options = {}) {
+  const preset = options.preset ?? 'a4-duo';
+  const polarity = normalizeRegistryPolarity(options.polarity ?? 'dual');
+  const primary = options.primary ? normalizeHex(options.primary) : null;
+  const secondary = options.secondary ? normalizeHex(options.secondary) : null;
+
+  const tokens = resolveTokens({
+    brand: options.brand ?? 'Precision Lab',
+    preset,
+    polarity,
+    primary,
+    secondary,
+  });
+
+  const cssVars = buildShadcnCssVars({
+    brand: options.brand,
+    preset,
+    polarity,
+    primary,
+    secondary,
+  });
+
+  const name = preset === 'a4-duo' ? 'precision-base' : `precision-base-${preset}`;
+
+  return {
+    $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+    name,
+    type: 'registry:base',
+    title: `Precision Lab UI Base (${preset})`,
+    description: `Precision Lab UI ${polarity} base design system for the ${preset} preset with WCAG AA readable foregrounds.`,
+    dependencies: ['lucide-react'],
+    cssVars,
+    docs: 'Configured for @precision-lab namespace (npx shadcn@latest add @precision-lab/hero-section @precision-lab/pricing-section). Enforces WCAG AA >= 4.5:1 contrast invariants and dual-polarity semantic tokens.',
+    meta: {
+      ...buildRegistryMeta(tokens, preset, polarity),
+      namespace: '@precision-lab',
+      registryUrl: PRECISION_REGISTRY_NAMESPACE_URL,
+    },
   };
 }

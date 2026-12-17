@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PAGE_BLOCKS, RECIPES } from '@/generated/content';
 import {
+  buildShadcnBaseRegistryItem,
   buildShadcnCssVars,
   buildShadcnThemeRegistryItem,
   normalizeRegistryHex,
@@ -101,6 +102,16 @@ export async function handleRegistrySlugRequest(slug: string, request: Request):
       },
       400
     );
+  }
+
+  if (cleanSlug === 'base' || cleanSlug === 'precision-base') {
+    const baseItem = buildShadcnBaseRegistryItem({
+      preset: presetParam,
+      polarity,
+      primary,
+      secondary,
+    });
+    return jsonResponse(baseItem, 200);
   }
 
   if (cleanSlug === 'theme' || cleanSlug === 'precision-theme') {

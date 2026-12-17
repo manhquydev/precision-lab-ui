@@ -7,15 +7,19 @@ import zlib from 'node:zlib';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   DEVICE_PRESETS,
+  LIVE_REMEDIATION,
   LIVE_RULE_SEVERITY,
+  buildLiveAiRepairPrompt,
   comparePngBuffers,
   decodePng,
   evaluatePageSnapshot,
+  formatLiveMarkdownReport,
   parseArgs,
   parseCssColorLuminance,
   parseGradientStops,
   resolvePlaywright,
   runLiveAudit,
+  runLiveAuditCli,
 } from '../skills/precision-lab-ui/scripts/audit-live.mjs';
 
 const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/audit-live.mjs');
@@ -37,6 +41,8 @@ test('parseArgs parses defaults, all flags, and rejects invalid values', () => {
     maskSelectors: null,
     timeout: 15000,
     format: 'text',
+    repairPrompt: false,
+    agent: 'generic',
     strict: false,
     help: false,
   });
@@ -992,5 +998,152 @@ test('collectDomSnapshot fixed-overlap includes button[type=button], a, position
   } finally {
     globalThis.window = prevWindow;
     globalThis.document = prevDocument;
+  }
+});
+
+test('LIVE_REMEDIATION, buildLiveAiRepairPrompt, formatLiveMarkdownReport, and CLI --repair-prompt/--format markdown', async () => {
+  for (const rule of Object.keys(LIVE_RULE_SEVERITY)) {
+    assert.equal(typeof LIVE_REMEDIATION[rule], 'string');
+    assert.ok(LIVE_REMEDIATION[rule].length > 10, `Missing remediation for ${rule}`);
+  }
+
+  const mdParsed = parseArgs(['https://example.com', '--format', 'markdown', '--repair-prompt', '--agent', 'antigravity']);
+  assert.equal(mdParsed.format, 'markdown');
+  assert.equal(mdParsed.repairPrompt, true);
+  assert.equal(mdParsed.agent, 'antigravity');
+  assert.throws(() => parseArgs(['https://example.com', '--format', 'xml']), /Invalid --format/);
+  assert.throws(() => parseArgs(['https://example.com', '--agent', 'unknown']), /Invalid --agent/);
+
+  const cleanResult = {
+    status: 'pass',
+    url: 'https://example.com',
+    checksRun: 2,
+    errors: 0,
+    warnings: 0,
+    passed: true,
+    findings: [],
+  };
+  assert.equal(buildLiveAiRepairPrompt(cleanResult, 'claude'), '');
+  const cleanMd = formatLiveMarkdownReport(cleanResult);
+  assert.match(cleanMd, /## Precision Lab Live UI Audit/);
+  assert.match(cleanMd, /No live DOM or visual findings detected/);
+
+  const failingResult = {
+    status: 'fail',
+    url: 'https://example.com/pricing',
+    checksRun: 2,
+    errors: 1,
+    warnings: 1,
+    passed: false,
+    findings: [
+      {
+        rule: 'horizontal-overflow',
+        severity: 'error',
+        viewport: 'mobile',
+        theme: 'dark',
+        route: '/pricing',
+        selector: '.hero-grid',
+        message: 'scrollWidth 420px exceeds innerWidth 375px',
+      },
+      {
+        rule: 'cls-threshold',
+        severity: 'warn',
+        viewport: 'desktop',
+        theme: 'light',
+        message: 'CLS 0.14 exceeds 0.1',
+      },
+    ],
+  };
+
+  const prompt = buildLiveAiRepairPrompt(failingResult, 'claude');
+  assert.match(prompt, /\[Claude Code — Surgical UX\/A11y Repair — Live Browser Critic\]/);
+  assert.match(prompt, /Target URL: https:\/\/example\.com\/pricing/);
+  assert.match(prompt, /Selector: \.hero-grid/);
+  assert.match(prompt, /horizontal-overflow/);
+  assert.match(prompt, /cls-threshold/);
+  assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(prompt), false);
+
+  const mdWithPrompt = formatLiveMarkdownReport({
+    ...failingResult,
+    repairPrompt: prompt,
+    targetAgent: 'claude',
+  });
+  assert.match(mdWithPrompt, /### Findings/);
+  assert.match(mdWithPrompt, /### AI Repair Prompt \(claude\)/);
+  assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(mdWithPrompt), false);
+
+  // End-to-end CLI test with fake playwright package via --playwright-from
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pl-live-cli-'));
+  try {
+    const pwDir = path.join(tmpDir, 'node_modules', 'playwright');
+    fs.mkdirSync(pwDir, { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'pw-stub', type: 'module' }));
+    fs.writeFileSync(
+      path.join(pwDir, 'package.json'),
+      JSON.stringify({ name: 'playwright', type: 'module', exports: './index.mjs' })
+    );
+    fs.writeFileSync(
+      path.join(pwDir, 'index.mjs'),
+      `export const chromium = {
+        async launch() {
+          return {
+            async newContext() {
+              return {
+                async newPage() {
+                  return {
+                    on() {},
+                    setDefaultTimeout() {},
+                    async emulateMedia() {},
+                    async goto() {},
+                    async evaluate() {
+                      return {
+                        viewport: 'mobile',
+                        theme: 'dark',
+                        scrollWidth: 420,
+                        innerWidth: 375,
+                        bgLuminance: 0.02,
+                        smallInputs: [],
+                        smallTouchTargets: [],
+                        hasReducedMotionRule: true,
+                        brokenImages: [],
+                        fixedOverlaps: [],
+                        lowContrastSamples: [],
+                        clsScore: 0,
+                        pageErrors: [],
+                        hydrationErrors: [],
+                      };
+                    },
+                    async close() {},
+                  };
+                },
+                async close() {},
+              };
+            },
+            async close() {},
+          };
+        },
+      };`
+    );
+
+    const cliRes = await runLiveAuditCli([
+      'https://example.com',
+      '--theme',
+      'dark',
+      '--viewports',
+      'mobile',
+      '--playwright-from',
+      tmpDir,
+      '--format',
+      'json',
+      '--repair-prompt',
+      '--agent',
+      'cursor',
+    ]);
+    assert.equal(cliRes.exitCode, 1);
+    assert.equal(cliRes.targetAgent, 'cursor');
+    assert.match(cliRes.repairPrompt, /\[Cursor Agent — Surgical UX\/A11y Repair — Live Browser Critic\]/);
+    assert.match(cliRes.repairPrompt, /horizontal-overflow/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
