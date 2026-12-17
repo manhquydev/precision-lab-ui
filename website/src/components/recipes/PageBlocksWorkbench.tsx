@@ -17,6 +17,8 @@ import { ADAPTED_BLOCKS_DATA, PAGE_BLOCKS } from '@/generated/content';
 import { useI18n } from '@/lib/i18n';
 import type { TargetFramework } from '@/server/edge-mcp';
 import { RECIPES_COPY } from './recipes-copy';
+import { AccessibleChartAndTelemetryDemo } from './AccessibleChartAndTelemetryDemo';
+import { AccessibleKanbanAndBoardDemo } from './AccessibleKanbanAndBoardDemo';
 
 type StageWidth = 'full' | 'tablet' | 'mobile';
 
@@ -750,6 +752,28 @@ function AsyncAnalyticsWorkbenchPreview() {
   );
 }
 
+function ProductAnalyticsAndKanbanPreview() {
+  return (
+    <div
+      data-block="block-product-analytics-and-kanban"
+      className="min-w-0 space-y-4 overflow-x-clip rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-4 text-[var(--text-primary)]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            Editorial &amp; Ops Workbench
+          </p>
+          <h4 className="text-sm font-semibold text-[var(--text-primary)]">
+            Product Analytics &amp; Kanban Operations
+          </h4>
+        </div>
+      </div>
+      <AccessibleChartAndTelemetryDemo />
+      <AccessibleKanbanAndBoardDemo />
+    </div>
+  );
+}
+
 export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWorkbenchProps) {
   const { locale } = useI18n();
   const copy = RECIPES_COPY[locale].blocksSection;
@@ -800,6 +824,8 @@ export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWor
         return <AsyncAnalyticsWorkbenchPreview />;
       case 'block-booking-and-onboarding-flow':
         return <BookingAndOnboardingFlowPreview />;
+      case 'block-product-analytics-and-kanban':
+        return <ProductAnalyticsAndKanbanPreview />;
       default:
         return <AiChatStudioPreview />;
     }

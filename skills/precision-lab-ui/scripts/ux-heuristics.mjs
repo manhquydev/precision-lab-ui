@@ -50,6 +50,9 @@ export const UX_REMEDIATION = {
   'unpaired-polarity-surface': 'Pair hardcoded light-only utilities (`bg-white`, `bg-gray-50`, `text-slate-900`, `border-zinc-200`) with `dark:` variants or semantic CSS variables.',
   'ssr-hydration-hazard': 'Defer browser-only (`localStorage`, `window`, `navigator`) and non-deterministic (`Date.now()`, `Math.random()`) reads to `useEffect` or client-only state.',
   'form-submit-hazard': 'Wire `<form>` with `onSubmit` (or `action`/`method="dialog"`) and guard async submit buttons with `disabled` or `aria-disabled`.',
+  'touch-hover-only-disclosure': 'Pair `group-hover:` disclosure controls with `focus-visible:`, `group-focus-within:`, or mobile `max-md:` visibility so touch and keyboard users can reach them.',
+  'destructive-action-unguarded': 'Guard irreversible destructive buttons (delete account/project, revoke token/access, drop table) behind an `AlertDialog`/`ConfirmDialog` or explicit two-step confirmation state.',
+  'accessible-chart-and-svg': 'Add `aria-label`, `aria-labelledby`, or a `<title>` element to chart-scale `<svg>` elements, or mark decorative SVGs with `aria-hidden="true"`.',
 };
 
 export const UX_PATCH_EXAMPLES = {
@@ -236,6 +239,18 @@ export const UX_PATCH_EXAMPLES = {
   'form-submit-hazard': {
     replacementHint: 'Attach `onSubmit` to `<form>` and disable `type="submit"` buttons while an async submission is pending.',
     patchExample: '<form onSubmit={handleSubmit}><button type="submit" disabled={isSubmitting}>Save</button></form>',
+  },
+  'touch-hover-only-disclosure': {
+    replacementHint: 'Keep hover-revealed controls reachable via `group-focus-within:`, `focus-visible:`, or `max-md:opacity-100` on touch devices.',
+    patchExample: 'className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 max-md:opacity-100"',
+  },
+  'destructive-action-unguarded': {
+    replacementHint: 'Open a confirmation `AlertDialog` or `ConfirmDialog` before executing irreversible destructive mutations.',
+    patchExample: '<button type="button" onClick={() => setConfirmOpen(true)}>Delete project</button>',
+  },
+  'accessible-chart-and-svg': {
+    replacementHint: 'Provide `aria-label` (or a `<title>` child) on informative chart `<svg>` elements, or `aria-hidden="true"` if decorative.',
+    patchExample: '<svg viewBox="0 0 320 120" role="img" aria-label="Monthly active users trend">...</svg>',
   },
 };
 
@@ -1320,6 +1335,99 @@ export function collectUxHeuristics(filePath, content, options = {}) {
           message: 'Async form submit handler has `type="submit"` button(s) without `disabled` or `aria-disabled` pending guard.',
         });
       }
+    }
+  }
+
+  // 30. Touch/keyboard hover-only disclosure (<button> or <a> hidden until group-hover without focus/mobile fallback)
+  if (isUiMarkup) {
+    const hiddenControlRe = /(?:^|[\s"'`])(?:opacity-0|invisible|hidden)(?=[\s"'`]|$)/;
+    const groupHoverRevealRe = /\bgroup-hover:(?:opacity-100|visible|flex|inline-flex|block|inline-block)\b/;
+    const fallbackRevealRe = /(?:\bfocus-visible:|\bfocus:|\bgroup-focus-within:|\bmax-md:|\bmax-sm:)/;
+    for (const tag of tags) {
+      const tagName = tag.tagName.toLowerCase();
+      if (tagName !== 'button' && tagName !== 'a') continue;
+      if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+      if (!hiddenControlRe.test(tag.text) || !groupHoverRevealRe.test(tag.text)) continue;
+      if (fallbackRevealRe.test(tag.text)) continue;
+      findings.push({
+        file: filePath,
+        line: tag.startLine,
+        rule: 'touch-hover-only-disclosure',
+        severity: 'warn',
+        message: `\`<${tagName}>\` is hidden until \`group-hover:\` without a \`focus-visible:\`, \`group-focus-within:\`, or mobile (\`max-md:\`) fallback.`,
+      });
+    }
+  }
+
+  // 31. Unguarded destructive action (<button onClick> with destructive label and no confirmation dialog/state guard)
+  if (isUiMarkup && isNonTestComponent) {
+    const hasConfirmGuard =
+      /\b(?:dialog|alertdialog|AlertDialog|ConfirmDialog|ConfirmAlertDialog|window\.confirm|confirm\w*|isConfirming|pendingDelete|deleteTarget|aria-haspopup)\b/i.test(
+        content
+      );
+    if (!hasConfirmGuard) {
+      const destructiveActionRe =
+        /\b(?:Delete\s+(?:account|project|workspace|repository|database|organization|user|data)|Permanently\s+delete|Revoke\s+(?:all|token|api\s+key|access)|Destroy\s+(?:workspace|project|cluster)|Drop\s+table)\b/i;
+      for (const tag of tags) {
+        if (tag.tagName.toLowerCase() !== 'button') continue;
+        if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+        if (!/(?:\bonClick\b|@click\b|\bon:click\b)/i.test(tag.text)) continue;
+        const contextText = [
+          tag.text,
+          lines[tag.startLine - 1] || '',
+          lines[tag.startLine] || '',
+          lines[tag.endLine - 1] || '',
+          lines[tag.endLine] || '',
+        ].join(' ');
+        if (!destructiveActionRe.test(contextText)) continue;
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'destructive-action-unguarded',
+          severity: 'warn',
+          message: 'Destructive `<button>` triggers `onClick` without a confirmation dialog or two-step confirmation state.',
+        });
+      }
+    }
+  }
+
+  // 32. Accessible chart and SVG (chart-scale <svg> without aria-label, aria-labelledby, or <title>)
+  if (isUiMarkup) {
+    for (const tag of tags) {
+      if (tag.tagName.toLowerCase() !== 'svg') continue;
+      if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+      if (/\baria-hidden\s*=\s*(?:["']true["']|\{\s*true\s*\})/i.test(tag.text)) continue;
+      if (/\brole\s*=\s*["'](?:presentation|none)["']/i.test(tag.text)) continue;
+
+      const viewBoxMatch = tag.text.match(
+        /\bviewBox\s*=\s*["']\s*-?\d+(?:\.\d+)?[\s,]+-?\d+(?:\.\d+)?[\s,]+(\d+(?:\.\d+)?)/i
+      );
+      const widthMatch = tag.text.match(
+        /\bwidth\s*=\s*(?:["'](\d+(?:\.\d+)?)(?:px)?["']|\{\s*(\d+(?:\.\d+)?)\s*\})/i
+      );
+      const hasChartScaleWidth =
+        (viewBoxMatch && Number(viewBoxMatch[1]) >= 120) ||
+        (widthMatch && Number(widthMatch[1] || widthMatch[2]) >= 120) ||
+        /\bdata-chart\b/i.test(tag.text);
+      if (!hasChartScaleWidth) continue;
+
+      if (/\b(?:aria-label|aria-labelledby)\s*=/i.test(tag.text)) continue;
+
+      const isSelfClosing = /\/\s*>$/.test(tag.text);
+      if (!isSelfClosing) {
+        const fromSvgLine = lines.slice(tag.startLine - 1).join('\n');
+        const closeSvgIdx = fromSvgLine.search(/<\/svg\s*>/i);
+        const svgSlice = closeSvgIdx >= 0 ? fromSvgLine.slice(0, closeSvgIdx) : fromSvgLine.slice(0, 1200);
+        if (/<title(?:\s|>)/i.test(svgSlice)) continue;
+      }
+
+      findings.push({
+        file: filePath,
+        line: tag.startLine,
+        rule: 'accessible-chart-and-svg',
+        severity: 'warn',
+        message: 'Chart-scale `<svg>` lacks `aria-label`, `aria-labelledby`, or a `<title>` element (or `aria-hidden="true"` if decorative).',
+      });
     }
   }
 

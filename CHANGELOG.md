@@ -5,6 +5,24 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.7.0] - 2026-12-17
+
+### Added
+
+- **Semantic Token Migration Codemod & Critic Expansion (`29 -> 32` UX Heuristics):**
+  - Added `migrateToSemanticTokens` (`--migrate-tokens` CLI flag on `audit-ui.mjs`, `migrateTokens` on `audit_ux_surface`, and AuditSandbox codemod preview) plus Tailwind v4 color-wrap unwrapping in `applySafeUiFixes`.
+  - Added 3 UX heuristics (`touch-hover-only-disclosure`, `destructive-action-unguarded`, `accessible-chart-and-svg`) in `skills/precision-lab-ui/scripts/ux-heuristics.mjs`, `audit-ui.mjs`, and `website/src/lib/audit-engine.ts` with 6-locale remediation hints.
+- **`@precision-lab` `components.json` Bootstrap, `/r/base.json` & Live Browser Repair Prompt:**
+  - Added `buildShadcnBaseRegistryItem` in `shadcn-registry.mjs` and `website/src/lib/shadcn-registry-vars.ts`, served via `/r/base.json` in `website/src/routes/r.$slug.ts`, and wired `@precision-lab` into `components.json` during `scan-project.mjs --bootstrap`.
+  - Added `LIVE_REMEDIATION`, `buildLiveAiRepairPrompt`, and `--repair-prompt` / `--format markdown` in `audit-live.mjs`.
+- **Accessible Chart & Kanban Recipes (`33 -> 35` Recipes, `7 -> 8` Page Blocks, `71 -> 74` Terms):**
+  - Added Recipe #34 `accessible-chart-and-telemetry` (`AccessibleChartAndTelemetryDemo`) and Recipe #35 `accessible-kanban-and-board` (`AccessibleKanbanAndBoardDemo`) with 4-framework adapters (`react`, `vue`, `svelte`, `web-components`).
+  - Added Page Block #8 `block-product-analytics-and-kanban` (`Product Analytics & Kanban Operations Workbench`) and 3 EN/VI terms (`accessible-data-chart`, `kanban-board`, `token-codemod`).
+
+### Changed
+
+- **MCP Local + Edge 1-to-1 Parity (`< 11.5KB` Schema Diet) & Registry Origin:** Wired `migrateTokens` on `audit_ux_surface` in `mcp/tools.mjs` and `website/src/server/edge-mcp.ts`, and aligned `buildShadcnRegistryIndex()` `homepage` to `REGISTRY_ORIGIN`.
+
 ## [6.6.0] - 2026-12-17
 
 ### Added

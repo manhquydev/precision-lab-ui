@@ -1,3 +1,6 @@
+const PRECISION_REGISTRY_NAMESPACE_URL =
+  'https://precision-lab-ui.manhquydev.workers.dev/r/{name}.json';
+
 export type PrimitiveBase =
   | 'radix'
   | 'base-ui'
@@ -1692,11 +1695,16 @@ export function diagnoseProjectUiReadiness(
 
 export const VALID_BOOTSTRAP_AGENTS = ['claude', 'cursor', 'agents', 'all'] as const;
 export type BootstrapAgent = (typeof VALID_BOOTSTRAP_AGENTS)[number];
-export type BootstrapAction = 'create' | 'overwrite' | 'skip-existing';
+export type BootstrapAction =
+  | 'create'
+  | 'overwrite'
+  | 'skip-existing'
+  | 'update-json'
+  | 'would-update-json';
 
 export interface BootstrapPlannedFile {
   path: string;
-  kind: 'design-contract' | 'guardrail' | 'realtime-hook';
+  kind: 'design-contract' | 'guardrail' | 'realtime-hook' | 'registry-config';
   exists: boolean;
   action: BootstrapAction;
   content: string;
@@ -1711,6 +1719,7 @@ export interface ProjectBootstrapPlan {
 export interface BootstrapPlanOptions {
   agent?: BootstrapAgent;
   force?: boolean;
+  dryRun?: boolean;
 }
 
 function synthesizeDesignMd(scanResult: ProjectScanResult): string {
@@ -1775,11 +1784,47 @@ function buildCursorHooksJson(): string {
   )}\n`;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function resolveComponentsJsonForBootstrap(
+  scanResult: ProjectScanResult,
+  doctorContext: { rawComponentsJson?: Record<string, unknown> | string | null }
+): Record<string, unknown> | null {
+  const raw = doctorContext.rawComponentsJson;
+  if (typeof raw === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (isPlainObject(parsed)) return parsed;
+    } catch {
+      return null;
+    }
+  }
+  if (isPlainObject(raw)) {
+    return raw;
+  }
+  const cj = scanResult.componentsJson;
+  if (cj?.present) {
+    const base: Record<string, unknown> = {};
+    if (cj.style !== null && cj.style !== undefined) base.style = cj.style;
+    if (cj.rsc !== null && cj.rsc !== undefined) base.rsc = cj.rsc;
+    if (cj.tsx !== null && cj.tsx !== undefined) base.tsx = cj.tsx;
+    if (cj.tailwind !== null && cj.tailwind !== undefined) base.tailwind = cj.tailwind;
+    if (cj.aliases !== null && cj.aliases !== undefined) base.aliases = cj.aliases;
+    if (cj.iconLibrary !== null && cj.iconLibrary !== undefined) base.iconLibrary = cj.iconLibrary;
+    if (isPlainObject(cj.registries)) base.registries = cj.registries;
+    return base;
+  }
+  return null;
+}
+
 export function planProjectUiBootstrap(
   scanResult: ProjectScanResult,
   doctorContext: ProjectDoctorContext & {
     claudeSettingsPresent?: boolean;
     cursorHooksPresent?: boolean;
+    rawComponentsJson?: Record<string, unknown> | string | null;
   } = {},
   options: BootstrapPlanOptions = {}
 ): ProjectBootstrapPlan {
@@ -1790,6 +1835,7 @@ export function planProjectUiBootstrap(
     );
   }
   const force = Boolean(options.force);
+  const dryRun = Boolean(options.dryRun);
   const claudeSettingsPresent = Boolean(
     doctorContext.claudeSettingsPresent ??
       (typeof doctorContext.claudeSettingsContent === 'string' &&
@@ -1849,12 +1895,49 @@ export function planProjectUiBootstrap(
     });
   }
 
+  const files: BootstrapPlannedFile[] = candidates.map((item) => ({
+    ...item,
+    action: item.exists ? (force ? 'overwrite' : 'skip-existing') : 'create',
+  }));
+
+  const rawComponentsJson = resolveComponentsJsonForBootstrap(scanResult, doctorContext);
+  if (rawComponentsJson) {
+    const existingRegistries = isPlainObject(rawComponentsJson.registries)
+      ? rawComponentsJson.registries
+      : {};
+    const hasPrecisionLab = Object.prototype.hasOwnProperty.call(
+      existingRegistries,
+      '@precision-lab'
+    );
+    const updatedComponentsJson: Record<string, unknown> = {
+      ...rawComponentsJson,
+      registries: {
+        ...existingRegistries,
+        '@precision-lab': PRECISION_REGISTRY_NAMESPACE_URL,
+      },
+    };
+    const action: BootstrapAction =
+      hasPrecisionLab && !force
+        ? 'skip-existing'
+        : dryRun
+          ? 'would-update-json'
+          : 'update-json';
+    files.push({
+      path: 'components.json',
+      kind: 'registry-config',
+      exists: true,
+      action,
+      content: `${JSON.stringify(
+        action === 'skip-existing' ? rawComponentsJson : updatedComponentsJson,
+        null,
+        2
+      )}\n`,
+    });
+  }
+
   return {
     agent,
     force,
-    files: candidates.map((item) => ({
-      ...item,
-      action: item.exists ? (force ? 'overwrite' : 'skip-existing') : 'create',
-    })),
+    files,
   };
 }

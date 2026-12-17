@@ -5,6 +5,7 @@ import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { isMainModule } from './is-main-module.mjs';
 import { PRESETS, resolveTokens } from './init-tokens.mjs';
+import { REPAIR_AGENT_HEADERS } from './ux-heuristics.mjs';
 
 export const LIVE_RULE_SEVERITY = {
   'horizontal-overflow': 'error',
@@ -20,6 +21,35 @@ export const LIVE_RULE_SEVERITY = {
   'accent-contrast-aa': 'error',
   'cls-threshold': 'warn',
   'visual-regression': 'warn',
+};
+
+export const LIVE_REMEDIATION = {
+  'horizontal-overflow':
+    'Remove fixed pixel widths or add overflow-x-hidden / max-w-full on the overflowing container so scrollWidth <= innerWidth on 375px viewports.',
+  'ios-input-zoom':
+    'Set computed font-size to at least 16px (e.g. text-base md:text-sm) on <input>, <textarea>, and <select> elements to prevent iOS Safari focus zoom.',
+  'touch-target-40':
+    'Increase interactive button or link hit area to at least 40px height (e.g. min-h-10 / h-10) on mobile viewports.',
+  'touch-target-44':
+    'Expand primary mobile touch targets to at least 44px x 44px (min-h-11 min-w-11) for comfortable tap ergonomics.',
+  'theme-polarity':
+    'Ensure dark mode sets dark background luminance (<= 0.15) and light mode sets light background luminance (>= 0.70) with matching color-scheme.',
+  'reduced-motion-guard':
+    'Respect prefers-reduced-motion: reduce (e.g. motion-reduce:transition-none motion-reduce:animate-none) so animated elements settle immediately.',
+  'page-error':
+    'Resolve the uncaught runtime pageerror exception thrown during page load or interaction.',
+  'hydration-error':
+    'Align SSR and client initial DOM output or defer client-only state into useEffect to eliminate React hydration mismatches.',
+  'broken-image':
+    'Ensure every visible <img> loads with complete === true and naturalWidth > 0 (check asset path, format, or fallback).',
+  'fixed-overlap':
+    'Add scroll-padding-top or main content top offset so fixed/sticky headers do not occlude interactive controls or headings.',
+  'accent-contrast-aa':
+    'Adjust foreground or accent background tokens so contrast ratio meets WCAG AA (>= 4.5:1 normal text, >= 3:1 large text).',
+  'cls-threshold':
+    'Reserve explicit width/height or aspect-ratio boxes for media and async slots so Cumulative Layout Shift (CLS) stays <= 0.1.',
+  'visual-regression':
+    'Inspect the visual diff against the baseline screenshot and fix unintended layout/style drift (or pass --update-baselines if intentional).',
 };
 
 export const DEVICE_PRESETS = {
@@ -520,7 +550,10 @@ Options:
   --diff-threshold <0..1>           Visual regression pixel diff ratio threshold (default: 0.02)
   --mask-selectors <csv>            CSS selectors to mask during visual regression screenshots
   --timeout <ms>                    Navigation timeout in ms (default: 15000)
-  --format <text|json>              Output format (default: text)
+  --format <text|json|markdown>     Output format (default: text)
+  --repair-prompt                   Emit a paste-ready AI repair prompt when findings exist
+  --agent <generic|claude|cursor|codex|antigravity>
+                                    Target AI agent header for --repair-prompt (default: generic)
   --strict                          Treat warnings as failures (exit code 1)
   -h, --help                        Show this help message
 `);
@@ -556,6 +589,8 @@ export function parseArgs(argv = []) {
     maskSelectors: null,
     timeout: 15000,
     format: 'text',
+    repairPrompt: false,
+    agent: 'generic',
     strict: false,
     help: false,
   };
@@ -646,10 +681,20 @@ export function parseArgs(argv = []) {
       }
       opts.timeout = Math.floor(val);
       i += 1;
+    } else if (arg === '--repair-prompt') {
+      opts.repairPrompt = true;
+    } else if (arg === '--agent') {
+      const val = argv[i + 1];
+      const validAgents = Object.keys(REPAIR_AGENT_HEADERS);
+      if (!val || !validAgents.includes(val)) {
+        throw new Error(`Invalid --agent "${val}". Expected one of: ${validAgents.join(', ')}.`);
+      }
+      opts.agent = val;
+      i += 1;
     } else if (arg === '--format') {
       const val = argv[i + 1];
-      if (!val || !['text', 'json'].includes(val)) {
-        throw new Error(`Invalid --format "${val}". Expected "text" or "json".`);
+      if (!val || !['text', 'json', 'markdown'].includes(val)) {
+        throw new Error(`Invalid --format "${val}". Expected "text", "json", or "markdown".`);
       }
       opts.format = val;
       i += 1;
@@ -1398,6 +1443,77 @@ export async function runLiveAudit(options = {}) {
   };
 }
 
+export function buildLiveAiRepairPrompt(result, targetAgent = 'generic') {
+  const findings = result?.findings;
+  if (!Array.isArray(findings) || findings.length === 0) return '';
+
+  const agentKey = Object.prototype.hasOwnProperty.call(REPAIR_AGENT_HEADERS, targetAgent)
+    ? targetAgent
+    : 'generic';
+  const header = REPAIR_AGENT_HEADERS[agentKey];
+  const lines = [
+    `[${header} — Live Browser Critic]`,
+    `Target URL: ${result.url || 'unknown'} (${result.checksRun ?? 0} check(s), ${result.errors ?? 0} error(s), ${result.warnings ?? 0} warning(s))`,
+    '',
+    'Fix ONLY the live browser audit findings listed below. Preserve existing routes, state, and API contracts—apply minimal, targeted CSS/DOM fixes.',
+    '',
+    'Findings:',
+  ];
+
+  findings.forEach((f, idx) => {
+    const routePart = f.route ? ` ${f.route}` : '';
+    const presetPart = f.preset ? ` [${f.preset}]` : '';
+    const context = `${f.viewport || 'unknown'}/${f.theme || 'unknown'}${routePart}${presetPart}`;
+    const fix = LIVE_REMEDIATION[f.rule] || f.message;
+    lines.push(`${idx + 1}. [${String(f.severity || 'warn').toUpperCase()}] (${context}) — ${f.rule}`);
+    if (f.selector) {
+      lines.push(`   Selector: ${f.selector}`);
+    }
+    lines.push(`   Issue: ${f.message}`);
+    lines.push(`   Fix: ${fix}`);
+  });
+
+  lines.push('');
+  lines.push('After applying fixes, re-run audit-live.mjs and verify 0 errors and 0 warnings.');
+  return lines.join('\n');
+}
+
+export function formatLiveMarkdownReport(result) {
+  const findings = Array.isArray(result?.findings) ? result.findings : [];
+  const lines = [
+    '## Precision Lab Live UI Audit',
+    '',
+    `- **URL:** \`${result?.url || 'unknown'}\``,
+    `- **Status:** ${result?.status || (result?.passed ? 'pass' : 'fail')}`,
+    `- **Checks:** ${result?.checksRun ?? 0} | **Errors:** ${result?.errors ?? 0} | **Warnings:** ${result?.warnings ?? 0}`,
+    '',
+  ];
+
+  if (findings.length === 0) {
+    lines.push('No live DOM or visual findings detected.');
+  } else {
+    lines.push('### Findings', '');
+    lines.push('| Severity | Context | Rule | Message | Remediation |');
+    lines.push('| --- | --- | --- | --- | --- |');
+    for (const f of findings) {
+      const routePart = f.route ? ` ${f.route}` : '';
+      const context = `${f.viewport || 'unknown'}/${f.theme || 'unknown'}${routePart}`;
+      const remediation = LIVE_REMEDIATION[f.rule] || '';
+      const safeMsg = String(f.message || '').replace(/\|/g, '\\|');
+      const safeRem = String(remediation).replace(/\|/g, '\\|');
+      lines.push(
+        `| ${String(f.severity || 'warn').toUpperCase()} | ${context} | \`${f.rule}\` | ${safeMsg} | ${safeRem} |`
+      );
+    }
+  }
+
+  if (result?.repairPrompt) {
+    lines.push('', `### AI Repair Prompt (${result.targetAgent || 'generic'})`, '', '```text', result.repairPrompt, '```');
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
 export async function runLiveAuditCli(argv = process.argv.slice(2)) {
   const opts = parseArgs(argv);
   if (opts.help) {
@@ -1413,27 +1529,42 @@ export async function runLiveAuditCli(argv = process.argv.slice(2)) {
   if (result.status === 'playwright_unavailable') {
     if (opts.format === 'json') {
       process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+    } else if (opts.format === 'markdown') {
+      process.stdout.write(formatLiveMarkdownReport(result));
     } else {
       process.stderr.write(`${result.message}\nInstall hint: ${result.installHint}\n`);
     }
     return result;
   }
 
+  const outputResult = { ...result };
+  if (opts.repairPrompt && Array.isArray(result.findings) && result.findings.length > 0) {
+    outputResult.repairPrompt = buildLiveAiRepairPrompt(result, opts.agent);
+    outputResult.targetAgent = opts.agent;
+  }
+
   if (opts.format === 'json') {
-    process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+    process.stdout.write(JSON.stringify(outputResult, null, 2) + '\n');
+  } else if (opts.format === 'markdown') {
+    process.stdout.write(formatLiveMarkdownReport(outputResult));
   } else {
     process.stdout.write(
-      `Precision Lab Live UI Audit: ${result.checksRun} check(s), ${result.errors} error(s), ${result.warnings} warning(s)\n`
+      `Precision Lab Live UI Audit: ${outputResult.checksRun} check(s), ${outputResult.errors} error(s), ${outputResult.warnings} warning(s)\n`
     );
-    for (const f of result.findings) {
+    for (const f of outputResult.findings) {
       const routePart = f.route ? ` ${f.route}` : '';
       process.stdout.write(
         `  [${f.severity.toUpperCase()}] (${f.viewport}/${f.theme}${routePart}) ${f.rule}: ${f.message}\n`
       );
     }
+    if (outputResult.repairPrompt) {
+      process.stdout.write(
+        `\n--- AI Repair Prompt (${outputResult.targetAgent}) ---\n${outputResult.repairPrompt}\n`
+      );
+    }
   }
 
-  return result;
+  return outputResult;
 }
 
 if (isMainModule(import.meta.url)) {

@@ -1,5 +1,5 @@
 {
-  "version": "6.6.0",
+  "version": "6.7.0",
   "disciplines": [
     {
       "id": "ui",
@@ -2935,6 +2935,101 @@
       "aiPrompt": "Use ProgressiveBookingAndFormFlow from progressive-booking-and-form-flow for 3-step slot selection, validated details, and confirmation.",
       "recipeSlug": "progressive-booking-and-form-flow",
       "blueprintSurface": "bilingual-form"
+    },
+    {
+      "slug": "accessible-data-chart",
+      "canonicalName": "Accessible Data Chart",
+      "category": "editorial-ops",
+      "disciplines": [
+        "ui",
+        "a11y",
+        "ax"
+      ],
+      "casualPhrases": [
+        "keyboard accessible svg chart",
+        "multi-series telemetry graph",
+        "chart with data table fallback"
+      ],
+      "casualPhrasesVi": [
+        "bieu do svg ho tro ban phim",
+        "bieu do du lieu da chuoi",
+        "bieu do kem bang du lieu"
+      ],
+      "summary": "A pure SVG chart with role=\"img\", <title>, keyboard-focusable points, non-color stroke/dash/marker encoding, and a toggleable HTML table.",
+      "summaryVi": "Biểu đồ SVG thuần có role=\"img\", <title>, điểm dữ liệu focus bằng bàn phím, phân biệt chuỗi không chỉ dựa vào màu và bảng dữ liệu đi kèm.",
+      "confusedWith": [
+        "kpi-and-sparkline-telemetry",
+        "data-visualization-kpi"
+      ],
+      "whenToUse": "Time-series telemetry, SLA trends, or multi-series metrics needing keyboard inspection and screen-reader table parity.",
+      "avoidWhen": "Single-number KPI cards where a compact sparkline or numeric readout suffices.",
+      "a11yNotes": "Provide role=\"img\", aria-label, <title>, tabIndex={0} points with ArrowLeft/ArrowRight navigation, and an overflow-x-auto table.",
+      "aiPrompt": "Use AccessibleChartAndTelemetry from accessible-chart-and-telemetry with keyboard point readout and toggleable data table.",
+      "recipeSlug": "accessible-chart-and-telemetry",
+      "blueprintSurface": "bento-grid"
+    },
+    {
+      "slug": "kanban-board",
+      "canonicalName": "Kanban Board",
+      "category": "editorial-ops",
+      "disciplines": [
+        "ux",
+        "ixd",
+        "a11y"
+      ],
+      "casualPhrases": [
+        "drag and drop task board",
+        "accessible kanban columns",
+        "optimistic card status board"
+      ],
+      "casualPhrasesVi": [
+        "bang kanban keo tha",
+        "bang cong viec theo cot",
+        "bang trang thai ho tro ban phim"
+      ],
+      "summary": "A multi-column workflow board supporting keyboard grab/move/drop, >= 44px touch move buttons, pointer DnD, and optimistic rollback.",
+      "summaryVi": "Bảng công việc nhiều cột hỗ trợ di chuyển bằng bàn phím, nút chạm >= 44px, kéo thả chuột và hoàn tác lạc quan khi lỗi.",
+      "confusedWith": [
+        "split-pane-triage-inspector",
+        "admin-data-table"
+      ],
+      "whenToUse": "Stage-based triage, sprint workflows, or ops queues where cards move across status columns.",
+      "avoidWhen": "Dense tabular comparisons with 6+ sortable numeric columns; use AdminDataTable instead.",
+      "a11yNotes": "Support Space/Enter grab, Arrow keys, Escape cancel, >= 44px Move Left/Right buttons, and role=\"alert\" rollback announcements.",
+      "aiPrompt": "Use AccessibleKanbanAndBoard from accessible-kanban-and-board with keyboard movement, >= 44px touch buttons, and rollback.",
+      "recipeSlug": "accessible-kanban-and-board",
+      "blueprintSurface": "bento-grid"
+    },
+    {
+      "slug": "token-codemod",
+      "canonicalName": "Semantic Token Codemod",
+      "category": "tokens",
+      "disciplines": [
+        "ui",
+        "ax"
+      ],
+      "casualPhrases": [
+        "migrate hardcoded tailwind colors",
+        "replace bg-white with css vars",
+        "semantic token codemod"
+      ],
+      "casualPhrasesVi": [
+        "chuyen doi mau cung sang bien ngu nghia",
+        "thay bg-white bang css variable",
+        "codemod token ngu nghia"
+      ],
+      "summary": "An automated AST-safe codemod (--migrate-tokens) that converts hardcoded neutral Tailwind color classes into Precision Lab semantic CSS variables.",
+      "summaryVi": "Công cụ codemod tự động (--migrate-tokens) chuyển lớp màu trung tính Tailwind cứng thành biến CSS ngữ nghĩa của Precision Lab.",
+      "confusedWith": [
+        "dtcg-token-compiler",
+        "theme-view-transition"
+      ],
+      "whenToUse": "Retrofitting brownfield Tailwind components to support dual-polarity Obsidian Dark and Crisp Light themes.",
+      "avoidWhen": "Lines with explicit dark: overrides or intentional static brand gradient accents.",
+      "a11yNotes": "Preserves contrast pairs by mapping bg-white/slate/zinc surfaces and text colors to paired semantic variables.",
+      "aiPrompt": "Run audit-ui.mjs --migrate-tokens --fix-dry-run or audit_ux_surface({ migrateTokens: true }) to preview semantic token replacements.",
+      "recipeSlug": "theme-view-transition",
+      "blueprintSurface": "sticky-docs-shell"
     }
   ]
 }

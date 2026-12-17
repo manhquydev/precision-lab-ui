@@ -1,9 +1,9 @@
 {
-  "version": "6.6.0",
+  "version": "6.7.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 33,
-    "blocks": 7,
+    "recipes": 35,
+    "blocks": 8,
     "references": 14,
     "mcpTools": 13,
     "mcpResources": 19,
@@ -799,6 +799,54 @@
         "lucide-react"
       ],
       "agentPrompt": "Implement ProgressiveBookingAndFormFlow with three accessible steps (select slot, contact details, review and confirm), text-base md:text-sm inputs with autoComplete, >= 44px touch targets, and disabled pending submit button."
+    },
+    {
+      "slug": "accessible-chart-and-telemetry",
+      "name": "Accessible Chart & Telemetry",
+      "filename": "accessible-chart-and-telemetry.tsx",
+      "category": "editorial-ops",
+      "tags": [
+        "chart",
+        "svg",
+        "telemetry",
+        "a11y",
+        "data-table"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Precision Telemetry"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Pure SVG multi-series time-series chart with role=\"img\", <title>, keyboard-focusable points, non-color encoding, and toggleable data table.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "agentPrompt": "Implement AccessibleChartAndTelemetry as a pure SVG chart with role='img', aria-label, and <title>, plus tabIndex={0} data points (ArrowLeft/ArrowRight/Home/End), non-clipping readout bar, stroke+dash+marker encoding, tabular-nums, and an overflow-x-auto data table toggle."
+    },
+    {
+      "slug": "accessible-kanban-and-board",
+      "name": "Accessible Kanban & Board",
+      "filename": "accessible-kanban-and-board.tsx",
+      "category": "editorial-ops",
+      "tags": [
+        "kanban",
+        "board",
+        "dnd",
+        "keyboard",
+        "optimistic-ui"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Editorial Precision"
+      ],
+      "motionLevel": "minimal",
+      "description": "Accessible 4-column Kanban board with keyboard grab/move/drop, >= 44px touch move controls, pointer DnD, and optimistic rollback.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "agentPrompt": "Implement AccessibleKanbanAndBoard with grid-cols-1 md:grid-cols-2 xl:grid-cols-4 min-w-0 columns, Space/Enter/Arrow/Escape keyboard movement, >= 44px Move Left/Right buttons, IME-safe card creation, and optimistic move with role='alert' rollback."
     }
   ],
   "blocks": [
@@ -1011,6 +1059,36 @@
         "form-validation-kit"
       ],
       "agentPrompt": "Compose the Booking & Onboarding Flow block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire progressive-booking-and-form-flow, pricing-and-booking-trust, and form-validation-kit with >= 44px touch targets, text-base md:text-sm inputs, IME-safe Enter, and double-submit guard."
+    },
+    {
+      "slug": "block-product-analytics-and-kanban",
+      "name": "Product Analytics & Kanban Operations Workbench",
+      "type": "registry:block",
+      "category": "editorial-ops",
+      "tags": [
+        "analytics",
+        "chart",
+        "telemetry",
+        "kanban",
+        "board",
+        "operations"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Precision Telemetry"
+      ],
+      "motionLevel": "minimal",
+      "description": "Full-page operations workbench composing accessible-chart-and-telemetry, accessible-kanban-and-board, and responsive-app-shell with keyboard navigation and optimistic rollback.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "accessible-chart-and-telemetry",
+        "accessible-kanban-and-board",
+        "responsive-app-shell"
+      ],
+      "agentPrompt": "Compose the Product Analytics & Kanban Operations Workbench block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire accessible-chart-and-telemetry, accessible-kanban-and-board, and responsive-app-shell with keyboard point inspection, >= 44px touch move controls, and optimistic rollback."
     }
   ]
 }

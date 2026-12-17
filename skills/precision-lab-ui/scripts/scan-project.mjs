@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { compileDtcgTokens, parseTailwindConfigTokens } from './dtcg-compiler.mjs';
 import { isMainModule } from './is-main-module.mjs';
+import { PRECISION_REGISTRY_NAMESPACE_URL } from './shadcn-registry.mjs';
 
 export const VALID_RULE_TARGETS = ['design-md', 'claude', 'cursor', 'agents'];
 export const VALID_OUTPUT_FORMATS = ['text', 'json', 'markdown'];
@@ -1762,6 +1763,18 @@ function readDoctorContextFromDisk(rootDir, scanResult) {
     safeReadContainedText(rootDir, '.claude/settings.local.json');
   const cursorHooksContent = safeReadContainedText(rootDir, '.cursor/hooks.json');
   const preCommitHookContent = safeReadContainedText(rootDir, '.git/hooks/pre-commit');
+  const rawComponentsText = safeReadContainedText(rootDir, 'components.json');
+  let rawComponentsJson = null;
+  if (rawComponentsText) {
+    try {
+      const parsed = JSON.parse(rawComponentsText);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        rawComponentsJson = parsed;
+      }
+    } catch {
+      rawComponentsJson = null;
+    }
+  }
 
   let cssContent = null;
   if (scanResult?.tokens?.cssFile) {
@@ -1788,6 +1801,7 @@ function readDoctorContextFromDisk(rootDir, scanResult) {
     claudeSettingsContent,
     cursorHooksContent,
     preCommitHookContent,
+    rawComponentsJson,
     cssContent,
     tailwindConfig,
   };
@@ -2308,6 +2322,38 @@ function buildCursorHooksJson() {
   )}\n`;
 }
 
+function isPlainObject(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function resolveComponentsJsonForBootstrap(scanResult, doctorContext) {
+  const raw = doctorContext?.rawComponentsJson;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (isPlainObject(parsed)) return parsed;
+    } catch {
+      return null;
+    }
+  }
+  if (isPlainObject(raw)) {
+    return raw;
+  }
+  const cj = scanResult?.componentsJson;
+  if (cj?.present) {
+    const base = {};
+    if (cj.style !== null && cj.style !== undefined) base.style = cj.style;
+    if (cj.rsc !== null && cj.rsc !== undefined) base.rsc = cj.rsc;
+    if (cj.tsx !== null && cj.tsx !== undefined) base.tsx = cj.tsx;
+    if (cj.tailwind !== null && cj.tailwind !== undefined) base.tailwind = cj.tailwind;
+    if (cj.aliases !== null && cj.aliases !== undefined) base.aliases = cj.aliases;
+    if (cj.iconLibrary !== null && cj.iconLibrary !== undefined) base.iconLibrary = cj.iconLibrary;
+    if (isPlainObject(cj.registries)) base.registries = cj.registries;
+    return base;
+  }
+  return null;
+}
+
 /**
  * Pure bootstrap planner: computes which governance artefacts to create, overwrite, or skip.
  */
@@ -2319,6 +2365,7 @@ export function planProjectUiBootstrap(scanResult, doctorContext = {}, options =
     );
   }
   const force = Boolean(options?.force);
+  const dryRun = Boolean(options?.dryRun);
   const ctx = doctorContext || {};
   const claudeSettingsPresent = Boolean(
     ctx.claudeSettingsPresent ??
@@ -2384,6 +2431,41 @@ export function planProjectUiBootstrap(scanResult, doctorContext = {}, options =
     action: item.exists ? (force ? 'overwrite' : 'skip-existing') : 'create',
     content: item.content,
   }));
+
+  const rawComponentsJson = resolveComponentsJsonForBootstrap(scanResult, ctx);
+  if (rawComponentsJson) {
+    const existingRegistries = isPlainObject(rawComponentsJson.registries)
+      ? rawComponentsJson.registries
+      : {};
+    const hasPrecisionLab = Object.prototype.hasOwnProperty.call(
+      existingRegistries,
+      '@precision-lab'
+    );
+    const updatedComponentsJson = {
+      ...rawComponentsJson,
+      registries: {
+        ...existingRegistries,
+        '@precision-lab': PRECISION_REGISTRY_NAMESPACE_URL,
+      },
+    };
+    const action =
+      hasPrecisionLab && !force
+        ? 'skip-existing'
+        : dryRun
+          ? 'would-update-json'
+          : 'update-json';
+    files.push({
+      path: 'components.json',
+      kind: 'registry-config',
+      exists: true,
+      action,
+      content: `${JSON.stringify(
+        action === 'skip-existing' ? rawComponentsJson : updatedComponentsJson,
+        null,
+        2
+      )}\n`,
+    });
+  }
 
   return {
     agent,
@@ -2455,7 +2537,7 @@ export function bootstrapProjectUiGovernance(
       cursorHooksPresent,
       cursorRulesPresent: cursorRuleFilePresent,
     },
-    { agent, force }
+    { agent, force, dryRun }
   );
 
   const written = [];

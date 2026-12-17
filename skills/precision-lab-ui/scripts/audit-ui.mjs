@@ -1270,6 +1270,7 @@ export const SAFE_FIX_RULES = Object.freeze([
   'ios-input-zoom',
   'sticky-ancestor-overflow',
   'positive-tabindex',
+  'tailwind-v4-color-wrap',
 ]);
 
 const UI_MARKUP_EXTS = new Set(['.tsx', '.jsx', '.vue', '.svelte', '.html']);
@@ -1400,6 +1401,7 @@ export function applySafeUiFixes(content, filename = 'component.tsx') {
     'ios-input-zoom': 0,
     'sticky-ancestor-overflow': 0,
     'positive-tabindex': 0,
+    'tailwind-v4-color-wrap': 0,
   };
 
   let next = content;
@@ -1479,6 +1481,31 @@ export function applySafeUiFixes(content, filename = 'component.tsx') {
     }
   }
 
+  // 6. tailwind-v4-color-wrap
+  const usesTailwindV4 = /@import\s+["']tailwindcss["']|@theme\b/.test(next);
+  const hasArbitraryWrappedUtility =
+    /(?:bg|text|border|ring|fill|stroke)-\[(?:hsl|rgb)a?\(\s*var\(--[a-zA-Z0-9_-]+\)\s*\)\]/.test(next);
+  if (usesTailwindV4 || hasArbitraryWrappedUtility) {
+    const wrapRe = /(?:hsl|rgb)a?\(\s*(var\(--[a-zA-Z0-9_-]+\))\s*\)/g;
+    const v4Lines = next.split(/\r?\n/);
+    let v4Changed = false;
+    for (let i = 0; i < v4Lines.length; i += 1) {
+      const line = v4Lines[i];
+      if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(line)) continue;
+      const updated = line.replace(wrapRe, (_m, innerVar) => {
+        counts['tailwind-v4-color-wrap'] += 1;
+        return innerVar;
+      });
+      if (updated !== line) {
+        v4Lines[i] = updated;
+        v4Changed = true;
+      }
+    }
+    if (v4Changed) {
+      next = v4Lines.join('\n');
+    }
+  }
+
   const appliedFixes = SAFE_FIX_RULES
     .filter((rule) => counts[rule] > 0)
     .map((rule) => ({ rule, count: counts[rule] }));
@@ -1487,6 +1514,58 @@ export function applySafeUiFixes(content, filename = 'component.tsx') {
     content: next,
     changed: next !== content,
     appliedFixes,
+  };
+}
+
+const SEMANTIC_TOKEN_MIGRATIONS = Object.freeze([
+  { pattern: /\bbg-white\b/g, to: 'bg-[var(--surface-canvas)]' },
+  { pattern: /\bbg-(?:gray|slate|zinc|neutral)-(?:50|100)\b/g, to: 'bg-[var(--surface-elevated)]' },
+  { pattern: /\btext-(?:gray|slate|zinc|neutral)-(?:900|950)\b/g, to: 'text-[var(--text-primary)]' },
+  { pattern: /\btext-(?:gray|slate|zinc|neutral)-(?:500|600)\b/g, to: 'text-[var(--text-muted)]' },
+  { pattern: /\bborder-(?:gray|slate|zinc|neutral)-(?:200|300)\b/g, to: 'border-[var(--border-hairline)]' },
+]);
+
+export function migrateToSemanticTokens(content, filename = 'component.tsx') {
+  const ext = path.extname(filename).toLowerCase();
+  if (!UI_MARKUP_EXTS.has(ext)) {
+    return { content, changed: false, replacements: [] };
+  }
+
+  const replacementCounts = new Map();
+  const lines = content.split(/\r?\n/);
+  let changed = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(line)) continue;
+    if (/\bdark:[a-z0-9-[\]]+/i.test(line)) continue;
+    if (/\b(?:isDark|isDarkPreview)\b/.test(line)) continue;
+
+    let updated = line;
+    for (const rule of SEMANTIC_TOKEN_MIGRATIONS) {
+      rule.pattern.lastIndex = 0;
+      updated = updated.replace(rule.pattern, (matched) => {
+        const key = `${matched}\0${rule.to}`;
+        const existing = replacementCounts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          replacementCounts.set(key, { from: matched, to: rule.to, count: 1 });
+        }
+        return rule.to;
+      });
+    }
+    if (updated !== line) {
+      lines[i] = updated;
+      changed = true;
+    }
+  }
+
+  const next = changed ? lines.join('\n') : content;
+  return {
+    content: next,
+    changed: next !== content,
+    replacements: Array.from(replacementCounts.values()),
   };
 }
 
@@ -1636,14 +1715,15 @@ Options:
   --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
   --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
   --baseline <file>            Suppress findings matching baseline JSON counts
-  --ux                         Include 29 UX/A11y heuristic rules, uxScore, slopStack, and patches
+  --ux                         Include 32 UX/A11y heuristic rules, uxScore, slopStack, and patches
   --design-doc <path>          Path to DESIGN.md contract (auto-discovered when omitted under --ux)
   --hook-stdin                 PostToolUse/afterFileEdit stdin JSON mode (exits 2 on violations, 0 when clean/ignored)
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold
   --repair-prompt              Generate surgical AI repair prompt when findings > 0
   --agent <name>               Target agent for --repair-prompt: generic, claude, cursor, codex, antigravity (default: generic)
-  --fix                        Apply 4 deterministic safe UI fixes in place and re-audit
-  --fix-dry-run                Preview unified diffs for 4 deterministic safe UI fixes without writing files
+  --fix                        Apply 6 deterministic safe UI fixes in place and re-audit
+  --fix-dry-run                Preview unified diffs for 6 deterministic safe UI fixes (or --migrate-tokens) without writing files
+  --migrate-tokens             Convert unpaired hardcoded light-only Tailwind classes to semantic CSS variables in place and re-audit
   --emit-hook <target>         Print agent/git hook config (claude, cursor, git-pre-commit) and exit 0
   -h, --help                   Show this help message
 `);
@@ -1729,6 +1809,7 @@ export function parseArgs(argv) {
     agent: 'generic',
     fix: false,
     fixDryRun: false,
+    migrateTokens: false,
     emitHook: null,
     help: false,
   };
@@ -1745,6 +1826,8 @@ export function parseArgs(argv) {
       opts.fix = true;
     } else if (arg === '--fix-dry-run') {
       opts.fixDryRun = true;
+    } else if (arg === '--migrate-tokens') {
+      opts.migrateTokens = true;
     } else if (arg === '--emit-hook') {
       const val = argv[i + 1];
       if (!val || !['claude', 'cursor', 'git-pre-commit'].includes(val)) {
@@ -1909,7 +1992,7 @@ export function runAudit(argv = process.argv.slice(2), io = {}) {
   const effectiveTargets = opts.targets.length > 0 ? opts.targets : ['.'];
 
   let fixResults = [];
-  if (opts.fix || opts.fixDryRun) {
+  if (opts.fix || opts.fixDryRun || opts.migrateTokens) {
     const targetFiles = resolveTargetFiles(effectiveTargets, {
       ignore: opts.ignore,
       changed: opts.changed,
@@ -1927,13 +2010,25 @@ export function runAudit(argv = process.argv.slice(2), io = {}) {
     for (const file of targetFiles) {
       const before = fs.readFileSync(file, 'utf8');
       const rel = path.relative(process.cwd(), file) || file;
-      const fixed = applySafeUiFixes(before, rel);
-      if (fixed.changed) {
-        const diff = buildUnifiedDiff(rel, before, fixed.content);
-        if (opts.fix && !opts.fixDryRun) {
-          fs.writeFileSync(file, fixed.content, 'utf8');
+      let current = before;
+      let appliedFixes = [];
+      let replacements = [];
+      if (opts.fix || (opts.fixDryRun && !opts.migrateTokens)) {
+        const fixed = applySafeUiFixes(current, rel);
+        current = fixed.content;
+        appliedFixes = fixed.appliedFixes;
+      }
+      if (opts.migrateTokens) {
+        const migrated = migrateToSemanticTokens(current, rel);
+        current = migrated.content;
+        replacements = migrated.replacements;
+      }
+      if (current !== before) {
+        const diff = buildUnifiedDiff(rel, before, current);
+        if ((opts.fix || opts.migrateTokens) && !opts.fixDryRun) {
+          fs.writeFileSync(file, current, 'utf8');
         }
-        fixResults.push({ file: rel, appliedFixes: fixed.appliedFixes, diff });
+        fixResults.push({ file: rel, appliedFixes, replacements, diff });
       }
     }
     if (opts.fixDryRun) {

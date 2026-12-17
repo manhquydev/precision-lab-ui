@@ -142,7 +142,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const auditTool = toolsListRes.result.tools.find((t) => t.name === 'audit_ui_code');
     assert.match(auditTool.description, /20 static/);
     const recipeTool = toolsListRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    assert.match(recipeTool.description, /33 recipes/);
+    assert.match(recipeTool.description, /35 recipes/);
     assert.match(recipeTool.description, /14 refs/);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -289,7 +289,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 33);
+    assert.equal(listRecipes.result.structuredContent.items.length, 35);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -543,6 +543,21 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       false
     );
 
+    const uxMigrateRes = await client.request('tools/call', {
+      name: 'audit_ux_surface',
+      arguments: {
+        filename: 'legacy-card.tsx',
+        migrateTokens: true,
+        content: '<div className="bg-white text-slate-900 border border-gray-200">Card</div>',
+      },
+    });
+    assert.equal(uxMigrateRes.result.isError, undefined);
+    assert.equal(uxMigrateRes.result.structuredContent.tokenMigration?.changed, true);
+    assert.match(
+      uxMigrateRes.result.structuredContent.tokenMigration?.migratedContent || '',
+      /bg-\[var\(--surface-canvas\)\]/
+    );
+
     // 4i. synthesize_design_direction (valid & invalid)
     const synthRes = await client.request('tools/call', {
       name: 'synthesize_design_direction',
@@ -573,7 +588,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(compactSearchRes.result.isError, undefined);
     assert.equal(compactSearchRes.result.structuredContent.compact, true);
-    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 33);
+    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 35);
     assert.ok(compactSearchRes.result.structuredContent.nextAction);
     assert.equal(compactSearchRes.result.structuredContent.items[0].starterCode, undefined);
     assert.ok(
@@ -783,12 +798,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
 
     const registryMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://registry/json');
     assert.ok(registryMeta);
-    assert.match(registryMeta.description, /all 33 recipes/);
+    assert.match(registryMeta.description, /all 35 recipes/);
     assert.doesNotMatch(registryMeta.description, /22 recipes/);
 
     const terminologyMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://terminology');
     assert.ok(terminologyMeta);
-    assert.match(terminologyMeta.description, /71 canonical terms/);
+    assert.match(terminologyMeta.description, /74 canonical terms/);
     assert.match(terminologyMeta.description, /13 discipline profiles/);
     assert.match(terminologyMeta.description, /15 disambiguation matrices/);
 
@@ -796,7 +811,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
     assert.equal(parsedRegistry.version, RELEASE_VERSION);
-    assert.equal(parsedRegistry.items.length, 33);
+    assert.equal(parsedRegistry.items.length, 35);
 
     // Wave 9: scan_project_ui, web-source compile_dtcg_tokens, and registry:block
     const scanRes = await client.request('tools/call', {

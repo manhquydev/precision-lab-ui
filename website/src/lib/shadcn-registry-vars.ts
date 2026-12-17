@@ -6,6 +6,8 @@ export const VALID_REGISTRY_PRESETS = [
 ] as const;
 
 export const VALID_REGISTRY_POLARITIES = ['dual', 'dark-only', 'light-only'] as const;
+export const PRECISION_REGISTRY_ORIGIN = 'https://precision-lab-ui.manhquydev.workers.dev';
+export const PRECISION_REGISTRY_NAMESPACE_URL = `${PRECISION_REGISTRY_ORIGIN}/r/{name}.json`;
 
 export type RegistryPreset = (typeof VALID_REGISTRY_PRESETS)[number];
 export type RegistryPolarity = (typeof VALID_REGISTRY_POLARITIES)[number];
@@ -72,6 +74,21 @@ export interface ShadcnThemeRegistryItem {
     secondary: string;
     primaryDark?: string;
     secondaryDark?: string;
+  };
+}
+
+export interface ShadcnBaseRegistryItem {
+  $schema: string;
+  name: string;
+  type: 'registry:base';
+  title: string;
+  description: string;
+  dependencies: string[];
+  cssVars: ShadcnCssVars;
+  docs: string;
+  meta: ShadcnThemeRegistryItem['meta'] & {
+    namespace: '@precision-lab';
+    registryUrl: string;
   };
 }
 
@@ -373,6 +390,35 @@ export function buildShadcnCssVars(options: ShadcnCssVarsOptions = {}): ShadcnCs
   return { theme, light, dark };
 }
 
+function buildRegistryMeta(
+  tokens: ReturnType<typeof resolveRegistryTokens>
+): ShadcnThemeRegistryItem['meta'] {
+  if (tokens.polarity === 'dark-only') {
+    return {
+      preset: tokens.preset,
+      polarity: tokens.polarity,
+      primary: tokens.primaryDark.toLowerCase(),
+      secondary: tokens.secondaryDark.toLowerCase(),
+    };
+  }
+  if (tokens.polarity === 'light-only') {
+    return {
+      preset: tokens.preset,
+      polarity: tokens.polarity,
+      primary: tokens.primary.toLowerCase(),
+      secondary: tokens.secondary.toLowerCase(),
+    };
+  }
+  return {
+    preset: tokens.preset,
+    polarity: tokens.polarity,
+    primary: tokens.primary.toLowerCase(),
+    secondary: tokens.secondary.toLowerCase(),
+    primaryDark: tokens.primaryDark.toLowerCase(),
+    secondaryDark: tokens.secondaryDark.toLowerCase(),
+  };
+}
+
 export function buildShadcnThemeRegistryItem(
   options: ShadcnCssVarsOptions = {}
 ): ShadcnThemeRegistryItem {
@@ -381,30 +427,6 @@ export function buildShadcnThemeRegistryItem(
   const name =
     tokens.preset === 'a4-duo' ? 'precision-theme' : `precision-theme-${tokens.preset}`;
 
-  const meta: ShadcnThemeRegistryItem['meta'] =
-    tokens.polarity === 'dark-only'
-      ? {
-          preset: tokens.preset,
-          polarity: tokens.polarity,
-          primary: tokens.primaryDark.toLowerCase(),
-          secondary: tokens.secondaryDark.toLowerCase(),
-        }
-      : tokens.polarity === 'light-only'
-        ? {
-            preset: tokens.preset,
-            polarity: tokens.polarity,
-            primary: tokens.primary.toLowerCase(),
-            secondary: tokens.secondary.toLowerCase(),
-          }
-        : {
-            preset: tokens.preset,
-            polarity: tokens.polarity,
-            primary: tokens.primary.toLowerCase(),
-            secondary: tokens.secondary.toLowerCase(),
-            primaryDark: tokens.primaryDark.toLowerCase(),
-            secondaryDark: tokens.secondaryDark.toLowerCase(),
-          };
-
   return {
     $schema: 'https://ui.shadcn.com/schema/registry-item.json',
     name,
@@ -412,6 +434,31 @@ export function buildShadcnThemeRegistryItem(
     title: `Precision Lab UI Theme (${tokens.preset})`,
     description: `Precision Lab UI ${tokens.polarity} theme tokens for the ${tokens.preset} preset with WCAG AA readable foregrounds.`,
     cssVars,
-    meta,
+    meta: buildRegistryMeta(tokens),
+  };
+}
+
+export function buildShadcnBaseRegistryItem(
+  options: ShadcnCssVarsOptions = {}
+): ShadcnBaseRegistryItem {
+  const tokens = resolveRegistryTokens(options);
+  const cssVars = buildShadcnCssVars(options);
+  const name =
+    tokens.preset === 'a4-duo' ? 'precision-base' : `precision-base-${tokens.preset}`;
+
+  return {
+    $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+    name,
+    type: 'registry:base',
+    title: `Precision Lab UI Base (${tokens.preset})`,
+    description: `Precision Lab UI ${tokens.polarity} base design system for the ${tokens.preset} preset with WCAG AA readable foregrounds.`,
+    dependencies: ['lucide-react'],
+    cssVars,
+    docs: 'Configured for @precision-lab namespace (npx shadcn@latest add @precision-lab/hero-section @precision-lab/pricing-section). Enforces WCAG AA >= 4.5:1 contrast invariants and dual-polarity semantic tokens.',
+    meta: {
+      ...buildRegistryMeta(tokens),
+      namespace: '@precision-lab',
+      registryUrl: PRECISION_REGISTRY_NAMESPACE_URL,
+    },
   };
 }

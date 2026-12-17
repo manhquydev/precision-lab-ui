@@ -38,9 +38,9 @@ describe('recipes interactive registry preview', () => {
     }
   });
 
-  it('provides non-empty code, filename, dependencies, and promptAddendum across all 4 frameworks for all 33 recipes', () => {
-    expect(RECIPES).toHaveLength(33);
-    expect(PAGE_BLOCKS).toHaveLength(7);
+  it('provides non-empty code, filename, dependencies, and promptAddendum across all 4 frameworks for all 35 recipes', () => {
+    expect(RECIPES).toHaveLength(35);
+    expect(PAGE_BLOCKS).toHaveLength(8);
     for (const recipe of RECIPES) {
       const variants = ADAPTED_RECIPES_DATA[recipe.slug];
       expect(variants).toBeDefined();
@@ -58,8 +58,8 @@ describe('recipes interactive registry preview', () => {
     }
   });
 
-  it('provides non-empty code, filename, dependencies, and promptAddendum across all 4 frameworks for all 6 PAGE_BLOCKS', () => {
-    expect(PAGE_BLOCKS).toHaveLength(7);
+  it('provides non-empty code, filename, dependencies, and promptAddendum across all 4 frameworks for all 8 PAGE_BLOCKS', () => {
+    expect(PAGE_BLOCKS).toHaveLength(8);
     for (const block of PAGE_BLOCKS) {
       const variants = ADAPTED_BLOCKS_DATA[block.slug];
       expect(variants).toBeDefined();

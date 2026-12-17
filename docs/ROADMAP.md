@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.6.0` — Runtime Hydration & Form Critic, Component Signatures & Dual-Viewport Preview (Current)
+## `v6.7.0` — Semantic Token Codemod, `@precision-lab` Base Registry, Accessible Charts & Kanban (Current)
+
+- **Wave 14 (`v6.7.0`):** Added 3 UX heuristics (`29 -> 32`: `touch-hover-only-disclosure`, `destructive-action-unguarded`, `accessible-chart-and-svg`) + `migrateToSemanticTokens` (`--migrate-tokens` / `migrateTokens`), `@precision-lab` `components.json` namespace & `/r/base.json`, `audit-live.mjs --repair-prompt`, Recipes #34–#35 (`accessible-chart-and-telemetry`, `accessible-kanban-and-board`) + Page Block #8 `block-product-analytics-and-kanban` (`71 -> 74` EN/VI terms), and 1-to-1 local/Edge MCP parity (`<11.5KB`).
+
+## `v6.6.0` — Runtime Hydration & Form Critic, Component Signatures & Dual-Viewport Preview
 
 - **Wave 13 (`v6.6.0`):** Added 3 UX heuristics (`26 -> 29`: `unpaired-polarity-surface`, `ssr-hydration-hazard`, `form-submit-hazard`), `extractComponentSignature` (CVA + TS `*Props`) & `routeShell.canonicalRouteExample` in `scan-project.mjs`, `--emit-preview` dual-viewport HTML stage in `creative-engine.mjs` + `/tokens` & `/` QuickStart, Recipe #33 `progressive-booking-and-form-flow` + Page Block #7 `block-booking-and-onboarding-flow` (`69 -> 71` EN/VI terms), and 1-to-1 local/Edge MCP parity (`<11.5KB`).
 

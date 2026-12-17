@@ -1562,3 +1562,89 @@ test('adversarial & CLI: .env excluded, unclosed braces/side-effects safe, >32KB
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('bootstrapProjectUiGovernance & planProjectUiBootstrap wire @precision-lab into components.json non-destructively', () => {
+  const dir = makeTempProject('bootstrap-registry');
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'registry-wire-app', dependencies: { react: '19.0.0', tailwindcss: '4.1.0' } }),
+      'utf8'
+    );
+    const initialComponentsJson = {
+      $schema: 'https://ui.shadcn.com/schema.json',
+      style: 'new-york',
+      rsc: true,
+      tsx: true,
+      tailwind: { config: '', css: 'src/app/globals.css', baseColor: 'zinc', cssVariables: true },
+      aliases: { components: '@/components', utils: '@/lib/utils', ui: '@/components/ui' },
+      registries: {
+        '@acme': 'https://acme.example.com/r/{name}.json',
+      },
+    };
+    fs.writeFileSync(
+      path.join(dir, 'components.json'),
+      `${JSON.stringify(initialComponentsJson, null, 2)}\n`,
+      'utf8'
+    );
+
+    // 1. Dry-run plans would-update-json without modifying components.json on disk
+    const dryPlan = bootstrapProjectUiGovernance(dir, { agent: 'claude', dryRun: true, force: false });
+    const dryCjStep = dryPlan.files.find((f) => f.path === 'components.json');
+    assert.equal(dryCjStep?.action, 'would-update-json');
+    assert.equal(dryCjStep?.kind, 'registry-config');
+    const diskBefore = JSON.parse(fs.readFileSync(path.join(dir, 'components.json'), 'utf8'));
+    assert.equal('@precision-lab' in diskBefore.registries, false);
+
+    // 2. Live CLI --bootstrap updates components.json while preserving all existing keys & @acme
+    const cliOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, dir, '--bootstrap', '--agent', 'claude', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    const cliJson = JSON.parse(cliOut);
+    assert.equal(cliJson.files.find((f) => f.path === 'components.json')?.action, 'update-json');
+    const diskAfter = JSON.parse(fs.readFileSync(path.join(dir, 'components.json'), 'utf8'));
+    assert.equal(diskAfter.style, 'new-york');
+    assert.deepEqual(diskAfter.aliases, initialComponentsJson.aliases);
+    assert.equal(diskAfter.registries['@acme'], 'https://acme.example.com/r/{name}.json');
+    assert.equal(
+      diskAfter.registries['@precision-lab'],
+      'https://precision-lab-ui.manhquydev.workers.dev/r/{name}.json'
+    );
+
+    // 3. Custom @precision-lab value is preserved when force: false, overwritten only with force: true
+    diskAfter.registries['@precision-lab'] = 'https://custom.internal/r/{name}.json';
+    fs.writeFileSync(path.join(dir, 'components.json'), `${JSON.stringify(diskAfter, null, 2)}\n`, 'utf8');
+
+    const secondRun = bootstrapProjectUiGovernance(dir, { agent: 'claude', dryRun: false, force: false });
+    assert.equal(secondRun.files.find((f) => f.path === 'components.json')?.action, 'skip-existing');
+    const diskPreserved = JSON.parse(fs.readFileSync(path.join(dir, 'components.json'), 'utf8'));
+    assert.equal(diskPreserved.registries['@precision-lab'], 'https://custom.internal/r/{name}.json');
+
+    const forcedRun = bootstrapProjectUiGovernance(dir, { agent: 'claude', dryRun: false, force: true });
+    assert.equal(forcedRun.files.find((f) => f.path === 'components.json')?.action, 'update-json');
+    const diskForced = JSON.parse(fs.readFileSync(path.join(dir, 'components.json'), 'utf8'));
+    assert.equal(
+      diskForced.registries['@precision-lab'],
+      'https://precision-lab-ui.manhquydev.workers.dev/r/{name}.json'
+    );
+
+    // 4. Pure planner works with in-memory doctorContext.rawComponentsJson and scanResult.componentsJson.present
+    const inMemoryPlan = planProjectUiBootstrap(
+      { componentsJson: { present: true, style: 'default', registries: { '@other': 'https://o.test/{name}.json' } } },
+      { rawComponentsJson: { style: 'default', registries: { '@other': 'https://o.test/{name}.json' } } },
+      { agent: 'agents', dryRun: true }
+    );
+    const plannedCj = inMemoryPlan.files.find((f) => f.path === 'components.json');
+    assert.equal(plannedCj?.action, 'would-update-json');
+    const parsedContent = JSON.parse(plannedCj.content);
+    assert.equal(parsedContent.registries['@other'], 'https://o.test/{name}.json');
+    assert.equal(
+      parsedContent.registries['@precision-lab'],
+      'https://precision-lab-ui.manhquydev.workers.dev/r/{name}.json'
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

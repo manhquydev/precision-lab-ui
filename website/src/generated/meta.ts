@@ -82,18 +82,18 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "6.6.0";
+export const SKILL_VERSION = "6.7.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 33,
-  "blocks": 7,
+  "recipes": 35,
+  "blocks": 8,
   "references": 14,
   "mcpTools": 13,
   "mcpResources": 19,
   "mcpPrompts": 6,
   "staticRules": 20,
   "liveChecks": 13,
-  "terminologyTerms": 71,
+  "terminologyTerms": 74,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -173,6 +173,20 @@ export const REFERENCE_META: ReferenceMeta[] = [
 
 export const RECIPE_META: RecipeMeta[] = [
   {
+    "slug": "accessible-chart-and-telemetry",
+    "name": "Accessible Chart And Telemetry",
+    "filename": "accessible-chart-and-telemetry.tsx",
+    "description": "Precision Lab Recipe #34: Accessible Chart & Telemetry",
+    "category": "editorial-ops",
+    "tags": [
+      "chart",
+      "svg",
+      "telemetry",
+      "a11y",
+      "data-table"
+    ]
+  },
+  {
     "slug": "accessible-combobox",
     "name": "Accessible Combobox",
     "filename": "accessible-combobox.tsx",
@@ -184,6 +198,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "autocomplete",
       "ime",
       "a11y"
+    ]
+  },
+  {
+    "slug": "accessible-kanban-and-board",
+    "name": "Accessible Kanban And Board",
+    "filename": "accessible-kanban-and-board.tsx",
+    "description": "Precision Lab Recipe #35: Accessible Kanban & Board",
+    "category": "editorial-ops",
+    "tags": [
+      "kanban",
+      "board",
+      "dnd",
+      "keyboard",
+      "optimistic-ui"
     ]
   },
   {

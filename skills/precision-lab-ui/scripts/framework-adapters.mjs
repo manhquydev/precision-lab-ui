@@ -3697,6 +3697,480 @@ function submit() {
        this.#root.querySelector('#confirm-btn')?.addEventListener('click', (e) => { (e.currentTarget as HTMLButtonElement).disabled = true; });`
     ),
   },
+  'accessible-chart-and-telemetry': {
+    addendum: 'Multi-series SVG time-series chart with role="img", <title>, timeframe/series toggles, keyboard-focusable points (ArrowLeft/ArrowRight), non-clipping readout bar, and toggleable overflow-x-auto data table.',
+    react: (n) => `import * as React from 'react';
+
+export type TimeframeKey = '24h' | '7d';
+export interface ${n}Props {
+  title?: string;
+}
+
+const SERIES = {
+  '24h': [
+    { ts: '00:00', req: 420, p95: 145 },
+    { ts: '08:00', req: 680, p95: 190 },
+    { ts: '16:00', req: 870, p95: 215 },
+    { ts: '24:00', req: 610, p95: 150 },
+  ],
+  '7d': [
+    { ts: 'Mon', req: 620, p95: 168 },
+    { ts: 'Wed', req: 840, p95: 192 },
+    { ts: 'Fri', req: 980, p95: 224 },
+    { ts: 'Sun', req: 490, p95: 136 },
+  ],
+};
+
+export function ${n}({ title = 'Edge Telemetry & Latency' }: ${n}Props) {
+  const [timeframe, setTimeframe] = React.useState<TimeframeKey>('24h');
+  const [activeIdx, setActiveIdx] = React.useState(0);
+  const [showTable, setShowTable] = React.useState(false);
+  const rows = SERIES[timeframe];
+  const current = rows[activeIdx] ?? rows[0];
+
+  function onPointKeyDown(e: React.KeyboardEvent<SVGCircleElement>, idx: number) {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveIdx(Math.min(rows.length - 1, idx + 1));
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveIdx(Math.max(0, idx - 1));
+    }
+  }
+
+  return (
+    <section data-slot="accessible-chart-and-telemetry" className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
+        <div className="flex flex-wrap gap-2">
+          {(['24h', '7d'] as const).map((tf) => (
+            <button
+              key={tf}
+              type="button"
+              aria-pressed={timeframe === tf}
+              onClick={() => { setTimeframe(tf); setActiveIdx(0); }}
+              className="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+            >
+              {tf}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-expanded={showTable}
+            onClick={() => setShowTable((v) => !v)}
+            className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)]"
+          >
+            {showTable ? 'Hide table' : 'Data table'}
+          </button>
+        </div>
+      </div>
+      <div role="status" aria-live="polite" className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-xs tabular-nums">
+        {current.ts} — {current.req} req/s, {current.p95} ms p95
+      </div>
+      <svg role="img" aria-label={\`\${title} (\${timeframe})\`} viewBox="0 0 320 120" className="mt-3 h-40 w-full">
+        <title>{title}</title>
+        <polyline fill="none" stroke="var(--brand-primary)" strokeWidth={2} points={rows.map((r, i) => \`\${20 + i * 90},\${100 - r.req / 12}\`).join(' ')} />
+        {rows.map((r, i) => (
+          <circle
+            key={r.ts}
+            cx={20 + i * 90}
+            cy={100 - r.req / 12}
+            r={i === activeIdx ? 6 : 4}
+            fill="var(--brand-primary)"
+            tabIndex={0}
+            aria-label={\`\${r.ts}: \${r.req} req/s\`}
+            onFocus={() => setActiveIdx(i)}
+            onKeyDown={(e) => onPointKeyDown(e, i)}
+          />
+        ))}
+      </svg>
+      {showTable && (
+        <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-hairline)]">
+                <th scope="col" className="px-3 py-2">Interval</th>
+                <th scope="col" className="px-3 py-2">Throughput</th>
+                <th scope="col" className="px-3 py-2">p95 Latency</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.ts} className="border-b border-[var(--border-hairline)] last:border-b-0">
+                  <th scope="row" className="px-3 py-2 font-mono tabular-nums">{r.ts}</th>
+                  <td className="px-3 py-2 font-mono tabular-nums">{r.req} req/s</td>
+                  <td className="px-3 py-2 font-mono tabular-nums">{r.p95} ms</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { computed, ref } from 'vue';
+
+const timeframe = ref<'24h' | '7d'>('24h');
+const activeIdx = ref(0);
+const showTable = ref(false);
+const series = {
+  '24h': [
+    { ts: '00:00', req: 420, p95: 145 },
+    { ts: '08:00', req: 680, p95: 190 },
+    { ts: '16:00', req: 870, p95: 215 },
+    { ts: '24:00', req: 610, p95: 150 },
+  ],
+  '7d': [
+    { ts: 'Mon', req: 620, p95: 168 },
+    { ts: 'Wed', req: 840, p95: 192 },
+    { ts: 'Fri', req: 980, p95: 224 },
+    { ts: 'Sun', req: 490, p95: 136 },
+  ],
+};
+const rows = computed(() => series[timeframe.value]);
+const current = computed(() => rows.value[activeIdx.value] ?? rows.value[0]);
+const polylinePoints = computed(() => rows.value.map((r, i) => \`\${20 + i * 90},\${100 - r.req / 12}\`).join(' '));
+</script>
+<template>
+  <section data-slot="accessible-chart-and-telemetry" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">Edge Telemetry &amp; Latency</h2>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" :aria-pressed="timeframe === '24h'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" @click="timeframe = '24h'; activeIdx = 0">24h</button>
+        <button type="button" :aria-pressed="timeframe === '7d'" class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" @click="timeframe = '7d'; activeIdx = 0">7d</button>
+        <button type="button" :aria-expanded="showTable" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium" @click="showTable = !showTable">{{ showTable ? 'Hide table' : 'Data table' }}</button>
+      </div>
+    </div>
+    <div role="status" aria-live="polite" class="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-xs tabular-nums">
+      {{ current.ts }} — {{ current.req }} req/s, {{ current.p95 }} ms p95
+    </div>
+    <svg role="img" aria-label="Edge Telemetry multi-series chart" viewBox="0 0 320 120" class="mt-3 h-40 w-full">
+      <title>Edge Telemetry &amp; Latency</title>
+      <polyline fill="none" stroke="var(--brand-primary)" stroke-width="2" :points="polylinePoints" />
+      <circle v-for="(r, i) in rows" :key="r.ts" :cx="20 + i * 90" :cy="100 - r.req / 12" :r="i === activeIdx ? 6 : 4" fill="var(--brand-primary)" tabindex="0" @focus="activeIdx = i" />
+    </svg>
+    <div v-if="showTable" class="mt-3 overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+      <table class="w-full text-left text-xs">
+        <thead><tr class="border-b border-[var(--border-hairline)]"><th scope="col" class="px-3 py-2">Interval</th><th scope="col" class="px-3 py-2">Throughput</th><th scope="col" class="px-3 py-2">p95 Latency</th></tr></thead>
+        <tbody><tr v-for="r in rows" :key="r.ts" class="border-b border-[var(--border-hairline)] last:border-b-0"><th scope="row" class="px-3 py-2 font-mono tabular-nums">{{ r.ts }}</th><td class="px-3 py-2 font-mono tabular-nums">{{ r.req }} req/s</td><td class="px-3 py-2 font-mono tabular-nums">{{ r.p95 }} ms</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  let timeframe = $state<'24h' | '7d'>('24h');
+  let activeIdx = $state(0);
+  let showTable = $state(false);
+  const series = {
+    '24h': [
+      { ts: '00:00', req: 420, p95: 145 },
+      { ts: '08:00', req: 680, p95: 190 },
+      { ts: '16:00', req: 870, p95: 215 },
+      { ts: '24:00', req: 610, p95: 150 },
+    ],
+    '7d': [
+      { ts: 'Mon', req: 620, p95: 168 },
+      { ts: 'Wed', req: 840, p95: 192 },
+      { ts: 'Fri', req: 980, p95: 224 },
+      { ts: 'Sun', req: 490, p95: 136 },
+    ],
+  };
+  let rows = $derived(series[timeframe]);
+  let current = $derived(rows[activeIdx] ?? rows[0]);
+  let points = $derived(rows.map((r, i) => \`\${20 + i * 90},\${100 - r.req / 12}\`).join(' '));
+</script>
+<section data-slot="accessible-chart-and-telemetry" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-base font-semibold text-[var(--text-primary)]">Edge Telemetry &amp; Latency</h2>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" aria-pressed={timeframe === '24h'} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" onclick={() => { timeframe = '24h'; activeIdx = 0; }}>24h</button>
+      <button type="button" aria-pressed={timeframe === '7d'} class="min-h-11 min-w-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 font-mono text-xs tabular-nums" onclick={() => { timeframe = '7d'; activeIdx = 0; }}>7d</button>
+      <button type="button" aria-expanded={showTable} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium" onclick={() => (showTable = !showTable)}>{showTable ? 'Hide table' : 'Data table'}</button>
+    </div>
+  </div>
+  <div role="status" aria-live="polite" class="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 font-mono text-xs tabular-nums">
+    {current.ts} — {current.req} req/s, {current.p95} ms p95
+  </div>
+  <svg role="img" aria-label="Edge Telemetry multi-series chart" viewBox="0 0 320 120" class="mt-3 h-40 w-full">
+    <title>Edge Telemetry &amp; Latency</title>
+    <polyline fill="none" stroke="var(--brand-primary)" stroke-width="2" {points} />
+    {#each rows as r, i (r.ts)}
+      <circle cx={20 + i * 90} cy={100 - r.req / 12} r={i === activeIdx ? 6 : 4} fill="var(--brand-primary)" tabindex="0" onfocus={() => (activeIdx = i)} />
+    {/each}
+  </svg>
+  {#if showTable}
+    <div class="mt-3 overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)]">
+      <table class="w-full text-left text-xs">
+        <thead><tr class="border-b border-[var(--border-hairline)]"><th scope="col" class="px-3 py-2">Interval</th><th scope="col" class="px-3 py-2">Throughput</th><th scope="col" class="px-3 py-2">p95 Latency</th></tr></thead>
+        <tbody>{#each rows as r (r.ts)}<tr class="border-b border-[var(--border-hairline)] last:border-b-0"><th scope="row" class="px-3 py-2 font-mono tabular-nums">{r.ts}</th><td class="px-3 py-2 font-mono tabular-nums">{r.req} req/s</td><td class="px-3 py-2 font-mono tabular-nums">{r.p95} ms</td></tr>{/each}</tbody>
+      </table>
+    </div>
+  {/if}
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.readout { margin-top: 0.75rem; padding: 0.5rem 0.75rem; border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.5rem; font-family: monospace; font-size: 0.75rem; font-variant-numeric: tabular-nums; } .table-wrap { overflow-x: auto; margin-top: 0.75rem; } table { width: 100%; border-collapse: collapse; font-size: 0.75rem; } th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border-hairline, #e4e4e7); }`,
+      `<section class="surface" data-slot="accessible-chart-and-telemetry">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+          <strong>Edge Telemetry &amp; Latency</strong>
+          <button type="button" class="btn-ghost" id="toggle-table">Data table</button>
+        </div>
+        <div class="readout" role="status" aria-live="polite" id="readout">00:00 — 420 req/s, 145 ms p95</div>
+        <svg role="img" aria-label="Edge Telemetry chart" viewBox="0 0 320 100" style="width:100%;height:8rem;margin-top:0.75rem">
+          <title>Edge Telemetry &amp; Latency</title>
+          <polyline fill="none" stroke="var(--brand-primary, #0069ff)" stroke-width="2" points="20,65 110,43 200,27 290,49" />
+        </svg>
+        <div class="table-wrap" id="tbl-wrap" hidden>
+          <table><thead><tr><th scope="col">Interval</th><th scope="col">Throughput</th></tr></thead><tbody><tr><th scope="row">00:00</th><td>420 req/s</td></tr></tbody></table>
+        </div>
+      </section>`,
+      `const wrap = this.#root.querySelector('#tbl-wrap');
+       this.#root.querySelector('#toggle-table')?.addEventListener('click', () => { wrap?.toggleAttribute('hidden'); });`
+    ),
+  },
+  'accessible-kanban-and-board': {
+    addendum: 'Accessible Kanban board with grid-cols-1 md:grid-cols-2 xl:grid-cols-4, Space/Enter grab-drop, ArrowLeft/ArrowRight movement, >= 44px touch Move buttons, IME-safe quick-add, and optimistic rollback on simulated API failure.',
+    react: (n) => `import * as React from 'react';
+
+export type KanbanColId = 'backlog' | 'in-progress' | 'review' | 'done';
+export interface KanbanItem { id: string; title: string; col: KanbanColId; }
+export interface ${n}Props { title?: string; }
+
+const COLS: { id: KanbanColId; label: string }[] = [
+  { id: 'backlog', label: 'Backlog' },
+  { id: 'in-progress', label: 'In Progress' },
+  { id: 'review', label: 'Review' },
+  { id: 'done', label: 'Done' },
+];
+
+export function ${n}({ title = 'Operations Kanban Board' }: ${n}Props) {
+  const [items, setItems] = React.useState<KanbanItem[]>([
+    { id: 'k-1', title: 'Audit chart keyboard focus', col: 'backlog' },
+    { id: 'k-2', title: 'Verify OKLCH contrast tokens', col: 'in-progress' },
+  ]);
+  const [draft, setDraft] = React.useState('');
+  const [simulateError, setSimulateError] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [liveMsg, setLiveMsg] = React.useState('');
+
+  function moveCard(id: string, delta: -1 | 1) {
+    const prev = items;
+    const card = prev.find((c) => c.id === id);
+    if (!card) return;
+    const idx = COLS.findIndex((c) => c.id === card.col);
+    const nextCol = COLS[idx + delta];
+    if (!nextCol) return;
+    setItems(prev.map((c) => (c.id === id ? { ...c, col: nextCol.id } : c)));
+    setErrorMsg(null);
+    setLiveMsg(\`Moved \${card.title} to \${nextCol.label}.\`);
+    if (simulateError) {
+      setTimeout(() => {
+        setItems(prev);
+        setErrorMsg(\`Failed to persist move for "\${card.title}". Restored to \${COLS[idx].label}.\`);
+      }, 300);
+    }
+  }
+
+  function addTask() {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    setItems((prev) => [{ id: \`k-\${prev.length + 1}\`, title: trimmed, col: 'backlog' }, ...prev]);
+    setDraft('');
+  }
+
+  return (
+    <section data-slot="accessible-kanban-and-board" className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
+        <button type="button" aria-pressed={simulateError} onClick={() => setSimulateError((v) => !v)} className="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium">
+          {simulateError ? 'API failure: ON' : 'Simulate API failure'}
+        </button>
+      </div>
+      <div className="mt-3 flex gap-2">
+        <input
+          aria-label="New task title"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Enter') { e.preventDefault(); addTask(); }
+          }}
+          placeholder="Quick-add task..."
+          className="min-h-11 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm"
+        />
+        <button type="button" onClick={addTask} className="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)]">Add</button>
+      </div>
+      {errorMsg && <div role="alert" className="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">{errorMsg}</div>}
+      <div role="status" aria-live="polite" className="sr-only">{liveMsg}</div>
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {COLS.map((col, colIdx) => (
+          <div key={col.id} className="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider">{col.label}</h3>
+            <ul className="mt-2 space-y-2">
+              {items.filter((i) => i.col === col.id).map((card) => (
+                <li key={card.id} className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 text-xs">
+                  <p className="font-medium">{card.title}</p>
+                  <div className="mt-2 flex gap-1">
+                    <button type="button" disabled={colIdx === 0} aria-label={\`Move \${card.title} left\`} onClick={() => moveCard(card.id, -1)} className="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40">Left</button>
+                    <button type="button" disabled={colIdx === COLS.length - 1} aria-label={\`Move \${card.title} right\`} onClick={() => moveCard(card.id, 1)} className="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40">Right</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+
+const cols = ['backlog', 'in-progress', 'review', 'done'] as const;
+const items = ref([
+  { id: 'k-1', title: 'Audit chart keyboard focus', col: 'backlog' },
+  { id: 'k-2', title: 'Verify OKLCH contrast tokens', col: 'in-progress' },
+]);
+const draft = ref('');
+const simulateError = ref(false);
+const errorMsg = ref('');
+
+function moveCard(id: string, delta: -1 | 1) {
+  const prev = items.value.map((c) => ({ ...c }));
+  const card = prev.find((c) => c.id === id);
+  if (!card) return;
+  const idx = cols.indexOf(card.col as (typeof cols)[number]);
+  const nextCol = cols[idx + delta];
+  if (!nextCol) return;
+  items.value = prev.map((c) => (c.id === id ? { ...c, col: nextCol } : c));
+  errorMsg.value = '';
+  if (simulateError.value) {
+    setTimeout(() => {
+      items.value = prev;
+      errorMsg.value = \`Failed to persist move for "\${card.title}". Restored.\`;
+    }, 300);
+  }
+}
+
+function addTask(e?: KeyboardEvent) {
+  if (e && (e.isComposing || e.keyCode === 229)) return;
+  const t = draft.value.trim();
+  if (!t) return;
+  items.value = [{ id: \`k-\${items.value.length + 1}\`, title: t, col: 'backlog' }, ...items.value];
+  draft.value = '';
+}
+</script>
+<template>
+  <section data-slot="accessible-kanban-and-board" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-semibold text-[var(--text-primary)]">Operations Kanban Board</h2>
+      <button type="button" :aria-pressed="simulateError" class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium" @click="simulateError = !simulateError">{{ simulateError ? 'API failure: ON' : 'Simulate API failure' }}</button>
+    </div>
+    <div class="mt-3 flex gap-2">
+      <input v-model="draft" aria-label="New task title" placeholder="Quick-add task..." class="min-h-11 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" @keydown.enter.prevent="addTask($event)" />
+      <button type="button" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)]" @click="addTask()">Add</button>
+    </div>
+    <div v-if="errorMsg" role="alert" class="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">{{ errorMsg }}</div>
+    <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div v-for="(col, colIdx) in cols" :key="col" class="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider">{{ col }}</h3>
+        <ul class="mt-2 space-y-2">
+          <li v-for="card in items.filter((i) => i.col === col)" :key="card.id" class="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 text-xs">
+            <p class="font-medium">{{ card.title }}</p>
+            <div class="mt-2 flex gap-1">
+              <button type="button" :disabled="colIdx === 0" class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" @click="moveCard(card.id, -1)">Left</button>
+              <button type="button" :disabled="colIdx === cols.length - 1" class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" @click="moveCard(card.id, 1)">Right</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  const cols = ['backlog', 'in-progress', 'review', 'done'] as const;
+  let items = $state([
+    { id: 'k-1', title: 'Audit chart keyboard focus', col: 'backlog' },
+    { id: 'k-2', title: 'Verify OKLCH contrast tokens', col: 'in-progress' },
+  ]);
+  let draft = $state('');
+  let simulateError = $state(false);
+  let errorMsg = $state('');
+
+  function moveCard(id: string, delta: -1 | 1) {
+    const prev = items.map((c) => ({ ...c }));
+    const card = prev.find((c) => c.id === id);
+    if (!card) return;
+    const idx = cols.indexOf(card.col as (typeof cols)[number]);
+    const nextCol = cols[idx + delta];
+    if (!nextCol) return;
+    items = prev.map((c) => (c.id === id ? { ...c, col: nextCol } : c));
+    errorMsg = '';
+    if (simulateError) {
+      setTimeout(() => {
+        items = prev;
+        errorMsg = \`Failed to persist move for "\${card.title}". Restored.\`;
+      }, 300);
+    }
+  }
+
+  function addTask() {
+    const t = draft.trim();
+    if (!t) return;
+    items = [{ id: \`k-\${items.length + 1}\`, title: t, col: 'backlog' }, ...items];
+    draft = '';
+  }
+</script>
+<section data-slot="accessible-kanban-and-board" class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-base font-semibold text-[var(--text-primary)]">Operations Kanban Board</h2>
+    <button type="button" aria-pressed={simulateError} class="min-h-11 touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-xs font-medium" onclick={() => (simulateError = !simulateError)}>{simulateError ? 'API failure: ON' : 'Simulate API failure'}</button>
+  </div>
+  <div class="mt-3 flex gap-2">
+    <input bind:value={draft} aria-label="New task title" placeholder="Quick-add task..." class="min-h-11 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === 'Enter') { e.preventDefault(); addTask(); } }} />
+    <button type="button" class="min-h-11 min-w-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 text-xs font-semibold text-[var(--brand-foreground)]" onclick={addTask}>Add</button>
+  </div>
+  {#if errorMsg}<div role="alert" class="mt-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs">{errorMsg}</div>{/if}
+  <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+    {#each cols as col, colIdx (col)}
+      <div class="min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider">{col}</h3>
+        <ul class="mt-2 space-y-2">
+          {#each items.filter((i) => i.col === col) as card (card.id)}
+            <li class="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-2.5 text-xs">
+              <p class="font-medium">{card.title}</p>
+              <div class="mt-2 flex gap-1">
+                <button type="button" disabled={colIdx === 0} class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" onclick={() => moveCard(card.id, -1)}>Left</button>
+                <button type="button" disabled={colIdx === cols.length - 1} class="min-h-11 min-w-11 touch-manipulation rounded border border-[var(--border-hairline)] px-2 disabled:opacity-40" onclick={() => moveCard(card.id, 1)}>Right</button>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/each}
+  </div>
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.board { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.75rem; } @media (min-width: 768px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (min-width: 1280px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } } .col { border: 1px solid var(--border-hairline, #e4e4e7); background: var(--surface-canvas, #ffffff); border-radius: 0.5rem; padding: 0.75rem; }`,
+      `<section class="surface" data-slot="accessible-kanban-and-board">
+        <strong>Operations Kanban Board</strong>
+        <div class="board">
+          <div class="col"><h3>Backlog</h3><button type="button" class="btn-ghost" id="move-right">Move right</button></div>
+          <div class="col"><h3>In Progress</h3></div>
+          <div class="col"><h3>Review</h3></div>
+          <div class="col"><h3>Done</h3></div>
+        </div>
+        <div role="status" aria-live="polite" id="live-msg"></div>
+      </section>`,
+      `const live = this.#root.querySelector('#live-msg');
+       this.#root.querySelector('#move-right')?.addEventListener('click', () => { if (live) live.textContent = 'Moved card to In Progress.'; });`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {
