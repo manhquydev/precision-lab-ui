@@ -10,6 +10,7 @@ import {
   scanProjectPayloads,
   formatAntiReinventionRules,
   generatePilotEvidenceReport,
+  diagnoseProjectUiReadiness,
 } from '../skills/precision-lab-ui/scripts/scan-project.mjs';
 
 const CLI_PATH = path.resolve('skills/precision-lab-ui/scripts/scan-project.mjs');
@@ -951,5 +952,227 @@ test('pilot snapshot verification rejects wrong repo, wrong monorepo subdir, wro
     fs.rmSync(monoRepo, { recursive: true, force: true });
     fs.rmSync(unbornRepo, { recursive: true, force: true });
     fs.rmSync(snapDir, { recursive: true, force: true });
+  }
+});
+
+test('diagnoseProjectUiReadiness: greenfield vs brownfield vs fully-configured fixtures', () => {
+  const greenfield = makeTempProject('doctor-greenfield');
+  const brownfield = makeTempProject('doctor-brownfield');
+  const configured = makeTempProject('doctor-configured');
+
+  try {
+    // 1. Greenfield: empty project (only minimal package.json)
+    fs.writeFileSync(
+      path.join(greenfield, 'package.json'),
+      JSON.stringify({ name: 'greenfield-app', dependencies: { react: '19.0.0' } }),
+      'utf8'
+    );
+    const greenScan = scanProjectUi(greenfield);
+    const greenDoctor = diagnoseProjectUiReadiness(greenScan);
+    assert.equal(greenDoctor.readinessScore, 0);
+    assert.equal(greenDoctor.grade, 'F');
+    assert.equal(greenDoctor.checks.length, 5);
+    assert.ok(greenDoctor.checks.every((c) => c.status === 'fail'));
+    assert.deepEqual(greenDoctor.ownedPrimitives, []);
+    assert.equal(greenDoctor.actionPlan.length, 5);
+    assert.deepEqual(
+      greenDoctor.actionPlan.map((a) => a.priority),
+      [1, 2, 3, 4, 5]
+    );
+
+    // 2. Brownfield: has components/ui/* primitives and semantic CSS tokens, but no DESIGN.md, guardrails, or hooks
+    fs.writeFileSync(
+      path.join(brownfield, 'package.json'),
+      JSON.stringify({
+        name: 'brownfield-app',
+        dependencies: { next: '15.0.0', react: '19.0.0', tailwindcss: '^4.0.0' },
+      }),
+      'utf8'
+    );
+    fs.mkdirSync(path.join(brownfield, 'src', 'components', 'ui'), { recursive: true });
+    fs.writeFileSync(
+      path.join(brownfield, 'src', 'components', 'ui', 'button.tsx'),
+      'export function Button() { return null; }\n',
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(brownfield, 'src', 'components', 'ui', 'card.tsx'),
+      'export function Card() { return null; }\n',
+      'utf8'
+    );
+    fs.mkdirSync(path.join(brownfield, 'src', 'app'), { recursive: true });
+    fs.writeFileSync(
+      path.join(brownfield, 'src', 'app', 'globals.css'),
+      '@import "tailwindcss";\n@theme inline {\n  --color-primary: var(--primary);\n}\n:root {\n  --background: #ffffff;\n  --foreground: #09090b;\n  --primary: #2563eb;\n}\n',
+      'utf8'
+    );
+    const brownScan = scanProjectUi(brownfield);
+    const brownDoctor = diagnoseProjectUiReadiness(brownScan);
+    assert.equal(brownDoctor.readinessScore, 28); // token-architecture (20) + primitive-inventory warn (8)
+    assert.equal(brownDoctor.grade, 'F');
+    assert.deepEqual(brownDoctor.ownedPrimitives, ['Button', 'Card']);
+    const brownMap = Object.fromEntries(brownDoctor.checks.map((c) => [c.id, c]));
+    assert.equal(brownMap['design-contract'].status, 'fail');
+    assert.equal(brownMap['agent-guardrails'].status, 'fail');
+    assert.equal(brownMap['realtime-hook'].status, 'fail');
+    assert.equal(brownMap['token-architecture'].status, 'pass');
+    assert.equal(brownMap['primitive-inventory'].status, 'warn');
+    assert.equal(brownDoctor.actionPlan.length, 4);
+
+    // 3. Fully configured: DESIGN.md + CLAUDE.md + .claude/settings.json (--hook-stdin) + @theme inline + protected primitives
+    fs.writeFileSync(
+      path.join(configured, 'package.json'),
+      JSON.stringify({
+        name: 'configured-app',
+        dependencies: { next: '15.0.0', react: '19.0.0', '@radix-ui/react-dialog': '^1.1.0' },
+        devDependencies: { tailwindcss: '^4.0.0', typescript: '^5.6.0' },
+      }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(configured, 'DESIGN.md'),
+      '# Design Contract\nPolarity: dual (light + dark)\nTokens: --primary: #2563eb; --background: #ffffff;\n',
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(configured, 'CLAUDE.md'),
+      '# Guardrails\nReuse src/components/ui primitives.\n',
+      'utf8'
+    );
+    fs.mkdirSync(path.join(configured, '.claude'), { recursive: true });
+    fs.writeFileSync(
+      path.join(configured, '.claude', 'settings.json'),
+      JSON.stringify({
+        hooks: {
+          PostToolUse: [
+            {
+              matcher: 'Write|Edit',
+              hooks: [
+                {
+                  type: 'command',
+                  command: 'node skills/precision-lab-ui/scripts/audit-ui.mjs --hook-stdin --ux',
+                },
+              ],
+            },
+          ],
+        },
+      }),
+      'utf8'
+    );
+    fs.mkdirSync(path.join(configured, 'src', 'components', 'ui'), { recursive: true });
+    fs.writeFileSync(
+      path.join(configured, 'src', 'components', 'ui', 'button.tsx'),
+      'export function Button() { return null; }\n',
+      'utf8'
+    );
+    fs.mkdirSync(path.join(configured, 'src', 'app'), { recursive: true });
+    fs.writeFileSync(
+      path.join(configured, 'src', 'app', 'globals.css'),
+      '@import "tailwindcss";\n@theme inline {\n  --color-primary: var(--primary);\n}\n:root {\n  --background: #ffffff;\n  --foreground: #09090b;\n  --primary: #2563eb;\n}\n',
+      'utf8'
+    );
+    const cfgScan = scanProjectUi(configured);
+    const cfgDoctor = diagnoseProjectUiReadiness(cfgScan);
+    assert.equal(cfgDoctor.readinessScore, 100);
+    assert.equal(cfgDoctor.grade, 'A');
+    assert.ok(cfgDoctor.checks.every((c) => c.status === 'pass'));
+    assert.deepEqual(cfgDoctor.ownedPrimitives, ['Button']);
+    assert.deepEqual(cfgDoctor.actionPlan, []);
+  } finally {
+    fs.rmSync(greenfield, { recursive: true, force: true });
+    fs.rmSync(brownfield, { recursive: true, force: true });
+    fs.rmSync(configured, { recursive: true, force: true });
+  }
+});
+
+test('diagnoseProjectUiReadiness: handles in-memory payloads, mixed v3/v4 drift, and Cursor/git hooks', () => {
+  const payloadScan = scanProjectPayloads({
+    packageJson: {
+      name: 'drift-app',
+      dependencies: { react: '19.0.0', tailwindcss: '^4.0.0' },
+    },
+    cssContent: '@import "tailwindcss";\n@tailwind utilities;\n:root { --primary: #111111; }\n',
+    tailwindConfig: 'module.exports = { theme: {} };',
+    tailwindConfigFile: 'tailwind.config.js',
+    componentFiles: [{ path: 'src/components/ui/input.tsx', exports: ['Input'] }],
+  });
+
+  const doctor = diagnoseProjectUiReadiness(payloadScan, {
+    designMdPresent: true,
+    designMdContent: '# Design\nMinimal notes only.',
+    cursorRulesPresent: true,
+    cursorHooksContent: '{"hooks":{"afterFileEdit":[{"command":"precision-lab-audit --hook-stdin"}]}}',
+    cssContent: '@import "tailwindcss";\n@tailwind utilities;\n:root { --primary: #111111; }\n',
+  });
+
+  const map = Object.fromEntries(doctor.checks.map((c) => [c.id, c]));
+  assert.equal(map['design-contract'].status, 'warn');
+  assert.equal(map['agent-guardrails'].status, 'pass');
+  assert.equal(map['realtime-hook'].status, 'pass');
+  assert.equal(map['token-architecture'].status, 'warn');
+  assert.match(map['token-architecture'].summary, /Mixed Tailwind v3\/v4/);
+  assert.equal(map['primitive-inventory'].status, 'pass');
+  assert.deepEqual(doctor.ownedPrimitives, ['Input']);
+  assert.equal(doctor.grade, 'C');
+});
+
+test('CLI: --doctor supports text, json, markdown formats and --out', () => {
+  const dir = makeTempProject('doctor-cli');
+  const outDir = makeTempProject('doctor-cli-out');
+
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'cli-doctor-app', dependencies: { next: '15.0.0', react: '19.0.0' } }),
+      'utf8'
+    );
+    fs.mkdirSync(path.join(dir, 'src', 'components', 'ui'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'src', 'components', 'ui', 'badge.tsx'),
+      'export function Badge() { return null; }\n',
+      'utf8'
+    );
+
+    // 1. text (default)
+    const textOut = execFileSync(process.execPath, [CLI_PATH, dir, '--doctor'], {
+      encoding: 'utf8',
+    });
+    assert.match(textOut, /Precision Lab UI Doctor:/);
+    assert.match(textOut, /Readiness Score:/);
+    assert.match(textOut, /\[FAIL\] design-contract/);
+    assert.match(textOut, /Owned Primitives \(1\): Badge/);
+    assert.match(textOut, /Action Plan:/);
+
+    // 2. json
+    const jsonOut = execFileSync(
+      process.execPath,
+      [CLI_PATH, dir, '--doctor', '--format', 'json'],
+      { encoding: 'utf8' }
+    );
+    const parsed = JSON.parse(jsonOut);
+    assert.equal(typeof parsed.readinessScore, 'number');
+    assert.equal(parsed.checks.length, 5);
+    assert.deepEqual(parsed.ownedPrimitives, ['Badge']);
+    assert.ok(Array.isArray(parsed.actionPlan));
+
+    // 3. markdown + --out
+    const mdPath = path.join(outDir, 'doctor-report.md');
+    execFileSync(
+      process.execPath,
+      [CLI_PATH, dir, '--doctor', '--format', 'markdown', '--out', mdPath],
+      { encoding: 'utf8' }
+    );
+    const mdOut = fs.readFileSync(mdPath, 'utf8');
+    assert.match(mdOut, /^# Precision Lab UI Doctor/m);
+    assert.match(mdOut, /## Governance Checks/);
+    assert.match(mdOut, /## Owned Primitives \(1\)/);
+    assert.match(mdOut, /## Action Plan/);
+
+    // 4. --help mentions --doctor
+    const helpOut = execFileSync(process.execPath, [CLI_PATH, '--help'], { encoding: 'utf8' });
+    assert.match(helpOut, /--doctor/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
   }
 });
