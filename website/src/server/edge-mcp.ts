@@ -20,6 +20,7 @@ import {
   computeSlopStack,
   parseDesignContract,
   applySafeUiFixes,
+  migrateToSemanticTokens,
   generateAgentHookConfig,
   UX_PATCH_EXAMPLES as AUDIT_UX_PATCH_EXAMPLES,
   type AgentHookTarget,
@@ -418,7 +419,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 33 recipes, 7 blocks, or 14 refs.',
+    description: 'List or fetch 35 recipes, 8 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -458,7 +459,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 29 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 32 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -469,6 +470,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
         fixDryRun: { type: 'boolean', default: false },
+        migrateTokens: { type: 'boolean', description: 'Preview semantic token migration codemod' },
         emitHook: { type: 'string', enum: ['claude', 'cursor', 'git-pre-commit'] },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
         designDoc: { type: 'string', description: 'Optional DESIGN.md text or path.' },
@@ -541,7 +543,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 33 recipes & 7 blocks; compact=true default.',
+    description: 'Search 35 recipes & 8 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -2343,6 +2345,8 @@ function handleAuditUxSurface(rawArgs: unknown) {
   if (typeof strict !== 'boolean') return toolError('Invalid parameter "strict": expected boolean.');
   const fixDryRun = args.fixDryRun ?? false;
   if (typeof fixDryRun !== 'boolean') return toolError('Invalid parameter "fixDryRun": expected boolean.');
+  const migrateTokens = args.migrateTokens ?? false;
+  if (typeof migrateTokens !== 'boolean') return toolError('Invalid parameter "migrateTokens": expected boolean.');
   const emitHook = args.emitHook;
   if (
     emitHook !== undefined &&
@@ -2424,6 +2428,7 @@ function handleAuditUxSurface(rawArgs: unknown) {
     `${errors} error(s), ${warnings} warning(s) [${passed ? 'PASS' : 'FAIL'}].`;
 
   const fixDryRunResult = fixDryRun ? applySafeUiFixes(args.content, filename) : undefined;
+  const tokenMigrationResult = migrateTokens ? migrateToSemanticTokens(args.content, filename) : undefined;
   const hookConfig = emitHook
     ? {
         target: emitHook as AgentHookTarget,
@@ -2451,6 +2456,15 @@ function handleAuditUxSurface(rawArgs: unknown) {
             changed: fixDryRunResult.changed,
             appliedFixes: fixDryRunResult.appliedFixes,
             fixedContent: fixDryRunResult.content,
+          },
+        }
+      : {}),
+    ...(tokenMigrationResult
+      ? {
+          tokenMigration: {
+            changed: tokenMigrationResult.changed,
+            replacements: tokenMigrationResult.replacements,
+            migratedContent: tokenMigrationResult.content,
           },
         }
       : {}),
@@ -5282,7 +5296,7 @@ const TERMINOLOGY_RESOURCE_META = {
   name: 'terminology.json',
   title: 'Precision Lab UI Terminology & Discipline Atlas',
   description:
-    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (67 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
+    'Bilingual (EN/VI) UI/UX/IA/IxD/A11y/AX terminology dictionary (74 canonical terms), 13 discipline profiles, and 15 disambiguation matrices.',
   mimeType: 'application/json',
 };
 
@@ -5719,7 +5733,7 @@ export function buildShadcnRegistryIndex() {
   return {
     $schema: 'https://ui.shadcn.com/schema/registry.json',
     name: 'precision-lab-ui',
-    homepage: 'https://precision-lab-ui.dev',
+    homepage: REGISTRY_ORIGIN,
     items: [...componentItems, ...blockItems],
   };
 }

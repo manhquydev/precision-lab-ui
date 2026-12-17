@@ -114,6 +114,16 @@ try {
   const ghOut = bin('precision-lab-audit', ['slop.tsx', '--ux', '--format', 'github', '--fail-under', '95'], { status: 1 });
   assert.match(ghOut, /^::error file=slop\.tsx,line=\d+,title=Precision Lab UI \(icon-button-aria-label\)::/m);
   assert.match(ghOut, /^::notice title=Precision Lab UI Audit::Scanned 1 file\(s\):/m);
+  writeFileSync(
+    join(consumer, 'legacy-tokens.tsx'),
+    'export function LegacyCard() { return <div className="bg-white text-slate-900 border border-gray-200">Hi</div>; }\n'
+  );
+  const migrateDry = JSON.parse(
+    bin('precision-lab-audit', ['legacy-tokens.tsx', '--migrate-tokens', '--fix-dry-run', '--format', 'json'])
+  );
+  assert.equal(migrateDry.dryRun, true);
+  assert.equal(migrateDry.fixedFiles, 1);
+  assert.match(migrateDry.diffs?.[0]?.diff || '', /bg-\[var\(--surface-canvas\)\]/);
   assert.match(bin('precision-lab-audit-live', ['--help']), /Usage:/i);
   assert.match(bin('precision-lab-scan', ['--help']), /Usage:\s*scan-project\.mjs/i);
   const scanOut = JSON.parse(bin('precision-lab-scan', ['.', '--format', 'json']));

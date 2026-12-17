@@ -213,7 +213,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 33 recipes, 7 blocks, or 14 refs.',
+    description: 'List or fetch 35 recipes, 8 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -253,7 +253,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 29 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 32 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -264,6 +264,7 @@ export const TOOL_DEFINITIONS = [
         filename: { type: 'string', default: 'component.tsx' },
         strict: { type: 'boolean', default: false },
         fixDryRun: { type: 'boolean', default: false },
+        migrateTokens: { type: 'boolean', description: 'Preview semantic token migration codemod' },
         emitHook: { type: 'string', enum: ['claude', 'cursor', 'git-pre-commit'] },
         targetAgent: { type: 'string', enum: ['generic', 'claude', 'cursor', 'codex', 'antigravity'], default: 'generic' },
         designDoc: { type: 'string', description: 'Optional DESIGN.md text or path.' },
@@ -332,7 +333,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 33 recipes & 7 blocks; compact=true default.',
+    description: 'Search 35 recipes & 8 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -923,6 +924,10 @@ function handleAuditUxSurface(rawArgs, context = {}) {
   if (typeof fixDryRun !== 'boolean') {
     return toolError('Invalid parameter "fixDryRun": expected boolean.');
   }
+  const migrateTokens = args.migrateTokens ?? false;
+  if (typeof migrateTokens !== 'boolean') {
+    return toolError('Invalid parameter "migrateTokens": expected boolean.');
+  }
   const emitHook = args.emitHook;
   if (
     emitHook !== undefined &&
@@ -1078,6 +1083,40 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     }
   }
 
+  let tokenMigrationResult;
+  if (migrateTokens) {
+    if (mode === 'content') {
+      const res = auditUiModule.migrateToSemanticTokens(args.content, targetLabel);
+      tokenMigrationResult = {
+        changed: res.changed,
+        replacements: res.replacements,
+        migratedContent: res.content,
+      };
+    } else {
+      const baseDir = resolveWorkspaceBaseDir(context);
+      const sourceFiles = hasPaths
+        ? args.paths.flatMap((p) => auditUiModule.collectFiles(resolveSafePath(p, 'paths', context)))
+        : auditUiModule.collectFiles(resolveSafePath(args.targetPath, 'targetPath', context));
+      const uniqueFiles = Array.from(new Set(sourceFiles));
+      const migratedFiles = [];
+      let totalReplacements = 0;
+      for (const file of uniqueFiles) {
+        const raw = fs.readFileSync(file, 'utf8');
+        const rel = baseDir ? path.relative(baseDir, file) || file : file;
+        const res = auditUiModule.migrateToSemanticTokens(raw, rel);
+        if (res.changed) {
+          totalReplacements += res.replacements.reduce((sum, item) => sum + item.count, 0);
+          migratedFiles.push({ file: rel, replacements: res.replacements, migratedContent: res.content });
+        }
+      }
+      tokenMigrationResult = {
+        changedFiles: migratedFiles.length,
+        totalReplacements,
+        files: migratedFiles,
+      };
+    }
+  }
+
   let hookConfig;
   if (emitHook) {
     hookConfig = {
@@ -1101,6 +1140,7 @@ function handleAuditUxSurface(rawArgs, context = {}) {
     suggestedPatches,
     repairPrompt,
     ...(fixDryRunResult ? { fixDryRun: fixDryRunResult } : {}),
+    ...(tokenMigrationResult ? { tokenMigration: tokenMigrationResult } : {}),
     ...(hookConfig ? { hookConfig } : {}),
   });
 }

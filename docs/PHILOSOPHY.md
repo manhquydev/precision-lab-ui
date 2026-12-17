@@ -52,15 +52,15 @@ Precision Lab UI is **Web-First** and **framework-agnostic** at the token, promp
 | **`DESIGN.md` / getdesign** | Human/agent-readable design direction documents | Upgrades static templates into dynamic OKLCH-synthesized `DESIGN.md` paired with W3C DTCG JSON and contrast proofs |
 | **Motion Primitives** | Focused React motion building blocks | Adds compositor-only / `WKWebView` VRAM budgets, `(hover: hover)` gating, and non-React prompt portability |
 | **Shopify Polaris** | Mature enterprise admin ergonomics & accessibility rigor | Generalizes object-first Admin Ops + editorial/spatial archetypes without locking teams into a single commerce React package |
-| **NameThatUI** | Visual reverse-lookup dictionary for everyday UI descriptions & AI prompt snippets | Delivers an open MIT bilingual EN/VI SSOT (`terminology.json`) wired directly to MCP tool #12 (`lookup_ui_terminology`), 13 beyond-UI/UX disciplines, 15 disambiguations, 71 terms across all 33 recipe slugs, and live dual-polarity `/glossary` |
+| **NameThatUI** | Visual reverse-lookup dictionary for everyday UI descriptions & AI prompt snippets | Delivers an open MIT bilingual EN/VI SSOT (`terminology.json`) wired directly to MCP tool #12 (`lookup_ui_terminology`), 13 beyond-UI/UX disciplines, 15 disambiguations, 74 terms across all 35 recipe slugs, and live dual-polarity `/glossary` |
 
 ---
 
 ## 2026 Real-World AI-UI User Persona & Pain-Point Matrix
 
-| Persona | Primary Pain Point in AI-Generated UI | Precision Lab UI `v6.6.0` Solution |
+| Persona | Primary Pain Point in AI-Generated UI | Precision Lab UI `v6.7.0` Solution |
 | :--- | :--- | :--- |
 | **Vibe-Coding Founder** | Knows the product vibe ("like Linear ops" or "warm local bookshop"), not CSS hex/archetype jargon; gets generic SaaS purple cards. | Natural-language `--intent` (`recommendDesignIntent` / `synthesize_design_direction`) + `--emit-preview` renders a 375px + 1440px HTML stage before touching files. |
-| **Brownfield Full-Stack Dev** | Existing Next.js/Vite repo lacks `DESIGN.md`, hooks, component signatures, and consistent route shells. | `precision-lab-scan --bootstrap` (`--dry-run` / `--doctor`) inventories `components.json`, CVA/TS `componentSignatures`, and `routeShell` in one command. |
-| **Design-Systems / Staff Engineer** | Separate AI sessions drift across sibling routes, pair light-only surfaces with dark tokens, or ship hydration/double-submit bugs. | 29 UX heuristics (`unpaired-polarity-surface`, `ssr-hydration-hazard`, `form-submit-hazard`, `multi-route-layout-drift`) + `async-lifecycle-data-view` enforce runtime & cross-route parity. |
+| **Brownfield Full-Stack Dev** | Existing Next.js/Vite repo lacks `DESIGN.md`, hooks, component signatures, `@precision-lab` registry wiring, and consistent route shells. | `precision-lab-scan --bootstrap` (`--dry-run` / `--doctor`) inventories `components.json` (`/r/base.json`), CVA/TS `componentSignatures`, and `routeShell`, while `--migrate-tokens` converts hardcoded neutral Tailwind colors to semantic CSS variables. |
+| **Design-Systems / Staff Engineer** | Separate AI sessions drift across sibling routes, hide touch actions behind hover, or ship inaccessible charts/boards. | 32 UX heuristics (`touch-hover-only-disclosure`, `destructive-action-unguarded`, `accessible-chart-and-svg`, `multi-route-layout-drift`) + `audit-live.mjs --repair-prompt` enforce runtime & cross-route parity. |
 | **Rebrand / Agency Builder** | Needs to extract real brand tokens from an existing live site without manual DevTools copying. | SSRF-guarded `brand-extractor.mjs --from-url` parses HTML/CSS/DevTools into WCAG/APCA-verified `@theme inline` CSS and `DESIGN.md`. |
