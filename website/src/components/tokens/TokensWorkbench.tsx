@@ -230,9 +230,123 @@ function normalizeQueryHex(raw: string | null): string {
   return isValidHexColor(withHash) ? withHash : '';
 }
 
-function downloadTextFile(filename: string, content: string) {
+function escapePreviewHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildStandaloneDualViewportHtml(
+  directionResult: SynthesizedDesignDirection,
+  options: { primaryArtifact: string; visitorAction: string }
+): string {
+  const dir = directionResult.direction;
+  const brand = escapePreviewHtml(dir.brand || 'Precision Lab App');
+  const domain = escapePreviewHtml(dir.domain || 'product');
+  const archetype = escapePreviewHtml(dir.aestheticLabel || dir.aesthetic);
+  const layout = escapePreviewHtml(dir.layoutLabel || dir.layoutGrammar);
+  const motion = escapePreviewHtml(dir.motionLabel || dir.motionArchetype);
+  const polarity = escapePreviewHtml(dir.polarity);
+  const primaryArtifact = escapePreviewHtml(options.primaryArtifact);
+  const visitorAction = escapePreviewHtml(options.visitorAction);
+  const isDual = dir.polarity === 'dual-polarity' || Boolean(directionResult.palette.light && directionResult.palette.dark);
+  const initialTheme = dir.polarity === 'light-only' || dir.polarity === 'light-first' ? 'light' : 'dark';
+  const activeContrast =
+    initialTheme === 'light'
+      ? (directionResult.contrastReport.light ?? directionResult.contrastReport.dark)
+      : (directionResult.contrastReport.dark ?? directionResult.contrastReport.light);
+  const wcagRatio = activeContrast?.bodyOnCanvas?.wcagRatio ?? '4.5+';
+  const apcaLc = activeContrast?.bodyOnCanvas?.apcaLc ?? '90+';
+
+  const stageMarkup = (label: string, modeClass: string) => `
+    <div class="plui-stage ${modeClass}">
+      <div class="plui-stage-top">
+        <strong>${brand}</strong>
+        <span class="plui-pill">${domain} · ${label}</span>
+      </div>
+      <div class="plui-stage-grid">
+        <div>
+          <p class="plui-kicker">${archetype} / ${layout}</p>
+          <h2>${brand}</h2>
+          <p class="plui-muted">${motion}</p>
+          <button type="button" class="plui-cta">${visitorAction}</button>
+        </div>
+        <div class="plui-card">
+          <div class="plui-kicker">Primary Artifact</div>
+          <div class="plui-card-title">${primaryArtifact}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  return `<!doctype html>
+<html lang="en" class="${initialTheme}" data-theme="${initialTheme}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${brand} — Pre-Approval Dual-Viewport Preview (375px + 1440px)</title>
+  <style>
+${directionResult.cssTokens}
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface-canvas); color: var(--text-primary); font-family: system-ui, -apple-system, sans-serif; }
+    .plui-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--surface-elevated); border-bottom: 1px solid var(--border-hairline); font-size: 12px; }
+    .plui-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .plui-badge { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-hairline); background: var(--surface-muted); }
+    .plui-stages { display: grid; grid-template-columns: 375px minmax(0, 1fr); gap: 24px; padding: 24px; align-items: start; }
+    @media (max-width: 1100px) { .plui-stages { grid-template-columns: 1fr; } }
+    .plui-frame-mobile { width: 375px; max-width: 100%; border: 1px solid var(--border-hairline); border-radius: 12px; overflow: hidden; }
+    .plui-frame-desktop-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border-hairline); border-radius: 12px; }
+    .plui-frame-desktop { width: 1440px; }
+    .plui-stage { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .plui-stage-desktop { padding: 32px 44px; }
+    .plui-stage-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border-hairline); }
+    .plui-stage-grid { display: grid; gap: 16px; }
+    .plui-stage-desktop .plui-stage-grid { grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 28px; }
+    .plui-kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--brand-primary); margin: 0 0 6px; }
+    .plui-muted { color: var(--text-muted); font-size: 13px; margin: 0 0 14px; }
+    .plui-pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-hairline); color: var(--text-muted); }
+    .plui-cta { min-height: 44px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--brand-primary); background: var(--brand-primary); color: var(--brand-foreground); font-weight: 600; cursor: pointer; }
+    .plui-card { padding: 16px; border-radius: 12px; border: 1px solid var(--border-hairline); background: var(--surface-elevated); }
+    .plui-card-title { font-weight: 600; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <header class="plui-bar">
+    <strong>PRE-APPROVAL PREVIEW — 0 repository files modified</strong>
+    <div class="plui-badges">
+      <span class="plui-badge">${archetype}</span>
+      <span class="plui-badge">${layout}</span>
+      <span class="plui-badge">${motion}</span>
+      <span class="plui-badge">${polarity}</span>
+      <span class="plui-badge">WCAG AA (${escapePreviewHtml(String(wcagRatio))}:1)</span>
+      <span class="plui-badge">APCA Lc ${escapePreviewHtml(String(apcaLc))}</span>
+      ${isDual ? '<button type="button" id="plui-polarity-btn" class="plui-cta">Switch Polarity</button>' : ''}
+    </div>
+  </header>
+  <section class="plui-stages">
+    <div><div class="plui-kicker">Mobile Stage (375px)</div><div class="plui-frame-mobile">${stageMarkup('375px', 'plui-stage-mobile')}</div></div>
+    <div><div class="plui-kicker">Desktop Stage (1440px)</div><div class="plui-frame-desktop-wrap"><div class="plui-frame-desktop">${stageMarkup('1440px', 'plui-stage-desktop')}</div></div></div>
+  </section>
+  ${
+    isDual
+      ? `<script>(function(){var b=document.getElementById('plui-polarity-btn');if(!b)return;b.addEventListener('click',function(){var r=document.documentElement;var n=r.getAttribute('data-theme')==='light'?'dark':'light';r.setAttribute('data-theme',n);r.classList.remove('light','dark');r.classList.add(n);});})();</script>`
+      : ''
+  }
+</body>
+</html>
+`;
+}
+
+function downloadTextFile(
+  filename: string,
+  content: string,
+  mimeType = 'text/markdown;charset=utf-8'
+) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -2050,6 +2164,144 @@ export function TokensWorkbench({
                 )}
               </div>
             )}
+
+            {(() => {
+              const previewDir =
+                activeApprovedSnapshot?.directionResult ?? activeDraftPreview?.directionResult;
+              if (!previewDir) return null;
+              const previewPalette = previewDir.palette.light ?? previewDir.palette.dark;
+              const previewArtifact =
+                briefPrimaryArtifact.trim() || copy.brief.primaryArtifactFallback;
+              const previewAction =
+                briefVisitorAction.trim() || copy.brief.visitorActionFallback;
+              const previewBrand = briefBrandName.trim() || previewDir.direction.brand;
+
+              return (
+                <div
+                  data-testid="dual-viewport-brief-preview"
+                  className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                        {copy.brief.dualPreviewTitle}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        {copy.brief.dualPreviewSubtitle}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="download-html-preview-btn"
+                      onClick={() =>
+                        downloadTextFile(
+                          'plui-dual-viewport-preview.html',
+                          buildStandaloneDualViewportHtml(previewDir, {
+                            primaryArtifact: previewArtifact,
+                            visitorAction: previewAction,
+                          }),
+                          'text/html;charset=utf-8'
+                        )
+                      }
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                    >
+                      <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{copy.brief.downloadHtmlPreviewBtn}</span>
+                    </button>
+                  </div>
+
+                  {previewPalette ? (
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      {/* 375px Mobile Stage */}
+                      <div className="min-w-0 lg:col-span-5">
+                        <div className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                          {copy.brief.mobileViewportLabel}
+                        </div>
+                        <div
+                          className="mx-auto max-w-[375px] rounded-xl border p-4"
+                          style={{
+                            backgroundColor: previewPalette.canvas,
+                            color: previewPalette.text,
+                            borderColor: previewPalette.border,
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 border-b pb-2.5 text-xs" style={{ borderColor: previewPalette.border }}>
+                            <span className="font-semibold truncate">{previewBrand}</span>
+                            <span className="font-mono text-[10px]" style={{ color: previewPalette.textMuted }}>
+                              375px
+                            </span>
+                          </div>
+                          <div className="mt-3 space-y-2.5">
+                            <div className="font-mono text-[10px] uppercase tracking-wider" style={{ color: previewPalette.primary }}>
+                              {previewDir.direction.aestheticLabel}
+                            </div>
+                            <div className="rounded-lg border p-3" style={{ backgroundColor: previewPalette.elevated, borderColor: previewPalette.border }}>
+                              <div className="text-xs font-medium">{previewArtifact}</div>
+                            </div>
+                            <button
+                              type="button"
+                              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold"
+                              style={{
+                                backgroundColor: previewPalette.primary,
+                                color: previewPalette.primaryForeground,
+                              }}
+                            >
+                              {previewAction}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 1440px Desktop Stage */}
+                      <div className="min-w-0 lg:col-span-7">
+                        <div className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                          {copy.brief.desktopViewportLabel}
+                        </div>
+                        <div
+                          className="rounded-xl border p-4"
+                          style={{
+                            backgroundColor: previewPalette.canvas,
+                            color: previewPalette.text,
+                            borderColor: previewPalette.border,
+                          }}
+                        >
+                          <div className="flex items-center justify-between gap-2 border-b pb-2.5 text-xs" style={{ borderColor: previewPalette.border }}>
+                            <span className="font-semibold truncate">{previewBrand}</span>
+                            <span className="font-mono text-[10px]" style={{ color: previewPalette.textMuted }}>
+                              1440px · {previewDir.direction.layoutLabel}
+                            </span>
+                          </div>
+                          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-center">
+                            <div className="space-y-2">
+                              <div className="font-mono text-[10px] uppercase tracking-wider" style={{ color: previewPalette.primary }}>
+                                {previewDir.direction.motionLabel}
+                              </div>
+                              <div className="text-sm font-semibold">{previewBrand}</div>
+                              <button
+                                type="button"
+                                className="inline-flex min-h-11 items-center justify-center rounded-lg px-3.5 py-2 text-xs font-semibold"
+                                style={{
+                                  backgroundColor: previewPalette.primary,
+                                  color: previewPalette.primaryForeground,
+                                }}
+                              >
+                                {previewAction}
+                              </button>
+                            </div>
+                            <div className="rounded-lg border p-3" style={{ backgroundColor: previewPalette.elevated, borderColor: previewPalette.border }}>
+                              <div className="font-mono text-[10px] uppercase tracking-wider" style={{ color: previewPalette.textMuted }}>
+                                Primary Artifact
+                              </div>
+                              <div className="mt-1 text-xs font-medium">{previewArtifact}</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
           </div>
         </section>
       ) : activeTab === 'studio' ? (

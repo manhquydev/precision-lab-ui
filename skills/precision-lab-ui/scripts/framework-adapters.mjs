@@ -3535,6 +3535,168 @@ function onSearchKeyDown(e: KeyboardEvent) {
        this.#root.querySelector('#async-retry')?.addEventListener('click', () => { alertEl?.setAttribute('hidden', ''); tableEl?.removeAttribute('hidden'); });`
     ),
   },
+  'progressive-booking-and-form-flow': {
+    addendum:
+      'Use a 3-step progressive booking flow (Select Slot/Tier -> Details & Validation -> Double-Submit-Guarded Confirmation) with >=44px touch targets, text-base md:text-sm inputs, IME-safe Enter, autoComplete, aria-invalid, and aria-describedby.',
+    react: (n) => `import { useId, useState, type FormEvent, type KeyboardEvent } from 'react';
+
+export interface ${n}Props { onConfirm?: (payload: { tier: string; name: string; email: string }) => Promise<void> | void; }
+
+export function ${n}({ onConfirm }: ${n}Props) {
+  const id = useId();
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [tier, setTier] = useState('Starter Onboarding');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const validate = () => {
+    if (name.trim().length < 2 || !email.includes('@')) {
+      setError('Enter a valid name and work email.');
+      return false;
+    }
+    setError('');
+    return true;
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (validate()) setStep(3);
+    }
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await onConfirm?.({ tier, name: name.trim(), email: email.trim() });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+      <p className="font-mono text-xs text-[var(--brand-primary)]">Step {step} of 3</p>
+      {step === 1 ? (
+        <div className="mt-3 space-y-3">
+          <button type="button" onClick={() => { setTier('Starter Onboarding'); setStep(2); }} className="min-h-11 w-full touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2 text-left text-sm">
+            Starter Onboarding — Continue
+          </button>
+        </div>
+      ) : step === 2 ? (
+        <div className="mt-3 space-y-3">
+          <input aria-label="Full Name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={handleKeyDown} aria-invalid={Boolean(error)} aria-describedby={error ? \`\${id}-err\` : undefined} className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" placeholder="Full Name" />
+          <input aria-label="Work Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={handleKeyDown} aria-invalid={Boolean(error)} aria-describedby={error ? \`\${id}-err\` : undefined} className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" placeholder="ada@precisionlab.dev" />
+          {error ? <p id={\`\${id}-err\`} role="alert" className="text-xs text-[var(--brand-primary)]">{error}</p> : null}
+          <button type="button" onClick={() => { if (validate()) setStep(3); }} className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)]">Review Booking</button>
+        </div>
+      ) : (
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-3 space-y-3">
+          <p className="text-sm">{tier} — {name} ({email})</p>
+          <button type="submit" disabled={isSubmitting} className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] disabled:opacity-60">
+            {isSubmitting ? 'Confirming...' : 'Confirm Booking'}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const step = ref<1 | 2 | 3>(1);
+const tier = ref('Starter Onboarding');
+const name = ref('');
+const email = ref('');
+const error = ref('');
+const isSubmitting = ref(false);
+function validate() {
+  if (name.value.trim().length < 2 || !email.value.includes('@')) {
+    error.value = 'Enter a valid name and work email.';
+    return false;
+  }
+  error.value = '';
+  return true;
+}
+function submit() {
+  if (isSubmitting.value) return;
+  isSubmitting.value = true;
+}
+</script>
+<template>
+  <section class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+    <p class="font-mono text-xs text-[var(--brand-primary)]">Step {{ step }} of 3</p>
+    <div v-if="step === 1" class="mt-3">
+      <button type="button" class="min-h-11 w-full touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-left text-sm" @click="tier = 'Starter Onboarding'; step = 2">Starter Onboarding — Continue</button>
+    </div>
+    <div v-else-if="step === 2" class="mt-3 space-y-3">
+      <input v-model="name" aria-label="Full Name" autocomplete="name" :aria-invalid="Boolean(error)" aria-describedby="booking-err" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="Full Name" />
+      <input v-model="email" aria-label="Work Email" type="email" autocomplete="email" :aria-invalid="Boolean(error)" aria-describedby="booking-err" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="ada@precisionlab.dev" />
+      <p v-if="error" id="booking-err" role="alert" class="text-xs text-[var(--brand-primary)]">{{ error }}</p>
+      <button type="button" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)]" @click="if (validate()) step = 3">Review Booking</button>
+    </div>
+    <form v-else class="mt-3 space-y-3" @submit.prevent="submit">
+      <p class="text-sm">{{ tier }} — {{ name }} ({{ email }})</p>
+      <button type="submit" :disabled="isSubmitting" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] disabled:opacity-60">Confirm Booking</button>
+    </form>
+  </section>
+</template>`,
+    svelte: () => `<script lang="ts">
+  let step = $state<1 | 2 | 3>(1);
+  let tier = $state('Starter Onboarding');
+  let name = $state('');
+  let email = $state('');
+  let error = $state('');
+  let isSubmitting = $state(false);
+  function validate() {
+    if (name.trim().length < 2 || !email.includes('@')) {
+      error = 'Enter a valid name and work email.';
+      return false;
+    }
+    error = '';
+    return true;
+  }
+</script>
+<section class="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5">
+  <p class="font-mono text-xs text-[var(--brand-primary)]">Step {step} of 3</p>
+  {#if step === 1}
+    <button type="button" class="mt-3 min-h-11 w-full touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-left text-sm" onclick={() => { tier = 'Starter Onboarding'; step = 2; }}>Starter Onboarding — Continue</button>
+  {:else if step === 2}
+    <div class="mt-3 space-y-3">
+      <input bind:value={name} aria-label="Full Name" autocomplete="name" aria-invalid={Boolean(error)} aria-describedby={error ? 'booking-err' : undefined} class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="Full Name" />
+      <input bind:value={email} aria-label="Work Email" type="email" autocomplete="email" aria-invalid={Boolean(error)} aria-describedby={error ? 'booking-err' : undefined} class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="ada@precisionlab.dev" />
+      {#if error}<p id="booking-err" role="alert" class="text-xs text-[var(--brand-primary)]">{error}</p>{/if}
+      <button type="button" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)]" onclick={() => { if (validate()) step = 3; }}>Review Booking</button>
+    </div>
+  {:else}
+    <form class="mt-3 space-y-3" onsubmit={(e) => { e.preventDefault(); isSubmitting = true; }}>
+      <p class="text-sm">{tier} — {name} ({email})</p>
+      <button type="submit" disabled={isSubmitting} class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] disabled:opacity-60">Confirm Booking</button>
+    </form>
+  {/if}
+</section>`,
+    wc: (tag, cls) => wcShell(
+      tag,
+      cls,
+      `.field { min-height: 44px; width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.5rem; font-size: 1rem; margin-bottom: 0.5rem; }`,
+      `<section class="surface" data-slot="progressive-booking-and-form-flow">
+        <p id="step-label">Step 1 of 3</p>
+        <div id="step-1"><button type="button" class="btn" id="pick-tier">Starter Onboarding — Continue</button></div>
+        <div id="step-2" hidden><input class="field" id="bk-name" autocomplete="name" placeholder="Full Name" /><input class="field" id="bk-email" type="email" autocomplete="email" placeholder="ada@precisionlab.dev" /><button type="button" class="btn" id="to-step-3">Review Booking</button></div>
+        <div id="step-3" hidden><button type="button" class="btn" id="confirm-btn">Confirm Booking</button></div>
+      </section>`,
+      `const s1 = this.#root.querySelector('#step-1');
+       const s2 = this.#root.querySelector('#step-2');
+       const s3 = this.#root.querySelector('#step-3');
+       const lbl = this.#root.querySelector('#step-label');
+       this.#root.querySelector('#pick-tier')?.addEventListener('click', () => { s1?.setAttribute('hidden', ''); s2?.removeAttribute('hidden'); if (lbl) lbl.textContent = 'Step 2 of 3'; });
+       this.#root.querySelector('#to-step-3')?.addEventListener('click', () => { s2?.setAttribute('hidden', ''); s3?.removeAttribute('hidden'); if (lbl) lbl.textContent = 'Step 3 of 3'; });
+       this.#root.querySelector('#confirm-btn')?.addEventListener('click', (e) => { (e.currentTarget as HTMLButtonElement).disabled = true; });`
+    ),
+  },
 };
 
 export function adaptPatternForFramework(recipe, framework = 'react') {

@@ -37,6 +37,7 @@ import { AiPromptComposerDemo } from '@/components/recipes/AiPromptComposerDemo'
 import { BillingAndQuotaPlansDemo } from '@/components/recipes/BillingAndQuotaPlansDemo';
 import { SplitPaneTriageInspectorDemo } from '@/components/recipes/SplitPaneTriageInspectorDemo';
 import { AsyncLifecycleDataViewDemo } from '@/components/recipes/AsyncLifecycleDataViewDemo';
+import { ProgressiveBookingAndFormFlowDemo } from '@/components/recipes/ProgressiveBookingAndFormFlowDemo';
 import {
   RECIPES_COPY,
   type AestheticArchetypeId,
@@ -253,6 +254,12 @@ const RECIPE_CATALOG: RecipeCatalogEntry[] = [
     fallbackCategory: 'Editorial & Ops',
     fallbackTags: ['async', 'loading', 'empty', 'error', 'telemetry'],
     renderDemo: () => <AsyncLifecycleDataViewDemo />,
+  },
+  {
+    slug: 'progressive-booking-and-form-flow',
+    fallbackCategory: 'Controls',
+    fallbackTags: ['booking', 'onboarding', 'stepper', 'validation', 'form'],
+    renderDemo: () => <ProgressiveBookingAndFormFlowDemo />,
   },
 ];
 

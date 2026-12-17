@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
@@ -9,7 +11,9 @@ import {
   MOTION_ARCHETYPES,
   oklchToHex,
   hexToOklch,
+  parseCreativeEngineArgs,
   recommendDesignIntent,
+  renderDualViewportPreviewHtml,
   synthesizeDesignDirection,
 } from '../skills/precision-lab-ui/scripts/creative-engine.mjs';
 import { contrastRatio } from '../skills/precision-lab-ui/scripts/init-tokens.mjs';
@@ -239,4 +243,72 @@ test('recommendDesignIntent matches bilingual EN/VI queries and synthesizes --in
   const cliIntentParsed = JSON.parse(cliIntentOut);
   assert.equal(cliIntentParsed.direction.domain, 'saas-platform');
   assert.equal(cliIntentParsed.direction.aesthetic, 'swiss-editorial');
+});
+
+test('renderDualViewportPreviewHtml escapes user strings, embeds tokens, and supports CLI --emit-preview', () => {
+  const dirResult = synthesizeDesignDirection({
+    brand: '<script>alert("xss")</script>Acme',
+    domain: 'fintech<img src=x onerror=alert(1)>',
+    aesthetic: 'swiss-editorial',
+    polarity: 'dual-polarity',
+  });
+
+  const html = renderDualViewportPreviewHtml(dirResult, {
+    primaryArtifact: '<b>Booking</b> & Pricing Matrix',
+    visitorAction: '"Launch" <Workspace>',
+  });
+
+  assert.match(html, /PRE-APPROVAL PREVIEW — 0 repository files modified/);
+  assert.match(html, /375px/);
+  assert.match(html, /1440px/);
+  assert.match(html, /min-height: 44px/);
+  assert.match(html, /WCAG AA/);
+  assert.match(html, /APCA Lc/);
+  assert.match(html, /plui-polarity-toggle/);
+  assert.match(html, /--surface-canvas:/);
+
+  // XSS escaping checks
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.doesNotMatch(html, /<img src=x/);
+  assert.match(html, /&lt;script&gt;alert\(&quot;xss&quot;\)&lt;\/script&gt;Acme/);
+  assert.match(html, /&lt;b&gt;Booking&lt;\/b&gt; &amp; Pricing Matrix/);
+  assert.match(html, /&quot;Launch&quot; &lt;Workspace&gt;/);
+
+  // Zero external scripts or stylesheets
+  assert.doesNotMatch(html, /<script[^>]+src=/i);
+  assert.doesNotMatch(html, /<link[^>]+rel=["']stylesheet["']/i);
+
+  const parsedArgs = parseCreativeEngineArgs([
+    '--brand',
+    'PreviewCo',
+    '--emit-preview',
+    '/tmp/out.html',
+    '--artifact',
+    'Split triage',
+  ]);
+  assert.equal(parsedArgs.emitPreview, '/tmp/out.html');
+  assert.equal(parsedArgs.artifact, 'Split triage');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'plui-preview-test-'));
+  const previewFile = path.join(tmpDir, 'preview.html');
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        SCRIPT_PATH,
+        '--brand',
+        'Preview CLI',
+        '--emit-preview',
+        previewFile,
+        '--artifact',
+        'Interactive Ledger',
+      ],
+      { encoding: 'utf8' }
+    );
+    const written = fs.readFileSync(previewFile, 'utf8');
+    assert.match(written, /Preview CLI/);
+    assert.match(written, /Interactive Ledger/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
