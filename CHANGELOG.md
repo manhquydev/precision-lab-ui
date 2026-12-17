@@ -5,6 +5,24 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.5.0] - 2026-12-17
+
+### Added
+
+- **Cross-Route Drift, Mobile Grid & Async Triad Critic (`23 -> 26` UX Heuristics):**
+  - Added `rigid-desktop-grid`, `unhandled-async-triad`, and `multi-route-layout-drift` (including `collectCrossRouteDrift` and `parseDesignContract` `pageMaxWidth`/`pageShell` extraction) in `skills/precision-lab-ui/scripts/ux-heuristics.mjs`, `audit-ui.mjs`, and `website/src/lib/audit-engine.ts`.
+  - Updated `website/src/components/audit/AuditSandbox.tsx` 3-file batch sample and `audit-copy.ts` 6-locale remediation hints (zero emojis).
+- **1-Command Governance Bootstrap (`--bootstrap`), Route-Shell Discovery & Live Brand Extraction (`--from-url`):**
+  - Added `planProjectUiBootstrap` / `bootstrapProjectUiGovernance` (`--bootstrap`, `--dry-run`, `--force`) and `routeShell` discovery (`Page Composition & Async State Contract`) in `skills/precision-lab-ui/scripts/scan-project.mjs` and `website/src/lib/project-scanner.ts`.
+  - Added SSRF-safe `--from-url` / `--file` live HTML/CSS/DevTools token extraction CLI in `skills/precision-lab-ui/scripts/brand-extractor.mjs`.
+- **Natural-Language Intent Synthesis (`--intent`) & Async Lifecycle Data View:**
+  - Added `recommendDesignIntent` (`--intent` CLI flag, `intent` parameter on `synthesize_design_direction`, and `/tokens` intent chips in `TokensWorkbench.tsx` & `brief-builder.ts`).
+  - Added Recipe #32 `async-lifecycle-data-view` (`AsyncLifecycleDataViewDemo`), Page Block #6 `block-async-analytics-workbench`, and 2 EN/VI terms (`async-state-triad`, `route-layout-shell`; `67 -> 69` terms).
+
+### Changed
+
+- **MCP Local + Edge 1-to-1 Parity (`< 11.5KB` Schema Diet):** Wired `intent` on `synthesize_design_direction`, `bootstrapPlan` on `scan_project_ui`, and all 26 UX heuristics on `audit_ux_surface` in `mcp/tools.mjs` and `website/src/server/edge-mcp.ts`.
+
 ## [6.4.0] - 2026-12-17
 
 ### Added

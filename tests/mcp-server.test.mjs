@@ -120,8 +120,8 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     // 3. tools/list + context-diet (<12000 bytes) + annotations
     const toolsListRes = await client.request('tools/list');
     assert.ok(
-      Buffer.byteLength(JSON.stringify(toolsListRes.result.tools), 'utf8') < 12000,
-      'Expected TOOL_DEFINITIONS < 12000 bytes'
+      Buffer.byteLength(JSON.stringify(toolsListRes.result.tools), 'utf8') < 11500,
+      'Expected TOOL_DEFINITIONS < 11500 bytes'
     );
     const toolNames = toolsListRes.result.tools.map((t) => t.name);
     assert.deepEqual(toolNames, [
@@ -142,7 +142,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     const auditTool = toolsListRes.result.tools.find((t) => t.name === 'audit_ui_code');
     assert.match(auditTool.description, /20 static/);
     const recipeTool = toolsListRes.result.tools.find((t) => t.name === 'get_component_recipe');
-    assert.match(recipeTool.description, /31 recipes/);
+    assert.match(recipeTool.description, /32 recipes/);
     assert.match(recipeTool.description, /14 refs/);
     const liveTool = toolsListRes.result.tools.find((t) => t.name === 'audit_live_ui');
     assert.ok(liveTool.inputSchema.properties.presets);
@@ -289,7 +289,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       name: 'get_component_recipe',
       arguments: { kind: 'recipe' },
     });
-    assert.equal(listRecipes.result.structuredContent.items.length, 31);
+    assert.equal(listRecipes.result.structuredContent.items.length, 32);
 
     const getRecipe = await client.request('tools/call', {
       name: 'get_component_recipe',
@@ -573,7 +573,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     });
     assert.equal(compactSearchRes.result.isError, undefined);
     assert.equal(compactSearchRes.result.structuredContent.compact, true);
-    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 31);
+    assert.equal(compactSearchRes.result.structuredContent.totalMatches, 32);
     assert.ok(compactSearchRes.result.structuredContent.nextAction);
     assert.equal(compactSearchRes.result.structuredContent.items[0].starterCode, undefined);
     assert.ok(
@@ -783,12 +783,12 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
 
     const registryMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://registry/json');
     assert.ok(registryMeta);
-    assert.match(registryMeta.description, /all 31 recipes/);
+    assert.match(registryMeta.description, /all 32 recipes/);
     assert.doesNotMatch(registryMeta.description, /22 recipes/);
 
     const terminologyMeta = resList.result.resources.find((r) => r.uri === 'precision-lab://terminology');
     assert.ok(terminologyMeta);
-    assert.match(terminologyMeta.description, /67 canonical terms/);
+    assert.match(terminologyMeta.description, /69 canonical terms/);
     assert.match(terminologyMeta.description, /13 discipline profiles/);
     assert.match(terminologyMeta.description, /15 disambiguation matrices/);
 
@@ -796,7 +796,7 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
     assert.equal(registryRead.result.contents[0].mimeType, 'application/json');
     const parsedRegistry = JSON.parse(registryRead.result.contents[0].text);
     assert.equal(parsedRegistry.version, RELEASE_VERSION);
-    assert.equal(parsedRegistry.items.length, 31);
+    assert.equal(parsedRegistry.items.length, 32);
 
     // Wave 9: scan_project_ui, web-source compile_dtcg_tokens, and registry:block
     const scanRes = await client.request('tools/call', {

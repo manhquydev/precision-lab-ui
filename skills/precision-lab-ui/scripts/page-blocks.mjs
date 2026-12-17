@@ -974,7 +974,6 @@ export const PAGE_BLOCKS = [
   {
     slug: 'block-async-analytics-workbench',
     name: 'Async Analytics & Lifecycle Workbench',
-    title: 'Async Analytics & Lifecycle Workbench',
     type: 'registry:block',
     category: 'editorial-ops',
     tags: ['async', 'analytics', 'telemetry', 'lifecycle', 'skeleton', 'error-recovery'],

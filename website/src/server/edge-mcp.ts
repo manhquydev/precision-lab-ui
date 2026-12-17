@@ -21,6 +21,7 @@ import {
   parseDesignContract,
   applySafeUiFixes,
   generateAgentHookConfig,
+  UX_PATCH_EXAMPLES as AUDIT_UX_PATCH_EXAMPLES,
   type AgentHookTarget,
   type RepairTargetAgent,
 } from '@/lib/audit-engine';
@@ -33,6 +34,7 @@ import {
   scanProjectPayloads,
   formatAntiReinventionRules,
   diagnoseProjectUiReadiness,
+  planProjectUiBootstrap,
   type RuleTarget,
 } from '@/lib/project-scanner';
 
@@ -416,7 +418,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'get_component_recipe',
     title: 'Get Recipe/Ref',
-    description: 'List or fetch 31 recipes, 5 blocks, or 14 refs.',
+    description: 'List or fetch 32 recipes, 6 blocks, or 14 refs.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -456,7 +458,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'audit_ux_surface',
     title: 'Audit UX Surface',
-    description: 'Run 20 static + 23 UX heuristics; uxScore, patches, hook.',
+    description: 'Run 20 static + 26 UX heuristics; uxScore, patches, hook.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -529,6 +531,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         },
         layoutGrammar: { type: 'string', enum: LAYOUT_NAMES },
         motionArchetype: { type: 'string', enum: MOTION_NAMES },
+        intent: { type: 'string', description: 'Plain-language product or reference vibe' },
       },
     },
     outputSchema: { type: 'object', required: ['direction', 'palette', 'cssTokens'] },
@@ -537,7 +540,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'search_pattern_registry',
     title: 'Pattern Registry',
-    description: 'Search 31 recipes & 5 blocks; compact=true default.',
+    description: 'Search 32 recipes & 6 blocks; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -585,7 +588,7 @@ export const EDGE_TOOL_DEFINITIONS = [
   {
     name: 'lookup_ui_terminology',
     title: 'UI Terminology',
-    description: 'Lookup 65 EN/VI UI/UX/A11y terms; compact=true default.',
+    description: 'Lookup 69 EN/VI UI/UX/A11y terms; compact=true default.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -625,6 +628,7 @@ export const EDGE_TOOL_DEFINITIONS = [
         },
         emitRules: { type: 'string', enum: [...VALID_RULE_TARGETS] },
         doctor: { type: 'boolean', description: 'Include brownfield UI readiness diagnosis.' },
+        bootstrapPlan: { type: 'boolean', description: 'Include dry-run governance bootstrap plan' },
       },
     },
     outputSchema: { type: 'object', required: ['framework', 'inventory', 'tokens'] },
@@ -1134,28 +1138,209 @@ function renderDesignDoc(template: string, tokens: ReturnType<typeof resolveToke
   return out.replace(/\{\{([A-Z0-9_]+)\}\}/g, (full, key: string) => tokenMap[key] ?? full);
 }
 
+const INTENT_ARCHETYPES = [
+  {
+    scenarioId: 'admin-ops',
+    domain: 'enterprise-operations',
+    aesthetic: 'high-craft-monochrome',
+    layoutGrammar: 'dashboard-workbench',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dark-only',
+    suggestedHue: 240,
+    primaryArtifact: 'Split-pane operational triage queue with keyboard navigation and inline detail inspector',
+    recommendedRecipes: ['admin-data-table', 'admin-surface-patterns', 'accessible-combobox', 'command-palette', 'async-lifecycle-data-view'],
+    keywords: ['linear', 'vercel', 'ops', 'triage', 'admin', 'queue', 'backlog', 'incident', 'workbench', 'high-density', 'quản trị', 'vận hành', 'hàng đợi', 'xử lý sự cố', 'bảng điều khiển'],
+  },
+  {
+    scenarioId: 'saas-pricing',
+    domain: 'saas-platform',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 215,
+    primaryArtifact: 'Interactive billing tier comparator with annual/monthly toggle and live seat calculator',
+    recommendedRecipes: ['billing-and-quota-plans', 'pricing-and-booking-trust', 'adaptive-bento-grid', 'navigation-chrome'],
+    keywords: ['stripe', 'saas', 'billing', 'pricing', 'subscription', 'checkout', 'invoice', 'plan', 'tier', 'quota', 'thanh toán', 'bảng giá', 'gói cước', 'hóa đơn', 'đăng ký'],
+  },
+  {
+    scenarioId: 'local-booking',
+    domain: 'hospitality-booking',
+    aesthetic: 'warm-organic',
+    layoutGrammar: 'narrative-scroll',
+    motionArchetype: 'parallax-depth-2_5d',
+    polarity: 'light-only',
+    suggestedHue: 28,
+    primaryArtifact: 'Live availability slot picker with instant appointment summary and transparent pricing',
+    recommendedRecipes: ['pricing-and-booking-trust', 'form-validation-kit', 'bottom-sheet', 'footer-architectures'],
+    keywords: ['clinic', 'bookshop', 'bookstore', 'hospitality', 'booking', 'reservation', 'appointment', 'salon', 'spa', 'cafe', 'restaurant', 'hotel', 'warm', 'phòng khám', 'nhà sách', 'đặt lịch', 'đặt bàn', 'khách sạn', 'lịch hẹn', 'ấm áp'],
+  },
+  {
+    scenarioId: 'ai-workspace',
+    domain: 'ai-workbench',
+    aesthetic: 'spatial-bento',
+    layoutGrammar: 'bento-modular',
+    motionArchetype: 'tactical-canvas-2d',
+    polarity: 'dark-only',
+    suggestedHue: 235,
+    primaryArtifact: 'Multi-step agent prompt composer with streaming diff review and approval controls',
+    recommendedRecipes: ['ai-agent-surface', 'ai-prompt-composer', 'ai-approval-and-diff-review', 'command-palette'],
+    keywords: ['ai', 'chat', 'agent', 'copilot', 'llm', 'prompt', 'diff', 'stream', 'assistant', 'trí tuệ nhân tạo', 'trợ lý', 'trò chuyện', 'so sánh mã', 'tác nhân'],
+  },
+  {
+    scenarioId: 'docs-editorial',
+    domain: 'developer-documentation',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'editorial-monograph',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 215,
+    primaryArtifact: 'Sticky section-indexed specification reader with runnable code tabs and keyboard search',
+    recommendedRecipes: ['navigation-chrome', 'tabs-and-accordion', 'command-palette', 'footer-architectures'],
+    keywords: ['docs', 'documentation', 'api', 'spec', 'reference', 'sdk', 'changelog', 'developer', 'tài liệu', 'đặc tả', 'hướng dẫn', 'lập trình viên'],
+  },
+  {
+    scenarioId: 'auth-settings',
+    domain: 'identity-security',
+    aesthetic: 'swiss-editorial',
+    layoutGrammar: 'editorial-monograph',
+    motionArchetype: 'calm-zero-motion',
+    polarity: 'dual-polarity',
+    suggestedHue: 220,
+    primaryArtifact: 'Two-column security and session management ledger with instant key revocation',
+    recommendedRecipes: ['auth-and-settings-flow', 'form-validation-kit', 'tabs-and-accordion', 'feedback-primitives'],
+    keywords: ['auth', 'login', 'security', 'settings', 'password', 'sso', 'mfa', '2fa', 'rbac', 'session', 'đăng nhập', 'bảo mật', 'cài đặt', 'mật khẩu', 'phân quyền', 'xác thực'],
+  },
+  {
+    scenarioId: 'analytics-telemetry',
+    domain: 'telemetry-analytics',
+    aesthetic: 'spatial-bento',
+    layoutGrammar: 'dashboard-workbench',
+    motionArchetype: 'tactical-canvas-2d',
+    polarity: 'dark-only',
+    suggestedHue: 200,
+    primaryArtifact: 'Async telemetry KPI strip with sparkline trends and filterable deployment lifecycle table',
+    recommendedRecipes: ['async-lifecycle-data-view', 'kpi-and-sparkline-telemetry', 'responsive-app-shell', 'faceted-filter-and-wizard'],
+    keywords: ['analytics', 'telemetry', 'metrics', 'kpi', 'chart', 'sparkline', 'dashboard', 'observability', 'latency', 'throughput', 'phân tích', 'thống kê', 'biểu đồ', 'chỉ số', 'đo lường', 'giám sát'],
+  },
+  {
+    scenarioId: 'creative-launch',
+    domain: 'creative-studio',
+    aesthetic: 'neo-brutalist',
+    layoutGrammar: 'asymmetric-split',
+    motionArchetype: 'kinetic-type-choreography',
+    polarity: 'light-only',
+    suggestedHue: 38,
+    primaryArtifact: 'High-contrast asymmetric launch showcase with hard ink borders and kinetic headline grid',
+    recommendedRecipes: ['cinematic-wordmark', 'adaptive-bento-grid', 'motion-primitives', 'footer-architectures'],
+    keywords: ['neo-brutalist', 'brutalist', 'launch', 'creative', 'studio', 'portfolio', 'agency', 'manifesto', 'campaign', 'poster', 'sáng tạo', 'ra mắt', 'chiến dịch', 'cá tính', 'phá cách'],
+  },
+] as const;
+
+function normalizeIntentText(input: string): string {
+  return String(input || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
+
+export function recommendDesignIntent(queryText = '') {
+  const rawLower = String(queryText || '').toLowerCase().trim();
+  const normalized = normalizeIntentText(queryText);
+
+  let best: (typeof INTENT_ARCHETYPES)[number] | null = null;
+  let bestScore = 0;
+  let bestMatched: string[] = [];
+
+  if (normalized) {
+    for (const arch of INTENT_ARCHETYPES) {
+      const matched: string[] = [];
+      let score = 0;
+      for (const kw of arch.keywords) {
+        const normKw = normalizeIntentText(kw);
+        const isShortAscii = /^[a-z0-9]{1,3}$/.test(normKw);
+        let hit = false;
+        if (isShortAscii) {
+          const re = new RegExp(`(?:^|[^a-z0-9])${normKw}(?:$|[^a-z0-9])`);
+          hit = re.test(normalized);
+        } else {
+          hit = rawLower.includes(kw.toLowerCase()) || normalized.includes(normKw);
+        }
+        if (hit) {
+          matched.push(kw);
+          score += kw.includes(' ') || kw.includes('-') ? 2 : 1;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = arch;
+        bestMatched = matched;
+      }
+    }
+  }
+
+  const chosen = best || INTENT_ARCHETYPES[1];
+  const confidence =
+    bestScore > 0 ? Math.min(0.98, Number((0.46 + bestScore * 0.13).toFixed(2))) : 0.35;
+
+  return {
+    scenarioId: chosen.scenarioId,
+    domain: chosen.domain,
+    aesthetic: chosen.aesthetic,
+    layoutGrammar: chosen.layoutGrammar,
+    motionArchetype: chosen.motionArchetype,
+    polarity: chosen.polarity,
+    suggestedHue: chosen.suggestedHue,
+    primaryArtifact: chosen.primaryArtifact,
+    confidence,
+    matchedKeywords: bestMatched,
+    recommendedRecipes: [...chosen.recommendedRecipes],
+  };
+}
+
 function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
+  const intentQuery = typeof options.intent === 'string' ? options.intent.trim() : '';
+  const intentRec = intentQuery ? recommendDesignIntent(intentQuery) : null;
+
   const brand = (typeof options.brand === 'string' ? options.brand : 'Precision Lab').trim() || 'Precision Lab';
-  const domain = (typeof options.domain === 'string' ? options.domain : 'developer-platform').trim() || 'developer-platform';
-  const aestheticKey = (typeof options.aesthetic === 'string' ? options.aesthetic : 'swiss-editorial') as keyof typeof AESTHETIC_ARCHETYPES;
+  const domain =
+    (typeof options.domain === 'string' ? options.domain : intentRec?.domain || 'developer-platform').trim() ||
+    'developer-platform';
+  const aestheticKey = (
+    typeof options.aesthetic === 'string' ? options.aesthetic : intentRec?.aesthetic || 'swiss-editorial'
+  ) as keyof typeof AESTHETIC_ARCHETYPES;
   const archetype = AESTHETIC_ARCHETYPES[aestheticKey];
   if (!archetype) {
     throw new Error(`Unknown aesthetic "${String(options.aesthetic)}". Valid aesthetics: ${AESTHETIC_NAMES.join(', ')}`);
   }
 
-  const layoutKey = (typeof options.layoutGrammar === 'string' ? options.layoutGrammar : archetype.defaultLayout) as keyof typeof LAYOUT_GRAMMARS;
+  const layoutKey = (
+    typeof options.layoutGrammar === 'string'
+      ? options.layoutGrammar
+      : options.aesthetic
+        ? archetype.defaultLayout
+        : intentRec?.layoutGrammar || archetype.defaultLayout
+  ) as keyof typeof LAYOUT_GRAMMARS;
   const layout = LAYOUT_GRAMMARS[layoutKey];
   if (!layout) {
     throw new Error(`Unknown layoutGrammar "${String(options.layoutGrammar)}". Valid grammars: ${LAYOUT_NAMES.join(', ')}`);
   }
 
-  const motionKey = (typeof options.motionArchetype === 'string' ? options.motionArchetype : archetype.defaultMotion) as keyof typeof MOTION_ARCHETYPES;
+  const motionKey = (
+    typeof options.motionArchetype === 'string'
+      ? options.motionArchetype
+      : options.aesthetic
+        ? archetype.defaultMotion
+        : intentRec?.motionArchetype || archetype.defaultMotion
+  ) as keyof typeof MOTION_ARCHETYPES;
   const motion = MOTION_ARCHETYPES[motionKey];
   if (!motion) {
     throw new Error(`Unknown motionArchetype "${String(options.motionArchetype)}". Valid motion archetypes: ${MOTION_NAMES.join(', ')}`);
   }
 
-  const polarity = typeof options.polarity === 'string' ? options.polarity : 'dark-first';
+  const polarity = typeof options.polarity === 'string' ? options.polarity : intentRec?.polarity || 'dark-first';
   if (!['dark-first', 'light-first', 'dual-polarity', 'dark-only', 'light-only'].includes(polarity)) {
     throw new Error(`Unknown polarity "${polarity}". Expected dark-first, light-first, dual-polarity, dark-only, or light-only.`);
   }
@@ -1181,7 +1366,9 @@ function synthesizeDesignDirection(options: Record<string, unknown> = {}) {
       ? Number(options.hue)
       : primaryOklch
         ? primaryOklch.H
-        : archetype.defaultHue;
+        : intentRec
+          ? intentRec.suggestedHue
+          : archetype.defaultHue;
   const secondaryHue =
     options.secondaryHue !== undefined && options.secondaryHue !== null
       ? Number(options.secondaryHue)
@@ -1604,6 +1791,9 @@ const UX_REMEDIATION: Record<string, string> = {
   'unwrapped-wide-table': 'Wrap `<table>` in a container with `overflow-x-auto` (or `overflow-auto` / `overflow-x-scroll`) so wide tables scroll horizontally on mobile.',
   'form-autocomplete-wiring': 'Add explicit `autoComplete` (`email`, `current-password`, `new-password`, `tel`) on email/password/tel `<input>` elements.',
   'fixed-bottom-safe-area': 'Add `pb-[env(safe-area-inset-bottom)]` or `pb-safe` on `fixed bottom-0` bars so content clears mobile home indicators.',
+  'rigid-desktop-grid': 'Collapse multi-column grids to `grid-cols-1`/`grid-cols-2` on mobile and guard fixed-pixel widths with `max-w-full` or `overflow-x-auto`.',
+  'unhandled-async-triad': 'Render explicit loading, error (`role="alert"`), and empty (`items.length === 0`) branches alongside `.map()`.',
+  'multi-route-layout-drift': 'Use the shared route container `max-w-*` width or `<PageShell>` defined in DESIGN.md and sibling routes.',
 };
 
 interface SuggestedPatch {
@@ -2207,7 +2397,7 @@ function handleAuditUxSurface(rawArgs: unknown) {
   const { slopStack, templateSlopRisk } = computeSlopStack(findings);
   const remediation = Array.from(new Set(findings.map((f) => UX_REMEDIATION[f.rule]).filter(Boolean)));
   const suggestedPatches: SuggestedPatch[] = findings.map((f) => {
-    const patchMeta = UX_PATCH_EXAMPLES[f.rule] ?? {
+    const patchMeta = UX_PATCH_EXAMPLES[f.rule] ?? AUDIT_UX_PATCH_EXAMPLES[f.rule] ?? {
       replacementHint: UX_REMEDIATION[f.rule] ?? f.message,
       patchExample: `// Fix ${f.rule} at ${f.file}:${f.line}`,
     };
@@ -2460,18 +2650,31 @@ export function synthesizeEdgeDesignDirection(args: Record<string, unknown> = {}
 
 function handleSynthesizeDesignDirection(rawArgs: unknown) {
   const args = assertObjectArgs(rawArgs);
+  if (args.intent !== undefined && typeof args.intent !== 'string') {
+    return toolError('Invalid parameter "intent": expected string.');
+  }
   try {
     const result = synthesizeDesignDirection(args);
+    const intentRecommendation =
+      typeof args.intent === 'string' && args.intent.trim()
+        ? recommendDesignIntent(args.intent)
+        : undefined;
     const lines = [
       `Synthesized "${result.direction.brand}" (${result.direction.aestheticLabel} + ${result.direction.layoutLabel} + ${result.direction.motionLabel}):`,
     ];
+    if (intentRecommendation) {
+      lines.push(`- Intent match: ${intentRecommendation.scenarioId} (confidence ${intentRecommendation.confidence})`);
+    }
     if (result.palette.light) {
       lines.push(`- Light primary: ${result.palette.light.primary} (fg ${result.palette.light.primaryForeground})`);
     }
     if (result.palette.dark) {
       lines.push(`- Dark primary: ${result.palette.dark.primary} (fg ${result.palette.dark.primaryForeground})`);
     }
-    return toolSuccess(lines.join('\n'), result);
+    return toolSuccess(
+      lines.join('\n'),
+      intentRecommendation ? { ...result, intentRecommendation } : result
+    );
   } catch (err) {
     return toolError(err instanceof Error ? err.message : String(err));
   }
@@ -4548,6 +4751,9 @@ function handleScanProjectUi(rawArgs: unknown) {
   if (args.doctor !== undefined && typeof args.doctor !== 'boolean') {
     return toolError('Invalid parameter "doctor": expected boolean.');
   }
+  if (args.bootstrapPlan !== undefined && typeof args.bootstrapPlan !== 'boolean') {
+    return toolError('Invalid parameter "bootstrapPlan": expected boolean.');
+  }
   const hasInlinePayloads =
     args.packageJson !== undefined ||
     args.componentsJson !== undefined ||
@@ -4578,6 +4784,9 @@ function handleScanProjectUi(rawArgs: unknown) {
   }
   if (args.doctor === true) {
     payload.readiness = diagnoseProjectUiReadiness(scanResult);
+  }
+  if (args.bootstrapPlan === true) {
+    payload.bootstrapPlan = planProjectUiBootstrap(scanResult);
   }
   const summary =
     `Scanned UI (${scanResult.framework}, tailwind=${scanResult.tailwindVersion}, ` +

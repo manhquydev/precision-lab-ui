@@ -82,18 +82,18 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "6.4.0";
+export const SKILL_VERSION = "6.5.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 31,
-  "blocks": 5,
+  "recipes": 32,
+  "blocks": 6,
   "references": 14,
   "mcpTools": 13,
   "mcpResources": 19,
   "mcpPrompts": 6,
   "staticRules": 20,
   "liveChecks": 13,
-  "terminologyTerms": 67,
+  "terminologyTerms": 69,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -268,6 +268,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "attachments",
       "context-budget",
       "ime"
+    ]
+  },
+  {
+    "slug": "async-lifecycle-data-view",
+    "name": "Async Lifecycle Data View",
+    "filename": "async-lifecycle-data-view.tsx",
+    "description": "Precision Lab Recipe: Async Lifecycle Data View",
+    "category": "editorial-ops",
+    "tags": [
+      "async",
+      "loading",
+      "skeleton",
+      "error-boundary",
+      "empty-state"
     ]
   },
   {

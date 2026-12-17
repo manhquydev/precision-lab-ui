@@ -1,9 +1,9 @@
 {
-  "version": "6.4.0",
+  "version": "6.5.0",
   "schemaVersion": "1.0.0",
   "counts": {
-    "recipes": 31,
-    "blocks": 5,
+    "recipes": 32,
+    "blocks": 6,
     "references": 14,
     "mcpTools": 13,
     "mcpResources": 19,
@@ -751,6 +751,30 @@
         "lucide-react"
       ],
       "agentPrompt": "Build FileUploadDropzone around a real <input type='file' className='sr-only'> paired with <label htmlFor> and a >= 44px browse <button type='button'> (zero <div onClick>).\nTrack drag-over state via data-state='dragging' and announce client-side MIME/max-size validation errors via role='alert'.\nRender queued files with tabular-nums byte sizes, role='progressbar' upload progress, and >= 44x44px (min-h-11 min-w-11) remove/retry buttons with explicit aria-label."
+    },
+    {
+      "slug": "async-lifecycle-data-view",
+      "name": "Async Lifecycle Data View",
+      "filename": "async-lifecycle-data-view.tsx",
+      "category": "editorial-ops",
+      "tags": [
+        "async",
+        "loading",
+        "skeleton",
+        "error-boundary",
+        "empty-state"
+      ],
+      "aesthetics": [
+        "high-craft-monochrome",
+        "swiss-editorial",
+        "spatial-bento"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Async state triad data view handling loading skeleton, error alert retry, and empty state alongside tabular-nums rows.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "agentPrompt": "Implement AsyncLifecycleDataView with explicit loading (aria-busy skeleton), error (role='alert' + >= 44px Retry button), and empty (EmptyState + reset/CTA) branches before mapping rows.\nKeep every numeric metric in tabular-nums, wrap wide tables in overflow-x-auto, and bind all surfaces to --surface-canvas, --surface-elevated, --border-hairline, and --text-primary."
     }
   ],
   "blocks": [
@@ -905,6 +929,35 @@
         "feedback-primitives"
       ],
       "agentPrompt": "Compose the Ops Triage Workbench block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire responsive-app-shell, split-pane-triage-inspector, accessible-combobox, and feedback-primitives."
+    },
+    {
+      "slug": "block-async-analytics-workbench",
+      "name": "Async Analytics Workbench Block",
+      "type": "registry:block",
+      "category": "editorial-ops",
+      "tags": [
+        "async",
+        "analytics",
+        "telemetry",
+        "kpi",
+        "workbench"
+      ],
+      "aesthetics": [
+        "Obsidian Dark",
+        "Crisp Light",
+        "Precision Telemetry"
+      ],
+      "motionLevel": "calm-zero-motion",
+      "description": "Full-page async analytics workbench composing async lifecycle data view, KPI sparkline telemetry, and responsive app shell.",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "async-lifecycle-data-view",
+        "kpi-and-sparkline-telemetry",
+        "responsive-app-shell"
+      ],
+      "agentPrompt": "Compose the Async Analytics Workbench block inside a single <main id=\"main-content\"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire async-lifecycle-data-view, kpi-and-sparkline-telemetry, and responsive-app-shell."
     }
   ]
 }
