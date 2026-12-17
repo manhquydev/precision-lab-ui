@@ -464,9 +464,20 @@ export function buildCliBootstrapSnippet(input: BuildApprovedPromptInput): strin
       ? ` --secondary ${quotePosixShellArg(input.secondaryHex.trim().toUpperCase())}`
       : '';
 
+  let brownfieldInputArg = './src/globals.css';
+  if (input.scope === 'brownfield' && input.componentsInventory?.valid && input.componentsInventory.cssPath) {
+    const rawCss = input.componentsInventory.cssPath.trim().replace(/\\/g, '/');
+    const hasControlChars = /[\x00-\x1F\x7F]/.test(rawCss);
+    const hasTraversal = rawCss.split('/').some((seg) => seg === '..');
+    if (rawCss && !hasControlChars && !hasTraversal && !rawCss.startsWith('-')) {
+      const normalizedCss = rawCss.startsWith('./') || rawCss.startsWith('/') ? rawCss : `./${rawCss}`;
+      brownfieldInputArg = quotePosixShellArg(normalizedCss);
+    }
+  }
+
   const tokenBootstrapCmd =
     input.scope === 'brownfield'
-      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ./src/globals.css --out ./src/styles/tokens.css --brand ${quotedBrand} --shadcn-compat`
+      ? `node .agents/skills/precision-lab-ui/scripts/dtcg-compiler.mjs --input ${brownfieldInputArg} --out ./src/styles/tokens.css --brand ${quotedBrand} --shadcn-compat`
       : `node .agents/skills/precision-lab-ui/scripts/init-tokens.mjs --brand ${quotedBrand} --polarity ${toInitTokensPolarity(input.polarity)}${primaryFlag}${secondaryFlag} --out ./src/styles --design-doc ./DESIGN.md`;
 
   return [

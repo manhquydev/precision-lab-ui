@@ -360,7 +360,7 @@ export function TokensWorkbench({
 
   // Hydrate deep-linked query params on mount (SSR-safe) + run initial synthesis/compile/diff
   useEffect(() => {
-    let initTab: WorkbenchTab = 'studio';
+    let initTab: WorkbenchTab = initialTab ?? 'studio';
     let initAesthetic = 'swiss-editorial';
     let initPolarity: PolarityOption = 'dual-polarity';
     let initHue = 215;
@@ -371,7 +371,7 @@ export function TokensWorkbench({
     let initBriefScenario: BriefScenarioId = 'saas-pricing';
     let initCustomAesthetic = 'swiss-editorial';
     let initCustomLayoutGrammar = 'asymmetric-split';
-    let initBriefScope: BriefScope = 'brownfield';
+    let initBriefScope: BriefScope = initialScope ?? 'brownfield';
     let initBriefFramework: BriefFramework = 'react';
     let initBriefAssistant: BriefAssistant = 'claude';
     let initBriefPolarity: BriefPolarity = 'dual-polarity';
@@ -1291,6 +1291,7 @@ export function TokensWorkbench({
                     <button
                       key={scopeOpt}
                       type="button"
+                      data-testid={`brief-scope-${scopeOpt}`}
                       onClick={() => setBriefScope(scopeOpt)}
                       aria-pressed={selected}
                       className={`min-h-11 min-w-0 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)] ${

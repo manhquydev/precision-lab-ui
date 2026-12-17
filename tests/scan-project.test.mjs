@@ -931,6 +931,20 @@ test('pilot snapshot verification rejects wrong repo, wrong monorepo subdir, wro
       const badRes = spawnSync(process.execPath, badArgs, { encoding: 'utf8' });
       assert.equal(badRes.status, 1);
     }
+
+    // 10. Symlink pointing to .env* must also be refused before reading
+    const envTarget = path.join(snapDir, '.env.local');
+    const envLink = path.join(snapDir, 'linked-snap.json');
+    fs.writeFileSync(envTarget, 'SECRET=must_not_read\n', 'utf8');
+    fs.symlinkSync(envTarget, envLink);
+    const symEnvReport = generatePilotEvidenceReport(repoA, {
+      pilotStage: 'post-session',
+      pilotSession: 'sess-a',
+      preApprovalSnapshot: envLink,
+    });
+    assert.equal(symEnvReport.preApprovalWrites.status, 'UNKNOWN');
+    assert.equal(symEnvReport.preApprovalWrites.count, null);
+    assert.match(symEnvReport.preApprovalWrites.reason, /Refused to read symlink targeting \.env/);
   } finally {
     fs.rmSync(repoA, { recursive: true, force: true });
     fs.rmSync(repoB, { recursive: true, force: true });

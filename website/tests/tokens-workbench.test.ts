@@ -983,4 +983,59 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     expect(snap.approvedPrompt).toContain('?framework=vue');
     expect(snap.approvedPrompt).toContain('Existing UI Components Inventory');
   });
+
+  it('uses imported components.json tailwind.css in brownfield CLI snippet and rejects unsafe paths', () => {
+    const scenario = BRIEF_SCENARIO_MAP['brownfield-polish'];
+    const directionResult = synthesizeEdgeDesignDirection({
+      brand: 'App Router Co',
+      domain: scenario.domain,
+      aesthetic: scenario.aesthetic,
+      layoutGrammar: scenario.layoutGrammar,
+      motionArchetype: scenario.motionArchetype,
+      polarity: 'dual-polarity',
+    });
+
+    const validImported = extractBrownfieldFromComponentsJson(
+      JSON.stringify({
+        style: 'new-york',
+        tailwind: { css: 'app/globals.css' },
+        aliases: { ui: '@/components/ui' },
+      })
+    );
+    const validSnippet = buildCliBootstrapSnippet({
+      scenario,
+      scope: 'brownfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'App Router Co',
+      visitorAction: 'Sign in',
+      guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+      directionResult,
+      componentsInventory: validImported.componentsInventory,
+    });
+    expect(validSnippet).toContain("--input './app/globals.css'");
+
+    const unsafeImported = extractBrownfieldFromComponentsJson(
+      JSON.stringify({
+        style: 'new-york',
+        tailwind: { css: '../outside/secret.css' },
+        aliases: { ui: '@/components/ui' },
+      })
+    );
+    const unsafeSnippet = buildCliBootstrapSnippet({
+      scenario,
+      scope: 'brownfield',
+      framework: 'react',
+      assistant: 'claude',
+      polarity: 'dual-polarity',
+      brandName: 'App Router Co',
+      visitorAction: 'Sign in',
+      guards: { noEmoji: true, strictContrast: true, mobileTouchAndZoom: true, respectReducedMotion: true },
+      directionResult,
+      componentsInventory: unsafeImported.componentsInventory,
+    });
+    expect(unsafeSnippet).toContain('--input ./src/globals.css');
+    expect(unsafeSnippet).not.toContain('outside/secret.css');
+  });
 });

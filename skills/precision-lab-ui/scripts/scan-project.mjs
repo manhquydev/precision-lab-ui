@@ -1338,7 +1338,16 @@ function evaluatePreApprovalWrites(stage, workingTree, snapshotContext, preAppro
   }
 
   const resolvedSnap = path.resolve(preApprovalSnapshotPath);
-  const snapshot = safeReadJson(resolvedSnap);
+  let realSnap = resolvedSnap;
+  try {
+    realSnap = fs.realpathSync(resolvedSnap);
+  } catch {
+    return unknownResult('Pre-approval snapshot was missing or unreadable.');
+  }
+  if (/^\.env(\.|$)/i.test(path.basename(realSnap))) {
+    return unknownResult('Refused to read symlink targeting .env* as pre-approval snapshot.');
+  }
+  const snapshot = safeReadJson(realSnap);
   if (!snapshot) {
     return unknownResult('Pre-approval snapshot was missing or contained invalid JSON.');
   }
