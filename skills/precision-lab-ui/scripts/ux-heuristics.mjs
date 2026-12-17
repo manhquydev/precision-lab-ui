@@ -47,6 +47,9 @@ export const UX_REMEDIATION = {
   'rigid-desktop-grid': 'Use mobile-first grid columns (`grid-cols-1 md:grid-cols-4`), responsive tracks (`grid-cols-1 md:grid-cols-[240px_1fr]`), or `max-w-full`/`overflow-x-auto` guards on wide fixed-pixel elements.',
   'unhandled-async-triad': 'Handle all three async lifecycle states (loading skeleton/indicator, error alert/boundary, and empty state) for dynamic collection queries.',
   'multi-route-layout-drift': 'Align route page containers (`mx-auto max-w-*`) and `<PageShell>` wrappers with DESIGN.md and sibling routes.',
+  'unpaired-polarity-surface': 'Pair hardcoded light-only utilities (`bg-white`, `bg-gray-50`, `text-slate-900`, `border-zinc-200`) with `dark:` variants or semantic CSS variables.',
+  'ssr-hydration-hazard': 'Defer browser-only (`localStorage`, `window`, `navigator`) and non-deterministic (`Date.now()`, `Math.random()`) reads to `useEffect` or client-only state.',
+  'form-submit-hazard': 'Wire `<form>` with `onSubmit` (or `action`/`method="dialog"`) and guard async submit buttons with `disabled` or `aria-disabled`.',
 };
 
 export const UX_PATCH_EXAMPLES = {
@@ -221,6 +224,18 @@ export const UX_PATCH_EXAMPLES = {
   'multi-route-layout-drift': {
     replacementHint: 'Use the shared route container `max-w-*` width or `<PageShell>` defined in DESIGN.md and sibling routes.',
     patchExample: '<main className="mx-auto max-w-7xl px-4 py-8">',
+  },
+  'unpaired-polarity-surface': {
+    replacementHint: 'Add matching `dark:` utilities or use semantic tokens (`bg-[var(--surface-canvas)] text-[var(--text-primary)]`).',
+    patchExample: 'className="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100"',
+  },
+  'ssr-hydration-hazard': {
+    replacementHint: 'Initialize state with a deterministic SSR-safe default and sync browser/time values inside `useEffect`.',
+    patchExample: 'const [token, setToken] = useState<string | null>(null); useEffect(() => { setToken(localStorage.getItem("token")); }, []);',
+  },
+  'form-submit-hazard': {
+    replacementHint: 'Attach `onSubmit` to `<form>` and disable `type="submit"` buttons while an async submission is pending.',
+    patchExample: '<form onSubmit={handleSubmit}><button type="submit" disabled={isSubmitting}>Save</button></form>',
   },
 };
 
@@ -1200,6 +1215,109 @@ export function collectUxHeuristics(filePath, content, options = {}) {
           rule: 'multi-route-layout-drift',
           severity: 'warn',
           message: `Route file omits required \`<${designContract.pageShell}>\` shell specified in DESIGN.md.`,
+        });
+      }
+    }
+  }
+
+  const isCommentLine = (line) => /^\s*(?:\*|\/\/|\/\*|<!--|\{\/\*)/.test(line);
+  const componentUiExts = new Set(['.tsx', '.jsx', '.vue', '.svelte']);
+  const isTestFilePath =
+    /\.(?:test|spec)\.[a-z0-9]+$/i.test(normalizedPath) ||
+    /(?:^|\/)(?:__tests__|tests)\//i.test(normalizedPath);
+  const isNonTestComponent = componentUiExts.has(ext) && !isTestFilePath;
+
+  // 27. Unpaired polarity surface (hardcoded light-only Tailwind utilities without dark: pair)
+  if (isUiMarkup && designContract?.polarity !== 'light-only') {
+    const lightSurfaceRe =
+      /(?:^|[\s"'`])(?:bg-white|bg-(?:gray|slate|zinc|neutral)-(?:50|100)|text-(?:gray|slate|zinc|neutral)-900|border-(?:gray|slate|zinc|neutral)-(?:200|300))(?=[\s"'`]|$)/;
+    for (const tag of tags) {
+      const lineText = lines[tag.startLine - 1] || '';
+      if (isCommentLine(lineText)) continue;
+      if (!lightSurfaceRe.test(tag.text)) continue;
+      if (/\bdark:[a-z0-9-[\]]+/i.test(tag.text)) continue;
+      if (/\b(?:isDark|isDarkPreview|theme|polarity)\b/i.test(tag.text)) continue;
+      findings.push({
+        file: filePath,
+        line: tag.startLine,
+        rule: 'unpaired-polarity-surface',
+        severity: 'warn',
+        message: `\`<${tag.tagName}>\` uses a hardcoded light-only surface utility without a \`dark:\` pair or semantic CSS variable.`,
+      });
+    }
+  }
+
+  // 28. SSR hydration hazard (browser-only / non-deterministic useState initializers or JSX text)
+  if (isNonTestComponent) {
+    const ssrStateRe =
+      /\buseState\s*(?:<[^>]+>)?\s*\(\s*(?:\(\s*\)\s*=>\s*\{?[^)};]*?)?\b(?:localStorage|sessionStorage|window\.(?:innerWidth|innerHeight|matchMedia|location)|document\.cookie|navigator\.|Math\.random\s*\(|Date\.now\s*\(|new\s+Date\s*\([^)]*\)\.toLocale)/g;
+    let ssrMatch;
+    while ((ssrMatch = ssrStateRe.exec(content)) !== null) {
+      const lineNum = content.slice(0, ssrMatch.index).split(/\r?\n/).length;
+      if (isCommentLine(lines[lineNum - 1] || '')) continue;
+      findings.push({
+        file: filePath,
+        line: lineNum,
+        rule: 'ssr-hydration-hazard',
+        severity: 'warn',
+        message: '`useState` initializer reads browser-only or non-deterministic state on initial render, risking SSR hydration mismatch.',
+      });
+    }
+
+    const ssrJsxRe =
+      />\s*\{\s*(?:Math\.random\s*\(\s*\)|Date\.now\s*\(\s*\)|new\s+Date\s*\(\s*\)\.toLocale\w*\s*\([^)]*\)|window\.(?:innerWidth|innerHeight|location(?:\.\w+)?)\b|localStorage\.getItem\s*\([^)]*\))\s*\}\s*</g;
+    let jsxMatch;
+    while ((jsxMatch = ssrJsxRe.exec(content)) !== null) {
+      const lineNum = content.slice(0, jsxMatch.index).split(/\r?\n/).length;
+      if (isCommentLine(lines[lineNum - 1] || '')) continue;
+      findings.push({
+        file: filePath,
+        line: lineNum,
+        rule: 'ssr-hydration-hazard',
+        severity: 'warn',
+        message: 'JSX renders non-deterministic or browser-only expression directly during SSR, risking hydration mismatch.',
+      });
+    }
+  }
+
+  // 29. Form submit hazard (<form> without submit handler/action/dialog, or async submit without disabled submit button)
+  if (isUiMarkup) {
+    for (const tag of tags) {
+      if (tag.tagName.toLowerCase() !== 'form') continue;
+      if (isCommentLine(lines[tag.startLine - 1] || '')) continue;
+      if (!/(?:\bonSubmit\b|@submit\b|\bon:submit\b|\baction\s*=|\bmethod\s*=\s*["'{]?\s*dialog\b)/i.test(tag.text)) {
+        findings.push({
+          file: filePath,
+          line: tag.startLine,
+          rule: 'form-submit-hazard',
+          severity: 'warn',
+          message: '`<form>` lacks `onSubmit` (or `action` / `method="dialog"`), risking full-page reload on Enter.',
+        });
+      }
+    }
+
+    if (
+      isNonTestComponent &&
+      /\bonSubmit\s*=\s*\{\s*async\b|\basync\s+function\s+handle\w*Submit\b|\bconst\s+handle\w*Submit\s*=\s*async\b/.test(
+        content
+      )
+    ) {
+      const submitButtons = tags.filter(
+        (tag) =>
+          tag.tagName.toLowerCase() === 'button' &&
+          !isCommentLine(lines[tag.startLine - 1] || '') &&
+          /\btype\s*=\s*(?:["']submit["']|\{\s*["']submit["']\s*\})/i.test(tag.text)
+      );
+      if (
+        submitButtons.length > 0 &&
+        submitButtons.every((tag) => !/\b(?:disabled|aria-disabled)\b/i.test(tag.text))
+      ) {
+        findings.push({
+          file: filePath,
+          line: submitButtons[0].startLine,
+          rule: 'form-submit-hazard',
+          severity: 'warn',
+          message: 'Async form submit handler has `type="submit"` button(s) without `disabled` or `aria-disabled` pending guard.',
         });
       }
     }

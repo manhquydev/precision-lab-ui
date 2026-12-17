@@ -11,7 +11,11 @@
 
 ---
 
-## `v6.5.0` — Cross-Route Drift Critic, 1-Command `--bootstrap`, `--intent` & Async Lifecycle Workbench (Current)
+## `v6.6.0` — Runtime Hydration & Form Critic, Component Signatures & Dual-Viewport Preview (Current)
+
+- **Wave 13 (`v6.6.0`):** Added 3 UX heuristics (`26 -> 29`: `unpaired-polarity-surface`, `ssr-hydration-hazard`, `form-submit-hazard`), `extractComponentSignature` (CVA + TS `*Props`) & `routeShell.canonicalRouteExample` in `scan-project.mjs`, `--emit-preview` dual-viewport HTML stage in `creative-engine.mjs` + `/tokens` & `/` QuickStart, Recipe #33 `progressive-booking-and-form-flow` + Page Block #7 `block-booking-and-onboarding-flow` (`69 -> 71` EN/VI terms), and 1-to-1 local/Edge MCP parity (`<11.5KB`).
+
+## `v6.5.0` — Cross-Route Drift Critic, 1-Command `--bootstrap`, `--intent` & Async Lifecycle Workbench
 
 - **Wave 12 (`v6.5.0`):** Added 3 UX heuristics (`23 -> 26`: `rigid-desktop-grid`, `unhandled-async-triad`, `multi-route-layout-drift` + `collectCrossRouteDrift`), 1-command `scan-project.mjs --bootstrap` + `routeShell` discovery + `brand-extractor.mjs --from-url` CLI, bilingual `--intent` synthesis (`recommendDesignIntent` + `/tokens` intent chips), Recipe #32 `async-lifecycle-data-view` + Page Block #6 `block-async-analytics-workbench` (`67 -> 69` EN/VI terms), and 1-to-1 local/Edge MCP parity (`<11.5KB`).
 

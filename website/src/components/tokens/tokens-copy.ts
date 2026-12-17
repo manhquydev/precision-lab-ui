@@ -71,6 +71,13 @@ export interface TokensCopy {
     cliOutputTitle: string;
     copyCliBtn: string;
     emptyOutputHint: string;
+    dualPreviewTitle: string;
+    dualPreviewSubtitle: string;
+    mobileViewportLabel: string;
+    desktopViewportLabel: string;
+    downloadHtmlPreviewBtn: string;
+    primaryArtifactFallback: string;
+    visitorActionFallback: string;
     invalidHexError: string;
     brownfieldTitle: string;
     brownfieldHint: string;
@@ -313,6 +320,13 @@ const EN_COPY: TokensCopy = {
     cliOutputTitle: 'Terminal Bootstrap & CI Audit',
     copyCliBtn: 'Copy CLI Commands',
     emptyOutputHint: 'Configure your brief on the left and generate a contrast-verified prompt + DESIGN.md.',
+    dualPreviewTitle: 'Pre-Approval Dual-Viewport Stage',
+    dualPreviewSubtitle: '375px Mobile + 1440px Desktop live contract preview (0 repository files modified)',
+    mobileViewportLabel: '375px Mobile',
+    desktopViewportLabel: '1440px Desktop',
+    downloadHtmlPreviewBtn: 'Download 375px + 1440px HTML Preview',
+    primaryArtifactFallback: 'Interactive workspace & primary flow',
+    visitorActionFallback: 'Start Building',
     invalidHexError: 'Enter a valid #RGB or #RRGGBB hex color (for example #1B4332).',
     brownfieldTitle: 'Import Existing CSS / tailwind.config',
     brownfieldHint: 'Paste your globals.css, DTCG JSON, or tailwind.config.{js,ts} to extract brand colors and polarity into the Draft brief (zero code execution).',
@@ -561,6 +575,13 @@ const VI_COPY: TokensCopy = {
     cliOutputTitle: 'Lệnh Khởi Tạo Terminal & Kiểm Tra CI',
     copyCliBtn: 'Sao Chép Lệnh CLI',
     emptyOutputHint: 'Cấu hình brief ở bên trái và nhấn tạo để nhận prompt chuẩn xác minh tương phản + DESIGN.md.',
+    dualPreviewTitle: 'Sân khấu Xem trước Hai Khung hình (Pre-Approval)',
+    dualPreviewSubtitle: 'Xem trước trực tiếp 375px Di động + 1440px Máy tính (0 tệp repo bị sửa đổi)',
+    mobileViewportLabel: '375px Di động',
+    desktopViewportLabel: '1440px Máy tính',
+    downloadHtmlPreviewBtn: 'Tải xuống HTML Xem trước 375px + 1440px',
+    primaryArtifactFallback: 'Không gian tương tác & luồng chính',
+    visitorActionFallback: 'Bắt đầu ngay',
     invalidHexError: 'Nhập mã màu hex hợp lệ dạng #RGB hoặc #RRGGBB (ví dụ #1B4332).',
     brownfieldTitle: 'Nhập CSS / tailwind.config hiện có',
     brownfieldHint: 'Dán globals.css, DTCG JSON hoặc tailwind.config.{js,ts} để trích xuất màu thương hiệu và polarity vào bản nháp (không thực thi mã).',
@@ -809,6 +830,13 @@ const ZH_COPY: TokensCopy = {
     cliOutputTitle: '终端引导与 CI 审计命令',
     copyCliBtn: '复制 CLI 命令',
     emptyOutputHint: '在左侧配置项目简报并生成经对比度验证的提示词与 DESIGN.md。',
+    dualPreviewTitle: '预审批双视口预览舞台',
+    dualPreviewSubtitle: '375px 移动端 + 1440px 桌面端实时契约预览（未修改任何仓库文件）',
+    mobileViewportLabel: '375px 移动端',
+    desktopViewportLabel: '1440px 桌面端',
+    downloadHtmlPreviewBtn: '下载 375px + 1440px HTML 预览',
+    primaryArtifactFallback: '交互式工作区与核心流程',
+    visitorActionFallback: '立即开始',
     invalidHexError: '请输入有效的 #RGB 或 #RRGGBB 十六进制颜色（例如 #1B4332）。',
     brownfieldTitle: '导入现有 CSS / tailwind.config',
     brownfieldHint: '粘贴 globals.css、DTCG JSON 或 tailwind.config.{js,ts}，将品牌色和明暗极性提取到草稿中（零代码执行）。',
@@ -1056,6 +1084,13 @@ const JA_COPY: TokensCopy = {
     cliOutputTitle: 'ターミナル初期設定 & CI 監査',
     copyCliBtn: 'CLI コマンドをコピー',
     emptyOutputHint: '左側でブリーフを設定し、コントラスト検証済みプロンプトと DESIGN.md を生成します。',
+    dualPreviewTitle: '承認前デュアルビューポートステージ',
+    dualPreviewSubtitle: '375px モバイル + 1440px デスクトップのライブプレビュー（リポジトリ変更 0 件）',
+    mobileViewportLabel: '375px モバイル',
+    desktopViewportLabel: '1440px デスクトップ',
+    downloadHtmlPreviewBtn: '375px + 1440px HTML プレビューをダウンロード',
+    primaryArtifactFallback: 'インタラクティブワークスペースと主要フロー',
+    visitorActionFallback: '始める',
     invalidHexError: '有効な #RGB または #RRGGBB の Hex カラーを入力してください（例: #1B4332）。',
     brownfieldTitle: '既存 CSS / tailwind.config をインポート',
     brownfieldHint: 'globals.css、DTCG JSON、または tailwind.config.{js,ts} を貼り付けて、ブランドカラーと極性を下書きに抽出します（コード実行なし）。',
@@ -1304,6 +1339,13 @@ const KO_COPY: TokensCopy = {
     cliOutputTitle: '터미널 부트스트랩 및 CI 감사',
     copyCliBtn: 'CLI 명령 복사',
     emptyOutputHint: '왼쪽에서 브리프를 구성하고 대비 검증된 프롬프트와 DESIGN.md를 생성하세요.',
+    dualPreviewTitle: '승인 전 듀얼 뷰포트 스테이지',
+    dualPreviewSubtitle: '375px 모바일 + 1440px 데스크톱 라이브 계약 미리보기 (저장소 파일 수정 0건)',
+    mobileViewportLabel: '375px 모바일',
+    desktopViewportLabel: '1440px 데스크톱',
+    downloadHtmlPreviewBtn: '375px + 1440px HTML 미리보기 다운로드',
+    primaryArtifactFallback: '대화형 워크스페이스 및 핵심 흐름',
+    visitorActionFallback: '시작하기',
     invalidHexError: '유효한 #RGB 또는 #RRGGBB 16진수 색상을 입력하세요 (예: #1B4332).',
     brownfieldTitle: '기존 CSS / tailwind.config 가져오기',
     brownfieldHint: 'globals.css, DTCG JSON 또는 tailwind.config.{js,ts}를 붙여넣어 브랜드 색상과 극성을 초안으로 추출합니다 (코드 실행 없음).',
@@ -1552,6 +1594,13 @@ const ES_COPY: TokensCopy = {
     cliOutputTitle: 'Bootstrap de Terminal y Auditoría CI',
     copyCliBtn: 'Copiar Comandos CLI',
     emptyOutputHint: 'Configura tu brief a la izquierda y genera un prompt verificado por contraste + DESIGN.md.',
+    dualPreviewTitle: 'Escenario de Doble Viewport Pre-Aprobacion',
+    dualPreviewSubtitle: 'Vista previa en vivo 375px Movil + 1440px Escritorio (0 archivos del repositorio modificados)',
+    mobileViewportLabel: '375px Movil',
+    desktopViewportLabel: '1440px Escritorio',
+    downloadHtmlPreviewBtn: 'Descargar Vista Previa HTML 375px + 1440px',
+    primaryArtifactFallback: 'Espacio interactivo y flujo principal',
+    visitorActionFallback: 'Comenzar',
     invalidHexError: 'Introduce un color hexadecimal #RGB o #RRGGBB válido (por ejemplo #1B4332).',
     brownfieldTitle: 'Importar CSS / tailwind.config existente',
     brownfieldHint: 'Pega globals.css, DTCG JSON o tailwind.config.{js,ts} para extraer colores de marca y polaridad al borrador (sin ejecución de código).',

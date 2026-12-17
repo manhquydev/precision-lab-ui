@@ -1104,7 +1104,7 @@ export function synthesizeDesignDirection(options = {}) {
   const designMd = [
     `# ${brand} — DESIGN.md`,
     ``,
-    `> Synthesized by Precision Lab UI Creative Engine (\`v6.5.0\`)`,
+    `> Synthesized by Precision Lab UI Creative Engine (\`v6.6.0\`)`,
     `> Domain: \`${domain}\` | Polarity: \`${polarity}\` | OKLCH Hues: \`${baseHue}° / ${secondaryHue}°\``,
     ``,
     `---`,
@@ -1190,10 +1190,449 @@ export function synthesizeDesignDirection(options = {}) {
   };
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function renderDualViewportPreviewHtml(directionResult, options = {}) {
+  const dir = directionResult?.direction ?? {};
+  const palette = directionResult?.palette ?? {};
+  const contrastReport = directionResult?.contrastReport ?? {};
+  const cssTokens = String(directionResult?.cssTokens ?? '');
+
+  const brand = escapeHtml(dir.brand || 'Precision Lab App');
+  const domain = escapeHtml(dir.domain || 'product');
+  const archetype = escapeHtml(dir.aestheticLabel || dir.aesthetic || 'swiss-editorial');
+  const layout = escapeHtml(dir.layoutLabel || dir.layoutGrammar || 'bento-modular');
+  const motion = escapeHtml(dir.motionLabel || dir.motionArchetype || 'calm-zero-motion');
+  const polarity = escapeHtml(dir.polarity || 'dual-polarity');
+  const isDualPolarity = dir.polarity === 'dual-polarity' || Boolean(palette.light && palette.dark);
+  const initialTheme = dir.polarity === 'light-only' || dir.polarity === 'light-first' ? 'light' : 'dark';
+
+  const primaryArtifact = escapeHtml(
+    options.primaryArtifact || `${dir.brand || 'Workspace'} interactive ${dir.layoutLabel || 'modular'} stage`
+  );
+  const visitorAction = escapeHtml(options.visitorAction || 'Approve Direction & Continue');
+
+  const activeModeKey = initialTheme === 'light' && contrastReport.light ? 'light' : contrastReport.dark ? 'dark' : 'light';
+  const activeContrast = contrastReport[activeModeKey] ?? {};
+  const activeSurface = palette[activeModeKey] ?? palette.dark ?? palette.light ?? {};
+
+  const bodyWcag = activeContrast.bodyOnCanvas?.wcagRatio ?? activeContrast.bodyOnCanvas?.ratio ?? '4.5+';
+  const bodyApca = activeContrast.bodyOnCanvas?.apcaLc ?? activeContrast.bodyOnCanvas?.apca ?? '90+';
+  const aaPass = activeContrast.bodyOnCanvas?.aaPass !== false;
+
+  const displayFont = escapeHtml(dir.typography?.display || 'system-ui, -apple-system, sans-serif');
+  const bodyFont = escapeHtml(dir.typography?.body || 'system-ui, -apple-system, sans-serif');
+  const monoFont = escapeHtml(dir.typography?.mono || 'ui-monospace, SFMono-Regular, monospace');
+  const radiusMd = escapeHtml(dir.radii?.md || '12px');
+  const radiusLg = escapeHtml(dir.radii?.lg || '16px');
+
+  const swatches = [
+    { label: 'Canvas', value: activeSurface.canvas || '#09090B' },
+    { label: 'Elevated', value: activeSurface.elevated || '#111115' },
+    { label: 'Primary', value: activeSurface.primary || '#3B82F6' },
+    { label: 'Secondary', value: activeSurface.secondary || '#6366F1' },
+    { label: 'Text', value: activeSurface.text || '#FAFAFA' },
+  ];
+
+  const swatchHtml = swatches
+    .map(
+      (sw) =>
+        `<div class="plui-swatch"><span class="plui-swatch-chip" style="background:${escapeHtml(sw.value)}"></span><span class="plui-swatch-meta">${escapeHtml(sw.label)} <code>${escapeHtml(sw.value)}</code></span></div>`
+    )
+    .join('');
+
+  const renderStageBody = (mode) => `
+    <div class="plui-stage-shell plui-stage-${mode}">
+      <header class="plui-stage-header">
+        <div class="plui-brand-mark">
+          <span class="plui-brand-dot" aria-hidden="true"></span>
+          <span>${brand}</span>
+        </div>
+        <span class="plui-domain-pill">${domain}</span>
+      </header>
+      <main class="plui-stage-main">
+        <div class="plui-hero-copy">
+          <p class="plui-eyebrow">${archetype} / ${layout}</p>
+          <h2 class="plui-hero-title">${brand} Design Contract</h2>
+          <p class="plui-hero-desc">Pre-approval visual stage for <strong>${domain}</strong> with ${motion} motion grammar and verified contrast tokens.</p>
+          <div class="plui-cta-row">
+            <button type="button" class="plui-cta-primary">${visitorAction}</button>
+            <button type="button" class="plui-cta-secondary">Inspect Tokens</button>
+          </div>
+        </div>
+        <section class="plui-artifact-card" aria-label="Primary artifact preview">
+          <div class="plui-artifact-head">
+            <span class="plui-artifact-label">Primary Artifact</span>
+            <span class="plui-artifact-badge">${mode === 'mobile' ? '375px' : '1440px'}</span>
+          </div>
+          <p class="plui-artifact-title">${primaryArtifact}</p>
+          <div class="plui-wireframe-grid">
+            <div class="plui-wireframe-tile">
+              <span class="plui-tile-kicker">Typography</span>
+              <span class="plui-tile-val">${displayFont.split(',')[0]}</span>
+            </div>
+            <div class="plui-wireframe-tile">
+              <span class="plui-tile-kicker">Body / Mono</span>
+              <span class="plui-tile-val">${bodyFont.split(',')[0]} / ${monoFont.split(',')[0]}</span>
+            </div>
+          </div>
+          <div class="plui-swatch-row">${swatchHtml}</div>
+        </section>
+      </main>
+    </div>
+  `;
+
+  return `<!doctype html>
+<html lang="en" class="${initialTheme}" data-theme="${initialTheme}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${brand} — Pre-Approval Dual-Viewport Preview (375px + 1440px)</title>
+  <style>
+${cssTokens}
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--surface-canvas);
+      color: var(--text-primary);
+      font-family: ${bodyFont};
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .plui-recap-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .plui-recap-title {
+      font-family: ${monoFont};
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--brand-primary);
+    }
+    .plui-recap-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .plui-badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-muted);
+      color: var(--text-primary);
+      font-family: ${monoFont};
+      font-size: 12px;
+    }
+    .plui-badge-pass {
+      border-color: var(--brand-primary);
+      color: var(--brand-primary);
+    }
+    .plui-polarity-btn {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: ${radiusMd};
+      border: 1px solid var(--border-hairline);
+      background: var(--brand-primary);
+      color: var(--brand-foreground);
+      font-family: ${bodyFont};
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .plui-stages {
+      display: grid;
+      grid-template-columns: 375px minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .plui-stages {
+        grid-template-columns: 1fr;
+      }
+    }
+    .plui-viewport-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .plui-viewport-label {
+      font-family: ${monoFont};
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .plui-frame-mobile {
+      width: 375px;
+      max-width: 100%;
+      border: 1px solid var(--border-hairline);
+      border-radius: ${radiusLg};
+      background: var(--surface-canvas);
+      overflow: hidden;
+    }
+    .plui-frame-desktop-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: ${radiusLg};
+      background: var(--surface-canvas);
+    }
+    .plui-frame-desktop {
+      width: 1440px;
+    }
+    .plui-stage-shell {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .plui-stage-desktop {
+      padding: 36px 48px;
+      gap: 32px;
+    }
+    .plui-stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .plui-brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ${displayFont};
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .plui-brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--brand-primary);
+    }
+    .plui-domain-pill {
+      font-family: ${monoFont};
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+    }
+    .plui-stage-main {
+      display: grid;
+      gap: 20px;
+    }
+    .plui-stage-desktop .plui-stage-main {
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .plui-eyebrow {
+      margin: 0 0 8px;
+      font-family: ${monoFont};
+      font-size: 12px;
+      color: var(--brand-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .plui-hero-title {
+      margin: 0 0 10px;
+      font-family: ${displayFont};
+      font-size: 28px;
+      line-height: 1.15;
+    }
+    .plui-stage-desktop .plui-hero-title {
+      font-size: 44px;
+    }
+    .plui-hero-desc {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+    .plui-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .plui-cta-primary, .plui-cta-secondary {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: ${radiusMd};
+      font-family: ${bodyFont};
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .plui-cta-primary {
+      border: 1px solid var(--brand-primary);
+      background: var(--brand-primary);
+      color: var(--brand-foreground);
+    }
+    .plui-cta-secondary {
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+    }
+    .plui-artifact-card {
+      padding: 18px;
+      border-radius: ${radiusLg};
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-elevated);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .plui-artifact-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .plui-artifact-label {
+      font-family: ${monoFont};
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .plui-artifact-badge {
+      font-family: ${monoFont};
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--text-primary);
+    }
+    .plui-artifact-title {
+      margin: 0;
+      font-family: ${displayFont};
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .plui-wireframe-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .plui-wireframe-tile {
+      padding: 10px;
+      border-radius: ${radiusMd};
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .plui-tile-kicker {
+      font-family: ${monoFont};
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .plui-tile-val {
+      font-size: 12px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .plui-swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .plui-swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface-canvas);
+      font-size: 11px;
+    }
+    .plui-swatch-chip {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+    }
+  </style>
+</head>
+<body>
+  <header class="plui-recap-bar">
+    <div class="plui-recap-title">PRE-APPROVAL PREVIEW — 0 repository files modified</div>
+    <div class="plui-recap-badges">
+      <span class="plui-badge">Archetype: ${archetype}</span>
+      <span class="plui-badge">Layout: ${layout}</span>
+      <span class="plui-badge">Motion: ${motion}</span>
+      <span class="plui-badge">Polarity: ${polarity}</span>
+      <span class="plui-badge plui-badge-pass">WCAG AA ${aaPass ? 'PASS' : 'CHECK'} (${escapeHtml(bodyWcag)}:1)</span>
+      <span class="plui-badge plui-badge-pass">APCA Lc ${escapeHtml(bodyApca)}</span>
+      ${isDualPolarity ? '<button type="button" id="plui-polarity-toggle" class="plui-polarity-btn">Switch Polarity</button>' : ''}
+    </div>
+  </header>
+  <section class="plui-stages" aria-label="Dual-viewport stages">
+    <div class="plui-viewport-col">
+      <div class="plui-viewport-label">Mobile Stage (375px)</div>
+      <div class="plui-frame-mobile">${renderStageBody('mobile')}</div>
+    </div>
+    <div class="plui-viewport-col">
+      <div class="plui-viewport-label">Desktop Stage (1440px)</div>
+      <div class="plui-frame-desktop-scroll">
+        <div class="plui-frame-desktop">${renderStageBody('desktop')}</div>
+      </div>
+    </div>
+  </section>
+  ${
+    isDualPolarity
+      ? `<script>
+    (function () {
+      var btn = document.getElementById('plui-polarity-toggle');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        var root = document.documentElement;
+        var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        root.classList.remove('light', 'dark');
+        root.classList.add(next);
+      });
+    })();
+  </script>`
+      : ''
+  }
+</body>
+</html>
+`;
+}
+
 export function parseCreativeEngineArgs(argv = process.argv.slice(2)) {
   const opts = {
     help: false,
     out: undefined,
+    emitPreview: undefined,
+    artifact: undefined,
   };
   const valueFlags = new Map([
     ['--brand', 'brand'],
@@ -1208,6 +1647,8 @@ export function parseCreativeEngineArgs(argv = process.argv.slice(2)) {
     ['--layout', 'layoutGrammar'],
     ['--motion', 'motionArchetype'],
     ['--out', 'out'],
+    ['--emit-preview', 'emitPreview'],
+    ['--artifact', 'artifact'],
   ]);
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -1234,18 +1675,27 @@ if (isMainModule(import.meta.url)) {
     const opts = parseCreativeEngineArgs(process.argv.slice(2));
     if (opts.help) {
       process.stdout.write(
-        `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--intent <text>] [--aesthetic <id>] [--hue <0-360>] [--secondary-hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only] [--layout <id>] [--motion <id>] [--out <file>]\n`
+        `Usage: creative-engine.mjs [--brand <name>] [--domain <domain>] [--intent <text>] [--aesthetic <id>] [--hue <0-360>] [--secondary-hue <0-360>] [--primary-hex <#RRGGBB>] [--secondary-hex <#RRGGBB>] [--polarity dark-first|light-first|dual-polarity|dark-only|light-only] [--layout <id>] [--motion <id>] [--out <file>] [--emit-preview <file>] [--artifact <text>]\n`
       );
       process.exit(0);
     }
-    const { help: _help, out, ...synthOpts } = opts;
+    const { help: _help, out, emitPreview, artifact, ...synthOpts } = opts;
     const result = synthesizeDesignDirection(synthOpts);
+    if (emitPreview) {
+      const previewPath = path.resolve(process.cwd(), emitPreview);
+      fs.mkdirSync(path.dirname(previewPath), { recursive: true });
+      fs.writeFileSync(
+        previewPath,
+        renderDualViewportPreviewHtml(result, { primaryArtifact: artifact }),
+        'utf8'
+      );
+    }
     const payload = JSON.stringify(result, null, 2) + '\n';
     if (out) {
       const outPath = path.resolve(process.cwd(), out);
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       fs.writeFileSync(outPath, payload, 'utf8');
-    } else {
+    } else if (!emitPreview) {
       process.stdout.write(payload);
     }
   } catch (err) {

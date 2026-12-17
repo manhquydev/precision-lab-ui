@@ -82,18 +82,18 @@ export interface TerminologyData {
   terms: TerminologyTerm[];
 }
 
-export const SKILL_VERSION = "6.5.0";
+export const SKILL_VERSION = "6.6.0";
 
 export const SYSTEM_COUNTS: SystemCounts = {
-  "recipes": 32,
-  "blocks": 6,
+  "recipes": 33,
+  "blocks": 7,
   "references": 14,
   "mcpTools": 13,
   "mcpResources": 19,
   "mcpPrompts": 6,
   "staticRules": 20,
   "liveChecks": 13,
-  "terminologyTerms": 69,
+  "terminologyTerms": 71,
   "disambiguations": 15,
   "disciplines": 13
 };
@@ -524,6 +524,20 @@ export const RECIPE_META: RecipeMeta[] = [
       "vietqr",
       "trust",
       "tabular-nums"
+    ]
+  },
+  {
+    "slug": "progressive-booking-and-form-flow",
+    "name": "Progressive Booking And Form Flow",
+    "filename": "progressive-booking-and-form-flow.tsx",
+    "description": "Progressive Booking And Form Flow",
+    "category": "controls",
+    "tags": [
+      "booking",
+      "stepper",
+      "form",
+      "validation",
+      "onboarding"
     ]
   },
   {

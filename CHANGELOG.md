@@ -5,6 +5,22 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.6.0] - 2026-12-17
+
+### Added
+
+- **Runtime Hydration, Polarity Pairing & Form Submit Critic (`26 -> 29` UX Heuristics):**
+  - Added `unpaired-polarity-surface`, `ssr-hydration-hazard`, and `form-submit-hazard` in `skills/precision-lab-ui/scripts/ux-heuristics.mjs`, `audit-ui.mjs`, and `website/src/lib/audit-engine.ts` with 6-locale remediation hints in `website/src/components/audit/audit-copy.ts`.
+- **Component Signature & Canonical Route Extraction:**
+  - Added `extractComponentSignature` (CVA multi-axis + TypeScript `*Props` up to 8 props, capped at 25 components) and `routeShell.canonicalRouteExample` in `skills/precision-lab-ui/scripts/scan-project.mjs` and `website/src/lib/project-scanner.ts`.
+- **Dual-Viewport HTML Preview (`--emit-preview`) & Progressive Booking Flow:**
+  - Added `renderDualViewportPreviewHtml` (`--emit-preview` CLI flag on `creative-engine.mjs` and `emitPreviewHtml` on `synthesize_design_direction`) plus `/tokens` preview and `/` QuickStart CLI updates.
+  - Added Recipe #33 `progressive-booking-and-form-flow` (`ProgressiveBookingAndFormFlowDemo`), Page Block #7 `block-booking-and-onboarding-flow`, and 2 EN/VI terms (`dual-viewport-preview`, `progressive-form-stepper`; `69 -> 71` terms).
+
+### Changed
+
+- **MCP Local + Edge 1-to-1 Parity (`< 11.5KB` Schema Diet):** Wired `emitPreviewHtml` on `synthesize_design_direction`, `componentSignatures` + `routeShell.canonicalRouteExample` on `scan_project_ui`, and all 29 UX heuristics on `audit_ux_surface` in `mcp/tools.mjs` and `website/src/server/edge-mcp.ts`.
+
 ## [6.5.0] - 2026-12-17
 
 ### Added

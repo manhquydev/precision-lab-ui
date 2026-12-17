@@ -85,12 +85,15 @@ const HOOK_TARGET_OPTIONS: Array<{ value: AgentHookTarget; label: string }> = [
 
 const AI_SLOP_SAMPLE = [
   'export function PricingModal({ onClose, selectPlan }: { onClose: () => void; selectPlan: () => void }) {',
+  '  const [plan] = use' + 'State(() => localStorage.getItem("plan") ?? "pro");',
   '  return (',
   '    <div className="fixed inset-0 z-[' + '9999] flex items-center justify-center">',
-  '      <' + 'div onClick={selectPlan} className="backdrop-blur-' + 'xl rounded-xl border p-6">',
+  '      <' + 'div onClick={selectPlan} className="backdrop-blur-' + 'xl rounded-xl border bg-' + 'white p-6">',
   '        <' + 'img src="/hero.png" alt="Preview" />',
   '        <' + 'button onClick={onClose}><X className="h-4 w-4" /></' + 'button>',
-  '        <' + 'input className="text-sm" placeholder="Work email" />',
+  '        <' + 'form>',
+  '          <' + 'input className="text-sm" placeholder="Work email" defaultValue={plan} />',
+  '        </' + 'form>',
   '        <' + 'a href="#">Learn more</' + 'a>',
   '      </div>',
   '    </div>',

@@ -629,6 +629,45 @@ function OpsTriageWorkbenchPreview() {
   );
 }
 
+function BookingAndOnboardingFlowPreview() {
+  return (
+    <div
+      data-block="block-booking-and-onboarding-flow"
+      className="grid grid-cols-1 gap-3 lg:grid-cols-12"
+    >
+      <div className="space-y-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5 lg:col-span-7">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--brand-primary)]">
+            Step 1 of 3
+          </span>
+          <span className="rounded border border-[var(--border-hairline)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+            Double-Submit Guarded
+          </span>
+        </div>
+        <div className="text-xs font-semibold text-[var(--text-primary)]">
+          1. Select Slot/Tier -&gt; 2. Details &amp; Validation -&gt; 3. Confirmation
+        </div>
+        <div className="space-y-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="rounded border border-[var(--brand-primary)] bg-[var(--surface-elevated)] px-2.5 py-2 text-[var(--text-primary)]">
+            Architecture Review — Wed 14:30 UTC ($120)
+          </div>
+          <div className="rounded border border-[var(--border-hairline)] px-2.5 py-2">
+            Starter Onboarding — Tue 10:00 UTC (Included)
+          </div>
+        </div>
+      </div>
+      <aside className="space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3.5 lg:col-span-5">
+        <div className="text-xs font-semibold text-[var(--text-primary)]">
+          Trust &amp; SLA Guarantees
+        </div>
+        <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+          44px touch targets, text-base md:text-sm IME-safe inputs, autoComplete, and aria-invalid inline errors.
+        </p>
+      </aside>
+    </div>
+  );
+}
+
 function AsyncAnalyticsWorkbenchPreview() {
   const [lifecycle, setLifecycle] = useState<'populated' | 'loading' | 'empty' | 'error'>('populated');
   const rows = [
@@ -759,6 +798,8 @@ export function PageBlocksWorkbench({ framework, onJumpToRecipe }: PageBlocksWor
         return <OpsTriageWorkbenchPreview />;
       case 'block-async-analytics-workbench':
         return <AsyncAnalyticsWorkbenchPreview />;
+      case 'block-booking-and-onboarding-flow':
+        return <BookingAndOnboardingFlowPreview />;
       default:
         return <AiChatStudioPreview />;
     }

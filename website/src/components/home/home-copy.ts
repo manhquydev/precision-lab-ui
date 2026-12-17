@@ -68,6 +68,16 @@ export interface HomeCopy {
     noteBody: string;
     copyCmd: string;
     briefBuilderCta: string;
+    problemLanesTitle: string;
+    problemLanes: Array<{
+      id: string;
+      badge: string;
+      title: string;
+      summary: string;
+      href: string;
+      cta: string;
+      command: string;
+    }>;
     starterPrompt: {
       title: string;
       prompt: string;
@@ -463,6 +473,36 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         'npx skills add installs the standalone skill and CLI scripts into .agents/skills/precision-lab-ui/. Full plugin installs (Claude Code, Codex, Gemini CLI, Antigravity) also wire the built-in MCP server automatically.',
       copyCmd: 'Copy Command',
       briefBuilderCta: 'Build Project Brief & AI Prompt',
+      problemLanesTitle: 'Choose Your Entry Lane',
+      problemLanes: [
+        {
+          id: 'new-idea',
+          badge: 'LANE 01',
+          title: 'New Idea -> 375px + 1440px Approved Preview',
+          summary: 'Lock palette, layout, and motion in a dual-viewport HTML contract before writing repo files.',
+          href: '/tokens?tab=brief',
+          cta: 'Open Brief & Dual Preview',
+          command: 'node skills/precision-lab-ui/scripts/creative-engine.mjs --emit-preview /tmp/plui-preview.html',
+        },
+        {
+          id: 'existing-repo',
+          badge: 'LANE 02',
+          title: 'Existing Repo -> 1-Command Brownfield Bootstrap',
+          summary: 'Scan existing tokens, framework, and CSS variables safely in dry-run before touching code.',
+          href: '/tokens?tab=brief&scope=brownfield',
+          cta: 'Open Brownfield Importer',
+          command: 'precision-lab-scan . --bootstrap --dry-run',
+        },
+        {
+          id: 'fix-ai-ui',
+          badge: 'LANE 03',
+          title: 'Fix AI-Generated UI -> Anti-Slop Critic',
+          summary: 'Catch hardcoded colors, emoji clutter, and UX anti-patterns with strict deterministic checks.',
+          href: '/audit',
+          cta: 'Run Live Audit',
+          command: 'precision-lab-audit ./src --ux --strict',
+        },
+      ],
       starterPrompt: {
         title: 'Start from your design choices',
         prompt:
@@ -1046,6 +1086,36 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
         'npx skills add cài đặt skill và CLI vào .agents/skills/precision-lab-ui/. Cài đặt dạng plugin đầy đủ (Claude Code, Codex, Gemini CLI, Antigravity) sẽ tự động kết nối luôn máy chủ MCP.',
       copyCmd: 'Sao chép lệnh',
       briefBuilderCta: 'Tạo Brief Dự Án & AI Prompt',
+      problemLanesTitle: 'Chọn Luồng Khởi Đầu Theo Bài Toán',
+      problemLanes: [
+        {
+          id: 'new-idea',
+          badge: 'LUỒNG 01',
+          title: 'Ý tưởng mới -> Xem trước Duyệt 375px + 1440px',
+          summary: 'Chốt bảng màu, bố cục và chuyển động trên bản xem trước HTML hai khung hình trước khi ghi tệp repo.',
+          href: '/tokens?tab=brief',
+          cta: 'Mở Brief & Xem trước 2 Khung hình',
+          command: 'node skills/precision-lab-ui/scripts/creative-engine.mjs --emit-preview /tmp/plui-preview.html',
+        },
+        {
+          id: 'existing-repo',
+          badge: 'LUỒNG 02',
+          title: 'Repo sẵn có -> Khởi tạo Brownfield 1 Lệnh',
+          summary: 'Quét token, framework và biến CSS hiện có ở chế độ dry-run an toàn trước khi sửa mã.',
+          href: '/tokens?tab=brief&scope=brownfield',
+          cta: 'Mở Trình nhập Brownfield',
+          command: 'precision-lab-scan . --bootstrap --dry-run',
+        },
+        {
+          id: 'fix-ai-ui',
+          badge: 'LUỒNG 03',
+          title: 'Sửa UI do AI tạo -> Bộ kiểm tra Anti-Slop',
+          summary: 'Phát hiện màu hardcode, emoji thừa và lỗi UX bằng bộ kiểm tra xác định nghiêm ngặt.',
+          href: '/audit',
+          cta: 'Chạy Kiểm tra Trực tiếp',
+          command: 'precision-lab-audit ./src --ux --strict',
+        },
+      ],
       starterPrompt: {
         title: 'Bắt đầu từ lựa chọn thiết kế của bạn',
         prompt:
@@ -1515,6 +1585,36 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody: 'npx skills add 仅将独立技能与 CLI 脚本安装至 .agents/skills/precision-lab-ui/。完整插件安装（Claude Code、Codex、Gemini CLI、Antigravity）还会自动连接内置 MCP 服务器。',
       copyCmd: '复制命令',
       briefBuilderCta: '生成项目简报与 AI 提示词',
+      problemLanesTitle: '按场景选择入口通道',
+      problemLanes: [
+        {
+          id: 'new-idea',
+          badge: '通道 01',
+          title: '新想法 -> 375px + 1440px 审批预览',
+          summary: '在写入仓库文件之前，先通过双视口 HTML 预览锁定配色、布局与动效契约。',
+          href: '/tokens?tab=brief',
+          cta: '打开简报与双视口预览',
+          command: 'node skills/precision-lab-ui/scripts/creative-engine.mjs --emit-preview /tmp/plui-preview.html',
+        },
+        {
+          id: 'existing-repo',
+          badge: '通道 02',
+          title: '现有仓库 -> 一键存量项目引导',
+          summary: '以 dry-run 模式安全扫描现有 Token、框架与 CSS 变量，零侵入启动。',
+          href: '/tokens?tab=brief&scope=brownfield',
+          cta: '打开存量导入器',
+          command: 'precision-lab-scan . --bootstrap --dry-run',
+        },
+        {
+          id: 'fix-ai-ui',
+          badge: '通道 03',
+          title: '修复 AI 生成界面 -> Anti-Slop 审查器',
+          summary: '通过严格确定性规则捕获硬编码颜色、冗余 Emoji 与 UX 反模式。',
+          href: '/audit',
+          cta: '运行在线审查',
+          command: 'precision-lab-audit ./src --ux --strict',
+        },
+      ],
       starterPrompt: {
         title: '从您的设计选择开始',
         prompt:
@@ -1834,6 +1934,36 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody: 'npx skills add は独立スキルと CLI スクリプトを .agents/skills/precision-lab-ui/ に導入します。フルプラグイン導入（Claude Code、Codex、Gemini CLI、Antigravity）は内蔵 MCP サーバーも自動接続します。',
       copyCmd: 'コマンドをコピー',
       briefBuilderCta: 'ブリーフ & AI プロンプトを作成',
+      problemLanesTitle: '課題別のエントリーレーンを選択',
+      problemLanes: [
+        {
+          id: 'new-idea',
+          badge: 'レーン 01',
+          title: '新規アイデア -> 375px + 1440px 承認プレビュー',
+          summary: 'リポジトリに書き込む前に、デュアルビューポート HTML で配色・レイアウト・モーションを確定します。',
+          href: '/tokens?tab=brief',
+          cta: 'ブリーフ & デュアルプレビューを開く',
+          command: 'node skills/precision-lab-ui/scripts/creative-engine.mjs --emit-preview /tmp/plui-preview.html',
+        },
+        {
+          id: 'existing-repo',
+          badge: 'レーン 02',
+          title: '既存リポジトリ -> 1コマンド Brownfield 初期化',
+          summary: '既存トークンやフレームワーク、CSS 変数を dry-run で安全にスキャンします。',
+          href: '/tokens?tab=brief&scope=brownfield',
+          cta: 'Brownfield インポーターを開く',
+          command: 'precision-lab-scan . --bootstrap --dry-run',
+        },
+        {
+          id: 'fix-ai-ui',
+          badge: 'レーン 03',
+          title: 'AI 生成 UI の修正 -> Anti-Slop 監査',
+          summary: 'ハードコード色、絵文字の乱用、UX アンチパターンを厳格な検証で検出します。',
+          href: '/audit',
+          cta: 'ライブ監査を実行',
+          command: 'precision-lab-audit ./src --ux --strict',
+        },
+      ],
       starterPrompt: {
         title: 'デザインの選択から始める',
         prompt:
@@ -2153,6 +2283,36 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody: 'npx skills add는 독립 스킬과 CLI 스크립트를 .agents/skills/precision-lab-ui/에 설치합니다. 전체 플러그인 설치(Claude Code, Codex, Gemini CLI, Antigravity)는 내장 MCP 서버도 자동으로 연결합니다.',
       copyCmd: '명령 복사',
       briefBuilderCta: '프로젝트 브리프 & AI 프롬프트 생성',
+      problemLanesTitle: '문제별 시작 레인 선택',
+      problemLanes: [
+        {
+          id: 'new-idea',
+          badge: '레인 01',
+          title: '새 아이디어 -> 375px + 1440px 승인 미리보기',
+          summary: '저장소 파일을 수정하기 전에 듀얼 뷰포트 HTML 계약으로 팔레트, 레이아웃, 모션을 확정합니다.',
+          href: '/tokens?tab=brief',
+          cta: '브리프 및 듀얼 미리보기 열기',
+          command: 'node skills/precision-lab-ui/scripts/creative-engine.mjs --emit-preview /tmp/plui-preview.html',
+        },
+        {
+          id: 'existing-repo',
+          badge: '레인 02',
+          title: '기존 저장소 -> 1커맨드 브라운필드 부트스트랩',
+          summary: '기존 토큰, 프레임워크, CSS 변수를 dry-run 모드로 안전하게 스캔합니다.',
+          href: '/tokens?tab=brief&scope=brownfield',
+          cta: '브라운필드 임포터 열기',
+          command: 'precision-lab-scan . --bootstrap --dry-run',
+        },
+        {
+          id: 'fix-ai-ui',
+          badge: '레인 03',
+          title: 'AI 생성 UI 수정 -> Anti-Slop 검사기',
+          summary: '하드코딩된 색상, 이모지 남용, UX 안티패턴을 엄격한 결정론적 규칙으로 잡아냅니다.',
+          href: '/audit',
+          cta: '라이브 감사 실행',
+          command: 'precision-lab-audit ./src --ux --strict',
+        },
+      ],
       starterPrompt: {
         title: '디자인 선택에서 시작하기',
         prompt:
@@ -2472,6 +2632,36 @@ emitTelemetryPulse({ source: 'preset-studio', intensity: 1.3 });`,
       noteBody: 'npx skills add instala la skill independiente y los scripts CLI en .agents/skills/precision-lab-ui/. Las instalaciones completas de plugin (Claude Code, Codex, Gemini CLI, Antigravity) también conectan el servidor MCP integrado.',
       copyCmd: 'Copiar comando',
       briefBuilderCta: 'Crear Brief de Proyecto y Prompt IA',
+      problemLanesTitle: 'Elige tu Carril de Entrada',
+      problemLanes: [
+        {
+          id: 'new-idea',
+          badge: 'CARRIL 01',
+          title: 'Nueva Idea -> Vista Previa Aprobada 375px + 1440px',
+          summary: 'Fija paleta, diseno y movimiento en un contrato HTML de doble viewport antes de escribir archivos.',
+          href: '/tokens?tab=brief',
+          cta: 'Abrir Brief y Vista Previa',
+          command: 'node skills/precision-lab-ui/scripts/creative-engine.mjs --emit-preview /tmp/plui-preview.html',
+        },
+        {
+          id: 'existing-repo',
+          badge: 'CARRIL 02',
+          title: 'Repo Existente -> Bootstrap Brownfield en 1 Comando',
+          summary: 'Escanea tokens, framework y variables CSS existentes en modo dry-run seguro antes de editar.',
+          href: '/tokens?tab=brief&scope=brownfield',
+          cta: 'Abrir Importador Brownfield',
+          command: 'precision-lab-scan . --bootstrap --dry-run',
+        },
+        {
+          id: 'fix-ai-ui',
+          badge: 'CARRIL 03',
+          title: 'Corregir UI Generada por IA -> Critico Anti-Slop',
+          summary: 'Detecta colores hardcodeados, exceso de emojis y antipatrones UX con reglas estrictas.',
+          href: '/audit',
+          cta: 'Ejecutar Auditoria en Vivo',
+          command: 'precision-lab-audit ./src --ux --strict',
+        },
+      ],
       starterPrompt: {
         title: 'Empieza por tus decisiones de diseño',
         prompt:

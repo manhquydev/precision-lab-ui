@@ -865,6 +865,120 @@ const visible = computed(() => rows.filter((r) => !query.value.trim() || r.servi
       </main>`
     ),
   },
+  'block-booking-and-onboarding-flow': {
+    react: (n) => `import { useState } from 'react';
+
+export function ${n}() {
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [tier, setTier] = useState('Starter Onboarding');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  return (
+    <div data-block="block-booking-and-onboarding-flow" className="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <main id="main-content" className="mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
+        <section className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-7">
+          <p className="font-mono text-xs text-[var(--brand-primary)]">Step {step} of 3</p>
+          <h1 className="text-lg font-semibold">Booking & Onboarding Flow</h1>
+          {step === 1 ? (
+            <button type="button" onClick={() => { setTier('Architecture Review'); setStep(2); }} className="min-h-11 w-full touch-manipulation rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2 text-left text-sm">
+              Select Architecture Review (Wed 14:30 UTC)
+            </button>
+          ) : step === 2 ? (
+            <div className="space-y-3">
+              <input aria-label="Full Name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" placeholder="Full Name" />
+              <input aria-label="Work Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 text-base md:text-sm" placeholder="ada@precisionlab.dev" />
+              <button type="button" onClick={() => setStep(3)} className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)]">Review Booking</button>
+            </div>
+          ) : (
+            <form onSubmit={(e) => { e.preventDefault(); setIsSubmitting(true); }} className="space-y-3">
+              <p className="text-sm">{tier} — {name} ({email})</p>
+              <button type="submit" disabled={isSubmitting} className="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] disabled:opacity-60">Confirm Booking</button>
+            </form>
+          )}
+        </section>
+        <aside className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-5">
+          <h2 className="text-sm font-semibold">Trust & SLA Guarantees</h2>
+          <p className="mt-2 text-xs text-[var(--text-muted)]">SOC2 Type II verified · Instant calendar hold · Double-submit guarded.</p>
+        </aside>
+      </main>
+    </div>
+  );
+}`,
+    vue: () => `<script setup lang="ts">
+import { ref } from 'vue';
+const step = ref<1 | 2 | 3>(1);
+const tier = ref('Starter Onboarding');
+const name = ref('');
+const email = ref('');
+const isSubmitting = ref(false);
+</script>
+<template>
+  <div data-block="block-booking-and-onboarding-flow" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+    <main id="main-content" class="mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
+      <section class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-7">
+        <p class="font-mono text-xs text-[var(--brand-primary)]">Step {{ step }} of 3</p>
+        <h1 class="text-lg font-semibold">Booking & Onboarding Flow</h1>
+        <button v-if="step === 1" type="button" class="min-h-11 w-full touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-left text-sm" @click="tier = 'Architecture Review'; step = 2">Select Architecture Review</button>
+        <div v-else-if="step === 2" class="space-y-3">
+          <input v-model="name" aria-label="Full Name" autocomplete="name" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="Full Name" />
+          <input v-model="email" aria-label="Work Email" type="email" autocomplete="email" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="ada@precisionlab.dev" />
+          <button type="button" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)]" @click="step = 3">Review Booking</button>
+        </div>
+        <form v-else class="space-y-3" @submit.prevent="isSubmitting = true">
+          <p class="text-sm">{{ tier }} — {{ name }} ({{ email }})</p>
+          <button type="submit" :disabled="isSubmitting" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] disabled:opacity-60">Confirm Booking</button>
+        </form>
+      </section>
+      <aside class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-5">
+        <h2 class="text-sm font-semibold">Trust & SLA Guarantees</h2>
+      </aside>
+    </main>
+  </div>
+</template>`,
+    svelte: () => `<script lang="ts">
+  let step = $state<1 | 2 | 3>(1);
+  let tier = $state('Starter Onboarding');
+  let name = $state('');
+  let email = $state('');
+  let isSubmitting = $state(false);
+</script>
+<div data-block="block-booking-and-onboarding-flow" class="min-h-dvh min-w-0 overflow-x-clip bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+  <main id="main-content" class="mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
+    <section class="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-7">
+      <p class="font-mono text-xs text-[var(--brand-primary)]">Step {step} of 3</p>
+      <h1 class="text-lg font-semibold">Booking & Onboarding Flow</h1>
+      {#if step === 1}
+        <button type="button" class="min-h-11 w-full touch-manipulation rounded-lg border border-[var(--border-hairline)] px-4 py-2 text-left text-sm" onclick={() => { tier = 'Architecture Review'; step = 2; }}>Select Architecture Review</button>
+      {:else if step === 2}
+        <div class="space-y-3">
+          <input bind:value={name} aria-label="Full Name" autocomplete="name" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="Full Name" />
+          <input bind:value={email} aria-label="Work Email" type="email" autocomplete="email" class="min-h-11 w-full rounded-lg border border-[var(--border-hairline)] px-3 text-base md:text-sm" placeholder="ada@precisionlab.dev" />
+          <button type="button" class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)]" onclick={() => (step = 3)}>Review Booking</button>
+        </div>
+      {:else}
+        <form class="space-y-3" onsubmit={(e) => { e.preventDefault(); isSubmitting = true; }}>
+          <p class="text-sm">{tier} — {name} ({email})</p>
+          <button type="submit" disabled={isSubmitting} class="min-h-11 touch-manipulation rounded-lg bg-[var(--brand-primary)] px-4 py-2 text-sm font-semibold text-[var(--brand-foreground)] disabled:opacity-60">Confirm Booking</button>
+        </form>
+      {/if}
+    </section>
+    <aside class="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-5">
+      <h2 class="text-sm font-semibold">Trust & SLA Guarantees</h2>
+    </aside>
+  </main>
+</div>`,
+    wc: (tag, cls) => wcBlockShell(
+      tag,
+      cls,
+      `.field { min-height: 44px; width: 100%; padding: 0.5rem 0.75rem; border: 1px solid var(--border-hairline, #e4e4e7); border-radius: 0.5rem; font-size: 1rem; margin-bottom: 0.5rem; }`,
+      `<main id="main-content" data-block="block-booking-and-onboarding-flow">
+        <section class="panel"><h1>Booking & Onboarding Flow</h1><p>Step 1 of 3</p><button type="button" class="btn">Select Architecture Review</button></section>
+        <aside class="panel"><h2>Trust & SLA Guarantees</h2></aside>
+      </main>`
+    ),
+  },
 };
 
 export const PAGE_BLOCKS = [
@@ -989,6 +1103,25 @@ export const PAGE_BLOCKS = [
     ],
     agentPrompt:
       'Compose the Async Analytics & Lifecycle Workbench block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire async-lifecycle-data-view, kpi-and-sparkline-telemetry, and responsive-app-shell with all 4 async states (loading, empty, error, populated).',
+  },
+  {
+    slug: 'block-booking-and-onboarding-flow',
+    name: 'Booking & Onboarding Flow Block',
+    type: 'registry:block',
+    category: 'controls',
+    tags: ['booking', 'onboarding', 'stepper', 'validation', 'trust'],
+    aesthetics: ['Obsidian Dark', 'Crisp Light', 'Editorial Precision'],
+    motionLevel: 'minimal',
+    description:
+      'Full-page 3-step progressive booking and onboarding block composing slot/tier selection, inline validation, double-submit confirmation, and trust SLA summary.',
+    dependencies: ['lucide-react'],
+    registryDependencies: [
+      'progressive-booking-and-form-flow',
+      'pricing-and-booking-trust',
+      'form-validation-kit',
+    ],
+    agentPrompt:
+      'Compose the Booking & Onboarding Flow block inside a single <main id="main-content"> with overflow-x-clip, min-w-0, and 375px single-column stacking. Wire progressive-booking-and-form-flow, pricing-and-booking-trust, and form-validation-kit with >= 44px touch targets, text-base md:text-sm inputs, IME-safe Enter, and double-submit guard.',
   },
 ];
 

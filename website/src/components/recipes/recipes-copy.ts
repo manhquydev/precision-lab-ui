@@ -32,7 +32,8 @@ export type RecipeSlug =
   | 'ai-prompt-composer'
   | 'billing-and-quota-plans'
   | 'split-pane-triage-inspector'
-  | 'async-lifecycle-data-view';
+  | 'async-lifecycle-data-view'
+  | 'progressive-booking-and-form-flow';
 
 export type AestheticArchetypeId =
   | 'swiss-editorial'
@@ -517,6 +518,13 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Complete 4-state async telemetry view with aria-busy skeleton, first-run vs zero-match empty states, role="alert" retry with stale-snapshot toggle, and filterable table.',
       },
+      'progressive-booking-and-form-flow': {
+        index: '33',
+        tabLabel: 'Progressive Booking',
+        title: 'Progressive Booking & Form Flow',
+        summary:
+          '3-step progressive booking & onboarding stepper with >=44px touch targets, text-base md:text-sm IME-safe inputs, autoComplete, aria-invalid validation, and double-submit confirmation guard.',
+      },
     },
     blocksSection: {
       eyebrow: 'Full-Page Blueprints (5 registry:block)',
@@ -959,6 +967,13 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         summary:
           'Đầy đủ 4 trạng thái bất đồng bộ: khung xương aria-busy, rỗng lần đầu vs không khớp bộ lọc, cảnh báo lỗi role="alert" kèm bản lưu tạm và bảng lọc được.',
       },
+      'progressive-booking-and-form-flow': {
+        index: '33',
+        tabLabel: 'Đặt Lịch Từng Bước',
+        title: 'Luồng Đặt Lịch & Biểu Mẫu Từng Bước',
+        summary:
+          'Stepper đặt lịch 3 bước với vùng chạm >=44px, ô nhập text-base md:text-sm an toàn IME, autoComplete, xác thực aria-invalid và khóa gửi trùng lặp.',
+      },
     },
     blocksSection: {
       eyebrow: 'Bản Thiết Kế Toàn Trang (5 registry:block)',
@@ -1369,6 +1384,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '异步生命周期数据视图',
         summary: '完整涵盖四态异步数据视图：aria-busy 骨架屏、首次空态与零匹配重置、role="alert" 重试与缓存快照切换及可筛选表格。',
       },
+      'progressive-booking-and-form-flow': {
+        index: '33',
+        tabLabel: '渐进式预约表单',
+        title: '渐进式预约与引导流程',
+        summary: '3 步渐进式预约引导步进器：>=44px 触控目标、text-base md:text-sm IME 安全输入、autoComplete、aria-invalid 校验与防重复提交确认。',
+      },
     },
     blocksSection: {
       eyebrow: '整页蓝图 (5 registry:block)',
@@ -1765,6 +1786,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: '非同期ライフサイクル',
         title: '非同期ライフサイクルデータビュー',
         summary: 'aria-busy スケルトン、初回・ゼロ一致の空状態、role="alert" 再試行と古いスナップショット切替、検索テーブルを備えた4状態データビュー。',
+      },
+      'progressive-booking-and-form-flow': {
+        index: '33',
+        tabLabel: '段階的予約フロー',
+        title: '段階的予約 & オンボーディングフロー',
+        summary: '3ステップの段階的予約ステッパー：44px以上のタップ領域、IME対応 text-base md:text-sm 入力、autoComplete、aria-invalid 検証、二重送信防止。',
       },
     },
     blocksSection: {
@@ -2163,6 +2190,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         title: '비동기 생명주기 데이터 뷰',
         summary: 'aria-busy 스켈레톤, 첫 실행 및 결과 없음 빈 상태, role="alert" 재시도와 이전 스냅샷 토글, 필터링 테이블을 갖춘 4상태 데이터 뷰.',
       },
+      'progressive-booking-and-form-flow': {
+        index: '33',
+        tabLabel: '단계별 예약 흐름',
+        title: '단계별 예약 및 온보딩 흐름',
+        summary: '3단계 예약 스텝퍼: 44px 이상 터치 타겟, IME 안전 text-base md:text-sm 입력, autoComplete, aria-invalid 검증 및 중복 제출 방지.',
+      },
     },
     blocksSection: {
       eyebrow: '전체 페이지 청사진 (5 registry:block)',
@@ -2559,6 +2592,12 @@ export const RECIPES_COPY: Record<Locale, RecipesCopy> = {
         tabLabel: 'Ciclo Asíncrono',
         title: 'Vista de Datos con Ciclo de Vida Asíncrono',
         summary: 'Vista completa de 4 estados con esqueleto aria-busy, estados vacíos inicial y sin coincidencias, reintento role="alert" con instantánea en caché y tabla filtrable.',
+      },
+      'progressive-booking-and-form-flow': {
+        index: '33',
+        tabLabel: 'Reserva Progresiva',
+        title: 'Flujo Progresivo de Reserva y Formulario',
+        summary: 'Stepper de 3 pasos para reservas y onboarding con objetivos táctiles >=44px, entradas text-base md:text-sm seguras para IME, autoComplete, validación aria-invalid y bloqueo de doble envío.',
       },
     },
     blocksSection: {

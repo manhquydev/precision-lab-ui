@@ -77,7 +77,7 @@ export interface AuditCopy {
 
 const AUDIT_COPY: Record<Locale, AuditCopy> = {
   en: {
-    eyebrow: '20 Static Rules + 26 Deep UX Heuristics',
+    eyebrow: '20 Static Rules + 29 Deep UX Heuristics',
     title: 'Live Static Audit Sandbox',
     subtitle:
       'Runs the pure TypeScript audit engine on a Cloudflare Worker via TanStack Start Server Functions with 1-to-1 parity against scripts/audit-ui.mjs and MCP audit_ux_surface.',
@@ -103,7 +103,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Standard',
     findingsHeading: 'Line-by-Line Findings',
     noFindingsTitle: 'Zero violations detected',
-    noFindingsDesc: 'All 20 static guardrails and 26 deep UX heuristics passed for this source.',
+    noFindingsDesc: 'All 20 static guardrails and 29 deep UX heuristics passed for this source.',
     linePrefix: 'Line',
     remediationLabel: 'Remediation',
     suggestedPatchLabel: 'Suggested Patch',
@@ -151,7 +151,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: 'Add',
   },
   vi: {
-    eyebrow: '20 quy tắc tĩnh + 26 heuristic UX chuyên sâu',
+    eyebrow: '20 quy tắc tĩnh + 29 heuristic UX chuyên sâu',
     title: 'Sandbox Kiểm định Trực tiếp',
     subtitle:
       'Chạy bộ máy kiểm định TypeScript thuần trên Cloudflare Worker qua TanStack Start Server Function, tương đồng 1-1 với scripts/audit-ui.mjs và MCP audit_ux_surface.',
@@ -177,7 +177,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Tiêu chuẩn',
     findingsHeading: 'Chi tiết từng dòng',
     noFindingsTitle: 'Không phát hiện vi phạm',
-    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 26 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
+    noFindingsDesc: 'Tất cả 20 quy tắc tĩnh và 29 heuristic UX chuyên sâu của Precision Lab UI đều đạt.',
     linePrefix: 'Dòng',
     remediationLabel: 'Hướng khắc phục',
     suggestedPatchLabel: 'Bản vá gợi ý',
@@ -225,7 +225,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: 'Thêm',
   },
   zh: {
-    eyebrow: '20 条静态规则 + 26 项深度 UX 启发式检查',
+    eyebrow: '20 条静态规则 + 29 项深度 UX 启发式检查',
     title: '实时静态审计沙盒',
     subtitle:
       '通过 TanStack Start Server Function 在 Cloudflare Worker 上运行纯 TypeScript 审计引擎，与 scripts/audit-ui.mjs 及 MCP audit_ux_surface 保持 1:1 一致。',
@@ -251,7 +251,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '标准',
     findingsHeading: '逐行检查结果',
     noFindingsTitle: '零违规项',
-    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 26 项深度 UX 启发式检查。',
+    noFindingsDesc: '该源码已通过全部 20 条静态守卫规则与 29 项深度 UX 启发式检查。',
     linePrefix: '第',
     remediationLabel: '修复建议',
     suggestedPatchLabel: '建议补丁',
@@ -299,7 +299,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '添加',
   },
   ja: {
-    eyebrow: '20 静的ルール + 26 深度 UX ヒューリスティック',
+    eyebrow: '20 静的ルール + 29 深度 UX ヒューリスティック',
     title: 'ライブ静的監査サンドボックス',
     subtitle:
       'TanStack Start Server Function 経由で Cloudflare Worker 上の純粋 TypeScript 監査エンジンを実行し、scripts/audit-ui.mjs および MCP audit_ux_surface と 1:1 の一貫性を保ちます。',
@@ -325,7 +325,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '標準',
     findingsHeading: '行単位の検出結果',
     noFindingsTitle: '違反なし',
-    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 26 個の深度 UX ヒューリスティックすべてに合格しました。',
+    noFindingsDesc: 'Precision Lab UI の 20 個の静的ガードレールと 29 個の深度 UX ヒューリスティックすべてに合格しました。',
     linePrefix: '行',
     remediationLabel: '修正方法',
     suggestedPatchLabel: '推奨パッチ',
@@ -373,7 +373,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '追加',
   },
   ko: {
-    eyebrow: '20개 정적 규칙 + 26개 심층 UX 휴리스틱',
+    eyebrow: '20개 정적 규칙 + 29개 심층 UX 휴리스틱',
     title: '라이브 정적 감사 샌드박스',
     subtitle:
       'TanStack Start Server Function을 통해 Cloudflare Worker에서 순수 TypeScript 감사 엔진을 실행하여 scripts/audit-ui.mjs 및 MCP audit_ux_surface와 1:1 일관성을 유지합니다.',
@@ -399,7 +399,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: '표준',
     findingsHeading: '줄별 검사 결과',
     noFindingsTitle: '위반 사항 없음',
-    noFindingsDesc: '이 소스는 20개 정적 가드레일과 26개 심층 UX 휴리스틱을 모두 통과했습니다.',
+    noFindingsDesc: '이 소스는 20개 정적 가드레일과 29개 심층 UX 휴리스틱을 모두 통과했습니다.',
     linePrefix: '줄',
     remediationLabel: '해결 방법',
     suggestedPatchLabel: '권장 패치',
@@ -447,7 +447,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     ownedPrimitivesAdd: '추가',
   },
   es: {
-    eyebrow: '20 reglas estáticas + 26 heurísticas UX profundas',
+    eyebrow: '20 reglas estáticas + 29 heurísticas UX profundas',
     title: 'Entorno de auditoría estática en vivo',
     subtitle:
       'Ejecuta el motor de auditoría TypeScript puro en Cloudflare Worker mediante TanStack Start Server Functions con paridad 1 a 1 respecto a scripts/audit-ui.mjs y MCP audit_ux_surface.',
@@ -473,7 +473,7 @@ const AUDIT_COPY: Record<Locale, AuditCopy> = {
     modeStandard: 'Estándar',
     findingsHeading: 'Hallazgos línea por línea',
     noFindingsTitle: 'Cero infracciones detectadas',
-    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 26 heurísticas UX profundas de Precision Lab UI.',
+    noFindingsDesc: 'Este código superó las 20 reglas estáticas y las 29 heurísticas UX profundas de Precision Lab UI.',
     linePrefix: 'Línea',
     remediationLabel: 'Remediación',
     suggestedPatchLabel: 'Parche sugerido',
@@ -612,6 +612,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Handle all three async lifecycle states (`loading` skeleton/spinner, `error` alert/boundary, and `empty` fallback) when rendering `.map()` over fetched data.',
     'multi-route-layout-drift':
       'Align route container `mx-auto max-w-*` widths and `<PageShell>` wrappers across sibling routes and DESIGN.md.',
+    'unpaired-polarity-surface':
+      'Pair hardcoded light-only Tailwind utilities (`bg-white`, `bg-gray-50`, `text-slate-900`, `border-zinc-200`) with `dark:` variants or semantic CSS variables.',
+    'ssr-hydration-hazard':
+      'Defer browser-only (`localStorage`, `window`, `navigator`) and non-deterministic (`Date.now()`, `Math.random()`) reads to `useEffect` or client-only state.',
+    'form-submit-hazard':
+      'Wire `<form>` with `onSubmit` (or `action` / `method="dialog"`) and guard async submit buttons with `disabled` or `aria-disabled`.',
   },
   vi: {
     'no-ui-emoji':
@@ -702,6 +708,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Xử lý đầy đủ 3 trạng thái vòng đời bất đồng bộ (`loading`, `error` với `role="alert"`, và `empty`) khi render danh sách `.map()` từ dữ liệu tải bất đồng bộ.',
     'multi-route-layout-drift':
       'Đồng bộ vùng chứa `mx-auto max-w-*` và `<PageShell>` giữa các route cùng cấp theo hợp đồng DESIGN.md.',
+    'unpaired-polarity-surface':
+      'Ghép cặp class nền/chữ sáng cứng (`bg-white`, `bg-gray-50`, `text-slate-900`, `border-zinc-200`) với tiền tố `dark:` hoặc biến CSS ngữ nghĩa.',
+    'ssr-hydration-hazard':
+      'Chuyển các lời gọi chỉ có trên trình duyệt (`localStorage`, `window`, `navigator`) hoặc giá trị không tất định (`Date.now()`, `Math.random()`) vào `useEffect` để tránh lỗi hydration SSR.',
+    'form-submit-hazard':
+      'Gắn `onSubmit` (hoặc `action` / `method="dialog"`) cho `<form>` và thêm `disabled` hoặc `aria-disabled` cho nút `type="submit"` khi xử lý submit bất đồng bộ.',
   },
   zh: {
     'no-ui-emoji':
@@ -792,6 +804,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '在使用 `.map()` 渲染异步数据列表时，完整处理加载中（loading）、错误提示（error）与空状态（empty）三个分支。',
     'multi-route-layout-drift':
       '保持各路由页面容器（`mx-auto max-w-*`）与 `<PageShell>` 包装器与 DESIGN.md 及同级路由一致。',
+    'unpaired-polarity-surface':
+      '为硬编码浅色工具类（`bg-white`、`bg-gray-50`、`text-slate-900`、`border-zinc-200`）补充 `dark:` 变体或改用语义化 CSS 变量。',
+    'ssr-hydration-hazard':
+      '将仅浏览器可用的 API（`localStorage`、`window`、`navigator`）和非确定性值（`Date.now()`、`Math.random()`）延后至 `useEffect` 中读取，避免 SSR 水合不一致。',
+    'form-submit-hazard':
+      '为 `<form>` 绑定 `onSubmit`（或 `action` / `method="dialog"`），并在异步提交期间为 `type="submit"` 按钮添加 `disabled` 或 `aria-disabled`。',
   },
   ja: {
     'no-ui-emoji':
@@ -882,6 +900,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '非同期データ配列を `.map()` で描画する際は、読み込み中（loading）・エラー（error）・空状態（empty）の 3 つすべてを明示的に実装してください。',
     'multi-route-layout-drift':
       'ルートページの `mx-auto max-w-*` コンテナ幅と `<PageShell>` ラッパーを DESIGN.md および兄弟ルートと統一してください。',
+    'unpaired-polarity-surface':
+      'ハードコードされたライト専用クラス（`bg-white`、`bg-gray-50`、`text-slate-900`、`border-zinc-200`）には `dark:` バリアントを対にするか、セマンティック CSS 変数を使用してください。',
+    'ssr-hydration-hazard':
+      'ブラウザ専用 API（`localStorage`、`window`、`navigator`）や非決定的な値（`Date.now()`、`Math.random()`）の読み取りは `useEffect` に移し、SSR ハイドレーション不整合を防いでください。',
+    'form-submit-hazard':
+      '`<form>` に `onSubmit`（または `action` / `method="dialog"`）を設定し、非同期送信中は `type="submit"` ボタンに `disabled` または `aria-disabled` を付与してください。',
   },
   ko: {
     'no-ui-emoji':
@@ -972,6 +996,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       '비동기 데이터 배열을 `.map()`으로 렌더링할 때 로딩(loading), 오류(error), 빈 상태(empty) 세 가지 분기를 모두 처리하세요.',
     'multi-route-layout-drift':
       '라우트 페이지의 `mx-auto max-w-*` 컨테이너 너비와 `<PageShell>` 래퍼를 DESIGN.md 및 형제 라우트와 일치시키세요.',
+    'unpaired-polarity-surface':
+      '하드코딩된 라이트 전용 유틸리티(`bg-white`, `bg-gray-50`, `text-slate-900`, `border-zinc-200`)에는 `dark:` 변형을 짝짓거나 시맨틱 CSS 변수를 사용하세요.',
+    'ssr-hydration-hazard':
+      '브라우저 전용 API(`localStorage`, `window`, `navigator`) 및 비결정적 값(`Date.now()`, `Math.random()`) 읽기는 `useEffect`로 지연하여 SSR 하이드레이션 불일치를 방지하세요.',
+    'form-submit-hazard':
+      '`<form>`에 `onSubmit`(또는 `action` / `method="dialog"`)을 연결하고, 비동기 제출 중에는 `type="submit"` 버튼에 `disabled` 또는 `aria-disabled`를 적용하세요.',
   },
   es: {
     'no-ui-emoji':
@@ -1062,6 +1092,12 @@ const REMEDIATION_HINTS: Record<Locale, Record<string, string>> = {
       'Controla los tres estados del ciclo asíncrono (`loading`, `error` con `role="alert"` y `empty`) al renderizar listas con `.map()`.',
     'multi-route-layout-drift':
       'Alinea el contenedor `mx-auto max-w-*` y el wrapper `<PageShell>` de las rutas con DESIGN.md y las rutas hermanas.',
+    'unpaired-polarity-surface':
+      'Empareja las utilidades claras fijas (`bg-white`, `bg-gray-50`, `text-slate-900`, `border-zinc-200`) con variantes `dark:` o usa variables CSS semánticas.',
+    'ssr-hydration-hazard':
+      'Difiere las lecturas exclusivas del navegador (`localStorage`, `window`, `navigator`) y valores no deterministas (`Date.now()`, `Math.random()`) a `useEffect` para evitar desajustes de hidratación SSR.',
+    'form-submit-hazard':
+      'Asocia `<form>` con `onSubmit` (o `action` / `method="dialog"`) y protege los botones `type="submit"` con `disabled` o `aria-disabled` durante envíos asíncronos.',
   },
 };
 

@@ -1636,7 +1636,7 @@ Options:
   --since <git-ref>            Scan only UI files changed since <git-ref> plus untracked files
   --write-baseline <file>      Write current findings as a versioned baseline JSON and exit 0
   --baseline <file>            Suppress findings matching baseline JSON counts
-  --ux                         Include 26 UX/A11y heuristic rules, uxScore, slopStack, and patches
+  --ux                         Include 29 UX/A11y heuristic rules, uxScore, slopStack, and patches
   --design-doc <path>          Path to DESIGN.md contract (auto-discovered when omitted under --ux)
   --hook-stdin                 PostToolUse/afterFileEdit stdin JSON mode (exits 2 on violations, 0 when clean/ignored)
   --fail-under <0-100>         Fail (exit code 1) if UX score is below threshold

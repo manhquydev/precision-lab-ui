@@ -20,6 +20,53 @@ export function QuickStartSection() {
         subtitle={copy.subtitle}
       />
 
+      <div aria-label={copy.problemLanesTitle} className="space-y-3">
+        <p className="font-mono text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">
+          {copy.problemLanesTitle}
+        </p>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {copy.problemLanes.map((lane) => (
+            <div
+              key={lane.id}
+              data-testid={`problem-lane-${lane.id}`}
+              className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5"
+            >
+              <div className="space-y-2.5">
+                <span className="inline-block rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--brand-primary)]">
+                  {lane.badge}
+                </span>
+                <h3 className="text-base font-semibold leading-snug text-[var(--text-primary)]">
+                  {lane.title}
+                </h3>
+                <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                  {lane.summary}
+                </p>
+              </div>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2">
+                  <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-[var(--text-primary)]">
+                    {lane.command}
+                  </code>
+                  <CopyMorphButton
+                    value={lane.command}
+                    label={copy.copyCmd}
+                    copiedLabel={t.footer.copiedInstall}
+                    className="min-h-11 min-w-11 shrink-0 touch-manipulation"
+                  />
+                </div>
+                <a
+                  href={lane.href}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-foreground)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+                >
+                  <span>{lane.cta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 sm:p-6">
         <div
           role="tablist"

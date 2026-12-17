@@ -847,7 +847,7 @@ test('4 new UX heuristics (16 total) catch violations and avoid false positives'
     '  return (',
     '    <div className="bg-[#111111] text-[#222222] border-[#333333] ring-[#444444]">',
     '      <table><tbody><tr><td>Cell</td></tr></tbody></table>',
-    '      <form>',
+    '      <form onSubmit={(e) => e.preventDefault()}>',
     '        <input id="em" type="email" />',
     '        <input id="pw" type="password" />',
     '      </form>',
@@ -877,7 +877,7 @@ test('4 new UX heuristics (16 total) catch violations and avoid false positives'
     '        <table className="w-full"><tbody><tr><td>Cell</td></tr></tbody></table>',
     '      </div>',
     '      <table className="sr-only"><tbody><tr><td>SR</td></tr></tbody></table>',
-    '      <form>',
+    '      <form onSubmit={(e) => e.preventDefault()}>',
     '        <input id="em" type="email" autoComplete="email" />',
     '        <input id="ro" type="email" readOnly />',
     '        <input type="hidden" value="x" />',
@@ -1420,4 +1420,118 @@ test('3 new UX heuristics (26 total): rigid-desktop-grid, unhandled-async-triad,
   assert.equal(crossDrift.length, 1);
   assert.equal(crossDrift[0].file, 'src/routes/billing.tsx');
   assert.equal(crossDrift[0].rule, 'multi-route-layout-drift');
+});
+
+test('3 new UX heuristics (29 total): unpaired-polarity-surface, ssr-hydration-hazard, form-submit-hazard', () => {
+  // 1. unpaired-polarity-surface
+  const badPolarity = [
+    'export function SurfaceCard({ isDarkPreview }: { isDarkPreview: boolean }) {',
+    '  return (',
+    '    <section className="bg-white border-zinc-200 text-slate-900 p-4">',
+    '      {/* <div className="bg-gray-50">commented</div> */}',
+    '      <div className="bg-gray-50 dark:bg-gray-900">Paired</div>',
+    '      <div className={isDarkPreview ? "bg-slate-900" : "bg-white text-slate-900"}>Preview</div>',
+    '    </section>',
+    '  );',
+    '}',
+  ].join('\n');
+  const polarityFindings = collectUxHeuristics('SurfaceCard.tsx', badPolarity).filter(
+    (f) => f.rule === 'unpaired-polarity-surface'
+  );
+  assert.equal(polarityFindings.length, 1);
+  assert.equal(polarityFindings[0].line, 3);
+
+  const lightOnlyContract = parseDesignContract('Preset: a4-duo\nPolarity: light-only\n');
+  assert.deepEqual(
+    collectUxHeuristics('SurfaceCard.tsx', badPolarity, { designContract: lightOnlyContract }).filter(
+      (f) => f.rule === 'unpaired-polarity-surface'
+    ),
+    []
+  );
+
+  // 2. ssr-hydration-hazard
+  const badSsr = [
+    'export function HydrationWidget() {',
+    '  const [token] = useState(() => localStorage.getItem("token"));',
+    '  const [width] = useState<number>(window.innerWidth);',
+    '  return (',
+    '    <div>',
+    '      <span>{Date.now()}</span>',
+    '      <span>{Math.random()}</span>',
+    '      <span>{token ?? width}</span>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const ssrFindings = collectUxHeuristics('HydrationWidget.tsx', badSsr).filter(
+    (f) => f.rule === 'ssr-hydration-hazard'
+  );
+  assert.equal(ssrFindings.length, 4);
+  assert.deepEqual(ssrFindings.map((f) => f.line), [2, 3, 6, 7]);
+  assert.deepEqual(
+    collectUxHeuristics('HydrationWidget.test.tsx', badSsr).filter(
+      (f) => f.rule === 'ssr-hydration-hazard'
+    ),
+    []
+  );
+
+  const goodSsr = [
+    'export function SafeWidget() {',
+    '  const [token, setToken] = useState<string | null>(null);',
+    '  useEffect(() => { setToken(localStorage.getItem("token")); }, []);',
+    '  return <div><span>{token ?? "guest"}</span></div>;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    collectUxHeuristics('SafeWidget.tsx', goodSsr).filter((f) => f.rule === 'ssr-hydration-hazard'),
+    []
+  );
+
+  // 3. form-submit-hazard
+  const badForm = [
+    'export function LoginForm() {',
+    '  const handleSubmit = async () => {};',
+    '  return (',
+    '    <div>',
+    '      <form className="space-y-4"><input id="a" /></form>',
+    '      <form onSubmit={handleSubmit}>',
+    '        <button type="submit">Save</button>',
+    '      </form>',
+    '      <form method="dialog"><button type="submit">Close</button></form>',
+    '    </div>',
+    '  );',
+    '}',
+  ].join('\n');
+  const formFindings = collectUxHeuristics('LoginForm.tsx', badForm).filter(
+    (f) => f.rule === 'form-submit-hazard'
+  );
+  assert.equal(formFindings.length, 2);
+  assert.deepEqual(formFindings.map((f) => f.line), [5, 7]);
+
+  const goodForm = [
+    'export function SafeForm({ pending }: { pending: boolean }) {',
+    '  const handleSubmit = async () => {};',
+    '  return (',
+    '    <form onSubmit={handleSubmit}>',
+    '      <button type="submit" disabled={pending}>Save</button>',
+    '    </form>',
+    '  );',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    collectUxHeuristics('SafeForm.tsx', goodForm).filter((f) => f.rule === 'form-submit-hazard'),
+    []
+  );
+
+  // Ignore directive support
+  const ignored = [
+    '// precision-lab-ignore-file: unpaired-polarity-surface, ssr-hydration-hazard, form-submit-hazard',
+    badPolarity,
+    badSsr,
+    badForm,
+  ].join('\n');
+  const ignoredRules = new Set(collectUxHeuristics('Ignored.tsx', ignored).map((f) => f.rule));
+  assert.equal(ignoredRules.has('unpaired-polarity-surface'), false);
+  assert.equal(ignoredRules.has('ssr-hydration-hazard'), false);
+  assert.equal(ignoredRules.has('form-submit-hazard'), false);
 });

@@ -44,10 +44,14 @@ const EXPECTED_BLOCKS = {
     category: 'editorial-ops',
     deps: ['async-lifecycle-data-view', 'kpi-and-sparkline-telemetry', 'responsive-app-shell'],
   },
+  'block-booking-and-onboarding-flow': {
+    category: 'controls',
+    deps: ['progressive-booking-and-form-flow', 'pricing-and-booking-trust', 'form-validation-kit'],
+  },
 };
 
-test('PAGE_BLOCKS defines all 6 registry:block entries with expected categories, dependencies, and layout prompts', () => {
-  assert.equal(PAGE_BLOCKS.length, 6);
+test('PAGE_BLOCKS defines all 7 registry:block entries with expected categories, dependencies, and layout prompts', () => {
+  assert.equal(PAGE_BLOCKS.length, 7);
   for (const block of PAGE_BLOCKS) {
     const spec = EXPECTED_BLOCKS[block.slug];
     assert.ok(spec, `Unexpected block slug: ${block.slug}`);
@@ -63,7 +67,7 @@ test('PAGE_BLOCKS defines all 6 registry:block entries with expected categories,
   }
 });
 
-test('all 24 page block variants (6 blocks x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
+test('all 28 page block variants (7 blocks x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
   let count = 0;
   for (const block of PAGE_BLOCKS) {
     for (const fw of SUPPORTED_FRAMEWORKS) {
@@ -83,11 +87,11 @@ test('all 24 page block variants (6 blocks x 4 frameworks) pass auditContent and
       count += 1;
     }
   }
-  assert.equal(count, 24);
+  assert.equal(count, 28);
 });
 
-test('all 16 new recipe variants (4 recipes x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
-  const newRecipes = ['ai-prompt-composer', 'billing-and-quota-plans', 'split-pane-triage-inspector', 'async-lifecycle-data-view'];
+test('all 20 new recipe variants (5 recipes x 4 frameworks) pass auditContent and collectUxHeuristics with 0 errors and 0 warnings', () => {
+  const newRecipes = ['ai-prompt-composer', 'billing-and-quota-plans', 'split-pane-triage-inspector', 'async-lifecycle-data-view', 'progressive-booking-and-form-flow'];
   let count = 0;
   for (const slug of newRecipes) {
     for (const fw of SUPPORTED_FRAMEWORKS) {
@@ -105,7 +109,7 @@ test('all 16 new recipe variants (4 recipes x 4 frameworks) pass auditContent an
       count += 1;
     }
   }
-  assert.equal(count, 16);
+  assert.equal(count, 20);
 });
 
 test('new recipe source files satisfy key interaction and zero-jargon contracts', () => {
