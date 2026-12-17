@@ -1132,6 +1132,11 @@ describe('Tokens Workbench server helpers & i18n parity', () => {
     for (const loc of SUPPORTED_LOCALES) {
       expect(TOKENS_COPY[loc].brief.intentTitle.length).toBeGreaterThan(3);
       expect(TOKENS_COPY[loc].brief.intentSamples).toHaveLength(4);
+      expect(TOKENS_COPY[loc].brief.dualPreviewTitle.length).toBeGreaterThan(3);
+      expect(TOKENS_COPY[loc].brief.dualPreviewSubtitle.length).toBeGreaterThan(5);
+      expect(TOKENS_COPY[loc].brief.downloadHtmlPreviewBtn.length).toBeGreaterThan(5);
+      expect(TOKENS_COPY[loc].brief.mobileViewportLabel).toContain('375px');
+      expect(TOKENS_COPY[loc].brief.desktopViewportLabel).toContain('1440px');
     }
   });
 });
