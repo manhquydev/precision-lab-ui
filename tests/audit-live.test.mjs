@@ -11,11 +11,13 @@ import {
   LIVE_RULE_SEVERITY,
   buildLiveAiRepairPrompt,
   comparePngBuffers,
+  compositeRgbaLayers,
   decodePng,
   evaluatePageSnapshot,
   formatLiveMarkdownReport,
   parseArgs,
   parseCssColorLuminance,
+  parseCssColorRgba,
   parseGradientStops,
   resolvePlaywright,
   runLiveAudit,
@@ -1146,4 +1148,214 @@ test('LIVE_REMEDIATION, buildLiveAiRepairPrompt, formatLiveMarkdownReport, and C
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('parseCssColorRgba, compositeRgbaLayers, and evaluatePageSnapshot openDialogs surface/contrast checks', () => {
+  assert.deepEqual(parseCssColorRgba('transparent'), { r: 0, g: 0, b: 0, a: 0 });
+  assert.deepEqual(parseCssColorRgba('#fff'), { r: 255, g: 255, b: 255, a: 1 });
+  assert.deepEqual(parseCssColorRgba('#09090b'), { r: 9, g: 9, b: 11, a: 1 });
+  assert.deepEqual(parseCssColorRgba('rgba(0, 0, 0, 0.5)'), { r: 0, g: 0, b: 0, a: 0.5 });
+  assert.deepEqual(parseCssColorRgba('rgb(255 128 0 / 50%)'), { r: 255, g: 128, b: 0, a: 0.5 });
+  assert.equal(parseCssColorRgba('not-a-color'), null);
+
+  // Transparent dialog over 50% black backdrop over white page -> mid-gray (~127.5)
+  const composited = compositeRgbaLayers(['transparent', 'rgba(0, 0, 0, 0.5)', '#ffffff']);
+  assert.ok(composited);
+  assert.ok(Math.abs(composited.r - 127.5) < 0.1);
+  assert.equal(composited.a, 1);
+  assert.ok(composited.luminance > 0.2 && composited.luminance < 0.23);
+
+  // Dark theme: transparent dialog over light page with light backdrop fails theme-polarity + control contrast
+  const darkDialogFail = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'mobile',
+    polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+    openDialogs: [
+      {
+        selector: 'dialog.mobile-nav-drawer',
+        backgroundColor: 'rgba(0, 0, 0, 0)',
+        backdropColor: 'rgba(255, 255, 255, 0.85)',
+        pageBackgroundColor: 'rgb(255, 255, 255)',
+        isFullBleedWrapper: false,
+        controls: [
+          {
+            tag: 'a',
+            label: 'Docs',
+            selector: 'a.nav-link',
+            color: 'rgb(245, 245, 245)',
+            backgroundColor: 'rgba(0, 0, 0, 0)',
+            fontSize: 16,
+            fontWeight: 500,
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(darkDialogFail.filter((f) => f.rule === 'theme-polarity').length, 1);
+  assert.equal(darkDialogFail.filter((f) => f.rule === 'accent-contrast-aa').length, 1);
+
+  // Light theme: transparent dialog over dark backdrop fails light polarity (< 0.5)
+  const lightDialogFail = evaluatePageSnapshot({
+    theme: 'light',
+    viewport: 'mobile',
+    polarity: { backgroundColor: 'rgb(255, 255, 255)' },
+    openDialogs: [
+      {
+        selector: 'dialog.sheet',
+        backgroundColor: 'transparent',
+        backdropColor: 'rgba(9, 9, 11, 0.8)',
+        pageBackgroundColor: 'rgb(255, 255, 255)',
+        isFullBleedWrapper: false,
+        controls: [],
+      },
+    ],
+  });
+  assert.equal(lightDialogFail.length, 1);
+  assert.equal(lightDialogFail[0].rule, 'theme-polarity');
+  assert.equal(lightDialogFail[0].selector, 'dialog.sheet');
+
+  // Full-bleed transparent wrapper skips outer dialog polarity check, still checks controls
+  const fullBleedPass = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'mobile',
+    polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+    openDialogs: [
+      {
+        selector: 'dialog.wrapper',
+        backgroundColor: 'transparent',
+        backdropColor: 'rgba(255, 255, 255, 0.8)',
+        pageBackgroundColor: 'rgb(255, 255, 255)',
+        isFullBleedWrapper: true,
+        controls: [
+          {
+            tag: 'button',
+            label: 'Close',
+            selector: 'button.close',
+            color: 'rgb(250, 250, 250)',
+            backgroundColor: 'rgb(9, 9, 11)',
+            fontSize: 14,
+            fontWeight: 600,
+          },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(fullBleedPass, []);
+
+  // Opaque dark dialog with high-contrast controls passes
+  const cleanDarkDialog = evaluatePageSnapshot({
+    theme: 'dark',
+    viewport: 'mobile',
+    polarity: { backgroundColor: 'rgb(9, 9, 11)' },
+    openDialogs: [
+      {
+        selector: 'dialog.mobile-nav-drawer',
+        backgroundColor: 'rgb(18, 18, 22)',
+        backdropColor: 'rgba(0, 0, 0, 0.6)',
+        pageBackgroundColor: 'rgb(9, 9, 11)',
+        isFullBleedWrapper: false,
+        controls: [
+          {
+            tag: 'a',
+            label: 'Home',
+            selector: 'a.home',
+            color: 'rgb(244, 244, 245)',
+            backgroundColor: 'rgba(0, 0, 0, 0)',
+            fontSize: 16,
+            fontWeight: 500,
+          },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(cleanDarkDialog, []);
+});
+
+test('runLiveAudit safely probes mobile nav drawer and closes it in finally', async () => {
+  let clicked = false;
+  let pressedEscape = false;
+  const mockPlaywright = {
+    chromium: {
+      launch: async () => ({
+        newContext: async () => ({
+          newPage: async () => ({
+            setDefaultTimeout: () => {},
+            goto: async () => {},
+            emulateMedia: async () => {},
+            keyboard: {
+              press: async (key) => {
+                if (key === 'Escape') pressedEscape = true;
+              },
+            },
+            locator: (sel) => ({
+              first: () => ({
+                count: async () => (sel.includes('aria-expanded="false"') ? 1 : 0),
+                isVisible: async () => true,
+                click: async () => {
+                  clicked = true;
+                },
+              }),
+              count: async () => (sel.includes('mobile-nav-drawer') ? 1 : 0),
+            }),
+            evaluate: async (fn) => {
+              const src = fn.toString();
+              if (src.includes('getAnimations') && !src.includes('scrollWidth')) return 0;
+              if (src.includes('d.close')) return;
+              if (src.includes('scrollWidth')) {
+                return {
+                  innerWidth: 375,
+                  scrollWidth: 375,
+                  formControls: [],
+                  interactiveControls: [],
+                  accentContrastTargets: [],
+                  brokenImages: [],
+                  fixedOverlaps: [],
+                  openDialogs: [],
+                  polarity: { backgroundColor: 'rgb(255, 255, 255)' },
+                  runningBefore: 0,
+                  cls: 0,
+                };
+              }
+              return [
+                {
+                  selector: 'dialog.mobile-nav-drawer',
+                  backgroundColor: 'rgba(0, 0, 0, 0)',
+                  backdropColor: 'rgba(0, 0, 0, 0.75)',
+                  pageBackgroundColor: 'rgb(255, 255, 255)',
+                  isFullBleedWrapper: false,
+                  controls: [
+                    {
+                      tag: 'a',
+                      label: 'Menu Item',
+                      selector: 'a.item',
+                      color: 'rgb(20, 20, 20)',
+                      backgroundColor: 'rgba(0, 0, 0, 0)',
+                      fontSize: 16,
+                      fontWeight: 500,
+                    },
+                  ],
+                },
+              ];
+            },
+            close: async () => {},
+          }),
+          close: async () => {},
+        }),
+        close: async () => {},
+      }),
+    },
+  };
+
+  const res = await runLiveAudit({
+    url: 'http://127.0.0.1:3000',
+    theme: 'light',
+    viewports: 'mobile',
+    playwrightLoader: async () => mockPlaywright,
+  });
+
+  assert.equal(clicked, true);
+  assert.equal(pressedEscape, true);
+  assert.equal(res.status, 'fail');
+  assert.ok(res.findings.some((f) => f.rule === 'theme-polarity' && f.selector === 'dialog.mobile-nav-drawer'));
+  assert.ok(res.findings.some((f) => f.rule === 'accent-contrast-aa' && f.selector === 'a.item'));
 });

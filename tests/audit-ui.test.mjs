@@ -25,6 +25,7 @@ import {
   collectUxHeuristics,
   computeSlopStack,
   parseDesignContract,
+  UX_PATCH_EXAMPLES,
 } from '../skills/precision-lab-ui/scripts/ux-heuristics.mjs';
 
 const SCRIPT_PATH = path.resolve('skills/precision-lab-ui/scripts/audit-ui.mjs');
@@ -1696,4 +1697,115 @@ test('3 new UX heuristics (32 total): touch-hover-only-disclosure, destructive-a
   assert.equal(ignoredRules.has('touch-hover-only-disclosure'), false);
   assert.equal(ignoredRules.has('destructive-action-unguarded'), false);
   assert.equal(ignoredRules.has('accessible-chart-and-svg'), false);
+});
+
+test('upgraded Tailwind v4 guards catch unlayered CSS resets and bare HSL vars without false positives', () => {
+  // Invariant: static rule count remains 20
+  assert.equal(Object.keys(RULE_SEVERITY).length, 20);
+
+  // 1. Unlayered overlay/dialog reset clobbering Tailwind v4 utilities
+  const unlayeredDialogCss = [
+    'dialog {',
+    '  background: transparent;',
+    '  border: 0;',
+    '  padding: 0;',
+    '}',
+    '.mobile-nav-drawer {',
+    '  background-color: transparent;',
+    '}',
+    'dialog::backdrop {',
+    '  background: transparent;',
+    '}',
+  ].join('\n');
+  const dialogFindings = auditFileContent('overlay.css', unlayeredDialogCss).filter(
+    (f) => f.rule === 'tailwind-mixed-v3-v4'
+  );
+  assert.equal(dialogFindings.length, 2);
+  assert.deepEqual(
+    dialogFindings.map((f) => f.line),
+    [1, 6]
+  );
+  assert.match(dialogFindings[0].message, /Unlayered CSS reset/);
+
+  // Layered and @keyframes rules must NOT trigger
+  const layeredSafeCss = [
+    '@import "tailwindcss";',
+    '@layer components {',
+    '  dialog { background: transparent; border: 0; padding: 0; }',
+    '  .mobile-nav-drawer { background-color: transparent; }',
+    '}',
+    '@keyframes fadeOut {',
+    '  from { background: transparent; }',
+    '}',
+    '@media (prefers-reduced-motion: reduce) { * { animation: none; } }',
+  ].join('\n');
+  assert.deepEqual(
+    auditFileContent('safe-layered.css', layeredSafeCss).filter(
+      (f) => f.rule === 'tailwind-mixed-v3-v4'
+    ),
+    []
+  );
+
+  // Generic class reset with box reset inside v4 file is caught, but not without hasV4
+  const v4GenericReset = [
+    '@import "tailwindcss";',
+    '.panel-reset {',
+    '  background: transparent;',
+    '  border: none;',
+    '}',
+  ].join('\n');
+  const v4GenericFindings = auditFileContent('v4-reset.css', v4GenericReset).filter(
+    (f) => f.rule === 'tailwind-mixed-v3-v4'
+  );
+  assert.equal(v4GenericFindings.length, 1);
+  assert.equal(v4GenericFindings[0].line, 2);
+
+  const nonV4GenericReset = [
+    '.panel-reset {',
+    '  background: transparent;',
+    '  border: none;',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    auditFileContent('plain-reset.css', nonV4GenericReset).filter(
+      (f) => f.rule === 'tailwind-mixed-v3-v4'
+    ),
+    []
+  );
+
+  // 2. Direct usage of bare Tailwind v3 HSL channels in Tailwind v4
+  const bareHslDirectCss = [
+    '@import "tailwindcss";',
+    ':root {',
+    '  --primary: 222.2 47.4% 11.2%;',
+    '  --accent: 210 40% 96.1% / 0.8;',
+    '}',
+    '@theme inline {',
+    '  --color-primary: var(--primary);',
+    '  --color-good: hsl(var(--primary));',
+    '}',
+    '.btn {',
+    '  background-color: var(--primary);',
+    '  color: var(--accent);',
+    '}',
+  ].join('\n');
+  const bareFindings = auditFileContent('bare-hsl.css', bareHslDirectCss).filter(
+    (f) => f.rule === 'tailwind-v4-color-wrap'
+  );
+  assert.equal(bareFindings.length, 3);
+  assert.deepEqual(
+    bareFindings.map((f) => f.line),
+    [7, 11, 12]
+  );
+  assert.match(bareFindings[0].message, /holds bare Tailwind v3 HSL channels/);
+
+  // 3. UX_PATCH_EXAMPLES['design-contract-drift'] uses --surface-elevated
+  assert.match(
+    UX_PATCH_EXAMPLES['design-contract-drift'].patchExample,
+    /bg-\[var\(--surface-elevated\)\]/
+  );
+  assert.doesNotMatch(
+    UX_PATCH_EXAMPLES['design-contract-drift'].patchExample,
+    /--bg-surface/
+  );
 });

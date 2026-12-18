@@ -1333,7 +1333,26 @@ test.describe('Precision Lab Mobile UX Audit', () => {
     if (await menuToggle.count()) {
       await menuToggle.click();
       await expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
-      await menuToggle.click();
+      const openDialog = page.locator('dialog[open]').first();
+      if (await openDialog.count()) {
+        const surfaceBg = await openDialog.evaluate((dlg) => {
+          const isOpaque = (bg: string) => Boolean(bg) && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)';
+          const dlgBg = window.getComputedStyle(dlg).backgroundColor;
+          if (isOpaque(dlgBg)) return dlgBg;
+          const panel = dlg.firstElementChild;
+          return panel ? window.getComputedStyle(panel).backgroundColor : dlgBg;
+        });
+        expect(surfaceBg).not.toBe('transparent');
+        expect(surfaceBg).not.toBe('rgba(0, 0, 0, 0)');
+        const closeBtn = openDialog.locator('button[aria-label*="close" i], button[data-close]').first();
+        if (await closeBtn.count()) {
+          await closeBtn.click();
+        } else {
+          await page.keyboard.press('Escape');
+        }
+      } else {
+        await menuToggle.click();
+      }
     }
     const tabs = page.locator('[role="tab"]');
     if ((await tabs.count()) >= 2) {

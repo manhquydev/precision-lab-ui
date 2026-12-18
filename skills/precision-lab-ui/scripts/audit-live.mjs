@@ -187,6 +187,122 @@ function srgbToLinearLuminance(r, g, b) {
   return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
+export function parseCssColorRgba(cssColor) {
+  if (!cssColor || typeof cssColor !== 'string') return null;
+  const trimmed = cssColor.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.toLowerCase() === 'transparent') {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+
+  // Hex (#RGB, #RGBA, #RRGGBB, #RRGGBBAA)
+  const hexMatch = trimmed.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  if (hexMatch) {
+    let h = hexMatch[1];
+    if (h.length === 3 || h.length === 4) {
+      h = h.split('').map((c) => c + c).join('');
+    }
+    const r = Number.parseInt(h.slice(0, 2), 16);
+    const g = Number.parseInt(h.slice(2, 4), 16);
+    const b = Number.parseInt(h.slice(4, 6), 16);
+    const a = h.length === 8 ? Number.parseInt(h.slice(6, 8), 16) / 255 : 1;
+    return { r, g, b, a };
+  }
+
+  // Legacy comma-separated rgb(...) / rgba(...)
+  const commaRgbMatch = trimmed.match(
+    /^rgba?\(\s*([\d.]+%?)\s*,\s*([\d.]+%?)\s*,\s*([\d.]+%?)(?:\s*,\s*([\d.]+%?))?\s*\)$/i
+  );
+  if (commaRgbMatch) {
+    const r = parseNumberOrPercent(commaRgbMatch[1], 255);
+    const g = parseNumberOrPercent(commaRgbMatch[2], 255);
+    const b = parseNumberOrPercent(commaRgbMatch[3], 255);
+    const a = parseAlphaToken(commaRgbMatch[4]);
+    if (r === null || g === null || b === null || a === null) return null;
+    return {
+      r: Math.max(0, Math.min(255, r)),
+      g: Math.max(0, Math.min(255, g)),
+      b: Math.max(0, Math.min(255, b)),
+      a,
+    };
+  }
+
+  // CSS Color 4 space-separated rgb(r g b [/ a])
+  const spaceRgbMatch = trimmed.match(
+    /^rgba?\(\s*([^\s/,]+)\s+([^\s/,]+)\s+([^\s/,]+)(?:\s*\/\s*([^\s)]+))?\s*\)$/i
+  );
+  if (spaceRgbMatch) {
+    const r = parseNumberOrPercent(spaceRgbMatch[1], 255);
+    const g = parseNumberOrPercent(spaceRgbMatch[2], 255);
+    const b = parseNumberOrPercent(spaceRgbMatch[3], 255);
+    const a = parseAlphaToken(spaceRgbMatch[4]);
+    if (r === null || g === null || b === null || a === null) return null;
+    return {
+      r: Math.max(0, Math.min(255, r)),
+      g: Math.max(0, Math.min(255, g)),
+      b: Math.max(0, Math.min(255, b)),
+      a,
+    };
+  }
+
+  return null;
+}
+
+export function compositeRgbaLayers(layers) {
+  if (!Array.isArray(layers) || layers.length === 0) return null;
+  const parsed = [];
+  for (const layer of layers) {
+    if (!layer) continue;
+    if (typeof layer === 'string') {
+      const rgba = parseCssColorRgba(layer);
+      if (rgba) parsed.push(rgba);
+    } else if (
+      typeof layer === 'object' &&
+      typeof layer.r === 'number' &&
+      typeof layer.g === 'number' &&
+      typeof layer.b === 'number'
+    ) {
+      parsed.push({
+        r: Math.max(0, Math.min(255, layer.r)),
+        g: Math.max(0, Math.min(255, layer.g)),
+        b: Math.max(0, Math.min(255, layer.b)),
+        a: typeof layer.a === 'number' ? Math.max(0, Math.min(1, layer.a)) : 1,
+      });
+    }
+  }
+  if (parsed.length === 0) return null;
+
+  // Composite bottom-to-top (layers[0] is topmost, layers[length - 1] is bottommost)
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let a = 0;
+  for (let i = parsed.length - 1; i >= 0; i -= 1) {
+    const src = parsed[i];
+    const outA = src.a + a * (1 - src.a);
+    if (outA <= 0) {
+      r = 0;
+      g = 0;
+      b = 0;
+      a = 0;
+    } else {
+      r = (src.r * src.a + r * a * (1 - src.a)) / outA;
+      g = (src.g * src.a + g * a * (1 - src.a)) / outA;
+      b = (src.b * src.a + b * a * (1 - src.a)) / outA;
+      a = outA;
+    }
+  }
+
+  return {
+    r,
+    g,
+    b,
+    a,
+    luminance: srgbToLinearLuminance(r / 255, g / 255, b / 255),
+  };
+}
+
 export function parseCssColorLuminance(cssColor) {
   if (!cssColor || typeof cssColor !== 'string') return null;
   const trimmed = cssColor.trim();
@@ -514,6 +630,77 @@ export function evaluatePageSnapshot(snapshot = {}) {
           `Interactive <${target.tag || 'button'}>${label} has contrast ${minRatio.toFixed(2)}:1 (<${threshold.toFixed(1)}:1 WCAG AA) between ${target.color} and ${gradientStops.length > 0 ? target.backgroundImage : target.backgroundColor}.`,
           { ...meta, selector: target.selector || target.tag || 'button' }
         );
+      }
+    }
+  }
+
+  // 11. Open dialog surface polarity and control contrast
+  if (Array.isArray(snapshot.openDialogs)) {
+    const defaultPageBg =
+      snapshot.polarity?.backgroundColor || (theme === 'light' ? '#ffffff' : '#09090b');
+    for (const dlg of snapshot.openDialogs) {
+      const effectiveSurface = compositeRgbaLayers([
+        dlg.backgroundColor,
+        dlg.backdropColor,
+        dlg.pageBackgroundColor || defaultPageBg,
+      ]);
+      const dlgSelector = dlg.selector || 'dialog';
+
+      if (!dlg.isFullBleedWrapper && effectiveSurface) {
+        if (theme === 'dark' && effectiveSurface.luminance > 0.25) {
+          addLiveFinding(
+            findings,
+            'theme-polarity',
+            `Open dialog "${dlgSelector}" dark theme polarity failed: effective surface luminance ${effectiveSurface.luminance.toFixed(2)} is too bright (${dlg.backgroundColor || 'transparent'}).`,
+            { ...meta, selector: dlgSelector }
+          );
+        } else if (theme === 'light' && effectiveSurface.luminance < 0.5) {
+          addLiveFinding(
+            findings,
+            'theme-polarity',
+            `Open dialog "${dlgSelector}" light theme polarity failed: effective surface luminance ${effectiveSurface.luminance.toFixed(2)} is too dark (${dlg.backgroundColor || 'transparent'}).`,
+            { ...meta, selector: dlgSelector }
+          );
+        }
+      }
+
+      for (const ctrl of dlg.controls || []) {
+        const ctrlBg = effectiveSurface
+          ? compositeRgbaLayers([
+              ctrl.backgroundColor,
+              { r: effectiveSurface.r, g: effectiveSurface.g, b: effectiveSurface.b, a: 1 },
+            ])
+          : compositeRgbaLayers([ctrl.backgroundColor]);
+        if (!ctrlBg) continue;
+
+        const fgRgba = parseCssColorRgba(ctrl.color);
+        let fgLum = null;
+        if (fgRgba) {
+          const compositedFg =
+            fgRgba.a < 1
+              ? compositeRgbaLayers([fgRgba, { r: ctrlBg.r, g: ctrlBg.g, b: ctrlBg.b, a: 1 }])
+              : { luminance: srgbToLinearLuminance(fgRgba.r / 255, fgRgba.g / 255, fgRgba.b / 255) };
+          fgLum = compositedFg ? compositedFg.luminance : null;
+        } else {
+          fgLum = parseCssColorLuminance(ctrl.color);
+        }
+        if (fgLum === null) continue;
+
+        const ratio = contrastFromLuminances(fgLum, ctrlBg.luminance);
+        const fontSize = Number(ctrl.fontSize) || 14;
+        const fontWeight = Number(ctrl.fontWeight) || 400;
+        const isLarge = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
+        const threshold = isLarge ? 3.0 : 4.5;
+
+        if (ratio < threshold) {
+          const label = ctrl.label ? ` "${ctrl.label}"` : '';
+          addLiveFinding(
+            findings,
+            'accent-contrast-aa',
+            `Dialog control <${ctrl.tag || 'button'}>${label} in "${dlgSelector}" has contrast ${ratio.toFixed(2)}:1 (<${threshold.toFixed(1)}:1 WCAG AA) against effective dialog surface.`,
+            { ...meta, selector: ctrl.selector || dlgSelector }
+          );
+        }
       }
     }
   }
@@ -884,6 +1071,58 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
     const backgroundColor =
       bodyBg && bodyBg !== 'rgba(0, 0, 0, 0)' && bodyBg !== 'transparent' ? bodyBg : htmlBg;
 
+    const isTransparentColor = (c) =>
+      !c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)';
+
+    const collectOpenDialogsInDom = () =>
+      Array.from(document.querySelectorAll('dialog[open]'))
+        .filter(isVisible)
+        .map((dlg) => {
+          const dlgStyle = window.getComputedStyle(dlg);
+          const dlgRect = dlg.getBoundingClientRect();
+          const dlgBg = dlgStyle.backgroundColor || 'transparent';
+          let backdropColor = '';
+          try {
+            backdropColor = window.getComputedStyle(dlg, '::backdrop').backgroundColor || '';
+          } catch {
+            backdropColor = '';
+          }
+          const coversViewport = dlgRect.width >= vw * 0.95 && dlgRect.height >= vh * 0.95;
+          const hasOpaqueChild =
+            isTransparentColor(dlgBg) &&
+            coversViewport &&
+            Array.from(dlg.querySelectorAll('*')).some((child) => {
+              if (!isVisible(child)) return false;
+              const childBg = window.getComputedStyle(child).backgroundColor;
+              return !isTransparentColor(childBg);
+            });
+          const controls = Array.from(dlg.querySelectorAll('a, button'))
+            .filter(isVisible)
+            .slice(0, 30)
+            .map((el) => {
+              const cStyle = window.getComputedStyle(el);
+              return {
+                tag: el.tagName.toLowerCase(),
+                label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40),
+                selector: buildSelector(el),
+                color: cStyle.color,
+                backgroundColor: cStyle.backgroundColor || 'transparent',
+                fontSize: parseFloat(cStyle.fontSize) || 14,
+                fontWeight: Number(cStyle.fontWeight) || 400,
+              };
+            });
+          return {
+            selector: buildSelector(dlg),
+            backgroundColor: dlgBg,
+            backdropColor,
+            pageBackgroundColor: backgroundColor,
+            isFullBleedWrapper: isTransparentColor(dlgBg) && coversViewport && hasOpaqueChild,
+            controls,
+          };
+        });
+
+    const openDialogs = collectOpenDialogsInDom();
+
     const runningBefore =
       typeof document.getAnimations === 'function' ? document.getAnimations().length : 0;
 
@@ -897,6 +1136,7 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
       accentContrastTargets,
       brokenImages,
       fixedOverlaps,
+      openDialogs,
       polarity: {
         backgroundColor,
         color: window.getComputedStyle(body || docEl).color,
@@ -906,6 +1146,142 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
       cls,
     };
   });
+
+  const openDialogs = Array.isArray(baseSnapshot.openDialogs) ? [...baseSnapshot.openDialogs] : [];
+  const isMobile = isMobileViewport(
+    {
+      isMobile: typeof viewportPreset === 'object' ? Boolean(viewportPreset.isMobile) : undefined,
+      hasTouch: typeof viewportPreset === 'object' ? Boolean(viewportPreset.hasTouch) : undefined,
+      innerWidth: baseSnapshot.innerWidth,
+    },
+    viewportName
+  );
+
+  if (isMobile && openDialogs.length === 0 && typeof page.locator === 'function') {
+    try {
+      const toggleLoc = page.locator('header button[aria-expanded="false"]');
+      const drawerLoc = page.locator(
+        'dialog.mobile-nav-drawer, dialog[aria-label*="menu" i], dialog[aria-label*="navigation" i]'
+      );
+      if (
+        toggleLoc &&
+        typeof toggleLoc.first === 'function' &&
+        drawerLoc &&
+        typeof drawerLoc.count === 'function'
+      ) {
+        const toggle = toggleLoc.first();
+        if (
+          typeof toggle.count === 'function' &&
+          (await toggle.count()) > 0 &&
+          (await drawerLoc.count()) > 0
+        ) {
+          const toggleVisible = typeof toggle.isVisible === 'function' ? await toggle.isVisible() : true;
+          if (toggleVisible) {
+            try {
+              await toggle.click({ timeout: 2000 });
+              const probedDialogs = await page.evaluate(() => {
+                const docEl = document.documentElement;
+                const body = document.body;
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const buildSelector = (el) => {
+                  if (el.id) return `#${el.id}`;
+                  const tag = el.tagName.toLowerCase();
+                  const aria = el.getAttribute('aria-label');
+                  if (aria) return `${tag}[aria-label="${aria.slice(0, 40)}"]`;
+                  const cls =
+                    typeof el.className === 'string'
+                      ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.')
+                      : '';
+                  return cls ? `${tag}.${cls}` : tag;
+                };
+                const isVisible = (el) => {
+                  const style = window.getComputedStyle(el);
+                  if (
+                    style.display === 'none' ||
+                    style.visibility === 'hidden' ||
+                    Number(style.opacity) === 0
+                  ) {
+                    return false;
+                  }
+                  const rect = el.getBoundingClientRect();
+                  return rect.width > 0 && rect.height > 0;
+                };
+                const isTransparentColor = (c) =>
+                  !c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)';
+                const bodyBg = body ? window.getComputedStyle(body).backgroundColor : '';
+                const htmlBg = window.getComputedStyle(docEl).backgroundColor;
+                const pageBg = !isTransparentColor(bodyBg) ? bodyBg : htmlBg;
+
+                return Array.from(document.querySelectorAll('dialog[open]'))
+                  .filter(isVisible)
+                  .map((dlg) => {
+                    const dlgStyle = window.getComputedStyle(dlg);
+                    const dlgRect = dlg.getBoundingClientRect();
+                    const dlgBg = dlgStyle.backgroundColor || 'transparent';
+                    let backdropColor = '';
+                    try {
+                      backdropColor = window.getComputedStyle(dlg, '::backdrop').backgroundColor || '';
+                    } catch {
+                      backdropColor = '';
+                    }
+                    const coversViewport = dlgRect.width >= vw * 0.95 && dlgRect.height >= vh * 0.95;
+                    const hasOpaqueChild =
+                      isTransparentColor(dlgBg) &&
+                      coversViewport &&
+                      Array.from(dlg.querySelectorAll('*')).some((child) => {
+                        if (!isVisible(child)) return false;
+                        return !isTransparentColor(window.getComputedStyle(child).backgroundColor);
+                      });
+                    const controls = Array.from(dlg.querySelectorAll('a, button'))
+                      .filter(isVisible)
+                      .slice(0, 30)
+                      .map((el) => {
+                        const cStyle = window.getComputedStyle(el);
+                        return {
+                          tag: el.tagName.toLowerCase(),
+                          label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40),
+                          selector: buildSelector(el),
+                          color: cStyle.color,
+                          backgroundColor: cStyle.backgroundColor || 'transparent',
+                          fontSize: parseFloat(cStyle.fontSize) || 14,
+                          fontWeight: Number(cStyle.fontWeight) || 400,
+                        };
+                      });
+                    return {
+                      selector: buildSelector(dlg),
+                      backgroundColor: dlgBg,
+                      backdropColor,
+                      pageBackgroundColor: pageBg,
+                      isFullBleedWrapper: isTransparentColor(dlgBg) && coversViewport && hasOpaqueChild,
+                      controls,
+                    };
+                  });
+              });
+              if (Array.isArray(probedDialogs) && probedDialogs.length > 0) {
+                openDialogs.push(...probedDialogs);
+              }
+            } finally {
+              try {
+                if (page.keyboard && typeof page.keyboard.press === 'function') {
+                  await page.keyboard.press('Escape');
+                }
+                await page.evaluate(() => {
+                  for (const d of document.querySelectorAll('dialog[open]')) {
+                    if (typeof d.close === 'function') d.close();
+                  }
+                });
+              } catch {
+                // Ignore close cleanup errors
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore mobile drawer probe failures on non-standard pages/mocks
+    }
+  }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const runningAfter = await page.evaluate(() => {
@@ -927,6 +1303,7 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
     accentContrastTargets: baseSnapshot.accentContrastTargets || [],
     brokenImages: baseSnapshot.brokenImages || [],
     fixedOverlaps: baseSnapshot.fixedOverlaps || [],
+    openDialogs,
     pageErrors: runtimeEvents.pageErrors || [],
     hydrationErrors: runtimeEvents.hydrationErrors || [],
     polarity: baseSnapshot.polarity,

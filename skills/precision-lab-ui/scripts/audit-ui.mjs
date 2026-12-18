@@ -264,6 +264,7 @@ function checkThemeInlineVar(content, filePath, findings, lineOffset = 0) {
 function checkTailwindV4ColorWrap(content, filePath, findings, lineOffset = 0) {
   const stripped = stripCssCommentsPreserveLines(content);
   const colorVars = new Set();
+  const bareHslVars = new Set();
   const braceStack = [];
   let quote = null;
   let tokenStart = 0;
@@ -274,6 +275,8 @@ function checkTailwindV4ColorWrap(content, filePath, findings, lineOffset = 0) {
     const val = m[2].replace(/!important\s*$/i, '').trim();
     if (/^(?:#|oklch\(|hsla?\(|rgba?\(|color\()/i.test(val)) {
       colorVars.add(m[1]);
+    } else if (/^\d+(?:\.\d+)?(?:deg)?\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%(?:\s*\/\s*[\d.]+%?)?$/i.test(val)) {
+      bareHslVars.add(m[1]);
     }
   };
 
@@ -310,6 +313,7 @@ function checkTailwindV4ColorWrap(content, filePath, findings, lineOffset = 0) {
   const cssLines = stripped.split(/\r?\n/);
   const wrapVarRe = /\b(?:hsla?|rgba?)\(\s*var\(\s*(--[A-Za-z0-9_-]+)/gi;
   const nestedColorRe = /\b(?:hsla?|rgba?)\(\s*(?:oklch|hsla?|rgba?|color)\s*\(/i;
+  const directBareRe = /(?:--color-[A-Za-z0-9_-]+|(?<![-\w])(?:background(?:-color)?|color|border(?:-(?:top|right|bottom|left|inline|block)(?:-start|-end)?)?-color|border|outline-color|fill|stroke))\s*:\s*var\(\s*(--[A-Za-z0-9_-]+)\s*\)/gi;
 
   for (let i = 0; i < cssLines.length; i += 1) {
     const line = cssLines[i];
@@ -337,23 +341,132 @@ function checkTailwindV4ColorWrap(content, filePath, findings, lineOffset = 0) {
         break;
       }
     }
+    directBareRe.lastIndex = 0;
+    while ((m = directBareRe.exec(line)) !== null) {
+      if (bareHslVars.has(m[1])) {
+        addFinding(
+          findings,
+          filePath,
+          lineOffset + i + 1,
+          'tailwind-v4-color-wrap',
+          `Custom property \`${m[1]}\` holds bare Tailwind v3 HSL channels and cannot be used directly as a CSS color in Tailwind v4; store a full CSS color or wrap with \`hsl(var(${m[1]}))\`.`
+        );
+        break;
+      }
+    }
   }
+}
+
+function stripNestedCssBlocks(body) {
+  let out = '';
+  let depth = 0;
+  let quote = null;
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i];
+    if (quote) {
+      if (depth === 0) out += ch;
+      if (ch === '\\') {
+        if (i + 1 < body.length) {
+          i += 1;
+          if (depth === 0) out += body[i];
+        }
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      if (depth === 0) out += ch;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      if (depth > 0) depth -= 1;
+    } else if (depth === 0) {
+      out += ch;
+    }
+  }
+  return out;
 }
 
 function checkTailwindMixedV3V4(content, filePath, findings, lineOffset = 0) {
   const stripped = stripCssCommentsPreserveLines(content);
   const hasV4 = /@import\s+["']tailwindcss(?:\/[^"']*)?["']|@theme\b/i.test(stripped);
-  if (!hasV4) return;
-  const cssLines = stripped.split(/\r?\n/);
-  for (let i = 0; i < cssLines.length; i += 1) {
-    if (/@tailwind\s+(?:base|components|utilities)\b/i.test(cssLines[i])) {
-      addFinding(
-        findings,
-        filePath,
-        lineOffset + i + 1,
-        'tailwind-mixed-v3-v4',
-        'Legacy Tailwind v3 `@tailwind` directive mixed with Tailwind v4 (`@import "tailwindcss"` / `@theme`); remove `@tailwind base/components/utilities` in v4.'
-      );
+  if (hasV4) {
+    const cssLines = stripped.split(/\r?\n/);
+    for (let i = 0; i < cssLines.length; i += 1) {
+      if (/@tailwind\s+(?:base|components|utilities)\b/i.test(cssLines[i])) {
+        addFinding(
+          findings,
+          filePath,
+          lineOffset + i + 1,
+          'tailwind-mixed-v3-v4',
+          'Legacy Tailwind v3 `@tailwind` directive mixed with Tailwind v4 (`@import "tailwindcss"` / `@theme`); remove `@tailwind base/components/utilities` in v4.'
+        );
+      }
+    }
+  }
+
+  const stack = [];
+  let quote = null;
+  let tokenStart = 0;
+  let line = 1;
+
+  for (let i = 0; i < stripped.length; i += 1) {
+    const ch = stripped[i];
+    if (ch === '\n') {
+      line += 1;
+    }
+    if (quote) {
+      if (ch === '\\') {
+        if (stripped[i + 1] === '\n') line += 1;
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '{') {
+      const rawSelector = stripped.slice(tokenStart, i);
+      const trimmedStart = rawSelector.trimStart();
+      const selector = trimmedStart.trim();
+      const selectorNewlines = (trimmedStart.match(/\n/g) || []).length;
+      const headerLine = line - selectorNewlines;
+      const parent = stack.length > 0 ? stack[stack.length - 1] : null;
+      const isLayer = Boolean(parent?.isLayer) || /^@layer\b/i.test(selector);
+      const isIgnoredAtRule =
+        Boolean(parent?.isIgnoredAtRule) ||
+        /^@(?:keyframes|-webkit-keyframes|property|font-face|view-transition)\b/i.test(selector);
+      stack.push({ isLayer, isIgnoredAtRule, selector, headerLine, bodyStart: i + 1 });
+      tokenStart = i + 1;
+    } else if (ch === '}') {
+      const frame = stack.pop();
+      if (frame && !frame.isLayer && !frame.isIgnoredAtRule && frame.selector && !frame.selector.startsWith('@')) {
+        const directDecls = stripNestedCssBlocks(stripped.slice(frame.bodyStart, i));
+        const hasTransparentBg = /\bbackground(?:-color)?\s*:\s*transparent\b/i.test(directDecls);
+        const hasBoxReset = /\b(?:border|padding)\s*:\s*(?:0|none)\b/i.test(directDecls);
+        const isOverlaySelector =
+          /(?:^|[^a-zA-Z0-9_-])dialog\b|\.[a-zA-Z0-9_-]*(?:dialog|drawer|modal|sheet|popover|overlay)[a-zA-Z0-9_-]*/i.test(
+            frame.selector
+          ) && !/::backdrop\b/i.test(frame.selector);
+        if (
+          hasTransparentBg &&
+          (isOverlaySelector || (hasV4 && hasBoxReset && /\.[a-zA-Z_-]/.test(frame.selector)))
+        ) {
+          addFinding(
+            findings,
+            filePath,
+            lineOffset + frame.headerLine,
+            'tailwind-mixed-v3-v4',
+            'Unlayered CSS reset (`background: transparent`) outside `@layer base` or `@layer components` overrides Tailwind v4 `@layer utilities` (`bg-*`, `border-*`); wrap component primitives in `@layer components` with opaque surface tokens.'
+          );
+        }
+      }
+      tokenStart = i + 1;
+    } else if (ch === ';') {
+      tokenStart = i + 1;
     }
   }
 }

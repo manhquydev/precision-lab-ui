@@ -433,6 +433,9 @@ test('MCP stdio server supports 2025-11-25 initialize, 2026-07-28 server/discove
       assert.equal(qaDry.result.structuredContent.dryRun, true);
       assert.equal(qaDry.result.structuredContent.files.length, 2);
       assert.match(qaDry.result.structuredContent.previews.config, /http:\/\/127\.0\.0\.1:4000/);
+      assert.match(qaDry.result.structuredContent.previews.spec, /dialog\[open\]/);
+      assert.match(qaDry.result.structuredContent.previews.spec, /rgba\(0, 0, 0, 0\)/);
+      assert.match(qaDry.result.structuredContent.previews.spec, /keyboard\.press\('Escape'\)/);
       assert.equal(fs.existsSync(path.join(qaTmpDir, 'playwright.mobile.config.ts')), false);
 
       const qaWrite = await client.request('tools/call', {

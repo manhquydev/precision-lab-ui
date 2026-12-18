@@ -214,7 +214,7 @@ export const UX_PATCH_EXAMPLES = {
   },
   'design-contract-drift': {
     replacementHint: 'Follow the project DESIGN.md polarity, palette tokens, and existing `components/ui/` primitives.',
-    patchExample: 'className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"',
+    patchExample: 'className="bg-[var(--surface-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)]"',
   },
   'rigid-desktop-grid': {
     replacementHint: 'Collapse multi-column grids to `grid-cols-1`/`grid-cols-2` on mobile and guard fixed-pixel widths with `max-w-full` or `overflow-x-auto`.',
