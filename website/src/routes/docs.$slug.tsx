@@ -133,7 +133,7 @@ function DocSlugPage() {
             className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--surface-muted)]"
           >
             {copiedMarkdown ? (
-              <Check className="h-3.5 w-3.5 text-[var(--verdict-pass)]" strokeWidth={1.75} />
+              <Check className="h-3.5 w-3.5 text-[var(--color-verdict-pass)]" strokeWidth={1.75} />
             ) : (
               <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
             )}

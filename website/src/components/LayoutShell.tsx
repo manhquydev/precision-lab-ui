@@ -335,7 +335,7 @@ export function LayoutShell({
         aria-label={t.actions.openMenu}
         className="mobile-nav-drawer overscroll-contain ml-auto mr-0 my-0 h-[100dvh] max-h-[100dvh] w-[min(84vw,20rem)] border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-0 text-[var(--text-primary)] backdrop:bg-black/60"
       >
-        <div className="flex h-full flex-col justify-between p-4">
+        <div className="safe-top safe-bottom flex min-h-full flex-col justify-between gap-4 overflow-y-auto overscroll-contain bg-[var(--surface-canvas)] p-4 text-[var(--text-primary)]">
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <span className="font-site-display text-sm font-semibold">{t.brand}</span>
@@ -343,7 +343,7 @@ export function LayoutShell({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={t.actions.closeMenu}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-primary)]"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
@@ -354,6 +354,7 @@ export function LayoutShell({
                 <Link
                   key={item.to}
                   to={item.to}
+                  activeProps={{ className: 'bg-[var(--surface-muted)] font-semibold' }}
                   onClick={() => setDrawerOpen(false)}
                   className="flex min-h-11 items-center rounded-lg px-3 text-base font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
                 >
@@ -362,6 +363,7 @@ export function LayoutShell({
               ))}
               <Link
                 to="/tokens"
+                activeProps={{ className: 'bg-[var(--surface-muted)] font-semibold' }}
                 onClick={() => setDrawerOpen(false)}
                 className="flex min-h-11 items-center rounded-lg px-3 text-base font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--surface-muted)]"
               >

@@ -653,6 +653,31 @@ describe('auditUxSurfaceContent 1-to-1 parity with mcp/tools.mjs audit_ux_surfac
       cliAuditFileContent('tokens.css', cssInput)
     );
 
+    const unlayeredDrawerCss = [
+      '.mobile-nav-drawer {',
+      '  background: transparent;',
+      '  border: 0;',
+      '}',
+    ].join('\n');
+    const webDrawerFindings = webAuditFileContent('drawer.css', unlayeredDrawerCss);
+    expect(webDrawerFindings).toEqual(cliAuditFileContent('drawer.css', unlayeredDrawerCss));
+    expect(webDrawerFindings.some((f) => f.rule === 'tailwind-mixed-v3-v4')).toBe(true);
+
+    const bareHslDirectCss = [
+      ':root {',
+      '  --card: 0 0% 98%;',
+      '}',
+      '@theme inline {',
+      '  --color-card: var(--card);',
+      '}',
+      '.panel {',
+      '  background-color: var(--card);',
+      '}',
+    ].join('\n');
+    const webBareFindings = webAuditFileContent('bare-hsl.css', bareHslDirectCss);
+    expect(webBareFindings).toEqual(cliAuditFileContent('bare-hsl.css', bareHslDirectCss));
+    expect(webBareFindings.some((f) => f.rule === 'tailwind-v4-color-wrap')).toBe(true);
+
     const tsxInput = [
       'export function Sample() {',
       '  return (',

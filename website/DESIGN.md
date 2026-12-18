@@ -8,17 +8,17 @@
 ## 1. Theme Polarity & Surface Palette
 
 ### Obsidian Dark (Default)
-- **Canvas:** `#09090B` (`--bg-canvas`)
-- **Elevated Surface / Cards / Popovers:** `#111115` (`--bg-surface`)
-- **Muted Surface:** `hsl(240 5.9% 12%)` (`--bg-muted`)
+- **Canvas:** `#09090B` (`--surface-canvas`)
+- **Elevated Surface / Cards / Popovers:** `#111115` (`--surface-elevated`)
+- **Muted Surface:** `hsl(240 5.9% 12%)` (`--surface-muted`)
 - **Primary Text:** `#FAFAFA` (`--text-primary`)
 - **Muted Text:** `hsl(240 5% 64.9%)` (`--text-muted`)
 - **Hairline Border:** `rgba(255, 255, 255, 0.10)` (`--border-hairline`)
 
 ### Crisp Light
-- **Canvas:** `#FFFFFF` (`--bg-canvas`)
-- **Elevated Surface / Cards:** `#FAFAFA` (`--bg-surface`)
-- **Muted Surface:** `#F4F4F5` (`--bg-muted`)
+- **Canvas:** `#FFFFFF` (`--surface-canvas`)
+- **Elevated Surface / Cards:** `#FAFAFA` (`--surface-elevated`)
+- **Muted Surface:** `#F4F4F5` (`--surface-muted`)
 - **Primary Text:** `#09090B` (`--text-primary`)
 - **Muted Text:** `#52525B` (`--text-muted`)
 - **Hairline Border:** `#E4E4E7` (`--border-hairline`)

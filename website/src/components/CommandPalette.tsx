@@ -113,30 +113,31 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] px-3 font-mono text-xs text-neutral-700 transition-colors hover:border-neutral-300 dark:border-white/10 dark:bg-[#111115] dark:text-neutral-300 dark:hover:border-white/20"
+        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 font-mono text-xs text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
         aria-label={t.actions.search}
       >
         <Command className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
         <span className="hidden xl:inline">{t.actions.search}</span>
-        <kbd className="hidden rounded border border-[#E4E4E7] px-1.5 py-0.5 text-[10px] sm:inline dark:border-white/10">
+        <kbd className="hidden rounded border border-[var(--border-hairline)] px-1.5 py-0.5 text-[10px] sm:inline">
           {mounted ? 'Cmd+K' : 'Ctrl+K'}
         </kbd>
       </button>
 
       <dialog
         ref={dialogRef}
+        {...({ closedby: 'any' } as Record<string, string>)}
         onClose={() => {
           setOpen(false);
           setQuery('');
         }}
-        onClick={(e) => {
+        onPointerDown={(e) => {
           if (e.target === dialogRef.current) setOpen(false);
         }}
         aria-label={t.actions.search}
-        className="command-palette-dialog m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-[#E4E4E7] bg-white p-0 text-neutral-950 backdrop:bg-black/60 md:backdrop:backdrop-blur-xs sm:mt-[15dvh] dark:border-white/10 dark:bg-[#111115] dark:text-neutral-50"
+        className="command-palette-dialog overscroll-contain m-auto mt-4 w-[min(92vw,36rem)] max-h-[85dvh] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-0 text-[var(--text-primary)] backdrop:bg-black/60 md:backdrop:backdrop-blur-xs sm:mt-[15dvh]"
       >
-        <div className="flex items-center gap-2 border-b border-[#E4E4E7] px-3 py-2 dark:border-white/10">
-          <Search className="h-4 w-4 shrink-0 text-neutral-400" strokeWidth={1.75} />
+        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] px-3 py-2">
+          <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.75} />
           <input
             type="search"
             aria-label={t.actions.search}
@@ -167,12 +168,12 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
             }}
             placeholder={t.actions.searchPlaceholder}
             autoFocus
-            className="w-full bg-transparent py-2 text-base md:text-sm text-neutral-950 outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] placeholder:text-neutral-500 dark:text-neutral-50 dark:placeholder:text-neutral-400"
+            className="w-full bg-transparent py-2 text-base md:text-sm text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] placeholder:text-[var(--text-muted)]"
           />
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-white/5"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)]"
             aria-label={t.actions.close}
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
@@ -180,14 +181,14 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
         </div>
 
         {loading && (
-          <div className="h-0.5 w-full overflow-hidden bg-neutral-100 dark:bg-white/5">
+          <div className="h-0.5 w-full overflow-hidden bg-[var(--surface-muted)]">
             <div className="brand-gradient-surface pl-progress-indeterminate h-full w-1/3" />
           </div>
         )}
 
         <div className="max-h-[60dvh] overflow-y-auto overscroll-contain p-2">
           {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-neutral-500 dark:text-neutral-400">
+            <p className="px-3 py-6 text-center text-sm text-[var(--text-muted)]">
               {t.actions.noResults}
             </p>
           ) : (
@@ -200,20 +201,20 @@ export function CommandPalette({ items, onSearch }: CommandPaletteProps) {
                       type="button"
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => runAfterClose(item.onSelect)}
-                      className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-neutral-900 transition-colors dark:text-neutral-100 ${
+                      className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-[var(--text-primary)] transition-colors ${
                         isActive
-                          ? 'bg-neutral-100 dark:bg-white/10'
-                          : 'hover:bg-neutral-100 dark:hover:bg-white/5'
+                          ? 'bg-[var(--surface-muted)]'
+                          : 'hover:bg-[var(--surface-muted)]'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                           {item.section}
                         </span>
                         <span>{item.label}</span>
                       </span>
                       {item.shortcut && (
-                        <kbd className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                        <kbd className="font-mono text-[11px] text-[var(--text-muted)]">
                           {item.shortcut}
                         </kbd>
                       )}
