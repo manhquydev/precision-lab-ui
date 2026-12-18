@@ -8,12 +8,12 @@ Canonical token contract for Obsidian Dark (default) and Crisp Light modes, bran
 
 | Role | Obsidian Dark (Default) | Crisp Light | CSS Variable / Tailwind Mapping |
 | :--- | :--- | :--- | :--- |
-| **Canvas** | `#09090B` | `#FFFFFF` | `--bg-canvas` / `--background` |
-| **Elevated Surface / Card / Popover** | `#111115` | `#FAFAFA` | `--bg-surface` / `--card` |
-| **Muted Surface** | `hsl(240 5.9% 12%)` | `#F4F4F5` | `--bg-muted` / `--muted` |
-| **Primary Text** | `#FAFAFA` | `#09090B` | `--text-primary` / `--foreground` |
-| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | `--text-muted` / `--muted-foreground` |
-| **Hairline Border** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `--border-hairline` / `border-white/10` |
+| **Canvas** | `#09090B` | `#FFFFFF` | `--surface-canvas` (aliases: `--bg-canvas`, `--background`) |
+| **Elevated Surface / Card / Popover** | `#111115` | `#FAFAFA` | `--surface-elevated` (aliases: `--bg-surface`, `--card`, `--popover`) |
+| **Muted Surface** | `hsl(240 5.9% 12%)` | `#F4F4F5` | `--surface-muted` (aliases: `--bg-muted`, `--muted`) |
+| **Primary Text** | `#FAFAFA` | `#09090B` | `--text-primary` (aliases: `--foreground`, `--card-foreground`, `--popover-foreground`) |
+| **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | `--text-muted` (alias: `--muted-foreground`) |
+| **Hairline Border** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `--border-hairline` (aliases: `--border`, `--input`) |
 
 ### Polarity Rules
 
@@ -41,7 +41,7 @@ Brand identity is expressed as a 135-degree dual-stop gradient (`--brand-primary
 | `--color-verdict-pass` | `#10B981` | Passing checks, healthy probes, positive deltas |
 | `--color-verdict-fail` | `#EF4444` | Validation errors, failed checks, negative deltas |
 | `--color-verdict-kill` | `#D63A2F` | Destructive confirm actions, irreversible deletes |
-| `--color-focus-ring` | `#0069FF` (light) / `#3387FF` (dark) | `outline: 2px solid var(--color-focus-ring); outline-offset: 2px` |
+| `--focus-ring-color` (alias: `--color-focus-ring`) | `#0069FF` (light) / `#3387FF` (dark) | `outline: 2px solid var(--focus-ring-color); outline-offset: 2px` |
 
 ---
 

@@ -19,11 +19,11 @@ Built on crisp `1px` hairlines, `tabular-nums` metrics, zero UI emojis, and `lin
 
 | Token Role | Obsidian Dark (Default) | Crisp Light | Notes |
 | :--- | :--- | :--- | :--- |
-| **Canvas (`--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |
-| **Elevated Surface (`--card`)** | `#111115` | `#FAFAFA` | Cards, popovers, admin panels |
-| **Primary Text (`--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast ink polarity |
+| **Canvas (`--surface-canvas` / `--background`)** | `#09090B` | `#FFFFFF` | Deep obsidian or pure white |
+| **Surface (`--surface-elevated` / `--card`)** | `#111115` | `#FAFAFA` | Elevated cards, dialogs, popovers, admin panels |
+| **Primary Text (`--text-primary` / `--foreground`)** | `#FAFAFA` | `#09090B` | High-contrast body and display copy |
 | **Muted Text** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Secondary metadata and captions |
-| **Hairline Border (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | `1px` structural dividers |
+| **Hairline Border (`--border-hairline` / `--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | Structural `1px` dividers |
 | **Brand Accent (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Parameterizable via `init-tokens` |
 | **Semantic Verdict** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Same | Status pills and audit outputs |
 
@@ -64,14 +64,14 @@ Static checks (`audit-ui.mjs`, including multi-line JSX tag detection) and opt-i
 | `hardcoded-accent-foreground` | Static (`error`) | Accent/gradient surfaces pairing with hardcoded `text-white`/`text-black`/`text-[#fff|#000]` |
 | `oklch-apca-palette-contrast` | Static (`warn`) | CSS selector blocks failing WCAG AA (`4.5:1`) or APCA Lc contrast in hex or `oklch()` |
 | `theme-inline-var` | Static (`warn`) | Tailwind v4 `@theme` blocks referencing `var(--...)` without `@theme inline` |
-| `tailwind-v4-color-wrap` | Static (`error`) | Tailwind v4 `@theme` color variables wrapped in `hsl()`/`rgb()` instead of raw color values |
-| `tailwind-mixed-v3-v4` | Static (`error`) | Mixed Tailwind v3 (`@tailwind` / `tailwind.config.*`) and v4 (`@import "tailwindcss"` / `@theme`) syntax |
+| `tailwind-v4-color-wrap` | Static (`error`) | Tailwind v4 `@theme` color variables wrapped in `hsl()`/`rgb()`, or bare v3 HSL channel triplets used directly as CSS colors without `hsl(...)` |
+| `tailwind-mixed-v3-v4` | Static (`warn`) | Mixed Tailwind v3 (`@tailwind` / `tailwind.config.*`) and v4 (`@import "tailwindcss"` / `@theme`), or unlayered CSS `background: transparent` resets overriding v4 `@layer utilities` on `<dialog>`/overlays |
 | `img-alt-required` | Static (`error`) | `<img>` elements missing `alt` attributes |
 | `focus-visible-ring` | Static (`warn`) | `outline-none` / `outline: none` without a `focus-visible` ring replacement |
-| `accent-contrast-aa` | Live (`audit-live`) | Computed foreground vs solid/gradient/OKLCH/`color(srgb)` fill contrast below WCAG AA (`4.5:1` / `3.0:1` large) |
+| `accent-contrast-aa` | Live (`audit-live`) | Text contrast on solid/gradient/OKLCH/`color(srgb)` surfaces or open `<dialog>` overlays (composited over `::backdrop`) below WCAG AA (`4.5:1` / `3.0:1` large) |
 | Multi-device mobile QA | Live (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, overflow, `<16px` inputs, `<40/<44px` tap targets, CLS, `--mask-selectors` visual diff |
 | Runtime stability & overlap | Live (`audit-live`) | `pageerror`, React hydration mismatches, broken visible images, `position: fixed`/`sticky` control overlaps |
-| Polarity & reduced motion | Live (`audit-live`) | Broken Obsidian Dark / Crisp Light contrast polarity or uncollapsed motion |
+| Polarity & reduced motion | Live (`audit-live`) | Obsidian Dark / Crisp Light canvas or open `<dialog>`/mobile drawer polarity mismatch, or animations failing to collapse |
 
 ---
 

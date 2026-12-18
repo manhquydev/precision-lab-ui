@@ -5,6 +5,19 @@ All notable changes to `precision-lab-ui` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Tailwind v4 `@layer` Cascade & Token Alias Unification:**
+  - Wrapped `precision-modern-ui.css` and `precision-tokens.css` primitives in `@layer base` / `@layer components` with opaque `<dialog>` defaults (`background-color: var(--surface-elevated)` / `var(--surface-canvas)`, `color: var(--text-primary)`) and desktop-gated mobile drawer `::backdrop` blur.
+  - Unified full CSS color aliases (`--background`, `--card`, `--popover`, `--muted`, `--border`, etc.) in `@theme inline` and `dtcg-compiler.mjs` instead of bare v3 HSL channel triplets.
+- **Static, Live & Scaffold Auditor Guards:**
+  - Extended `tailwind-mixed-v3-v4` to detect unlayered `background: transparent` resets overriding Tailwind v4 `@layer utilities`, and extended `tailwind-v4-color-wrap` to catch bare v3 HSL channel triplets used directly as CSS colors (`audit-ui.mjs` and `website/src/lib/audit-engine.ts`).
+  - Added mobile drawer probing and `::backdrop`-composited `dialog[open]` `theme-polarity` & `accent-contrast-aa` checks in `audit-live.mjs`, plus opaque `<dialog>` and `Escape`/close-button fixes in `scaffold_mobile_qa` (`mcp/tools.mjs`).
+- **Website Surface & Style Parity:**
+  - Aligned opaque `<dialog>` surfaces, styles, and edge parity across `LayoutShell.tsx`, `CommandPalette.tsx`, `docs.$slug.tsx`, `website/src/styles/*`, and synced `website/src/generated/content.ts`.
+
 ## [6.7.0] - 2026-12-17
 
 ### Added

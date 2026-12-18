@@ -42,6 +42,7 @@ dialog::backdrop {
 }
 ```
 
+- All `<dialog>` component classes (`.precision-dialog`, `.command-palette-dialog`, `.project-preview-dialog`, `.mobile-nav-drawer`) MUST live inside `@layer components` with opaque semantic surface defaults (`background-color: var(--surface-elevated)` or `var(--surface-canvas)` and `color: var(--text-primary)`), never unlayered `background: transparent; border: 0;`, so Tailwind v4 `@layer utilities` can cleanly override them and surfaces never flash transparent.
 - Always open modal dialogs with `dialog.showModal()` and enable light-dismiss via `closedby="any"` plus a backdrop `onPointerDown` fallback (`e.target === dialogRef.current`) for Safari.
 - Never lock body scroll by mutating `overflow: hidden` or `position: fixed` on `<html>` or `<body>`.
 

@@ -19,11 +19,11 @@ Xây dựng trên đường viền mảnh `1px`, số liệu `tabular-nums`, tuy
 
 | Vai Trò Token | Obsidian Dark (Mặc Định) | Crisp Light | Ghi Chú |
 | :--- | :--- | :--- | :--- |
-| **Nền Chính (`--background`)** | `#09090B` | `#FFFFFF` | Obsidian sâu hoặc trắng tinh khiết |
-| **Bề Mặt Nổi (`--card`)** | `#111115` | `#FAFAFA` | Thẻ, popover, bảng điều khiển quản trị |
-| **Chữ Chính (`--foreground`)** | `#FAFAFA` | `#09090B` | Độ tương phản cao |
+| **Nền Chính (`--surface-canvas` / `--background`)** | `#09090B` | `#FFFFFF` | Obsidian sâu hoặc trắng tinh khiết |
+| **Bề Mặt Nổi (`--surface-elevated` / `--card`)** | `#111115` | `#FAFAFA` | Thẻ, hộp thoại `<dialog>`, popover, bảng quản trị |
+| **Chữ Chính (`--text-primary` / `--foreground`)** | `#FAFAFA` | `#09090B` | Độ tương phản cao |
 | **Chữ Phụ** | `hsl(240 5% 64.9%)` | `#52525B` / `#71717A` | Nhãn phụ và siêu dữ liệu |
-| **Viền Mảnh (`--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | Đường phân tách cấu trúc `1px` |
+| **Viền Mảnh (`--border-hairline` / `--border`)** | `rgba(255, 255, 255, 0.10)` | `#E4E4E7` | Đường phân tách cấu trúc `1px` |
 | **Màu Nhấn (`a4-duo`)** | `#3387FF` -> `#34D399` (`135deg`) | `#0069FF` -> `#10B981` (`135deg`) | Tùy biến qua `init-tokens` |
 | **Trạng Thái Ngữ Nghĩa** | `#10B981` Pass / `#EF4444` Fail / `#D63A2F` Kill | Tương tự | Nhãn trạng thái và kết quả audit |
 
@@ -64,14 +64,14 @@ Kiểm tra tĩnh (`audit-ui.mjs`, hỗ trợ nhận diện thẻ JSX nhiều dò
 | `hardcoded-accent-foreground` | Tĩnh (`error`) | Bề mặt nhấn/gradient ghép cặp cứng với `text-white`/`text-black`/`text-[#fff\|#000]` |
 | `oklch-apca-palette-contrast` | Tĩnh (`warn`) | Khối CSS thất bại chuẩn tương phản WCAG AA (`4.5:1`) hoặc APCA Lc với mã hex hay `oklch()` |
 | `theme-inline-var` | Tĩnh (`warn`) | Khối Tailwind v4 `@theme` tham chiếu `var(--...)` nhưng thiếu `@theme inline` |
-| `tailwind-v4-color-wrap` | Tĩnh (`error`) | Biến màu Tailwind v4 `@theme` bị bọc `hsl()`/`rgb()` thay vì giá trị màu trực tiếp |
-| `tailwind-mixed-v3-v4` | Tĩnh (`error`) | Trộn lẫn cú pháp Tailwind v3 (`@tailwind` / `tailwind.config.*`) và v4 (`@import "tailwindcss"` / `@theme`) |
+| `tailwind-v4-color-wrap` | Tĩnh (`error`) | Biến màu Tailwind v4 `@theme` bị bọc `hsl()`/`rgb()`, hoặc bộ 3 kênh HSL trần của v3 dùng trực tiếp làm màu CSS mà thiếu `hsl(...)` |
+| `tailwind-mixed-v3-v4` | Tĩnh (`warn`) | Trộn lẫn cú pháp Tailwind v3 (`@tailwind` / `tailwind.config.*`) với v4 (`@import "tailwindcss"` / `@theme`), hoặc reset `background: transparent` ngoài `@layer` đè lên `@layer utilities` của `<dialog>`/overlay |
 | `img-alt-required` | Tĩnh (`error`) | Thẻ `<img>` thiếu thuộc tính `alt` |
 | `focus-visible-ring` | Tĩnh (`warn`) | Dùng `outline-none` / `outline: none` mà không có vòng tiêu điểm `focus-visible` thay thế |
-| `accent-contrast-aa` | Trực tiếp (`audit-live`) | Độ tương phản chữ trên nền đơn/gradient/OKLCH/`color(srgb)` thấp hơn chuẩn WCAG AA (`4.5:1` / `3.0:1` chữ lớn) |
+| `accent-contrast-aa` | Trực tiếp (`audit-live`) | Độ tương phản chữ trên nền đơn/gradient/OKLCH/`color(srgb)` hoặc `<dialog>` đang mở (tổng hợp trên `::backdrop`) thấp hơn chuẩn WCAG AA (`4.5:1` / `3.0:1` chữ lớn) |
 | Kiểm thử đa thiết bị | Trực tiếp (`audit-live`) | `iphone-se`, `iphone-15`, `iphone-15-pro-max`, `pixel-7`, tràn ngang, chữ `<16px`, chạm `<40/<44px`, CLS, so khớp ảnh với `--mask-selectors` |
 | Ổn định runtime & đè nút | Trực tiếp (`audit-live`) | `pageerror`, lỗi hydration React, ảnh lỗi, phần tử `position: fixed`/`sticky` đè lên nút điều khiển |
-| Tương phản & giảm chuyển động | Trực tiếp (`audit-live`) | Sai lệch tương phản Obsidian Dark / Crisp Light hoặc chuyển động không thu gọn |
+| Tương phản & giảm chuyển động | Trực tiếp (`audit-live`) | Sai lệch phân cực nền hoặc `<dialog>`/ngăn kéo di động giữa Obsidian Dark / Crisp Light, hoặc chuyển động không thu gọn |
 
 ---
 

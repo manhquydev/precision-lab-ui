@@ -11,6 +11,7 @@ Prefer native `<dialog>` opened with `dialog.showModal()` over custom React port
 - **Light-Dismiss (`closedby="any"` + Fallback):** Add `closedby="any"` on `<dialog>` for declarative backdrop + `Esc` dismissal in modern Chromium/Firefox, AND attach a `pointerdown` listener checking `e.target === dialogRef.current` for Safari compatibility.
 - **Scroll Containment:** Apply `overscroll-behavior: contain` on `dialog:modal` and `overflow: hidden; overscroll-behavior: contain;` on `dialog::backdrop`. Never mutate `overflow: hidden` or `position: fixed` on `<html>`/`<body>`.
 - **Entry & Exit Animation:** Use `@starting-style` inside `[open]` and `transition-property: opacity, transform, display, overlay;` with `transition-behavior: allow-discrete;` declared separately (never inside the `transition` shorthand).
+- **Tailwind v4 Cascade & Opaque Surface Default:** Declare `<dialog>` component classes inside `@layer components` with an opaque semantic background (`background-color: var(--surface-elevated)` or `var(--surface-canvas)`) and `color: var(--text-primary)` — never unlayered `background: transparent; border: 0;`, which outranks Tailwind v4 `@layer utilities` (`bg-*`, `border-*`) and leaves dialogs transparent over `::backdrop`.
 
 ---
 
