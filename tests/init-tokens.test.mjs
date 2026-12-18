@@ -286,3 +286,63 @@ test('init-tokens supports --from-file synchronously and --from-url / --allow-lo
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('precision-tokens.css uses full CSS color aliases (no bare v3 HSL triplets), exposes Tailwind v4 @theme inline colors, and wraps component classes in @layer components', () => {
+  const css = fs.readFileSync(TOKENS_CSS_PATH, 'utf8');
+
+  // No bare Tailwind v3 HSL triplets for semantic shadcn tokens
+  assert.equal(/--background:\s*\d+\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%;/.test(css), false);
+  assert.equal(/--foreground:\s*\d+\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%;/.test(css), false);
+  assert.equal(/--card:\s*\d+\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%;/.test(css), false);
+  assert.equal(/--muted:\s*\d+\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%;/.test(css), false);
+  assert.equal(/--border:\s*\d+\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%;/.test(css), false);
+
+  // @theme inline exposes semantic color mappings
+  for (const token of [
+    '--color-surface-canvas: var(--surface-canvas);',
+    '--color-surface-elevated: var(--surface-elevated);',
+    '--color-surface-muted: var(--surface-muted);',
+    '--color-text-primary: var(--text-primary);',
+    '--color-text-muted: var(--text-muted);',
+    '--color-border-hairline: var(--border-hairline);',
+    '--color-background: var(--background);',
+    '--color-foreground: var(--foreground);',
+    '--color-card: var(--card);',
+    '--color-popover: var(--popover);',
+    '--color-muted: var(--muted);',
+    '--color-border: var(--border);',
+  ]) {
+    assert.ok(css.includes(token), `Expected @theme inline to include ${token}`);
+  }
+
+  // Canonical + compatibility aliases present in both dark and light blocks
+  for (const alias of [
+    '--bg-canvas: var(--surface-canvas);',
+    '--bg-surface: var(--surface-elevated);',
+    '--bg-muted: var(--surface-muted);',
+    '--background: var(--surface-canvas);',
+    '--foreground: var(--text-primary);',
+    '--card: var(--surface-elevated);',
+    '--popover: var(--surface-elevated);',
+    '--popover-foreground: var(--text-primary);',
+    '--muted: var(--surface-muted);',
+    '--muted-foreground: var(--text-muted);',
+    '--border: var(--border-hairline);',
+    '--input: var(--border-hairline);',
+    '--ring: var(--brand-primary);',
+    '--color-focus-ring: var(--focus-ring-color);',
+    '--verdict-pass: var(--color-verdict-pass);',
+    '--verdict-fail: var(--color-verdict-fail);',
+    '--verdict-kill: var(--color-verdict-kill);',
+  ]) {
+    const matches = css.split(alias).length - 1;
+    assert.equal(matches, 2, `Expected ${alias} in both dark and light token blocks, found ${matches}`);
+  }
+
+  // Component classes wrapped inside @layer components
+  const layerComponentsIdx = css.indexOf('@layer components {');
+  assert.ok(layerComponentsIdx > 0, 'Expected @layer components block in precision-tokens.css');
+  assert.ok(css.indexOf('.font-site-display') > layerComponentsIdx);
+  assert.ok(css.indexOf('.brand-gradient-surface') > layerComponentsIdx);
+  assert.ok(css.indexOf('.prose li') > layerComponentsIdx);
+});

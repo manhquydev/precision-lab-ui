@@ -44,7 +44,7 @@ export function QuickPreviewDialog({
       onPointerDown={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="project-preview-dialog rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-none"
+      className="project-preview-dialog overscroll-contain rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] text-[var(--text-primary)] shadow-none"
     >
       <div
         data-slot="dialog-header"
@@ -116,9 +116,9 @@ export function MobileNavDrawer({
       onPointerDown={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="mobile-nav-drawer border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)]"
+      className="mobile-nav-drawer overscroll-contain border-l border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-primary)]"
     >
-      <div className="safe-bottom flex h-full flex-col justify-between p-5">
+      <div className="safe-top safe-bottom flex h-full flex-col justify-between overflow-y-auto overscroll-contain p-5">
         <div>
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
             <span className="font-site-display text-sm font-semibold uppercase tracking-wider">

@@ -1746,7 +1746,7 @@ function buildShadcnCompatBridgeLines(model) {
     `  --popover: var(--surface-elevated);`,
     `  --popover-foreground: var(--text-primary);`,
     `  --muted: var(--surface-muted);`,
-    `  --muted-foreground: var(--text-primary);`,
+    `  --muted-foreground: var(--text-muted, var(--text-primary));`,
     `  --border: var(--border-hairline);`,
     `  --input: var(--border-hairline);`,
     `  --primary: var(--brand-primary);`,

@@ -23,6 +23,42 @@ test('precision-modern-ui.css includes view-transition isolation, fallback, and 
   assert.match(css, /\.theme-morph-moon/);
 });
 
+test('precision-modern-ui.css layers base/components for Tailwind v4 and gives dialogs opaque semantic surfaces', () => {
+  const css = fs.readFileSync(path.join(ASSETS, 'precision-modern-ui.css'), 'utf8');
+  const layerBaseIdx = css.indexOf('@layer base {');
+  const layerComponentsIdx = css.indexOf('@layer components {');
+  assert.ok(layerBaseIdx > 0, 'Expected @layer base block');
+  assert.ok(layerComponentsIdx > layerBaseIdx, 'Expected @layer components block after @layer base');
+
+  // @property rules must remain at top-level (before @layer base)
+  assert.ok(css.indexOf('@property --beam-angle') < layerBaseIdx);
+  assert.ok(css.indexOf('@property --spot-x') < layerBaseIdx);
+  assert.ok(css.indexOf('@property --spot-y') < layerBaseIdx);
+
+  // Dialogs must not use unlayered transparent/border:0 resets; must have opaque semantic defaults
+  assert.equal(/background:\s*transparent\s*;/.test(css), false);
+  assert.match(
+    css,
+    /\.precision-dialog,\s*\n\s*\.command-palette-dialog,\s*\n\s*\.project-preview-dialog\s*\{[^}]*background-color:\s*var\(--surface-elevated\);[^}]*color:\s*var\(--text-primary\);/
+  );
+  assert.match(
+    css,
+    /\.mobile-nav-drawer\s*\{[^}]*border-inline-start:\s*1px solid var\(--border-hairline\);[^}]*background-color:\s*var\(--surface-canvas\);[^}]*color:\s*var\(--text-primary\);/
+  );
+  // Mobile nav drawer backdrop must gate blur to >= 768px
+  assert.match(css, /@media \(min-width:\s*768px\)\s*\{\s*\.mobile-nav-drawer\[open\]::backdrop\s*\{\s*backdrop-filter:\s*blur\(4px\);/);
+  // Border-beam card respects both reduced and full motion overrides
+  assert.match(css, /:root:not\(\[data-motion='reduced'\]\)\s+\.border-beam-card:hover::before/);
+  assert.match(css, /:root\[data-motion='full'\]\s+\.border-beam-card:hover::before/);
+});
+
+test('editorial-overlays.tsx adds overscroll-contain on dialogs and safe-top/scroll on MobileNavDrawer', () => {
+  const tsx = fs.readFileSync(path.join(ASSETS, 'recipes', 'editorial-overlays.tsx'), 'utf8');
+  assert.match(tsx, /className="project-preview-dialog overscroll-contain /);
+  assert.match(tsx, /className="mobile-nav-drawer overscroll-contain /);
+  assert.match(tsx, /className="safe-top safe-bottom flex h-full flex-col justify-between overflow-y-auto overscroll-contain p-5"/);
+});
+
 test('theme-view-transition.tsx uses .theme-transition-fallback and mask-free Sun/Moon <g> morph', () => {
   const tsx = fs.readFileSync(path.join(ASSETS, 'recipes', 'theme-view-transition.tsx'), 'utf8');
   assert.match(tsx, /duration = 500/);

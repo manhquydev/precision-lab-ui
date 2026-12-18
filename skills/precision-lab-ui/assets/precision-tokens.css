@@ -11,6 +11,19 @@
   --color-panel: #111115;
   --color-mist: #fafafa;
 
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-muted: var(--surface-muted);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-border-hairline: var(--border-hairline);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
   /* precision-lab-brand:start */
   --color-brand-primary: #0069ff;
   --color-brand-secondary: #047857;
@@ -33,20 +46,27 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 7.1%;
-  --card-foreground: 0 0% 98%;
-  --muted: 240 5.9% 12%;
-  --muted-foreground: 240 5% 64.9%;
-  --border: 240 3.7% 15.9%;
-
   --surface-canvas: #09090b;
   --surface-elevated: #111115;
   --surface-muted: hsl(240 5.9% 12%);
   --text-primary: #fafafa;
   --text-muted: hsl(240 5% 64.9%);
   --border-hairline: rgba(255, 255, 255, 0.1);
+
+  --bg-canvas: var(--surface-canvas);
+  --bg-surface: var(--surface-elevated);
+  --bg-muted: var(--surface-muted);
+  --background: var(--surface-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--surface-elevated);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-muted);
+  --border: var(--border-hairline);
+  --input: var(--border-hairline);
+  --ring: var(--brand-primary);
 
   /* precision-lab-dark-tokens:start */
   --brand-primary: #4d9aff;
@@ -63,6 +83,10 @@
 
   --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
   --focus-ring-color: var(--brand-primary);
+  --color-focus-ring: var(--focus-ring-color);
+  --verdict-pass: var(--color-verdict-pass);
+  --verdict-fail: var(--color-verdict-fail);
+  --verdict-kill: var(--color-verdict-kill);
   --grid-line-color: rgba(255, 255, 255, 0.035);
   --grain-opacity: 0.04;
 }
@@ -72,20 +96,27 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
-  --card: 0 0% 98%;
-  --card-foreground: 240 10% 3.9%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --border: 240 5.9% 90%;
-
   --surface-canvas: #ffffff;
   --surface-elevated: #fafafa;
   --surface-muted: #f4f4f5;
   --text-primary: #09090b;
   --text-muted: #52525b;
   --border-hairline: #e4e4e7;
+
+  --bg-canvas: var(--surface-canvas);
+  --bg-surface: var(--surface-elevated);
+  --bg-muted: var(--surface-muted);
+  --background: var(--surface-canvas);
+  --foreground: var(--text-primary);
+  --card: var(--surface-elevated);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text-primary);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-muted);
+  --border: var(--border-hairline);
+  --input: var(--border-hairline);
+  --ring: var(--brand-primary);
 
   /* precision-lab-light-tokens:start */
   --brand-primary: #0069ff;
@@ -102,6 +133,10 @@
 
   --brand-gradient: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
   --focus-ring-color: var(--brand-primary);
+  --color-focus-ring: var(--focus-ring-color);
+  --verdict-pass: var(--color-verdict-pass);
+  --verdict-fail: var(--color-verdict-fail);
+  --verdict-kill: var(--color-verdict-kill);
   --grid-line-color: rgba(9, 9, 11, 0.04);
   --grain-opacity: 0.03;
 }
@@ -120,40 +155,42 @@
   }
 }
 
-.font-site-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-}
+@layer components {
+  .font-site-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 
-.brand-gradient-text {
-  background-image: var(--brand-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+  .brand-gradient-text {
+    background-image: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 
-.brand-gradient-surface {
-  background-image: var(--brand-gradient);
-  color: var(--on-brand-gradient);
-}
+  .brand-gradient-surface {
+    background-image: var(--brand-gradient);
+    color: var(--on-brand-gradient);
+  }
 
-/* Vietnamese & Editorial Prose Rhythm */
-.prose {
-  line-height: 1.85;
-  text-align: justify;
-  text-wrap: pretty;
-}
+  /* Vietnamese & Editorial Prose Rhythm */
+  .prose {
+    line-height: 1.85;
+    text-align: justify;
+    text-wrap: pretty;
+  }
 
-.prose > * + * {
-  margin-block-start: 1.1em;
-}
+  .prose > * + * {
+    margin-block-start: 1.1em;
+  }
 
-.prose li {
-  text-align: start;
+  .prose li {
+    text-align: start;
+  }
 }
 
 /* 3-Tier Compositor-Only Loading Keyframes */
