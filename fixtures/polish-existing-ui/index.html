@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Clone Manager · Precision Lab UI</title>
+<link rel="stylesheet" href="style.css">
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 5q0-2 2-1l12 7q2 1 0 2L8 20q-2 1-2-1Z"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7-6.3-3.3-6.3 3.3 1.2-7-5.1-5 7.1-1z"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></symbol>
+  </svg>
+  <header>
+    <strong><svg aria-hidden="true"><use href="#layers"/></svg>App Clone Manager</strong>
+    <span class="demo">Mô phỏng</span>
+    <nav aria-label="So sánh giao diện">
+      <a href="?view=before">Trước</a><a href="?view=after">Sau</a>
+    </nav>
+  </header>
+  <aside>
+    <h2>Thư viện</h2>
+    <nav aria-label="Lọc bản sao">
+      <button data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#grid"/></svg>Tất cả <span>8</span></button>
+      <button data-filter="running" aria-pressed="false"><svg aria-hidden="true"><use href="#play"/></svg>Đang chạy <span>1</span></button>
+      <button data-filter="pinned" aria-pressed="false"><svg aria-hidden="true"><use href="#star"/></svg>Đã ghim <span>0</span></button>
+    </nav>
+    <footer><svg aria-hidden="true"><use href="#shield"/></svg>Isolate sẵn sàng</footer>
+  </aside>
+  <main>
+    <section class="toolbar" aria-label="Quản lý bản sao">
+      <h1>Tất cả bản sao</h1>
+      <label><svg aria-hidden="true"><use href="#find"/></svg><input type="search" placeholder="Tìm bản sao" aria-label="Tìm bản sao"></label>
+      <button class="primary" id="create"><svg aria-hidden="true"><use href="#plus"/></svg>Tạo mới</button>
+    </section>
+    <div class="columns" aria-hidden="true"><span>Tên bản sao</span><span>Trạng thái</span><span>Thao tác</span></div>
+    <ul aria-label="Danh sách bản sao"></ul>
+    <p id="empty" role="status" hidden></p>
+    <template>
+      <li>
+        <button class="detail" aria-haspopup="dialog">
+          <span class="avatar" aria-hidden="true"></span>
+          <span class="identity"><b></b><small>Tài khoản Antigravity</small></span>
+        </button>
+        <span class="metadata">
+          <span class="state"></span><span>Shield</span><span>Browser</span><span>Isolate: Host</span>
+        </span>
+        <div class="actions">
+          <button class="pin"><svg aria-hidden="true"><use href="#star"/></svg></button>
+          <button class="open" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#play"/></svg>Mở</button>
+        </div>
+      </li>
+    </template>
+  </main>
+  <dialog aria-labelledby="title" aria-describedby="notice">
+    <h2 id="title"></h2>
+    <p id="info"></p>
+    <p id="notice">Bản mô phỏng. Không tạo hoặc khởi chạy ứng dụng thật.</p>
+    <form method="dialog"><button autofocus>Đóng</button></form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

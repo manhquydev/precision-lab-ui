@@ -12,6 +12,22 @@ When there is a real choice, offer two distinct directions with specific example
 
 Choose tokens and components **after** the decision. The archetypes below illustrate possibilities; invent or mix directions when the brief calls for it. Keep accessibility, contrast, keyboard navigation, visible focus, mobile and reduced-motion checks for every style.
 
+## Polish existing UI
+
+Use this route for “make the current UI more refined,” not for audit-only requests or a new theme. Read the actual surface, its existing `DESIGN.md`, and current components before offering a style. Audit-only remains read-only.
+
+1. Capture one target workflow with synthetic data. Identify its primary action, the three clearest friction points and what must stay unchanged. On existing screens, propose two concrete treatments only if the choice matters; an approved brief skips the second interview. Keep agreed decisions in the existing brief. Do not add a new design system or framework merely to refine one surface.
+2. Establish a clear hierarchy using the project's semantic tokens and type/spacing roles. Keep the frequent action visible; group repeated metadata and move optional details behind a keyboard-operable disclosure. Never hide actionable warnings, active filtering, required identity, or critical status. Keep the native window chrome and OS behavior unless the request requires changing them.
+3. Verify before/after with the same fixture, window size, theme and state. Use real interaction (including keyboard focus, search, and disclosure), not just an attractive empty screen. Check long strings, loading, empty and error states where they apply. Do not use real account identifiers in fixtures or screenshots.
+
+For a browser-backed desktop surface, audit fine-pointer window sizes separately from touch. Example from this checkout (choose the themes the app supports):
+
+```bash
+node skills/precision-lab-ui/scripts/audit-live.mjs http://127.0.0.1:3000 --theme both --devices desktop-compact,desktop-narrow --strict
+```
+
+`desktop-compact` is 1153×773 and `desktop-narrow` is 440×720 (CSS pixels). Neither simulates native OS chrome, actual window management, touch, nor 150% Windows DPI. Verify those independently when part of the product. The existing 44 px control-size advisory still applies and is promoted by `--strict`; distinguish an approved desktop density trade-off from a touch-target failure. For web, keep mobile audit as well. An audit result is a regression check, not a taste score: record what got easier to read or use and track how many review rounds it took.
+
 ## 1. Six Aesthetic Archetypes
 
 | Archetype | Default Layout | Default Motion | Visual Signature |
