@@ -48,6 +48,7 @@ export interface TokensCopy {
     recommendedRecipesLabel: string;
     generateBtn: string;
     generatingBtn: string;
+    jumpToReview: string;
     previewDraftBtn: string;
     previewingDraftBtn: string;
     approveBtn: string;
@@ -297,6 +298,7 @@ const EN_COPY: TokensCopy = {
     recommendedRecipesLabel: 'Recommended Recipes',
     generateBtn: 'Generate Approved Brief & AI Prompt',
     generatingBtn: 'Generating Brief...',
+    jumpToReview: 'Go to brief review',
     previewDraftBtn: 'Preview Draft Direction',
     previewingDraftBtn: 'Previewing Draft...',
     approveBtn: 'Approve Brief & Unlock Exports',
@@ -552,6 +554,7 @@ const VI_COPY: TokensCopy = {
     recommendedRecipesLabel: 'Recipe Đề Xuất',
     generateBtn: 'Tạo Brief Đã Duyệt & AI Prompt',
     generatingBtn: 'Đang Tạo Brief...',
+    jumpToReview: 'Đến phần xem trước và duyệt',
     previewDraftBtn: 'Xem Trước Bản Nháp',
     previewingDraftBtn: 'Đang Xem Trước...',
     approveBtn: 'Duyệt Brief & Mở Khóa Xuất Tệp',
@@ -807,6 +810,7 @@ const ZH_COPY: TokensCopy = {
     recommendedRecipesLabel: '推荐配方',
     generateBtn: '生成已批准简报与 AI 提示词',
     generatingBtn: '正在生成简报...',
+    jumpToReview: '前往简报审阅',
     previewDraftBtn: '预览草稿方向',
     previewingDraftBtn: '正在预览草稿...',
     approveBtn: '批准简报并解锁导出',
@@ -1061,6 +1065,7 @@ const JA_COPY: TokensCopy = {
     recommendedRecipesLabel: '推奨レシピ',
     generateBtn: '承認済みブリーフ & AI プロンプトを生成',
     generatingBtn: 'ブリーフを生成中...',
+    jumpToReview: 'ブリーフの確認へ',
     previewDraftBtn: 'ドラフト方向性をプレビュー',
     previewingDraftBtn: 'プレビュー中...',
     approveBtn: 'ブリーフを承認してエクスポート解除',
@@ -1316,6 +1321,7 @@ const KO_COPY: TokensCopy = {
     recommendedRecipesLabel: '추천 레시피',
     generateBtn: '승인된 브리프 & AI 프롬프트 생성',
     generatingBtn: '브리프 생성 중...',
+    jumpToReview: '브리프 검토로 이동',
     previewDraftBtn: '초안 방향 미리보기',
     previewingDraftBtn: '초안 미리보기 중...',
     approveBtn: '브리프 승인 및 내보내기 잠금 해제',
@@ -1571,6 +1577,7 @@ const ES_COPY: TokensCopy = {
     recommendedRecipesLabel: 'Recetas Recomendadas',
     generateBtn: 'Generar Brief Aprobado y Prompt IA',
     generatingBtn: 'Generando Brief...',
+    jumpToReview: 'Ir a la revisión del brief',
     previewDraftBtn: 'Vista Previa del Borrador',
     previewingDraftBtn: 'Generando Vista Previa...',
     approveBtn: 'Aprobar Brief y Desbloquear Exportaciones',

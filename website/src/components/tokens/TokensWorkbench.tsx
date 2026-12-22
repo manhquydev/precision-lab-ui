@@ -370,6 +370,7 @@ export function TokensWorkbench({
   const [activeTab, setActiveTab] = useState<WorkbenchTab>(initialTab ?? 'studio');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reviewControlsRef = useRef<HTMLDivElement>(null);
   const tabButtonRefs = useRef<Partial<Record<WorkbenchTab, HTMLButtonElement | null>>>({});
 
   const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, currentTab: WorkbenchTab) => {
@@ -1316,6 +1317,16 @@ export function TokensWorkbench({
       >
       {activeTab === 'brief' ? (
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12" aria-label={copy.tabs.brief}>
+          <div className="flex justify-start lg:col-span-12">
+            <button
+              type="button"
+              onClick={() => reviewControlsRef.current?.focus()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring-color)]"
+            >
+              <span>{copy.brief.jumpToReview}</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
           {/* Left Column: Q1 - Q4 Guided Brief */}
           <div className="min-w-0 space-y-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-5 lg:col-span-6">
             {/* Plain-Language Intent Quick-Matcher */}
@@ -1853,7 +1864,13 @@ export function TokensWorkbench({
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-2.5 sm:flex-row">
+            <div
+              ref={reviewControlsRef}
+              tabIndex={-1}
+              role="group"
+              aria-label={copy.brief.jumpToReview}
+              className="flex scroll-mt-28 flex-col gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring-color)] sm:flex-row"
+            >
               <button
                 type="button"
                 data-testid="preview-draft-brief-btn"
