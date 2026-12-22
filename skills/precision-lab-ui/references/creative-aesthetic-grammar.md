@@ -12,6 +12,29 @@ When there is a real choice, offer two distinct directions with specific example
 
 Choose tokens and components **after** the decision. The archetypes below illustrate possibilities; invent or mix directions when the brief calls for it. Keep accessibility, contrast, keyboard navigation, visible focus, mobile and reduced-motion checks for every style.
 
+## Polish existing UI
+
+Use this route for “make the current UI more refined,” not for audit-only requests or a new theme. Read the actual surface, its existing `DESIGN.md`, and current components before offering a style. Audit-only remains read-only.
+
+1. Capture one target workflow with synthetic data. Identify its primary action, the three clearest friction points and what must stay unchanged. On existing screens, propose two concrete treatments only if the choice matters; an approved brief skips the second interview. Keep agreed decisions in the existing brief. Do not add a new design system or framework merely to refine one surface.
+2. Establish a clear hierarchy using the project's semantic tokens and type/spacing roles. Keep the frequent action visible; group repeated metadata and move optional details behind a keyboard-operable disclosure. Never hide actionable warnings, active filtering, required identity, or critical status. Keep the native window chrome and OS behavior unless the request requires changing them.
+3. Verify before/after with the same fixture, window size, theme and state. Use real interaction (including keyboard focus, search, and disclosure), not just an attractive empty screen. Check long strings, loading, empty and error states where they apply. Do not use real account identifiers in fixtures or screenshots.
+
+For a browser-backed desktop surface, audit fine-pointer window sizes separately from touch. Example from this checkout (choose the themes the app supports):
+
+```bash
+node skills/precision-lab-ui/scripts/audit-live.mjs http://127.0.0.1:3000 --theme both --devices desktop-compact,desktop-narrow --strict
+```
+
+`desktop-compact` is 1153×773 and `desktop-narrow` is 440×720 (CSS pixels). Neither simulates native OS chrome, actual window management, touch, nor 150% Windows DPI. Verify those independently when part of the product. The existing 44 px control-size advisory still applies and is promoted by `--strict`; distinguish an approved desktop density trade-off from a touch-target failure. For web, keep mobile audit as well. An audit result is a regression check, not a taste score: record what got easier to read or use and track how many review rounds it took.
+
+### Native desktop: carry the design into the real renderer
+
+- Treat an HTML or image concept as a taste check, not implementation evidence. Record which concrete choices the user liked or rejected before adding a palette or recipe. A contrast pass is a floor, not proof that a panel feels polished.
+- Translate the approved hierarchy into the app's toolkit: one calm work surface, a legible mode selector, and one obvious frequent action. Reuse the existing platform text pipeline and preserve accents/diacritics, window controls, and keyboard behavior. Favor fewer visual containers over more decorative effects.
+- Compare the approved preview and the **same renderer used by the app** with the same synthetic content and state. At minimum record narrow and normal logical window sizes, the focused control, a long draft that scrolls without hiding the primary action, and loading/error or stale-result states. For copied or exported results, check that pending, failed, and outdated output is not mistaken for a completed response.
+- Label evidence separately: **concept**, **toolkit render**, **native window** (OS, real display scaling, resizing/focus/window controls), and **user approval**. A headless render or an OS-labelled CI runner cannot substitute for native-window acceptance. Report what differs from the approved concept and what remains untested; never count it as fewer review rounds without measuring.
+
 ## 1. Six Aesthetic Archetypes
 
 | Archetype | Default Layout | Default Motion | Visual Signature |

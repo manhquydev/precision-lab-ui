@@ -101,6 +101,22 @@ export const DEVICE_PRESETS = {
     isMobile: false,
     hasTouch: false,
   },
+  'desktop-compact': {
+    name: 'desktop-compact',
+    width: 1153,
+    height: 773,
+    deviceScaleFactor: 1,
+    isMobile: false,
+    hasTouch: false,
+  },
+  'desktop-narrow': {
+    name: 'desktop-narrow',
+    width: 440,
+    height: 720,
+    deviceScaleFactor: 1,
+    isMobile: false,
+    hasTouch: false,
+  },
 };
 
 const VIEWPORT_PRESETS = {
@@ -427,7 +443,7 @@ function addLiveFinding(findings, rule, message, meta = {}) {
 
 function isMobileViewport(snapshot, viewport) {
   if (snapshot.isMobile === true || snapshot.hasTouch === true) return true;
-  if (DEVICE_PRESETS[viewport]?.isMobile) return true;
+  if (Object.hasOwn(DEVICE_PRESETS, viewport)) return DEVICE_PRESETS[viewport].isMobile;
   if (viewport === 'mobile') return true;
   return typeof snapshot.innerWidth === 'number' && snapshot.innerWidth <= 480;
 }
@@ -727,7 +743,7 @@ Requires optional \`playwright\` package; exits with code 2 if unavailable.
 Options:
   --theme <dark|light|both>         Color scheme(s) to audit (default: both)
   --viewports <mobile|desktop|both> Viewports to audit: 375px / 1440px (default: both)
-  --devices <csv>                   Device presets: iphone-se,iphone-15,iphone-15-pro-max,pixel-7,mobile,desktop
+  --devices <csv>                   Device presets: ${Object.keys(DEVICE_PRESETS).join(',')}
   --routes <csv>                    Comma-separated routes to audit relative to <url> (e.g. /,/about,/contact)
   --presets <csv>                   Token presets to sweep (e.g. a4-duo,monochrome-ink)
   --playwright-from <dir>           Directory containing package.json/node_modules with playwright
@@ -805,7 +821,7 @@ export function parseArgs(argv = []) {
     } else if (arg === '--devices') {
       const list = parseCsvList(argv[i + 1], '--devices');
       for (const dev of list) {
-        if (!DEVICE_PRESETS[dev]) {
+        if (!Object.hasOwn(DEVICE_PRESETS, dev)) {
           throw new Error(
             `Unknown device "${dev}". Valid devices: ${Object.keys(DEVICE_PRESETS).join(', ')}`
           );
@@ -1319,11 +1335,10 @@ async function collectDomSnapshot(page, theme, viewportPreset, runtimeEvents = {
 function resolveViewportList(devices, viewports) {
   if (Array.isArray(devices) && devices.length > 0) {
     return devices.map((name) => {
-      const preset = DEVICE_PRESETS[name];
-      if (!preset) {
+      if (!Object.hasOwn(DEVICE_PRESETS, name)) {
         throw new Error(`Unknown device "${name}". Valid devices: ${Object.keys(DEVICE_PRESETS).join(', ')}`);
       }
-      return preset;
+      return DEVICE_PRESETS[name];
     });
   }
   if (typeof devices === 'string' && devices.trim()) {

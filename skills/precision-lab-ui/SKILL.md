@@ -69,6 +69,7 @@ Load only the reference or asset that matches the current task:
 - **Audit-only:** Stay read-only. Go directly to the requested checks and report findings, not a redesign. Do not scaffold, edit, or start a design interview.
 - **New design or redesign:** Reuse existing decisions. A complete, explicitly approved brief needs no repeat interview. Otherwise follow the [Design Interview](references/creative-aesthetic-grammar.md#design-interview). Ask one material question at a time. Before approval, do not select a preset or edit files.
 - **Focused fix or requested preset:** Stay within scope. Ask only if a new visual decision is needed.
+- **Polish an existing web or desktop UI:** Use the [existing UI polish workflow](references/creative-aesthetic-grammar.md#polish-existing-ui) to retain behavior and style decisions, compare a single real workflow, and verify narrow desktop separately from touch.
 
 1. **Scan Brownfield UI & Bootstrap Governance.** For existing repos, run `precision-lab-scan` (`node <skill-dir>/scripts/scan-project.mjs . --doctor` or `--bootstrap --dry-run`) to inventory primitives, component signatures, route shells, `@precision-lab` `components.json` (`/r/base.json`), and readiness. For Precision Lab tokens, live URL extraction, or dual-viewport HTML preview, pass `--polarity <dual|dark-only|light-only>`, `--from-url <url>`, or `creative-engine.mjs --intent "<vibe>" --emit-preview`:
    ```bash

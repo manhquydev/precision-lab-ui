@@ -65,7 +65,7 @@ const PRESET_NAMES = Object.keys(PRESETS);
 const AESTHETIC_NAMES = Object.keys(AESTHETIC_ARCHETYPES);
 const LAYOUT_NAMES = Object.keys(LAYOUT_GRAMMARS);
 const MOTION_NAMES = Object.keys(MOTION_ARCHETYPES);
-const DEVICE_NAMES = ['iphone-se', 'iphone-15', 'iphone-15-pro-max', 'pixel-7', 'mobile', 'desktop'];
+const DEVICE_NAMES = ['iphone-se', 'iphone-15', 'iphone-15-pro-max', 'pixel-7', 'mobile', 'desktop', 'desktop-compact', 'desktop-narrow'];
 const BLUEPRINT_SURFACES = [
   'hero-3d',
   'parallax-story',

@@ -117,6 +117,31 @@ test('evaluatePageSnapshot passes clean dark mobile and light desktop snapshots'
   assert.deepEqual(cleanDesktopLight, []);
 });
 
+test('narrow desktop is opt-in and does not inherit phone rules', () => {
+  const devices = ['desktop-compact', 'desktop-narrow'];
+  assert.deepEqual(parseArgs(['https://example.com', '--devices', devices.join(',')]).devices, devices);
+  assert.equal(DEVICE_PRESETS['desktop-compact'].width, 1153);
+  assert.equal(DEVICE_PRESETS['desktop-narrow'].height, 720);
+  assert.throws(() => parseArgs(['https://example.com', '--devices', 'constructor']), /Unknown device/);
+
+  const snapshot = {
+    theme: 'light',
+    innerWidth: 440,
+    scrollWidth: 460,
+    formControls: [{ tag: 'input', type: 'search', fontSize: 14, selector: '#q' }],
+    interactiveControls: [{ tag: 'button', width: 32, height: 32, label: 'Open' }],
+    polarity: { backgroundColor: 'rgb(255, 255, 255)' },
+  };
+  const narrow = evaluatePageSnapshot({ ...snapshot, viewport: 'desktop-narrow', isMobile: false, hasTouch: false });
+  assert.deepEqual(narrow.map((finding) => finding.rule), ['horizontal-overflow', 'touch-target-44']);
+  const touch = evaluatePageSnapshot({ ...snapshot, viewport: 'desktop-narrow', hasTouch: true });
+  const fallback = evaluatePageSnapshot({ ...snapshot, viewport: 'custom' });
+  for (const findings of [touch, fallback]) {
+    assert.ok(findings.some(({ rule }) => rule === 'ios-input-zoom'));
+    assert.ok(findings.some(({ rule }) => rule === 'touch-target-40'));
+  }
+});
+
 test('evaluatePageSnapshot catches overflow, iOS zoom, touch targets, polarity, and reduced-motion', () => {
   const findings = evaluatePageSnapshot({
     theme: 'dark',
@@ -316,8 +341,8 @@ test('runLiveAudit supports multi-device and multi-route presets', async () => {
   const mockPlaywright = {
     chromium: {
       launch: async () => ({
-        newContext: async ({ viewport, colorScheme }) => {
-          seenViewports.push({ width: viewport.width, height: viewport.height, colorScheme });
+        newContext: async ({ viewport, colorScheme, isMobile, hasTouch }) => {
+          seenViewports.push({ width: viewport.width, height: viewport.height, colorScheme, isMobile, hasTouch });
           return {
             newPage: async () => ({
               setDefaultTimeout: () => {},
@@ -358,14 +383,17 @@ test('runLiveAudit supports multi-device and multi-route presets', async () => {
   const res = await runLiveAudit({
     url: 'http://127.0.0.1:3000',
     theme: 'dark',
-    devices: ['iphone-se', 'pixel-7'],
+    devices: ['iphone-se', 'desktop-narrow'],
     routes: ['/', '/about'],
     playwrightLoader: async () => mockPlaywright,
   });
 
   assert.equal(res.status, 'pass');
   assert.equal(res.checksRun, 4);
-  assert.equal(seenViewports.length, 2);
+  assert.deepEqual(seenViewports, [
+    { width: 375, height: 667, colorScheme: 'dark', isMobile: true, hasTouch: true },
+    { width: 440, height: 720, colorScheme: 'dark', isMobile: false, hasTouch: false },
+  ]);
   assert.deepEqual(visitedUrls, [
     'http://127.0.0.1:3000/',
     'http://127.0.0.1:3000/about',
