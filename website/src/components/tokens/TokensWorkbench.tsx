@@ -475,7 +475,7 @@ export function TokensWorkbench({
   const [diffError, setDiffError] = useState<string | null>(null);
   const [diffResult, setDiffResult] = useState<ContrastDiffReport | null>(null);
 
-  const didHydrateUrlRef = useRef(false);
+  const [urlHydrated, setUrlHydrated] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -632,7 +632,7 @@ export function TokensWorkbench({
         setBriefPrimaryArtifact(decodedBrief.primaryArtifact);
       }
     }
-    didHydrateUrlRef.current = true;
+    setUrlHydrated(true);
 
     let cancelled = false;
     void (async () => {
@@ -723,7 +723,7 @@ export function TokensWorkbench({
 
   // Sync workbench state to URL query string via replaceState
   useEffect(() => {
-    if (!didHydrateUrlRef.current || typeof window === 'undefined') return;
+    if (!urlHydrated || typeof window === 'undefined') return;
     let params = new URLSearchParams();
     params.set('tab', activeTab);
     if (activeTab === 'brief') {
@@ -753,6 +753,7 @@ export function TokensWorkbench({
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, '', nextUrl);
   }, [
+    urlHydrated,
     activeTab,
     aesthetic,
     polarity,
