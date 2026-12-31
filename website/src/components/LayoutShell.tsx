@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { BackToTop } from '@/components/chrome/BackToTop';
 import { SkipToContent } from '@/components/chrome/SkipToContent';
@@ -227,23 +227,30 @@ export function LayoutShell({
             <label className="sr-only" htmlFor="preset-switcher">
               {t.actions.presetLabel}
             </label>
-            <select
-              id="preset-switcher"
-              value={preset}
-              onChange={(e) => {
-                if (isValidPreset(e.target.value)) {
-                  onChangePreset(e.target.value);
-                }
-              }}
-              aria-label={t.actions.presetLabel}
-              className="hidden h-11 min-w-[10.5rem] shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-0 font-mono text-base leading-normal text-[var(--text-primary)] md:inline-block md:text-sm"
-            >
-              {PRESET_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <div className="relative hidden shrink-0 items-center md:inline-flex">
+              <select
+                id="preset-switcher"
+                value={preset}
+                onChange={(e) => {
+                  if (isValidPreset(e.target.value)) {
+                    onChangePreset(e.target.value);
+                  }
+                }}
+                aria-label={t.actions.presetLabel}
+                className="pl-select h-11 min-w-[10.5rem] appearance-none bg-none whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] pl-3 pr-9 leading-[2.75rem] font-mono text-base text-[var(--text-primary)] md:text-sm"
+              >
+                {PRESET_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2.5 h-4 w-4 text-[var(--text-muted)]"
+                strokeWidth={1.75}
+              />
+            </div>
 
             <label className="sr-only" htmlFor="locale-switcher">
               {t.actions.languageLabel}

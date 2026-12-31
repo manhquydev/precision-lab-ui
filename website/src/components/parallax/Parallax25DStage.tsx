@@ -180,6 +180,16 @@ function readSystemReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function setTextNode(el: HTMLElement | null, value: string): void {
+  if (!el) return;
+  const first = el.firstChild;
+  if (first && first.nodeType === 3) {
+    first.nodeValue = value;
+  } else {
+    el.textContent = value;
+  }
+}
+
 export function Parallax25DStage({
   variant = 'showcase',
   defaultPreset = 'dolly_zoom',
@@ -288,18 +298,16 @@ export function Parallax25DStage({
         el.style.transform = `translate3d(${translateX.toFixed(2)}px, ${translateY.toFixed(2)}px, 0px) rotateX(${pose.pitchDeg.toFixed(2)}deg) rotateY(${pose.yawDeg.toFixed(2)}deg) rotateZ(${pose.rollDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       }
 
-      if (zoomReadoutRef.current) {
-        zoomReadoutRef.current.textContent = `${(config.baseZoom * pose.zoomFactor * pose.extraSafeZoom).toFixed(2)}x`;
-      }
-      if (offsetReadoutRef.current) {
-        offsetReadoutRef.current.textContent = `${pose.camZ >= 0 ? '+' : ''}${Math.round(pose.camZ)}`;
-      }
-      if (pctReadoutRef.current) {
-        pctReadoutRef.current.textContent = `${Math.round(nextProgress * 100)}%`;
-      }
-      if (scrubberReadoutRef.current) {
-        scrubberReadoutRef.current.textContent = nextProgress.toFixed(2);
-      }
+      setTextNode(
+        zoomReadoutRef.current,
+        `${(config.baseZoom * pose.zoomFactor * pose.extraSafeZoom).toFixed(2)}x`,
+      );
+      setTextNode(
+        offsetReadoutRef.current,
+        `${pose.camZ >= 0 ? '+' : ''}${Math.round(pose.camZ)}`,
+      );
+      setTextNode(pctReadoutRef.current, `${Math.round(nextProgress * 100)}%`);
+      setTextNode(scrubberReadoutRef.current, nextProgress.toFixed(2));
       if (scrubberInputRef.current) {
         scrubberInputRef.current.value = nextProgress.toFixed(2);
       }
@@ -489,14 +497,13 @@ export function Parallax25DStage({
           <div className="flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-1">
             <dt className="uppercase tracking-wider">{copy.telemetry.zoomLabel}</dt>
             <dd ref={zoomReadoutRef} className="text-[var(--text-primary)]">
-              {(config.baseZoom * activePose.zoomFactor * activePose.extraSafeZoom).toFixed(2)}x
+              {`${(config.baseZoom * activePose.zoomFactor * activePose.extraSafeZoom).toFixed(2)}x`}
             </dd>
           </div>
           <div className="flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-1">
             <dt className="uppercase tracking-wider">{copy.telemetry.offsetLabel}</dt>
             <dd ref={offsetReadoutRef} className="text-[var(--text-primary)]">
-              {activePose.camZ >= 0 ? '+' : ''}
-              {Math.round(activePose.camZ)}
+              {`${activePose.camZ >= 0 ? '+' : ''}${Math.round(activePose.camZ)}`}
             </dd>
           </div>
           <div className="flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-2 py-1">
@@ -574,7 +581,7 @@ export function Parallax25DStage({
         {/* Subtle bottom-left depth readout overlay */}
         <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-canvas)]/80 px-2.5 py-1 font-mono text-[11px] tabular-nums text-[var(--text-primary)] backdrop-blur-sm">
           <Layers className="h-3.5 w-3.5 text-[var(--brand-primary)]" strokeWidth={1.75} />
-          <span ref={pctReadoutRef}>{Math.round(progress * 100)}%</span>
+          <span ref={pctReadoutRef}>{`${Math.round(progress * 100)}%`}</span>
           <span className="text-[var(--text-muted)]">|</span>
           <span>Z={HERO_LOCK_Z}</span>
         </div>

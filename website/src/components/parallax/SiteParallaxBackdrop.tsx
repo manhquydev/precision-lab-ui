@@ -275,7 +275,7 @@ export function SiteParallaxBackdrop({ theme }: { theme: 'dark' | 'light' }) {
       <div
         className={`absolute inset-0 transition-opacity duration-500 ${
           isDark
-            ? 'opacity-75'
+            ? 'opacity-85'
             : 'opacity-[0.16] invert hue-rotate-180 contrast-[0.9] brightness-[1.15]'
         }`}
         style={{ perspective: `${FOCAL_LENGTH}px`, transformStyle: 'preserve-3d' }}
