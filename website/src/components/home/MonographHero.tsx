@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, Moon, ShieldCheck, Sun, Terminal } from 'lucide-react';
 import { useI18n, type Locale } from '@/lib/i18n';
@@ -7,6 +8,34 @@ import { Tactical3DCanvas, emitTelemetryPulse } from './Tactical3DCanvas';
 import { HOME_COPY } from './home-copy';
 
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
+
+interface HeroParallaxLayer {
+  id: 'l1' | 'l2' | 'l3' | 'l4';
+  src: string;
+  z: number;
+  baseScale: number;
+  pointerX: number;
+  pointerY: number;
+  scrollY: number;
+}
+
+const HERO_PARALLAX_LAYERS: readonly HeroParallaxLayer[] = [
+  { id: 'l1', src: '/parallax/l1-bg.png', z: 2400, baseScale: 1.14, pointerX: -8, pointerY: -5, scrollY: 16 },
+  { id: 'l2', src: '/parallax/l2-mid.png', z: 1500, baseScale: 1.12, pointerX: -16, pointerY: -10, scrollY: 28 },
+  { id: 'l3', src: '/parallax/l3-hero.png', z: 960, baseScale: 1.1, pointerX: -26, pointerY: -15, scrollY: 42 },
+  { id: 'l4', src: '/parallax/l4-fg.png', z: 600, baseScale: 1.12, pointerX: -38, pointerY: -22, scrollY: 56 },
+] as const;
+
+function isHeroMotionReduced(): boolean {
+  if (typeof window === 'undefined') return true;
+  const datasetMotion = document.documentElement.dataset.motion;
+  if (datasetMotion === 'reduced') return true;
+  if (datasetMotion === 'full') return false;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  return false;
+}
 
 const HERO_EXTRA_COPY: Record<
   Locale,
@@ -84,9 +113,187 @@ export function MonographHero() {
     setMotionPreference,
   } = useSyncedTheme();
 
+  const heroRef = useRef<HTMLElement | null>(null);
+  const parallaxLayerRefs = useRef<(HTMLImageElement | null)[]>([]);
+
   const activePreset =
     PRESET_OPTIONS.find((item) => item.id === preset) ?? PRESET_OPTIONS[0];
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl || typeof window === 'undefined') return;
+
+    const canHover =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(hover: hover)').matches
+        : false;
+    const motionQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+
+    let reduced = isHeroMotionReduced();
+    let inView = true;
+    let rafId = 0;
+    let lastTime = performance.now();
+    let elapsedSec = 0;
+
+    let targetPX = 0;
+    let targetPY = 0;
+    let smoothPX = 0;
+    let smoothPY = 0;
+    let smoothScrollRatio = 0;
+
+    const applyNeutral = () => {
+      HERO_PARALLAX_LAYERS.forEach((layer, idx) => {
+        const el = parallaxLayerRefs.current[idx];
+        if (!el) return;
+        el.style.transform = `translate3d(0px, 0px, 0px) scale(${layer.baseScale})`;
+      });
+    };
+
+    const applyFrame = () => {
+      const driftX = Math.sin(elapsedSec * 0.42) * 5;
+      const driftY = Math.cos(elapsedSec * 0.31) * 3;
+
+      HERO_PARALLAX_LAYERS.forEach((layer, idx) => {
+        const el = parallaxLayerRefs.current[idx];
+        if (!el) return;
+        const depthFactor = 960 / layer.z;
+        const tx = smoothPX * layer.pointerX + driftX * depthFactor;
+        const ty =
+          smoothPY * layer.pointerY +
+          smoothScrollRatio * layer.scrollY +
+          driftY * depthFactor;
+        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px) scale(${layer.baseScale})`;
+      });
+    };
+
+    const tick = (now: number) => {
+      if (document.hidden || !inView || reduced) {
+        rafId = 0;
+        return;
+      }
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      elapsedSec += dt;
+
+      const rect = heroEl.getBoundingClientRect();
+      const targetScroll = Math.max(
+        -1,
+        Math.min(1, -rect.top / Math.max(rect.height, 1)),
+      );
+      const lerp = 1 - Math.exp(-dt * 6.0);
+
+      smoothPX += (targetPX - smoothPX) * lerp;
+      smoothPY += (targetPY - smoothPY) * lerp;
+      smoothScrollRatio += (targetScroll - smoothScrollRatio) * lerp;
+
+      applyFrame();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (document.hidden || !inView || reduced || rafId) return;
+      lastTime = performance.now();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const syncMotion = () => {
+      reduced = isHeroMotionReduced();
+      if (reduced) {
+        stopLoop();
+        applyNeutral();
+      } else if (!document.hidden && inView) {
+        startLoop();
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (!canHover || reduced) return;
+      const rect = heroEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      targetPX = Math.max(-1, Math.min(1, nx));
+      targetPY = Math.max(-1, Math.min(1, ny));
+    };
+
+    const handlePointerLeave = () => {
+      targetPX = 0;
+      targetPY = 0;
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (!reduced && inView) {
+        startLoop();
+      }
+    };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              inView = entries.some((entry) => entry.isIntersecting);
+              if (inView && !document.hidden && !reduced) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
+            },
+            { threshold: 0.01 },
+          )
+        : null;
+    if (io) io.observe(heroEl);
+
+    const mo = new MutationObserver(() => {
+      syncMotion();
+    });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-motion'],
+    });
+
+    if (motionQuery) {
+      motionQuery.addEventListener('change', syncMotion);
+    }
+    if (canHover) {
+      heroEl.addEventListener('pointermove', handlePointerMove, { passive: true });
+      heroEl.addEventListener('pointerleave', handlePointerLeave, { passive: true });
+    }
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    if (reduced) {
+      applyNeutral();
+    } else {
+      applyFrame();
+      startLoop();
+    }
+
+    return () => {
+      stopLoop();
+      if (io) io.disconnect();
+      mo.disconnect();
+      if (motionQuery) {
+        motionQuery.removeEventListener('change', syncMotion);
+      }
+      if (canHover) {
+        heroEl.removeEventListener('pointermove', handlePointerMove);
+        heroEl.removeEventListener('pointerleave', handlePointerLeave);
+      }
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   const canvasHex = isDark ? '#09090B' : '#FFFFFF';
   const surfaceHex = isDark ? '#111115' : '#FAFAFA';
@@ -103,10 +310,35 @@ export function MonographHero() {
 
   return (
     <section
+      ref={heroRef}
       aria-labelledby="hero-heading"
       className="relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-elevated)] p-6 sm:p-8 lg:p-10"
     >
-      <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-70" />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 overflow-hidden select-none transition-opacity duration-500 ${
+          isDark ? 'opacity-80' : 'opacity-30'
+        }`}
+      >
+        {HERO_PARALLAX_LAYERS.map((layer, index) => (
+          <img
+            key={layer.id}
+            ref={(el) => {
+              parallaxLayerRefs.current[index] = el;
+            }}
+            src={layer.src}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            draggable={false}
+            className="absolute inset-0 h-full w-full object-cover object-[72%_center] will-change-transform"
+            style={{
+              transform: `translate3d(0px, 0px, 0px) scale(${layer.baseScale})`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-55" />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-85 dark:opacity-95"
@@ -115,7 +347,11 @@ export function MonographHero() {
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/75 via-[var(--surface-elevated)]/20 to-transparent"
+        className={
+          isDark
+            ? 'pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/92 via-[var(--surface-elevated)]/68 to-[var(--surface-elevated)]/38'
+            : 'pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/90 via-[var(--surface-elevated)]/62 to-[var(--surface-elevated)]/28'
+        }
       />
 
       <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start">

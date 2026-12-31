@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Menu, X } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 import { BackToTop } from '@/components/chrome/BackToTop';
 import { SkipToContent } from '@/components/chrome/SkipToContent';
 import { ToastProvider, ToastRegion } from '@/components/chrome/ToastProvider';
 import { CommandPalette, type CommandItem } from '@/components/CommandPalette';
 import { getProjectDocs } from '@/components/docs/docs-data';
 import { EditorialFooter, TOKENS_NAV_LABELS } from '@/components/EditorialFooter';
+import { SiteParallaxBackdrop } from '@/components/parallax/SiteParallaxBackdrop';
 import { RECIPE_META, REFERENCE_META, SKILL_VERSION } from '@/generated/meta';
 import { LOCALE_OPTIONS, isValidLocale, useI18n } from '@/lib/i18n';
 import { registerPrecisionLabWebMcp } from '@/lib/webmcp';
@@ -183,7 +185,9 @@ export function LayoutShell({
 
   return (
     <ToastProvider>
-      <div className="min-h-[100dvh] bg-[var(--surface-canvas)] text-[var(--text-primary)]">
+      <div className="relative isolate min-h-[100dvh] text-[var(--text-primary)]">
+        <SiteParallaxBackdrop theme={theme} />
+        <div className="relative z-0">
         <SkipToContent />
         <div aria-hidden="true" className="reading-progress-bar" />
       <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface-canvas)]/95 md:bg-[var(--surface-canvas)]/90 md:backdrop-blur-md">
@@ -193,10 +197,7 @@ export function LayoutShell({
               to="/"
               className="inline-flex min-h-11 min-w-0 shrink items-center gap-2 whitespace-nowrap font-site-display text-xs font-semibold tracking-tight text-[var(--text-primary)] sm:text-sm"
             >
-              <span
-                aria-hidden="true"
-                className="brand-gradient-surface h-3 w-3 shrink-0 rounded-xs"
-              />
+              <BrandMark size="sm" />
               <span className="truncate">{t.brand}</span>
               <span className="hidden rounded border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] xl:inline">
                 v{SKILL_VERSION}
@@ -338,7 +339,10 @@ export function LayoutShell({
         <div className="safe-top safe-bottom flex min-h-full flex-col justify-between gap-4 overflow-y-auto overscroll-contain bg-[var(--surface-canvas)] p-4 text-[var(--text-primary)]">
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
-              <span className="font-site-display text-sm font-semibold">{t.brand}</span>
+              <div className="flex items-center gap-2">
+                <BrandMark size="sm" />
+                <span className="font-site-display text-sm font-semibold">{t.brand}</span>
+              </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
@@ -446,7 +450,8 @@ export function LayoutShell({
       <EditorialFooter />
       <BackToTop />
       <ToastRegion />
-    </div>
+        </div>
+      </div>
     </ToastProvider>
   );
 }

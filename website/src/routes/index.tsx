@@ -3,7 +3,6 @@ import { CreativeDirectionPlayground } from '@/components/home/CreativeDirection
 import { GuardrailsSection } from '@/components/home/GuardrailsSection';
 import { McpReferenceSection } from '@/components/home/McpReferenceSection';
 import { MonographHero } from '@/components/home/MonographHero';
-import { ParallaxShowcaseSection } from '@/components/home/ParallaxShowcaseSection';
 import { QuickStartSection } from '@/components/home/QuickStartSection';
 import { RecipesPreviewSection } from '@/components/home/RecipesPreviewSection';
 import { VietnameseErgonomicsSection } from '@/components/home/VietnameseErgonomicsSection';
@@ -16,7 +15,6 @@ function EditorialHomePage() {
   return (
     <div className="space-y-16 pb-8">
       <MonographHero />
-      <ParallaxShowcaseSection />
       <CreativeDirectionPlayground />
       <RecipesPreviewSection />
       <GuardrailsSection />

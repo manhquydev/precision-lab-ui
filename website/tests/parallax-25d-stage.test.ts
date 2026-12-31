@@ -3,10 +3,12 @@ import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { BrandMark } from '../src/components/BrandMark';
 import {
   Parallax25DStage,
   type CameraPreset,
 } from '../src/components/parallax/Parallax25DStage';
+import { SiteParallaxBackdrop } from '../src/components/parallax/SiteParallaxBackdrop';
 import {
   PARALLAX_COPY,
   type DepthIntensity,
@@ -111,10 +113,38 @@ describe('Parallax25DStage', () => {
     expect(EMOJI_RE.test(html)).toBe(false);
   });
 
-  it('passes auditContent and collectUxHeuristics cleanly for Parallax25DStage.tsx, ParallaxShowcaseSection.tsx, and ParallaxDepthStageDemo.tsx', () => {
+  it('renders SiteParallaxBackdrop via SSR with all 4 layer assets, pointer-events-none, zero buttons, and zero emojis', () => {
+    for (const theme of ['dark', 'light'] as const) {
+      const html = renderToStaticMarkup(
+        React.createElement(SiteParallaxBackdrop, { theme }),
+      );
+
+      for (const asset of LAYER_ASSETS) {
+        expect(html).toContain(asset);
+      }
+
+      expect(html).toContain('pointer-events-none');
+      expect(html).not.toContain('<button');
+      expect(EMOJI_RE.test(html)).toBe(false);
+    }
+  });
+
+  it('renders BrandMark via SSR with /logo.png, alt text, and zero emojis', () => {
+    const html = renderToStaticMarkup(React.createElement(BrandMark, null));
+
+    expect(html).toContain('/logo.png');
+    expect(html).toContain('alt="Precision Lab UI"');
+    expect(EMOJI_RE.test(html)).toBe(false);
+  });
+
+  it('passes auditContent and collectUxHeuristics cleanly for parallax, brand, and layout components', () => {
     const files = [
+      path.resolve(__dirname, '../src/components/parallax/SiteParallaxBackdrop.tsx'),
+      path.resolve(__dirname, '../src/components/BrandMark.tsx'),
+      path.resolve(__dirname, '../src/components/home/MonographHero.tsx'),
+      path.resolve(__dirname, '../src/components/LayoutShell.tsx'),
+      path.resolve(__dirname, '../src/components/EditorialFooter.tsx'),
       path.resolve(__dirname, '../src/components/parallax/Parallax25DStage.tsx'),
-      path.resolve(__dirname, '../src/components/home/ParallaxShowcaseSection.tsx'),
       path.resolve(__dirname, '../src/components/recipes/ParallaxDepthStageDemo.tsx'),
     ];
 
@@ -123,7 +153,7 @@ describe('Parallax25DStage', () => {
       const auditRes = auditContent(content, filePath);
       const uxFindings = collectUxHeuristics(content, filePath);
       const errors = [...auditRes.findings, ...uxFindings].filter((f) => f.severity === 'error');
-      const warnings = [...auditRes.findings, ...uxFindings].filter((f) => f.severity === 'warning');
+      const warnings = [...auditRes.findings, ...uxFindings].filter((f) => f.severity === 'warn');
       expect(errors).toEqual([]);
       expect(warnings).toEqual([]);
     }

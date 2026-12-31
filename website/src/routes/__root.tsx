@@ -29,6 +29,7 @@ export const Route = createRootRoute({
       },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'Precision Lab UI' },
+      { property: 'og:image', content: '/logo.png' },
       { name: 'twitter:card', content: 'summary' },
       { name: 'twitter:title', content: 'Precision Lab UI — Design System & Static UI Auditor' },
       {
@@ -40,6 +41,7 @@ export const Route = createRootRoute({
     links: [
       { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
       { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+      { rel: 'apple-touch-icon', href: '/logo.png' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: GOOGLE_FONTS_URL },

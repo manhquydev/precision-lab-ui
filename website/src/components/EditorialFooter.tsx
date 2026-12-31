@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Terminal,
 } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 import { StatusPill } from '@/components/chrome/StatusPill';
 import { useToast } from '@/components/chrome/ToastProvider';
 import { getProjectDocs } from '@/components/docs/docs-data';
@@ -155,9 +156,12 @@ export function EditorialFooter() {
         <div className="mt-10 grid grid-cols-1 gap-8 border-b border-[var(--border-hairline)] pb-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Column 1: Brand + Install Copy */}
           <div className="min-w-0 space-y-3">
-            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              {t.footer.colBrandTitle}
-            </p>
+            <div className="flex items-center gap-3">
+              <BrandMark size="md" />
+              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                {t.footer.colBrandTitle}
+              </p>
+            </div>
             <p className="text-xs leading-relaxed text-[var(--text-muted)]">{t.footer.tagline}</p>
             <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-1.5 pl-3">
               <div className="flex min-w-0 items-center gap-2">

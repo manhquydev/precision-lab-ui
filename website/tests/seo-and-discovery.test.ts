@@ -85,7 +85,17 @@ it('provides valid favicon.svg and binary favicon.ico assets in public/', () => 
   // ICO header magic bytes: 00 00 01 00 (reserved=0, type=1)
   expect(icoBuffer.readUInt16LE(0)).toBe(0);
   expect(icoBuffer.readUInt16LE(2)).toBe(1);
-  expect(icoBuffer.readUInt16LE(4)).toBeGreaterThanOrEqual(1);
-  // Embedded 32x32 PNG magic bytes at offset 22
-  expect(icoBuffer.subarray(22, 26).toString('hex')).toBe('89504e47');
+  const entryCount = icoBuffer.readUInt16LE(4);
+  expect(entryCount).toBeGreaterThanOrEqual(1);
+  // Verify embedded PNG entries (supports single- and multi-size ICO files)
+  let has32x32 = false;
+  for (let i = 0; i < entryCount; i++) {
+    const dirOffset = 6 + i * 16;
+    const width = icoBuffer[dirOffset] || 256;
+    const height = icoBuffer[dirOffset + 1] || 256;
+    const imageOffset = icoBuffer.readUInt32LE(dirOffset + 12);
+    expect(icoBuffer.subarray(imageOffset, imageOffset + 4).toString('hex')).toBe('89504e47');
+    if (width === 32 && height === 32) has32x32 = true;
+  }
+  expect(has32x32).toBe(true);
 });

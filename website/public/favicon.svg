@@ -1,17 +1,71 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <defs>
-    <linearGradient id="pl-grad" x1="6" y1="6" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+    <linearGradient id="pl-aperture" x1="9" y1="16" x2="23" y2="16" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#3387FF" />
+      <stop offset="52%" stop-color="#38BDF8" />
       <stop offset="100%" stop-color="#34D399" />
     </linearGradient>
+    <linearGradient id="pl-casing" x1="6" y1="5" x2="26" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3F3F46" />
+      <stop offset="48%" stop-color="#27272A" />
+      <stop offset="100%" stop-color="#18181B" />
+    </linearGradient>
+    <linearGradient id="pl-highlight" x1="16" y1="5" x2="16" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#71717A" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#18181B" stop-opacity="0.2" />
+    </linearGradient>
   </defs>
+
+  <!-- Obsidian rounded square base -->
   <rect width="32" height="32" rx="7" fill="#09090B" />
   <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="6.25" stroke="#27272A" stroke-width="1" />
-  <path
-    d="M7.5 12V7.5H12M20 7.5H24.5V12M24.5 20V24.5H20M12 24.5H7.5V20"
-    stroke="url(#pl-grad)"
-    stroke-width="2.2"
-    stroke-linecap="square"
+
+  <!-- Outer faceted hexagonal prism housing -->
+  <polygon
+    points="16,4.8 25.7,10.4 25.7,21.6 16,27.2 6.3,21.6 6.3,10.4"
+    fill="url(#pl-casing)"
+    stroke="#52525B"
+    stroke-width="0.6"
+    stroke-linejoin="round"
   />
-  <rect x="12" y="12" width="8" height="8" rx="1.5" fill="url(#pl-grad)" />
+
+  <!-- Top sunlit facet -->
+  <polygon
+    points="16,4.8 25.7,10.4 21.1,13.05 16,10.1 10.9,13.05 6.3,10.4"
+    fill="url(#pl-highlight)"
+    fill-opacity="0.35"
+  />
+
+  <!-- Architectural tangent aperture seams -->
+  <g stroke="#09090B" stroke-width="0.65" stroke-opacity="0.9">
+    <line x1="16" y1="4.8" x2="10.9" y2="13.05" />
+    <line x1="25.7" y1="10.4" x2="16" y2="10.1" />
+    <line x1="25.7" y1="21.6" x2="21.1" y2="13.05" />
+    <line x1="16" y1="27.2" x2="21.1" y2="18.95" />
+    <line x1="6.3" y1="21.6" x2="16" y2="21.9" />
+    <line x1="6.3" y1="10.4" x2="10.9" y2="18.95" />
+  </g>
+
+  <!-- Inner dark prism aperture cavity -->
+  <polygon
+    points="16,10.1 21.1,13.05 21.1,18.95 16,21.9 10.9,18.95 10.9,13.05"
+    fill="#09090B"
+  />
+
+  <!-- Cobalt-to-emerald illuminated prism aperture rim -->
+  <polygon
+    points="16,10.1 21.1,13.05 21.1,18.95 16,21.9 10.9,18.95 10.9,13.05"
+    fill="none"
+    stroke="url(#pl-aperture)"
+    stroke-width="1.9"
+    stroke-linejoin="round"
+  />
+  <polygon
+    points="16,11.6 19.8,13.8 19.8,18.2 16,20.4 12.2,18.2 12.2,13.8"
+    fill="none"
+    stroke="url(#pl-aperture)"
+    stroke-width="0.6"
+    stroke-opacity="0.45"
+    stroke-linejoin="round"
+  />
 </svg>
