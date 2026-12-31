@@ -206,7 +206,7 @@ export function CinematicWordmark({
         {/* Layer 1: Etched outline */}
         <div
           data-wordmark-layer="etched"
-          className={`${baseTextClass} text-neutral-300/60 [-webkit-text-stroke:1px_rgba(9,9,11,0.14)] dark:text-white/[0.05] dark:[-webkit-text-stroke:1px_rgba(255,255,255,0.14)]`}
+          className={`${baseTextClass} text-neutral-300/60 [-webkit-text-stroke:1px_rgba(9,9,11,0.14)] dark:text-zinc-300/[0.12] dark:[-webkit-text-stroke:1px_rgba(228,228,231,0.28)]`}
         >
           {wordmark}
         </div>

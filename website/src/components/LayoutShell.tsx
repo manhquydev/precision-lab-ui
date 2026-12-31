@@ -236,7 +236,7 @@ export function LayoutShell({
                 }
               }}
               aria-label={t.actions.presetLabel}
-              className="hidden min-h-11 min-w-[11.5rem] shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-2 font-mono text-base leading-normal text-[var(--text-primary)] md:inline-block md:text-sm"
+              className="hidden h-11 min-w-[10.5rem] shrink-0 whitespace-nowrap rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-elevated)] px-3 py-0 font-mono text-base leading-normal text-[var(--text-primary)] md:inline-block md:text-sm"
             >
               {PRESET_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>

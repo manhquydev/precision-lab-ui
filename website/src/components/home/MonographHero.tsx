@@ -4,7 +4,8 @@ import { ArrowRight, Moon, ShieldCheck, Sun, Terminal } from 'lucide-react';
 import { useI18n, type Locale } from '@/lib/i18n';
 import { PRESET_OPTIONS } from '@/lib/theme';
 import { CinematicWordmark, CopyMorphButton, useSyncedTheme } from './HomePrimitives';
-import { Tactical3DCanvas, emitTelemetryPulse } from './Tactical3DCanvas';
+import { emitTelemetryPulse } from './Tactical3DCanvas';
+import { PARALLAX_URLS } from '@/components/parallax/parallax-assets';
 import { HOME_COPY } from './home-copy';
 
 const SKILL_INSTALL_CMD = 'npx skills add manhquydev/precision-lab-ui';
@@ -17,13 +18,15 @@ interface HeroParallaxLayer {
   pointerX: number;
   pointerY: number;
   scrollY: number;
+  translateZ: number;
+  tiltFactor: number;
 }
 
 const HERO_PARALLAX_LAYERS: readonly HeroParallaxLayer[] = [
-  { id: 'l1', src: '/parallax/l1-bg.png', z: 2400, baseScale: 1.14, pointerX: -8, pointerY: -5, scrollY: 16 },
-  { id: 'l2', src: '/parallax/l2-mid.png', z: 1500, baseScale: 1.12, pointerX: -16, pointerY: -10, scrollY: 28 },
-  { id: 'l3', src: '/parallax/l3-hero.png', z: 960, baseScale: 1.1, pointerX: -26, pointerY: -15, scrollY: 42 },
-  { id: 'l4', src: '/parallax/l4-fg.png', z: 600, baseScale: 1.12, pointerX: -38, pointerY: -22, scrollY: 56 },
+  { id: 'l1', src: PARALLAX_URLS.l1, z: 2400, baseScale: 1.16, pointerX: -10, pointerY: -6, scrollY: 18, translateZ: -95, tiltFactor: 0.45 },
+  { id: 'l2', src: PARALLAX_URLS.l2, z: 1500, baseScale: 1.14, pointerX: -20, pointerY: -12, scrollY: 32, translateZ: -30, tiltFactor: 0.72 },
+  { id: 'l3', src: PARALLAX_URLS.l3, z: 960, baseScale: 1.12, pointerX: -32, pointerY: -18, scrollY: 48, translateZ: 28, tiltFactor: 1.0 },
+  { id: 'l4', src: PARALLAX_URLS.l4, z: 600, baseScale: 1.14, pointerX: -46, pointerY: -26, scrollY: 64, translateZ: 78, tiltFactor: 1.25 },
 ] as const;
 
 function isHeroMotionReduced(): boolean {
@@ -149,13 +152,15 @@ export function MonographHero() {
       HERO_PARALLAX_LAYERS.forEach((layer, idx) => {
         const el = parallaxLayerRefs.current[idx];
         if (!el) return;
-        el.style.transform = `translate3d(0px, 0px, 0px) scale(${layer.baseScale})`;
+        el.style.transform = `translate3d(0px, 0px, ${layer.translateZ}px) rotateX(0deg) rotateY(0deg) scale(${layer.baseScale})`;
       });
     };
 
     const applyFrame = () => {
-      const driftX = Math.sin(elapsedSec * 0.42) * 5;
-      const driftY = Math.cos(elapsedSec * 0.31) * 3;
+      const driftX = Math.sin(elapsedSec * 0.42) * 6;
+      const driftY = Math.cos(elapsedSec * 0.31) * 4;
+      const baseRotateX = -smoothPY * 2.2 + Math.cos(elapsedSec * 0.31) * 0.45 - smoothScrollRatio * 1.1;
+      const baseRotateY = smoothPX * 2.6 + Math.sin(elapsedSec * 0.42) * 0.55;
 
       HERO_PARALLAX_LAYERS.forEach((layer, idx) => {
         const el = parallaxLayerRefs.current[idx];
@@ -166,7 +171,10 @@ export function MonographHero() {
           smoothPY * layer.pointerY +
           smoothScrollRatio * layer.scrollY +
           driftY * depthFactor;
-        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px) scale(${layer.baseScale})`;
+        const tz = layer.translateZ + smoothScrollRatio * 12 * depthFactor;
+        const rx = baseRotateX * layer.tiltFactor;
+        const ry = baseRotateY * layer.tiltFactor;
+        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${layer.baseScale})`;
       });
     };
 
@@ -317,8 +325,11 @@ export function MonographHero() {
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 overflow-hidden select-none transition-opacity duration-500 ${
-          isDark ? 'opacity-80' : 'opacity-30'
+          isDark
+            ? 'opacity-85'
+            : 'opacity-[0.18] invert hue-rotate-180 contrast-[0.9] brightness-[1.15]'
         }`}
+        style={{ perspective: '1400px', transformStyle: 'preserve-3d' }}
       >
         {HERO_PARALLAX_LAYERS.map((layer, index) => (
           <img
@@ -333,24 +344,18 @@ export function MonographHero() {
             draggable={false}
             className="absolute inset-0 h-full w-full object-cover object-[72%_center] will-change-transform"
             style={{
-              transform: `translate3d(0px, 0px, 0px) scale(${layer.baseScale})`,
+              transform: `translate3d(0px, 0px, ${layer.translateZ}px) rotateX(0deg) rotateY(0deg) scale(${layer.baseScale})`,
             }}
           />
         ))}
       </div>
-      <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-55" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-85 dark:opacity-95"
-      >
-        <Tactical3DCanvas />
-      </div>
+      <div className="bg-precision-grid pointer-events-none absolute inset-0 opacity-45" />
       <div
         aria-hidden="true"
         className={
           isDark
-            ? 'pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/92 via-[var(--surface-elevated)]/68 to-[var(--surface-elevated)]/38'
-            : 'pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/90 via-[var(--surface-elevated)]/62 to-[var(--surface-elevated)]/28'
+            ? 'pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--surface-elevated)]/92 via-[var(--surface-elevated)]/55 to-transparent'
+            : 'pointer-events-none absolute inset-0 bg-gradient-to-r from-white/95 via-white/78 to-white/45'
         }
       />
 
@@ -419,7 +424,7 @@ export function MonographHero() {
 
         <aside
           aria-label={copy.studioTitle}
-          className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)]/92 md:bg-[var(--surface-canvas)]/88 p-5 lg:col-span-5"
+          className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-canvas)]/82 p-5 md:backdrop-blur-md lg:col-span-5"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div>

@@ -444,7 +444,7 @@ export function AsyncLifecycleDataViewDemo() {
                 {copy.throughput}
               </div>
               <div className="mt-1 text-xl font-semibold tabular-nums">
-                {totalRpm.toLocaleString()} rpm
+                {totalRpm.toLocaleString('en-US')} rpm
               </div>
             </div>
           </div>
@@ -472,7 +472,7 @@ export function AsyncLifecycleDataViewDemo() {
                     </td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">{row.p95Ms} ms</td>
                     <td className="px-3 py-2 text-right font-mono tabular-nums">
-                      {row.rpm.toLocaleString()} rpm
+                      {row.rpm.toLocaleString('en-US')} rpm
                     </td>
                   </tr>
                 ))}

@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
+import { PARALLAX_URLS } from './parallax-assets';
 import {
   PARALLAX_COPY,
   type CameraPreset,
@@ -38,10 +39,10 @@ const HERO_LOCK_Z = 960;
 const LOOP_DURATION_MS = 9000;
 
 const LAYERS: readonly LayerSpec[] = [
-  { id: 'l1', code: 'L1', src: '/parallax/l1-bg.png', z: 2400 },
-  { id: 'l2', code: 'L2', src: '/parallax/l2-mid.png', z: 1500 },
-  { id: 'l3', code: 'L3', src: '/parallax/l3-hero.png', z: HERO_LOCK_Z },
-  { id: 'l4', code: 'L4', src: '/parallax/l4-fg.png', z: 600 },
+  { id: 'l1', code: 'L1', src: PARALLAX_URLS.l1, z: 2400 },
+  { id: 'l2', code: 'L2', src: PARALLAX_URLS.l2, z: 1500 },
+  { id: 'l3', code: 'L3', src: PARALLAX_URLS.l3, z: HERO_LOCK_Z },
+  { id: 'l4', code: 'L4', src: PARALLAX_URLS.l4, z: 600 },
 ] as const;
 
 const PRESET_ORDER: readonly CameraPreset[] = [

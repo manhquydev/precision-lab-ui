@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PARALLAX_URLS } from './parallax-assets';
 
 interface SiteParallaxLayer {
   id: 'l1' | 'l2' | 'l3' | 'l4';
@@ -10,6 +11,8 @@ interface SiteParallaxLayer {
   pointerY: number;
   driftX: number;
   driftY: number;
+  translateZ: number;
+  tiltFactor: number;
 }
 
 const FOCAL_LENGTH = 1400;
@@ -17,47 +20,55 @@ const FOCAL_LENGTH = 1400;
 const PARALLAX_LAYERS: readonly SiteParallaxLayer[] = [
   {
     id: 'l1',
-    src: '/parallax/l1-bg.png',
+    src: PARALLAX_URLS.l1,
     z: 2400,
-    baseScale: 1.16,
-    scrollFactor: -0.025,
-    pointerX: -10,
-    pointerY: -7,
-    driftX: 8,
-    driftY: 5,
+    baseScale: 1.18,
+    scrollFactor: -0.032,
+    pointerX: -12,
+    pointerY: -8,
+    driftX: 10,
+    driftY: 6,
+    translateZ: -110,
+    tiltFactor: 0.45,
   },
   {
     id: 'l2',
-    src: '/parallax/l2-mid.png',
+    src: PARALLAX_URLS.l2,
     z: 1500,
-    baseScale: 1.14,
-    scrollFactor: -0.055,
-    pointerX: -20,
-    pointerY: -12,
-    driftX: 12,
-    driftY: 7,
+    baseScale: 1.16,
+    scrollFactor: -0.068,
+    pointerX: -24,
+    pointerY: -15,
+    driftX: 16,
+    driftY: 9,
+    translateZ: -35,
+    tiltFactor: 0.72,
   },
   {
     id: 'l3',
-    src: '/parallax/l3-hero.png',
+    src: PARALLAX_URLS.l3,
     z: 960,
-    baseScale: 1.12,
-    scrollFactor: -0.085,
-    pointerX: -32,
-    pointerY: -18,
-    driftX: 16,
-    driftY: 9,
+    baseScale: 1.14,
+    scrollFactor: -0.105,
+    pointerX: -38,
+    pointerY: -22,
+    driftX: 22,
+    driftY: 12,
+    translateZ: 30,
+    tiltFactor: 1.0,
   },
   {
     id: 'l4',
-    src: '/parallax/l4-fg.png',
+    src: PARALLAX_URLS.l4,
     z: 600,
-    baseScale: 1.15,
-    scrollFactor: -0.125,
-    pointerX: -48,
-    pointerY: -26,
-    driftX: 22,
-    driftY: 12,
+    baseScale: 1.17,
+    scrollFactor: -0.15,
+    pointerX: -56,
+    pointerY: -32,
+    driftX: 28,
+    driftY: 15,
+    translateZ: 85,
+    tiltFactor: 1.25,
   },
 ] as const;
 
@@ -105,7 +116,7 @@ export function SiteParallaxBackdrop({ theme }: { theme: 'dark' | 'light' }) {
       PARALLAX_LAYERS.forEach((layer, idx) => {
         const el = layerRefs.current[idx];
         if (!el) return;
-        el.style.transform = `translate3d(0px, 0px, 0px) scale(${layer.baseScale})`;
+        el.style.transform = `translate3d(0px, 0px, ${layer.translateZ}px) rotateX(0deg) rotateY(0deg) scale(${layer.baseScale})`;
       });
     };
 
@@ -115,20 +126,25 @@ export function SiteParallaxBackdrop({ theme }: { theme: 'dark' | 'light' }) {
       const driftTheta = elapsedSec * 0.34;
       const driftSin = Math.sin(driftTheta);
       const driftCos = Math.cos(driftTheta * 0.72);
+      const baseRotateX = -smoothPointerY * 1.85 + driftCos * 0.42 - Math.min(scrollNorm * 0.6, 1.1);
+      const baseRotateY = smoothPointerX * 2.15 + driftSin * 0.55;
 
       PARALLAX_LAYERS.forEach((layer, idx) => {
         const el = layerRefs.current[idx];
         if (!el) return;
         const depthWeight = FOCAL_LENGTH / layer.z;
         const tx =
-          smoothPointerX * layer.pointerX + driftSin * layer.driftX * Math.min(depthWeight, 1.35);
+          smoothPointerX * layer.pointerX + driftSin * layer.driftX * Math.min(depthWeight, 1.4);
         const ty =
-          Math.max(Math.min(clampedScroll * layer.scrollFactor, 48), -72) +
+          Math.max(Math.min(clampedScroll * layer.scrollFactor, 54), -88) +
           smoothPointerY * layer.pointerY +
           driftCos * layer.driftY;
-        const depthZoom = 1 + scrollNorm * 0.018 * Math.min(depthWeight, 1.4);
+        const tz = layer.translateZ + scrollNorm * 14 * Math.min(depthWeight, 1.3);
+        const rx = baseRotateX * layer.tiltFactor;
+        const ry = baseRotateY * layer.tiltFactor;
+        const depthZoom = 1 + scrollNorm * 0.022 * Math.min(depthWeight, 1.45);
         const scale = layer.baseScale * depthZoom;
-        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0px) scale(${scale.toFixed(4)})`;
+        el.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, ${tz.toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       });
     };
 
@@ -258,8 +274,11 @@ export function SiteParallaxBackdrop({ theme }: { theme: 'dark' | 'light' }) {
     >
       <div
         className={`absolute inset-0 transition-opacity duration-500 ${
-          isDark ? 'opacity-60' : 'opacity-[0.18]'
+          isDark
+            ? 'opacity-75'
+            : 'opacity-[0.16] invert hue-rotate-180 contrast-[0.9] brightness-[1.15]'
         }`}
+        style={{ perspective: `${FOCAL_LENGTH}px`, transformStyle: 'preserve-3d' }}
       >
         {PARALLAX_LAYERS.map((layer, index) => (
           <img
@@ -274,7 +293,8 @@ export function SiteParallaxBackdrop({ theme }: { theme: 'dark' | 'light' }) {
             draggable={false}
             className="absolute inset-0 h-full w-full object-cover will-change-transform"
             style={{
-              transform: `translate3d(0px, 0px, 0px) scale(${layer.baseScale})`,
+              transform: `translate3d(0px, 0px, ${layer.translateZ}px) rotateX(0deg) rotateY(0deg) scale(${layer.baseScale})`,
+              ...(layer.id === 'l1' ? { filter: 'blur(1px)' } : {}),
             }}
           />
         ))}
@@ -285,11 +305,11 @@ export function SiteParallaxBackdrop({ theme }: { theme: 'dark' | 'light' }) {
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 85% 75% at 50% 42%, rgba(9,9,11,0.18) 0%, rgba(9,9,11,0.58) 72%, rgba(9,9,11,0.88) 100%)',
+              'radial-gradient(ellipse 88% 78% at 62% 44%, rgba(9,9,11,0.12) 0%, rgba(9,9,11,0.46) 62%, rgba(9,9,11,0.82) 100%)',
           }}
         />
       ) : (
-        <div className="absolute inset-0 bg-white/80" />
+        <div className="absolute inset-0 bg-white/75" />
       )}
     </div>
   );

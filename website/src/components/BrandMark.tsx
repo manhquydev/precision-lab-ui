@@ -1,5 +1,7 @@
 export type BrandMarkSize = 'sm' | 'md' | 'lg';
 
+const LOGO_URL = '/logo.png?v=20261231-clean';
+
 interface BrandMarkProps {
   size?: BrandMarkSize;
   className?: string;
@@ -23,7 +25,7 @@ export function BrandMark({ size = 'md', className }: BrandMarkProps) {
   return (
     <span className={classes}>
       <img
-        src="/logo.png"
+        src={LOGO_URL}
         alt="Precision Lab UI"
         decoding="async"
         className="h-full w-full object-cover"

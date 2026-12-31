@@ -174,7 +174,7 @@ export function AiPromptComposerDemo() {
 
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-              {usedTokens.toLocaleString()} / {maxTokens.toLocaleString()} tok
+              {usedTokens.toLocaleString('en-US')} / {maxTokens.toLocaleString('en-US')} tok
             </span>
             <div
               role="progressbar"

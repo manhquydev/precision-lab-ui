@@ -14,7 +14,6 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { name: 'color-scheme', content: 'dark light' },
       { title: 'Precision Lab UI — Design System & Static UI Auditor' },
       {
         name: 'description',
@@ -29,7 +28,7 @@ export const Route = createRootRoute({
       },
       { property: 'og:type', content: 'website' },
       { property: 'og:site_name', content: 'Precision Lab UI' },
-      { property: 'og:image', content: '/logo.png' },
+      { property: 'og:image', content: '/logo.png?v=20261231-clean' },
       { name: 'twitter:card', content: 'summary' },
       { name: 'twitter:title', content: 'Precision Lab UI — Design System & Static UI Auditor' },
       {
@@ -39,9 +38,9 @@ export const Route = createRootRoute({
       },
     ],
     links: [
-      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
-      { rel: 'apple-touch-icon', href: '/logo.png' },
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg?v=20261231-clean' },
+      { rel: 'icon', href: '/favicon.ico?v=20261231-clean', sizes: '32x32' },
+      { rel: 'apple-touch-icon', href: '/logo.png?v=20261231-clean' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: GOOGLE_FONTS_URL },
@@ -190,7 +189,11 @@ function RootComponent() {
     <html lang="en" className="dark" data-preset="a4-duo" data-motion="system" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(!document.querySelector('meta[name="color-scheme"]')){var m=document.createElement('meta');m.name='color-scheme';m.content='dark light';document.head.appendChild(m);}${THEME_INIT_SCRIPT}`,
+          }}
+        />
       </head>
       <body>
         <ThemeContext.Provider value={themeState}>

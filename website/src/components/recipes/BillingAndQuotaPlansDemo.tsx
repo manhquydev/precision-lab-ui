@@ -189,7 +189,7 @@ export function BillingAndQuotaPlansDemo() {
                 <div className="h-full bg-[var(--brand-primary)]" style={{ width: `${pct}%` }} />
               </div>
               <p className="mt-2 font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                {q.used.toLocaleString()} / {q.limit.toLocaleString()} {q.unit}
+                {q.used.toLocaleString('en-US')} / {q.limit.toLocaleString('en-US')} {q.unit}
               </p>
             </div>
           );
